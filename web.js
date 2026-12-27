@@ -8,6 +8,18 @@
   const post = (path, body, signal) => fetch(API + path, { method: 'POST', body: body instanceof Blob ? body : JSON.stringify(body), headers: { 'Content-Type': body instanceof Blob ? body.type || 'audio/mp4' : 'application/json' }, signal });
   const today = () => new Date().toISOString().slice(0, 10);
 
+  /* ---------------------------------------------------------- newest version */
+  // Browsers may keep an old copy of the page for ten minutes, and phones keep a sleeping tab for days. So the page asks which
+  // version is out (build.sh writes version.txt) and opens that one: at the start, and on coming back when nothing is open.
+  const MINE = (document.currentScript && document.currentScript.src.match(/[?&]v=(\w+)/) || [])[1];
+  async function fresh() {
+    if (!MINE) return; let v = ''; try { const r = await fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }); v = r.ok ? (await r.text()).trim() : ''; } catch (e) {}
+    if (!/^\w{10}$/.test(v) || v === MINE) return; try { if (sessionStorage.getItem('rimward-tried') === v) return; sessionStorage.setItem('rimward-tried', v); } catch (e) { return; }
+    location.replace(location.pathname + '?v=' + v);
+  }
+  fresh(); let away = 0;
+  document.addEventListener('visibilitychange', () => { if (document.hidden) away = Date.now(); else if (away && Date.now() - away > 60000 && !document.querySelector('#cards .card')) fresh(); });
+
   /* -------------------------------------------------------- conversation */
   async function ask(input, o = {}) {
     let r; try { r = await post('/ask', { messages: typeof input === 'string' ? [{ role: 'user', content: input }] : input }, o.signal); } catch (e) { throw { code: o.signal && o.signal.aborted ? 'cancelled' : 'upstream_error' }; }
