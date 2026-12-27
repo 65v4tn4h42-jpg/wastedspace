@@ -1,0 +1,18 @@
+/* The galley: grade letters, the five kinds of food, and a cook's four skills */
+.gg{display:inline-block;min-width:1.35em;padding:0 .3em;text-align:center;border-radius:3px;font-weight:400;font-style:normal;color:#14110b;background:#c9b98f;text-shadow:none}
+.gg.g-A{background:#8ef59a}.gg.g-B{background:#7fe6f0}.gg.g-C{background:#e6d7a8}.gg.g-D{background:#ffb04a}.gg.g-E{background:#ff6a4a}
+.lard{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 12px;font:14px/1 'Share Tech Mono',monospace}
+.lard span{padding:5px 8px;border-radius:3px;border:1px dashed rgba(255,207,122,.28);color:rgba(255,207,122,.42)}
+.lard span.on{border:1px solid rgba(255,207,122,.6);background:rgba(255,190,90,.14);color:#ffe6b8}
+.gss{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 10px;font:14.5px/1.3 'Share Tech Mono',monospace}
+.gs{display:inline-flex;gap:6px;align-items:baseline;white-space:nowrap}.gs small{display:inline;font-size:1em;margin:0;color:rgba(255,207,122,.7)}.gs i{font-style:normal;color:#ffe6b8}.gs i.no{color:rgba(255,207,122,.35)}
+.cks{display:grid;gap:3px}.cks li{display:grid;grid-template-columns:146px 22px minmax(0,1fr);gap:0 8px;align-items:baseline;font-size:16px;line-height:1.4}.cks b{font-weight:600}.cks i{font-style:normal;color:#ffe6b8}.cks i.no{opacity:.45}.cks span{opacity:.75}
+.crewrow:has(button:nth-child(5)){grid-template-columns:repeat(5,minmax(0,1fr))}.crewrow:has(button:nth-child(5)) button{font-size:13px}
+.dossier.cook .past{padding-right:44px}.holo.dossier.cook .pn b{font-size:21px;line-height:1.15}
+.gss.sm{gap:1px 10px;margin:0 0 2px;font-size:12.5px}
+.opt .gg{font-size:.78em;margin-left:5px;vertical-align:1px}
+/* the town store */
+.card h3.shop{margin:0 40px 8px 0;font:22px/1.2 'Share Tech Mono',monospace;color:#ffe6b8;text-transform:uppercase;letter-spacing:.04em}.card h3.shop small{margin-left:12px;font-size:16px;color:rgba(255,207,122,.65);letter-spacing:0;text-transform:none}
+.card .shead{margin:14px 0 6px;font:15px/1 'Share Tech Mono',monospace;color:rgba(255,207,122,.75);font-weight:400}
+/* more than five aboard: smaller pictures, up to seven to a row */
+.crewrow:has(button:nth-child(6)){grid-template-columns:repeat(auto-fit,minmax(58px,1fr))}.crewrow:has(button:nth-child(6)) button{font-size:12px;gap:5px}.crewrow:has(button:nth-child(6)) .face{width:44px;height:44px}

@@ -1,0 +1,88 @@
+/* The console as one set: same housings, same type steps, same gaps. Loaded last. Positions are for the 1696 x 1168 stage.
+   Type on the glass: 60 numbers, 24 labels on controls, 19 names, 17 notes. */
+
+/* ---- overhead: three matching plates. The ID and life support sit the same distance from the red and amber lights */
+#lights,#life,#idSw{top:92px;height:66px;border-radius:6px;background:linear-gradient(170deg,#4b4336,#2a251d 60%,#1a1712);box-shadow:inset 0 1px 0 rgba(255,235,200,.28),inset 0 -3px 5px rgba(0,0,0,.6),0 0 0 3px #0c0a07,0 4px 9px #000}
+#lights,#life{align-items:center;justify-content:space-evenly;padding:0 8px}
+#lights{left:92px;width:318px}#life{left:1334px;width:104px}
+#lights::before,#life::before{content:"";position:absolute;inset:5px;pointer-events:none;background:radial-gradient(circle at 2px 2px,#a99b80 0 1.5px,#17130d 1.7px 3px,transparent 3.2px) 0 0/calc(100% - 4px) 52px}
+.lamp,#life .lamp{width:58px;gap:7px;padding:4px 0 3px}#life .lamp{width:42px}.lamp i{border-color:rgba(0,0,0,.75)}
+.lamp span{color:#e6dbc0;text-shadow:0 -1px 0 rgba(0,0,0,.85)}
+
+/* ---- side screens: one margin all the way down */
+#side{padding:12px 14px 10px}#log{padding:12px 16px 10px}
+#range{margin:0;padding:7px 0 0}.rs{padding-left:0;padding-right:0}.lfoot{border-top:1px solid rgba(142,245,154,.22);margin-top:6px}
+.lfoot button:first-child{padding-left:0;min-width:24px}.lfoot .grow{padding-right:0;min-width:24px}
+
+#side .side2{grid-template-columns:1fr 1fr!important}
+.lfoot{flex-wrap:wrap;gap:2px 0}.lfoot .ftxt{padding:0 8px 0 0;margin-right:auto;text-transform:uppercase;color:#d2ffd6;letter-spacing:.02em}.lfoot .ftxt.sel{padding:0 8px;background:rgba(142,245,154,.2)}
+.lfoot .grow{margin-left:0;padding-left:6px}
+/* a full foot takes two rows: Contacts and enlarge above, the pictures below */
+.lfoot:has(>button:nth-child(7)) .ftxt{flex:1 0 calc(100% - 40px);margin:0}.lfoot:has(>button:nth-child(7)) .grow{order:1}.lfoot:has(>button:nth-child(7))>button:not(.ftxt,.grow){order:2}.lfoot:has(>button:nth-child(7)) .grow+*,.lfoot:has(>button:nth-child(7)) .ftxt+button{padding-left:0;min-width:24px}
+
+/* ---- the glass: writing stands upright, the rows follow the slant of the pane */
+#needs{left:604px;top:758px;width:680px;height:204px;gap:14px;padding:0;transform:none}
+.need{align-items:center;text-align:center;padding:4px 4px 0;border-radius:8px}
+.need:hover,.need:focus-visible,.need.sel{background:radial-gradient(ellipse at 50% 55%,rgba(127,230,240,.16),transparent 72%)}
+.need .nt{font-size:19px;line-height:22px}
+.need .nb,.need[data-go="need:food"] .nb{justify-content:center;height:60px;margin:14px 0 14px;gap:6px}
+.need .nb b,.need .nb b.l5,.need[data-go="need:food"] .nb b{font-size:60px;letter-spacing:-.05em;flex:none}.need .nb b.l6{font-size:50px;letter-spacing:-.06em}
+.need .nb small,.need[data-go="need:food"] .nb small{font-size:22px}
+.need .bar2{width:100%;height:24px;flex:none}
+.need .bar3{width:100%;margin-top:4px;flex:none}
+.need .nl,.need .bar3+.nl{position:absolute;top:158px;margin:0;font-size:17px;letter-spacing:0;max-width:160px}.need{position:relative}
+
+#hold{left:170px;top:758px;width:454px;height:204px;padding:0;transform:none}
+#hold .hleft,#hold .mani{display:block}
+#hold .hcap{margin:0 14px 10px 142px;height:36px;align-items:baseline}#hold .hcap b{font-size:36px}#hold .hcap span,#hold .hcap em{font-size:19px}
+#hold .bays{margin:0 32px 8px 116px;gap:4px}#hold .bay{height:24px}
+#hold .mani{height:128px}
+#hold .mrow{font-size:18px;letter-spacing:-.03em;min-height:32px;padding:0;grid-template-columns:12px auto minmax(0,1fr) auto;gap:0 7px}#hold .mrow .mt{font-size:15.5px;letter-spacing:-.06em}
+#hold .mrow .mt svg{width:14px;height:14px}
+
+/* ---- the helm: two readers, amber for the engine and blue for the chart, each with its word beside it */
+#helm{left:1334px;top:758px;width:342px;height:204px;padding:0;transform:none}#helm>*{transform:none}
+#helm .scanrow{display:grid;grid-template-columns:92px 1fr 1fr 92px;gap:0;align-items:center;margin:14px 0 18px}
+#helm .slab{font-size:24px;line-height:1.15;text-align:center;letter-spacing:.04em}
+.scan{height:108px}
+#helm #hMap.scan,#helm.none #hMap.scan,#helm.dead #hMap.scan{--p:96,178,255}
+#helm #hMap .glass{background:radial-gradient(ellipse at 50% 45%,rgba(var(--p),.34),rgba(var(--p),.06) 75%),#07090a;box-shadow:inset 0 0 0 1px rgba(var(--p),.5),inset 0 0 14px rgba(var(--p),.35),0 0 20px rgba(var(--p),.3);animation:none}
+#helm #hMap svg{filter:drop-shadow(0 0 5px rgba(var(--p),.85));opacity:1}
+#helm #hMap.pickme .glass{animation:sready 2.2s ease-in-out infinite}
+#helm #hMap.read,#helm.none #hMap.read{--p:190,228,255}
+#helm .slab.chart,#helm.on .slab.chart,#helm.none .slab.chart,#helm.dead .slab.chart{color:#cfe6ff;text-shadow:0 0 12px rgba(96,178,255,.75)}
+#helm .hb{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#helm .hbtn,#helm #hOut{min-height:42px;padding:0;font-size:19px;letter-spacing:.04em;text-align:center}
+#helm .hbtn:disabled{opacity:.28;cursor:default}
+
+/* ---- the Core ID monitor: the broadcast's own header runs across the top */
+#core{padding:0 13px 5px}
+#core .cast{justify-content:space-between;flex:none;height:22px;margin:0 -13px;padding:0 13px;font-size:14px;letter-spacing:.01em;text-transform:uppercase;color:#cfe0ea;background:rgba(150,195,220,.16);border-bottom:1px solid rgba(169,198,214,.3)}
+#core .cast i{font-style:normal;opacity:.5}#core .cast b{font-weight:400;color:#8ef59a;text-shadow:0 0 8px rgba(110,255,140,.6)}
+#core .cast .lv::before{content:"";display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;vertical-align:1px;background:#8ef59a;box-shadow:0 0 7px #8ef59a;animation:blink 2s infinite}
+#core.off .cast{color:#6d7d87;background:rgba(150,195,220,.07);justify-content:flex-start;gap:9px}#core.off .cast b{color:#ff7a58;text-shadow:none}
+#core .cl{border:0;padding:0;margin:0;width:auto}#core .ch svg{width:20px;height:20px}#core .ch em{font-size:22px}#core .cb{height:15px}
+@media (prefers-reduced-motion:reduce){#core .cast .lv::before{animation:none}}
+
+/* ---- the switch bay: same frame as the Core screen. Every switch the same plate, printed, square to its neighbour */
+#rigs,#rigs.many{left:1273px;top:1041px;width:369px;height:105px;padding:7px;display:grid;grid-template-columns:repeat(5,1fr);grid-auto-rows:1fr;gap:6px;align-content:stretch;align-items:stretch;justify-content:stretch;box-sizing:border-box}
+#rigs.tubed{padding-right:27px}#rigs .tube,#rigs.many .tube{position:absolute;right:6px;top:7px;width:14px;height:91px}
+#rigs .rig,#rigs.many .rig{width:auto;height:auto;transform:none;border-radius:4px}
+#rigs .rig::before,#rigs.many .rig::before{inset:3px;background:radial-gradient(circle at 2px 2px,#a99b80 0 1.3px,#17130d 1.5px 2.6px,transparent 2.8px) 0 0/calc(100% - 4px) calc(100% - 4px)}
+#rigs .rig span,#rigs.many .rig span{left:0;right:0;bottom:12px;height:auto;background:none;clip-path:none;opacity:1;font:14px/1 'Share Tech Mono',monospace;letter-spacing:.02em;text-transform:uppercase;color:#e6dbc0;text-shadow:0 -1px 0 rgba(0,0,0,.85),0 1px 0 rgba(255,235,200,.14)}
+#rigs .rig i{top:22px}#rigs .rig.btn i{top:20px}#rigs .rig .heat,#rigs .rig .pipz{top:21px;right:8px}
+#rigs.two .rig i{top:7px}#rigs.two .rig.btn i{top:5px;width:20px;height:20px}#rigs.two .rig span{bottom:4px;font-size:12px}#rigs.two .rig .heat,#rigs.two .rig .pipz{top:6px;right:6px}#rigs.two .rig .heat{height:18px}
+#rigs .blank{position:relative;border-radius:4px;opacity:.55;background:radial-gradient(circle at 5px 5px,#a99b80 0 1.3px,#17130d 1.5px 2.6px,transparent 2.8px) 0 0/calc(100% - 4px) calc(100% - 4px),linear-gradient(160deg,#39342a,#211d17 60%,#171410);box-shadow:inset 0 1px 0 rgba(255,235,200,.14),inset 0 -2px 4px rgba(0,0,0,.6)}
+@media (prefers-reduced-motion:reduce){#helm #hMap.pickme .glass{animation:none}}
+
+/* living quarters: eight bunks, a face in each one that is taken. No mood ring here, John doesn't want one on this screen */
+/* clear of the slanted pane edge */
+body:not(.pk) .need[data-go="need:crew"]{padding-left:16px}
+.bunks{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%;height:98px;margin:14px 0 0;flex:none}
+.bunk{position:relative;display:grid;place-items:center;height:46px;border:1px solid rgba(127,230,240,.42);border-bottom-width:4px;border-radius:4px;overflow:hidden;background:rgba(127,230,240,.09);color:#7fe6f0;font-style:normal;font-size:17px}
+.bunk .face{width:100%;height:100%;border-radius:0;box-shadow:none;font-size:18px}.bunk .face::before,.bunk .face::after{display:none!important}
+.bunk svg{width:100%;height:100%;fill:currentColor;opacity:.8}.bunk.gst{border-color:rgba(255,198,90,.6);color:#ffc65a}
+.bunk.mt{border-color:rgba(127,230,240,.2);background:none}.bunk.mt svg{fill:none;opacity:.35}
+.res{display:flex;align-items:center;gap:12px;padding:5px 0}.res .bunk{width:38px;flex:none}.res small{display:block;font-size:.82em;opacity:.7}
+/* a long food number keeps clear of the money beside it */
+body:not(.pk) .need[data-go="need:food"] .nb b.l4{font-size:46px}

@@ -1,0 +1,9 @@
+/* Core product notices: a printed plate in Core blue, on the amber screen */
+.fm.fcore b{color:#a9c8ff}
+.fm.fcore{border-left-color:rgba(169,200,255,.45)}
+.prp{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;margin:12px 0 10px;padding:10px 12px;border:1px solid rgba(169,200,255,.4);border-radius:4px;background:rgba(120,160,230,.1);color:#dbe7ff}
+.prp .pri svg{display:block;width:46px;height:46px}
+.prp b{display:block;font-weight:400;font-size:1.12em;color:#fff}
+.prp small{display:block;font-size:.88em;line-height:1.35;opacity:.85}
+.prp.off{opacity:.6;border-style:dashed}
+.body p.prs{margin:-4px 0 14px}

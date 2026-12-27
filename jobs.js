@@ -1,0 +1,445 @@
+// The jobs board and the feed. Work arrives by itself while the ID is on, waits for an answer, and shows how things stand by colour.
+// game.js calls RimJobs(api) once and keeps the result as BOARD. Open offers live in S.board.offers; accepted ones move to S.jobs.
+//   Status:  on = accepted (green) · new = unread (white) · read = read, no reply (gray) · no = refused (red, always last) · done
+//   Threat:  1 green, 2 yellow, 3 orange, 4 red, worked out from the job itself by threat(). It colours the client's name.
+//   Routes:  a job with an r field is a list of stops on one or more worlds. A stop can need others first (after). r.x names the script.
+//   To add a complex job: a line in TPL (who, what, the stops) and, if a stop should be more than a handshake, a script in RUN.
+window.RimJobs = api => {
+  const { PLACES, WORLDS, SEC, GEN, ECO, CREW, card, outcome, money, mood, fuel, part, note, travel, alert, chance, roll, check, sk, hours, day, hh, good, att, meet, hub, cargoT, sysOf, jumpDays, hopH, worldOf, gJob, gName, cap, A, sec, markNew, CUR, ICO } = api;
+  const S = () => api.S, D = 24, FUEL_CR = 12, pick = a => a[Math.floor(Math.random() * a.length)], rnd = (a, b) => a + Math.random() * (b - a), r10 = n => Math.round(n / 10) * 10, one = n => +n.toFixed(1);
+  const st = () => S().board = S().board || { offers: [], next: S().t, at: -1, n: 0, past: 0 };
+  const find = id => S().jobs.find(j => j.id === id) || st().offers.find(j => j.id === id);
+  const plain = s => String(s).replace(/<[^>]+>/g, '');
+
+  /* ------------------------------------------------------------ who has work */
+  // The handwritten towns: who posts the work there, and what they ship.
+  const LOCAL = {
+    ferrow: ['Crossing Rail Depot', 'scrap steel'], ashby: ['Port Ashby Freight Office', 'printed parts'], millbrook: ['Millbrook Grain Co-op', 'seed grain'], tessel: ['The Tessel Lounge', 'bottled wine'],
+    greyhaven: ['Greyhaven Parish', 'cut stone'], orrin: ['Orrin Ferry Works', 'pump gear'], lantern: ['A friend on Lantern Row', 'sealed'], glasslight: ['Glasslight Lampworks', 'crystal lamps'], rookstack: ['Rookstack Fuel Board', 'fuel cells'],
+    haddon: ["Haddon's Caravans", 'dry goods'], wreckers: ["Wreckers' Guild", 'reclaimed plate'], weep: ['The Harvest Guild', 'rope and pitons'], nine: ['The Skimmer Company', 'spent filters'], ringhold: ['The Ringhold families', 'drinking water'], kelp: ['Kelpline Ranchers', 'salted fish'],
+  };
+  const ALL = [...Object.keys(LOCAL), 'deep', ...Object.values(SEC.places).filter(p => p.kind !== 'silent' && p.who).map(p => p.id)];
+  const isG = id => !!SEC.places[id], core = id => isG(id) ? !!GEN.KINDS[SEC.places[id].kind].core : ['ashby', 'rookstack', 'ferrow'].includes(id);
+  const far = (a, b) => sysOf(a) === sysOf(b) ? 0 : jumpDays(a, b);
+  const base = () => { const f = S().flight; return (f && f.leg === 'hop' && f.to) || S().world || 'reach'; };
+  // a chain of towns on different worlds, each a sensible hop from the last
+  function chain(n, start, reach = 2) {
+    for (let tries = 0; tries < 30; tries++) {
+      const out = []; let at = start || base();
+      while (out.length < n) {
+        const used = out.map(worldOf), L = ALL.filter(p => !used.includes(worldOf(p)) && far(worldOf(p), at) <= (out.length ? reach : 1) && !(worldOf(p) === 'hollin' && Math.random() < .6)); if (!L.length) break;
+        const near = L.filter(p => far(worldOf(p), at) === 0), p = pick(near.length && Math.random() < .5 ? near : L); out.push(p); at = worldOf(p);
+      }
+      if (out.length === n) return out;
+    } return null;
+  }
+
+  /* ------------------------------------------------------------ time and fuel */
+  // The same sums the flight itself uses in startBurn() and flightTick().
+  const lace = () => S().seen.laced ? .5 : 1, burn = (c, jump) => (2 + c * .1) / 3 * (jump ? 2 : 1) * api.fuelMul();
+  function leg(a, b, c) { if (a === b) return { h: 0, f: 0 }; const jump = sysOf(a) !== sysOf(b), n = Math.max(1, Math.ceil(hopH(a, b) * lace())), w = jump && !plainShip && api.warp ? api.warp() : 1; return { h: n * (jump ? Math.max(1, Math.round(jumpDays(a, b) * w * (jump && !plainShip && api.quick ? api.quick() : 1) * 24 / n)) : 1), f: n * burn(c, jump) * w }; }
+  let plainShip = 0; // set while a price is worked out: a quickiron drive makes the trip shorter, and the pay stays the same
+  function route(stops, from) { // everything still to do, from where the ship is now, or from a given world
+    let at = from, c = cargoT(), h = 0, f = 0; const legs = [];
+    if (!at) { const F = S().flight; at = base(); if (F && F.leg !== 'out') { const n = F.total - F.h; h = n * (F.step || 1); f = n * burn(c, F.jump); } else if (S().phase === 'space') { h = S().eta; f = h * burn(c, 0); } }
+    for (const s of stops) { const w = worldOf(s.p), l = leg(at, w, c); h += l.h + 1; f += l.f; c = Math.max(0, c + (s.t || 0)); legs.push({ h: Math.round((legs.length ? l.h : h - 1)), f: Math.round(legs.length ? l.f : f) }); at = w; }
+    return { h: Math.round(h), f: Math.max(0, Math.round(f)), legs };
+  }
+  const SPOT = { cores: 'ferrow' }; // work with no fixed address: the nearest place it could end
+  const todo = j => j.r ? j.r.stops.filter(s => !s.done) : (j.place || SPOT[j.id]) ? [{ p: j.place || SPOT[j.id] }] : [];
+  const cost = j => { const q = todo(j); return q.length ? route(q) : null; };
+  const dur = h => h < 24 ? `${Math.max(1, h)} h` : `${Math.floor(h / 24)} d${h % 24 ? ` ${h % 24} h` : ''}`;
+
+  /* ------------------------------------------------------------ threat */
+  // What a careful captain could tell from the offer itself. A lying client is only counted once you know they lie.
+  const KNOWN = { haul: [0], cores: [0], letter: [0], coat: [1, 'Nobody can say who left it'], ring: [1, 'Nobody can say who built it'], med: [2, 'They want people who won\'t talk, and they won\'t say why'], pim: [2, 'The levy office is looking for Pim'], kessit: [3, 'Unlicensed kessit. The Guild and the Core both want it'], sample: [3, 'It\'s alive, or it moves like it is'] };
+  function threat(j) {
+    let n = 0; const why = [], add = (k, x) => { n += k; why.push(x); };
+    if (KNOWN[j.id]) { n = KNOWN[j.id][0]; if (KNOWN[j.id][1]) why.push(KNOWN[j.id][1]); }
+    else if (j.id.startsWith('tr-')) add(1, 'The town is already in trouble');
+    else {
+      const T = j.r && TPL[j.r.x], left = todo(j), sealed = j.r ? j.r.sealed : j.g && j.g.k === 'sealed';
+      if (T && T.risk) add(...T.risk); if (sealed) add(2, 'Sealed. Nobody will say what it is');
+      const gate = left.find(s => core(s.p)); if ((sealed || (T && T.hot)) && gate) add(1, `Core scanners at ${PLACES[gate.p].name}`);
+      if (j.r && isG(j.r.home) && SEC.places[j.r.home].kind === 'den') add(1, 'The client works out of a smugglers\' den');
+      if ((sealed || (T && T.hot)) && api.risk() >= 40) add(1, 'The Core is already watching this ship');
+      if (left.length > 1 && left.some((s, i) => i && far(worldOf(left[i - 1].p), worldOf(s.p)) >= 2)) add(1, 'A long way from anywhere, with no patrols');
+      if (api.heldRisk() >= 15 && left.some(s => isG(s.p))) add(1, 'People in that area have been acting strangely');
+      const c = j.from && S().res[j.from]; if (c && c.notes.some(x => /lying|lied/i.test(x))) add(1, 'This client has lied about pay');
+    }
+    return { n: Math.min(4, 1 + n), why: why.length ? why : ['Honest freight'] };
+  }
+
+  /* ------------------------------------------------------------ status */
+  const asks = j => j.id.startsWith('tr-') || (j.id === 'med' && S().job.stage === 0); // on the list, but you never said yes
+  function state(j) { if (j.st) return j.st; if (j.done) return 'done'; if (asks(j)) return j.no ? 'no' : j.ok ? 'on' : j.seen ? 'read' : 'new'; return 'on'; }
+  // Every accepted job wears one colour for as long as it lasts, on its title and on its cargo. None of them can be taken for a status or a threat colour, and none is purple (John's rule).
+  const HUES = ['#4d9dff', '#ff7cc4', '#1fb5a8', '#b8dcff', '#f0509a', '#3f6bff', '#ffc4dd', '#5fd4f5', '#8fa6c4', '#1f8f9f'];
+  function hue(j) {
+    if (!j || j.done || state(j) !== 'on' || !S().jobs.includes(j)) return '';
+    if (j.hue && j.hue[0] === '#' && !HUES.includes(j.hue)) j.hue = ''; // an older save's purple
+    if (!j.hue) { const taken = S().jobs.filter(x => x !== j && !x.done && x.hue).map(x => x.hue), n = st().hue = st().hue || 0, ring = HUES.map((_, i) => HUES[(n + i) % HUES.length]); let c = ring.find(x => !taken.includes(x));
+      for (let i = 0; !c; i++) { const x = `hsl(${[190, 335, 210, 320, 225][i % 5]} ${60 + i % 3 * 18}% ${62 + i % 4 * 7}%)`; if (!taken.includes(x)) c = x; }
+      j.hue = c; if (HUES.includes(c)) st().hue = (HUES.indexOf(c) + 1) % HUES.length; }
+    return j.hue;
+  }
+  const chip = j => (c => c ? `<i class="jcol" style="--j:${c}"></i>` : '')(hue(j));
+  const RANK = { on: 0, new: 1, read: 2, no: 3 }, WORD = { on: 'Accepted', new: 'Unread', read: 'Read, not answered', no: 'Refused', done: 'Finished' }, MARK = { on: '✓', new: '●', read: '○', no: '×', done: '✓' };
+  const all = () => [...S().jobs, ...st().offers];
+  const unread = () => all().filter(j => state(j) === 'new').length, active = () => S().jobs.filter(j => state(j) === 'on');
+  // the pair on the Jobs tab and the town button: accepted / open offers. The second is white while any of them is unread.
+  const count = () => { const a = active().length, o = all().filter(j => ['new', 'read'].includes(state(j))).length; return `<span class="jn2" title="${a} active, ${o} open"><b class="jct">${a}</b>/<b class="${unread() ? 'jun' : 'jop'}">${o}</b></span>`; };
+  const read = id => { const j = find(id); if (!j) return; see = null; if (j.st === 'new') j.st = 'read'; j.seen = 1; };
+
+  /* ------------------------------------------------------------ complex work */
+  // who: the client. q: the offer. n: worlds. stops(c): [place, what you do there, how much goes on (+) or off (-), in stowage units of 10 m³, script, first?]. A stop marked 1 comes before all the others.
+  const TPL = {
+    haul: {}, // two stops: fetch it, bring it
+    mail: { who: 'Rim Post', t: 'The mail round', n: 4, add: 'letters', q: 'There are four hundred letters in one bag. Our last carrier retired before he finished the round.',
+      stops: c => [[c[0], 'Collect the mailbag', .4, 'bag', 1], [c[1], 'Deliver the mail', -.1, 'post'], [c[2], 'Deliver the mail', -.1, 'post'], [c[3], 'Deliver the last of it', -.2, 'post']] },
+    relief: { who: 'Rim Medical Relief', t: 'Medicine for two towns', n: 3, add: 'relief medicine', risk: [1, 'Both towns are sick, and there\'s never enough medicine'], q: 'Two towns have the fever, and there\'s only one shipment. Give half to each, and please be quick.',
+      stops: c => [[c[0], 'Load the medicine', 2, 'load', 1], [c[1], 'Deliver half', -1, 'ward'], [c[2], 'Deliver half', -1, 'ward2']] },
+    engine: { who: 'Long Yard Shipwrights', t: 'An engine in three pieces', n: 4, add: 'engine parts', q: 'We need three parts from three workshops to build one engine. The ship has been waiting for it for two years.',
+      stops: c => [[c[0], 'Collect the casing', 1, 'load', 1], [c[1], 'Collect the shaft', 1, 'shaft', 1], [c[2], 'Collect the injector ring', .5, 'load', 1], [c[3], 'Deliver all three', -2.5, 'fit']] },
+    wedding: { who: 'The Okoro family', t: 'Get everybody to the wedding', n: 4, add: 'a wedding cake', q: 'The bride is on one world, her grandmother is on another, and the cake is on a third. Please bring them all to the wedding.',
+      stops: c => [[c[0], 'Fetch the bride', 0, 'bride', 1, 1], [c[1], 'Fetch her grandmother', 0, 'gran', 1, 1], [c[2], 'Fetch the cake', .5, 'load', 1], [c[3], 'Get them there on time', -.5, 'vows', 0, -2]] },
+    debts: { who: 'Sable & Marsh, Collections', t: 'Three unpaid debts', n: 4, risk: [1, 'Nobody likes a debt collector'], q: 'Three people owe us money. Collect what you can, and bring the ledger back. We won\'t ask how you did it.',
+      stops: c => [[c[0], 'Collect from the first', 0, 'debt1', 1], [c[1], 'Collect from the second', 0, 'debt2', 1], [c[2], 'Collect from the third', 0, 'debt3', 1], [c[3], 'Hand in the ledger', 0, 'ledger']] },
+    survey: { who: 'Meridian Survey', t: 'Read three instruments', n: 4, risk: [1, 'The last crew who went to read them never reported back'], q: 'All our instruments stopped sending on the same night. We need somebody to go there and read them.',
+      stops: c => [[c[0], 'Read the first dial', 0, 'dial1', 1], [c[1], 'Read the second dial', 0, 'dial2', 1], [c[2], 'Read the third dial', 0, 'dial3', 1], [c[3], 'File the readings', 0, 'file']] },
+    witness: { who: 'Vane & Pell, Advocates', t: 'Two witnesses, one hearing', n: 3, hot: 1, risk: [2, 'Somebody doesn\'t want them to get there'], q: 'Two people saw the same thing happen. They\'ve never met each other. Get them both to the hearing, and don\'t say their names on the radio.',
+      stops: c => [[c[0], 'Pick up the first witness', 0, 'wit1', 1, 1], [c[1], 'Pick up the second', 0, 'wit2', 1, 1], [c[2], 'Bring them both in', 0, 'court', 0, -2]] },
+    relay: { who: 'No name given', t: 'A crate, a swap, a crate', n: 3, sealed: 1, q: 'Take this crate to the second address. They\'ll give you a different one. Take that one to the third address. We can\'t tell you anything else.',
+      stops: c => [[c[0], 'Collect a sealed crate', 1, 'crate', 1], [c[1], 'Swap it for another', 0, 'swap', 1], [c[2], 'Deliver the second crate', -1, 'drop']] },
+  };
+  const COMPLEX = Object.keys(TPL).filter(k => TPL[k].stops);
+  const id = () => 'b' + S().t + 'n' + (++st().n);
+  function price(stops, n, plus, sealed) { plainShip = 1; const from = worldOf(stops[0].p), e = route(stops, from); plainShip = 0; const T = [1, 1, 1.15, 1.4, 1.75][Math.min(4, n)]; return r10((280 + e.h / 24 * 130 + e.f * FUEL_CR + (stops.length - 1) * 120 + (plus || 0)) * T); }
+  function seal(j) { // the last sums on a new offer
+    const T = TPL[j.r.x], e = route(j.r.stops), n = threat(j).n; if (!j.pay) j.pay = price(j.r.stops, n); j.r.days = j.r.days || Math.ceil(e.h / 24 * 1.6) + 4; j.st = 'new'; j.t = S().t; j.exp = S().t + Math.round(rnd(3, 5.5) * D);
+    const m = j.r.stops.length - 1; if (m > 1) j.r.stops.forEach((s, i) => { s.cut = i < m ? r10(j.pay * .4 / m) : 0; });
+    return j;
+  }
+  function complex(k) {
+    const T = TPL[k], c = chain(T.n); if (!c) return null;
+    const stops = T.stops(c).map(([p, a, t, x, first, who]) => ({ p, a, t, x, ...(first ? { first } : {}), ...(who ? { who } : {}) }));
+    return seal({ id: id(), short: T.t, by: T.who, r: { x: k, home: c[0], stops, sealed: T.sealed || 0 }, q: T.q });
+  }
+  function fromTown(p) { // the work a generated town is already offering, heard over the radio
+    const o = gJob(p); if (!o || !api.jobKey) return null; const key = p + ':' + o.bucket; if (all().some(j => j.key === key)) return null;
+    const w = SEC.places[p].who, to = PLACES[o.to].name, n = { cargo: gName(o.good), sealed: 'a sealed crate', rider: api.RIDERS[o.rider][0] }[o.k];
+    const j = { id: id(), key, bucket: o.bucket, from: w, pay: o.pay, short: { cargo: `${cap(n)} to ${to}`, rider: `Passenger to ${to}`, sealed: `Sealed crate to ${to}` }[o.k], q: { cargo: `${M3(o.t)} cubic meters of ${n}. It's all legal.`, rider: `One passenger: ${n}.`, sealed: 'One crate. Don\'t open it, and don\'t let the Core open it.' }[o.k],
+      r: { x: 'haul', home: p, sealed: o.k === 'sealed' ? 1 : 0, cargo: n, rider: o.k === 'rider' ? o.rider : null, stops: [{ p, a: o.k === 'rider' ? 'Pick up the passenger' : `Load ${n}`, t: o.t, x: 'load', first: 1, ...(o.k === 'rider' ? { who: 1 } : {}) }, { p: o.to, a: 'Deliver', t: -o.t, x: 'end', ...(o.k === 'rider' ? { who: -1 } : {}) }] } };
+    return seal(j);
+  }
+  function simple(home) { // home: only from that town
+    const near = ALL.filter(p => far(worldOf(p), base()) <= 1), g = near.filter(isG), h = near.filter(p => LOCAL[p] && !all().some(j => j.r && !j.done && j.r.home === p));
+    if (home && !LOCAL[home]) return null; if (!home && g.length && (!h.length || Math.random() < .5)) { const j = fromTown(pick(g)); if (j) return j; }
+    if (!home && !h.length) return null;
+    const p = home || pick(h), [by, n] = LOCAL[p], L = ALL.filter(q => worldOf(q) !== worldOf(p) && far(worldOf(q), worldOf(p)) <= 1), to = pick(L), sealed = n === 'sealed', t = sealed ? 1 : pick([1, 2, 2, 3]), what = sealed ? 'a sealed crate' : n;
+    return seal({ id: id(), by, short: `${sealed ? 'Sealed crate' : cap(n)} to ${PLACES[to].name}`, q: sealed ? 'There\'s one crate. We didn\'t send it, and you never saw it. Do you understand?' : `${M3(t)} cubic meters of ${n}. The buyer is waiting for it.`, pay: 0,
+      r: { x: 'haul', home: p, sealed: sealed ? 1 : 0, cargo: what, stops: [{ p, a: `Load ${what}`, t, x: 'load', first: 1 }, { p: to, a: 'Deliver', t: -t, x: 'end' }] } });
+  }
+
+  /* ------------------------------------------------------------ the clock */
+  const openN = () => st().offers.filter(o => o.st !== 'no').length;
+  function add(j, quiet) { if (!j) return; st().offers.push(j); markNew('JOBS'); if (!quiet) alert(`New work · ${client(j)}`, 4000); return j; }
+  const client = j => j.from && S().res[j.from] ? S().res[j.from].name : j.by || 'Nobody';
+  function tick() { // from refresh(): cheap, and safe to run many times in the same hour
+    if (!st().on) { st().on = 1; add(simple(), 1); add(wide(), 1); add(simple(), 1); st().next = S().t + 10; }
+    const s = st(), t = S().t, p0 = S().phase === 'planet' && S().place, lp = s.lp = s.lp || {}, n4 = Math.floor(t / 96);
+    if (p0 && lp[p0] !== n4) { lp[p0] = n4; if (!s.offers.some(o => o.st !== 'no' && o.r.home === p0)) add(isG(p0) ? SEC.places[p0].who && fromTown(p0) : simple(p0), 1); } // every town with work has some on its own wall, ID or no ID
+    if (S().phase === 'ended' || s.at === t) return; s.at = t; mailbag();
+    s.offers = s.offers.filter(o => { const keep = o.st === 'no' ? t < o.no + 6 * D : t < o.exp; if (!keep && S().detail && S().detail.type === 'job' && S().detail.id === o.id) S().detail = null; return keep; });
+    for (const j of S().jobs) if (j.r && !j.done && !j.r.stops.some(x => x.done) && t > j.r.due + 3 * D) { j.done = 1; j.status = 'Never started. They found somebody else'; if (j.from) att(j.from, -1); alert(`Too late · ${j.short}`); }
+    if (S().dark) return; // with the ID off nobody can offer you anything
+    const w = S().world; if ((S().phase === 'orbit' || S().phase === 'planet') && w && WORLDS[w] && WORLDS[w].gen) for (const p of WORLDS[w].towns) if (SEC.places[p].who && openN() < 9) add(fromTown(p));
+    if (t >= s.next) { s.next = t + Math.round(rnd(12, 26)); if (openN() < 6) add(!s.offers.some(o => o.st !== 'no' && o.r.x !== 'haul') || Math.random() < .3 ? wide() : simple()); }
+  }
+  function wide() { const L = COMPLEX.filter(k => !all().some(j => j.r && j.r.x === k && !j.done)); return L.length ? complex(pick(L)) : null; }
+
+  /* ------------------------------------------------------------ yes, no, more */
+  const mute = j => S().dark && !(S().phase === 'planet' && j.r && j.r.home === S().place) && 'Turn the ID on to answer'; // face to face needs no radio
+  function take(i) {
+    const j = find(i); if (!j) return; if (!j.st) { j.ok = 1; j.no = 0; return; } if (mute(j)) return;
+    const w = st(); w.offers = w.offers.filter(o => o !== j); delete j.st; j.r.due = S().t + j.r.days * D; if (j.bucket != null) (S().gj = S().gj || {})[j.r.home] = j.bucket;
+    S().jobs.push(j); if (j.from) meet(j.from); sync(j); api.snd.click(); travel(`Accepted: ${j.short}, for ${client(j)}`); alert(`Accepted · ${j.short}`, 3500);
+  }
+  function refuse(i) { const j = find(i); if (!j) return; if (!j.st) { j.no = 1; j.ok = 0; } else { if (mute(j)) return; j.st = 'no'; j.no = S().t; } api.snd.click(); S().detail = null; }
+  function again(i) { const j = find(i); if (!j) return; if (!j.st) { j.no = 0; j.seen = 1; } else if (!j.gone) { j.st = 'read'; delete j.no; } }
+  function more(i) { const j = find(i); if (!j || !j.st || j.asked || mute(j)) return; j.asked = 1; if (roll(haggle())) { const p = r10(j.pay * 1.15), m = p / j.pay; j.pay = p; j.r.stops.forEach(s => { if (s.cut) s.cut = r10(s.cut * m); }); j.said = 'They raise their offer. They won\'t go any higher.'; } else j.said = '"The price is the price." They sound offended.'; }
+  const haggle = () => chance(30, 11, sk('C', 'Lead'));
+  function quit(i) { // only before anything is aboard or done
+    const j = find(i); if (!j || !j.r || j.r.stops.some(s => s.done)) return; S().jobs = S().jobs.filter(x => x !== j); if (j.from) att(j.from, -1); delete j.g; delete j.hue; delete j.place; j.st = 'no'; j.no = S().t; j.gone = 1; st().offers.push(j); S().detail = null; travel(`Backed out: ${j.short}`); }
+  const act = (k, i) => { ({ take, refuse, again, more, quit, see: v => { const [id, n] = String(v).split('|'); see = { id, i: +n }; }, past: () => { st().past = !st().past; } }[k] || (() => {}))(i); };
+
+  /* ------------------------------------------------------------ on the ground */
+  const free = s => j => !s.done && !s.fly && (s.first || !j.r.stops.some(x => x.first && !x.done));
+  const can = (j, s) => free(s)(j);
+  const here = p => { for (const j of S().jobs) if (j.r && !j.done) { const s = j.r.stops.find(x => x.p === p && can(j, x)); if (s) return [j, s]; } return null; };
+  const at = (j, p) => state(j) !== 'no' && !j.done && (j.r ? j.r.stops.some(s => s.p === p && !s.done) : j.place === p);
+  // keep the hold, the cabins and the map in step with what is aboard. j.g is what the rest of the game reads.
+  function sync(j) {
+    const R = j.r, got = R.stops.filter(s => s.done), t = one(got.reduce((a, s) => a + (s.t || 0), 0)), ppl = got.reduce((a, s) => a + (s.who || 0), 0), nx = R.stops.find(s => can(j, s));
+    j.g = { k: R.sealed && t > 0 ? 'sealed' : ppl > 0 ? 'rider' : t > 0 ? 'cargo' : 'none', t: Math.max(0, t), due: R.due, n: R.sealed ? 'Sealed crate' : cap(R.cargo || TPL[R.x].add || 'Freight') };
+    if (nx) j.place = nx.p; j.status = `Due day ${day(R.due)}`;
+  }
+  const tally = j => `${j.r.stops.filter(x => x.done).length} of ${j.r.stops.length} stops`;
+  // The green line that closes the scene at every stop: what is done, and where to go next.
+  const legDone = j => (n => `<span class="legd"><b>✓ ${n ? `${tally(j)} done` : 'Job finished'}</b>${steps(j)}${n ? `<span class="lgn">Next: ${spot(n.p)}</span><span class="lgn">${n.a}</span>` : ''}</span>`)(j.r.stops.find(x => can(j, x)) || j.r.stops.find(x => !x.done));
+  const steps = j => `<span class="steps">${j.r.stops.map(s => `<i class="${s.done ? 'f' : ''}">${s.done ? '✓' : ''}</i>`).join('')}</span>`;
+  // One stop is finished: pay what it is worth, or settle the whole job if it was the last. Then show what happened.
+  function done(j, s, o) {
+    hours(1 + (o.h || 0)); const txt = finish(j, s, o);
+    outcome({ who: o.who, name: o.name || (o.who ? undefined : client(j)), sub: o.sub, roll: o.roll, txt: txt + legDone(j), then: hub });
+  }
+  function finish(j, s, o) {
+    s.done = 1; s.on = S().t; sync(j); const left = j.r.stops.some(x => !x.done); let txt = o.txt;
+    if (o.cut) j.pay = Math.max(0, j.pay + o.cut);
+    if (left) { if (s.cut) { money(s.cut); j.r.got = (j.r.got || 0) + s.cut; } }
+    else {
+      const late = S().t > j.r.due, P = isG(j.r.home) && j.from ? SEC.people[j.from] : null; let rest = Math.max(0, j.pay - (j.r.got || 0)); if (late) rest = Math.round(rest / 2);
+      j.done = 1; if (P && P.liar && roll(65)) { rest = Math.round(rest * .3); meet(j.from, 'Lied about the pay'); att(j.from, -2); mood('J', -4); txt += ` <em>They've paid you less than they promised. ${client(j)} never meant to pay it all.</em>`; }
+      else { if (j.from) att(j.from, 1); good(s.p, 1); if (late) txt += ' <em>You\'re late, so they only pay half of what was left.</em>'; }
+      money(rest); j.r.got = (j.r.got || 0) + rest; j.status = `Finished${late ? ' late' : ''}. Paid ${j.r.got} cr`; markNew('JOBS');
+    }
+    travel(left ? `${s.a} at ${PLACES[s.p].name}. ${tally(j)} done` : `Finished: ${j.short}`); return txt;
+  }
+  // What the shuttle can do for us (upgrades.js): the plain stops in this star system, with no passengers and nothing over 20 m³.
+  // A stop being flown has s.fly, so nobody else can do it meanwhile.
+  const fly = (() => {
+    const at0 = p => sysOf(worldOf(p)) === sysOf(S().world), ok = (j, s) => !s.fly && !s.who && Math.abs(s.t || 0) <= 2 && at0(s.p) && (!s.x || /^(load|end)$/.test(s.x)), gone = (j, l) => l.forEach(i => { delete j.r.stops[i].fly; });
+    function list(ways) {
+      const o = []; for (const j of S().jobs) { if (!j.r || j.done || j.r.sealed || j.r.stops.some(s => s.fly)) continue; const L = j.r.stops, left = L.map((s, i) => i).filter(i => !L[i].done), one1 = left.find(i => can(j, L[i]) && ok(j, L[i])); if (one1 == null) continue;
+        const whole = left.length > 1 && left.every(i => ok(j, L[i])) && left[0] === one1, use = whole ? left : [one1], load = !whole && (L[one1].t || 0) > 0, rest = Math.max(0, j.pay - (j.r.got || 0));
+        if (load && cargoT() + L[one1].t > CAP) continue;
+        o.push({ id: j.id, t: j.short, p: L[use[use.length - 1]].p, stops: use, whole, load, h: 2 * Math.max(...use.map(i => ways(worldOf(L[i].p)))) + 2 * use.length + (use.length - 1) * 2, pay: use.length === left.length ? rest : L[one1].cut || 0 }); }
+      return o;
+    }
+    const start = (id, l) => { const j = find(id); if (j) l.forEach(i => { j.r.stops[i].fly = 1; }); };
+    const stop = (id, l) => { const j = find(id); if (j && j.r) gone(j, l); };
+    function end(id, l, won) {
+      const j = find(id); if (!j || !j.r || j.done) return 'The job was gone by the time they got there.'; gone(j, l);
+      if (!won) return 'Nobody was at the warehouse, and it stayed shut all day. <em>The job still needs to be done.</em>';
+      const s = j.r.stops[l[0]]; if (l.length === 1 && s.t > 0 && cargoT() + s.t > CAP) return 'They had to take the cargo back, because there\'s no room in the hold. <em>The job still needs to be done.</em>';
+      let txt = ''; for (const i of l) txt = finish(j, j.r.stops[i], { txt: l.length > 1 ? 'They picked it up, delivered it, and got a signature.' : s.t > 0 ? 'The cargo is in our hold now.' : 'They delivered it and got a signature.' });
+      return txt + legDone(j);
+    }
+    return { list, start, stop, end };
+  })();
+  function run(p) {
+    const x = here(p); if (!x) return hub(); const [j, s] = x;
+    if (s.t > 0 && cargoT() + s.t > CAP) return card({ name: client(j), q: 'There isn\'t enough room in the hold. <em>They\'ll keep it for you until you have room.</em>', vol: s.t, close: true, opts: [{ t: 'Come back with room', fn: hub }] });
+    const f = (RUN[j.r.x] || {})[s.x] || RUN.any[s.x] || RUN.any.end; f(j, s, o => done(j, s, o));
+  }
+  const od = (i, k, b = 34, p = 12) => chance(b, p, sk(i, k)), deal = (d, a) => a[(Math.abs(GEN.hash(d)) >>> 0) % a.length];
+  // one stop with a choice in it: q is what you find, L the ways through. win and lose are { txt, ... } for done(), or functions that return one.
+  const val = f => typeof f === 'function' ? f() : f;
+  const ask = (j, q, L, o = {}) => card({ who: o.who, name: o.name || client(j), sub: o.sub, q, close: true, opts: L.map(l => ({ ...l, fn: () => { if (l.odds == null) return l.go(val(l.win)); const c = check([l.need[0]], l.odds, l.say || 'try'); l.go({ ...val(c.ok ? l.win : l.lose), roll: c.txt }); } })) });
+  const RUN = {
+    any: {
+      load: (j, s, go) => go({ txt: s.who ? 'Your passenger has one bag and doesn\'t ask any questions.' : j.r.sealed ? 'It takes two of you to lift it, and it feels warm.' : deal(j.id + s.p, ['You count everything twice and tie it down.', 'Everything on the list is there, for once.', 'The forklift is broken, so you carry it all by hand.']) }),
+      end: (j, s, go) => go({ txt: j.r.rider != null ? api.RIDERS[j.r.rider][2] : j.r.sealed ? 'Two people take it away without saying a word. The crate was humming.' : 'They check every last kilo, and sign for it.' }),
+    },
+    mail: {
+      bag: (j, s, go) => go({ txt: 'The postmaster is so pleased that he kisses the bag. "We\'ve waited eleven years for this," he says.' }),
+      post: (j, s, go) => { const k = j.r.stops.filter(x => x.done).length; if (k === 2) return ask(j, 'One letter is for a man who died in spring. His mother is standing in front of you. <em>She has seen his name on it.</em>', [
+          { t: 'Give it to her', re: { I: 1, T: 1 }, go, win: () => { mood('I', 4); mood('T', 3); good(s.p, 1); return { txt: 'She reads it right there. Then she asks if you\'d like to hear it.' }; } },
+          { t: 'Follow the rules and send it back', go, win: { txt: '"I have to send it back," you say. She nods and walks away.' } }]);
+        go({ txt: k === 1 ? 'They were waiting at the landing pad before you even landed. Somebody has brought a table out for you.' : 'The last letter is for you and the crew. <em>"To whoever carried this: thank you."</em>' }); },
+    },
+    relief: {
+      ward: (j, s, go) => ask(j, 'The list says forty people are sick. <em>You count ninety.</em> The other town is waiting for its half.', [
+        { t: 'Give them half, as agreed', re: { I: -1 }, go, win: () => { mood('I', -3); return { txt: 'The doctor counts the boxes and doesn\'t look up. "Then we\'ll have to choose who gets it," she says.' }; } },
+        { t: 'Try to make it go further', need: ['I'], odds: od('I', 'Medicine'), say: 'medicine', re: { I: 1 }, go, win: () => { mood('I', 8); good(s.p, 2); return { h: 5, txt: 'Ines finds a smaller dose that still works, and shows them how to give it. Now there\'s enough for all ninety.' }; }, lose: () => { mood('I', -4); return { h: 5, txt: 'She tries for five hours. There just isn\'t enough medicine.' }; } },
+        { t: 'Leave them more than half', sub: 'The other town goes short, and so does the pay', go, win: () => { j.r.short = 1; good(s.p, 2); return { cut: -r10(j.pay * .15), txt: 'Most of them cry when they see it. You think about the other town all the way up.' }; } }]),
+      ward2: (j, s, go) => go(j.r.short ? (good(s.p, -1), { txt: 'They open the crate and look for the rest of it. <em>There isn\'t any more. They look at you.</em>' }) : { txt: 'A boy carries the boxes in, two at a time, and counts them out loud.' }),
+    },
+    engine: {
+      shaft: (j, s, go) => ask(j, 'The shaft isn\'t finished yet. <em>"Tomorrow,"</em> says the machinist. He said that yesterday too.', [
+        { t: 'Let Tobiah finish it', need: ['T'], odds: od('T', 'Mechanics'), say: 'mechanics', re: { T: 1 }, go, win: () => { mood('T', 6); return { h: 2, txt: 'He does it perfectly. The machinist offers him a job, and Tobiah thinks about it for a while before he says no.' }; }, lose: () => { mood('T', -4); return { h: 14, txt: 'It cracks while he\'s working on it. You have to wait for them to make another.' }; } },
+        { t: 'Wait for it', sub: '10 h', go, win: { h: 10, txt: 'It takes ten hours. Somebody whistles the same song the whole time.' } }]),
+      fit: (j, s, go) => { mood('T', 3); go({ txt: 'The three parts were made in three different places. They fit together with one click, <em>and everyone holds their breath until the engine turns.</em>' }); },
+    },
+    wedding: {
+      bride: (j, s, go) => go({ txt: 'She has one bag, and her dress is in a box. "Is it far? <em>No, don\'t tell me.</em>"' }),
+      gran: (j, s, go) => ask(j, '"I told them I\'m not going. <em>Didn\'t they tell you?</em>" But she already has her hat on.', [
+        { t: 'Let Jory charm her', need: ['J'], odds: od('J', 'Charm', 45), say: 'charm', re: { J: 1 }, go, win: () => { mood('J', 5); return { txt: '"Well, all right. If I have to." She holds on to his arm all the way to the galley. Then she takes over the cooking.' }; }, lose: () => ({ h: 6, txt: 'She isn\'t charmed. She makes him sit and drink tea with her for six hours. Then she gets her coat.' }) },
+        { t: 'Sit down and wait', sub: '6 h', go, win: { h: 6, txt: 'She tells you about all four of her husbands. Then she gets her coat.' } }]),
+      vows: (j, s, go) => { for (const i of ['S', 'I', 'J', 'T']) mood(i, 5); go({ txt: 'The cake got a bit squashed on one side, but nobody notices. They make you stay for the dancing.' }); },
+    },
+    debts: Object.fromEntries([['debt1', 'A baker still owes money for his oven. He\'s busy, and there\'s a queue. <em>When he sees you, he goes pale.</em>', 'You leave with the money, and he gives you a free loaf.', 'He can\'t pay in money, so he offers you bread. You tell him bread won\'t do. He offers you more bread.'],
+      ['debt2', 'She borrowed money to buy a horse. Then she spent the rest on feeding it. <em>It\'s a very old horse.</em>', 'She counts out the money for you in small coins.', 'The horse steps on somebody\'s foot, and there\'s an argument. You leave without the money.'],
+      ['debt3', '"I already paid," he says, and he shows you a receipt. <em>It looks real.</em> But the ledger says he didn\'t.', 'He pays again, because he doesn\'t want any trouble.', 'He shuts the door on you. He was telling the truth, and you both know it.']].map(([k, q, y, n]) => [k, (j, s, go) => { const loss = r10(j.pay * .1), L = j.r;
+        ask(j, q, [{ t: 'Make them pay', sub: 'You\'ll have to be firm with them', need: ['J'], odds: od('J', 'Grit', 40), say: 'grit', re: { J: 1, I: -1 }, go, win: () => { mood('I', -3); L.hard = (L.hard || 0) + 1; return { txt: y }; }, lose: () => { mood('J', -2); return { cut: -loss, txt: n }; } },
+          { t: 'Write "could not be found"', sub: `${loss} cr less for you`, re: { I: 1, T: 1, J: -1 }, go, win: () => { mood('I', 4); mood('T', 3); mood('J', -1); good(s.p, 2); return { cut: -loss, txt: 'You write it down where they can see it. They look very relieved.' }; } }]); }]).concat([
+      ['ledger', (j, s, go) => go({ txt: (j.r.hard || 0) >= 2 ? 'The clerk checks the page. "Good," he says. <em>He writes your name down for more work.</em>' : 'The clerk checks the page. "You couldn\'t find a lot of these people," he says. "It\'s a big sector," you say.' })]])),
+    survey: Object.fromEntries([['dial1', 'The needle has gone all the way over and bent itself against the stop. <em>It\'s pointing at the Driftless.</em>'], ['dial2', 'The paper ran out weeks ago. The pen kept going, first on the roller and then on the desk. <em>It has drawn one long straight line.</em>'], ['dial3', 'The case is open. Somebody put a chair in front of the dial, <em>and it looks as if they sat there for a very long time.</em>']].map(([k, q]) => [k, (j, s, go) => ask(j, q, [
+        { t: 'Take the reading properly', need: [k === 'dial3' ? 'I' : 'T'], odds: k === 'dial3' ? od('I', 'Nerve', 38) : od('T', 'Mechanics', 38), say: k === 'dial3' ? 'nerve' : 'mechanics', go, win: () => { mood(k === 'dial3' ? 'I' : 'T', 2); return { h: 1, cut: r10(j.pay * .05), txt: 'You write down every number, with the date. Meridian pays extra for a full reading.' }; }, lose: () => { mood('T', -3); return { h: 2, txt: 'You write down what you can. Then you notice that your watch has lost nine minutes.' }; } },
+        { t: 'Copy the number and leave', go, win: { txt: 'You write down one number and go straight back to the ship.' } }])]).concat([
+      ['file', (j, s, go) => go({ txt: 'The surveyor compares the three readings. <em>They\'re exactly the same.</em> "Thank you," she says. She looks worried. "Please don\'t tell anyone about this."' })]])),
+    witness: {
+      wit1: (j, s, go) => go({ txt: 'It\'s a man with a lunch box. He has picked a seat where he can watch both doors. "Is there another witness?" he asks. "They told me there might be."' }),
+      wit2: (j, s, go) => ask(j, 'She\'s looking out of the window. <em>Two men are waiting at the gate, and she thinks they\'re here for her.</em>', [
+        { t: 'Have Jory distract them', need: ['J'], odds: od('J', 'Charm'), say: 'charm', go, win: () => { mood('J', 4); return { txt: 'Jory tells them a long story about his dog. By the time he\'s finished, she\'s on board, and one of the men is crying.' }; }, lose: () => { mood('J', -4); money(-Math.min(200, S().credits)); return { txt: 'It doesn\'t work. Jory gets a split lip, and you have to pay for a broken window.' }; } },
+        { t: 'Go out the back, over the roofs', need: ['C'], odds: od('C', 'Nerve'), say: 'nerve', go, win: { txt: 'She\'s seventy, and she\'s faster than you are.' }, lose: () => { mood('I', -3); return { h: 8, txt: 'A roof tile falls, and they hear it. You all lie flat until dark while they look for you.' }; } },
+        { t: 'Pay them to go away', icon: 'coin', cost: '250 cr', dis: S().credits < 250, go, win: () => { money(-250); return { txt: 'They take the money and go for a very long walk.' }; } }]),
+      court: (j, s, go) => { mood('I', 4); mood('S', 3); go({ txt: 'They both tell exactly the same story, and they\'ve never even met. The clerk stops writing halfway through, <em>and then writes faster.</em>' }); },
+    },
+    relay: {
+      crate: (j, s, go) => go({ txt: 'You use the key to open a locker, and take out the crate. Nobody else is there.' }),
+      swap: (j, s, go) => ask(j, 'They take your crate and give you another one. It looks exactly the same. <em>"It\'s lighter than the first one,"</em> says the woman. "Don\'t ask why."', [
+        { t: 'Don\'t ask', go, win: { txt: '"Good," she says. She turns off the lamp and leaves.' } },
+        { t: 'Look inside it', need: ['T'], odds: od('T', 'Jury-rig'), say: 'jury-rig', re: { T: 1, S: -1 }, go, win: () => { S().crates++; note('+1 crate', 'p'); mood('S', -3); return { txt: 'It\'s full of letters, thousands of them, all sent to the same address and all returned. There are good spare parts underneath, to add weight. Tobiah keeps those and puts in stones instead.' }; }, lose: () => { mood('S', -4); return { cut: -r10(j.pay * .25), txt: 'You tear the seal, and she notices. She calmly takes a quarter off your pay.' }; } }]),
+      drop: (j, s, go) => go({ txt: 'A man signs for it with a cross. As you leave, you hear him put it down in the next room. <em>There must be a lot more of them in there.</em>' }),
+    },
+  };
+
+  /* ------------------------------------------------------------ company on the way */
+  function plan(a, l, total) { // orange and red work gets followed, once per job
+    if (l !== 'hop') return; const j = S().jobs.find(x => x.r && !x.done && !x.r.tail && x.r.stops.some(s => s.done) && threat(x).n >= 3 && roll(threat(x).n === 3 ? 30 : 50)); if (j) { j.r.tail = 1; a(Math.max(1, Math.ceil(total / 2)), 'tail:' + j.id); } }
+  function tail(i) {
+    const j = find(i); if (!j || j.done) return; const p = od('S', 'Piloting', 36), g = od('J', 'Grit', 32), T = { who: ['S'], name: 'Sol', sub: 'Bridge' }, hit = () => { part('clamps', -14); money(-Math.min(200, S().credits)); };
+    card({ ...T, q: `There are two lights behind us, and they've been there since we left. <em>Every time I turn, they turn.</em> I think it's about the ${client(j) === 'No name given' ? 'crate' : 'job for ' + client(j)}.`, opts: [
+      { t: 'Lose them', need: ['S'], odds: p, fn: () => { const c = check(['S'], p, 'piloting'); fuel(-3); if (c.ok) { mood('S', 5); travel('Lost a ship that was following us'); return outcome({ ...T, roll: c.txt, txt: 'You switch off the engines and hide behind a rock. Everybody stays very quiet, and the lights go past.' }); } hit(); outcome({ ...T, roll: c.txt, txt: 'They fire one shot past us and one into us. Then they ask for money, very politely.' }); } },
+      { t: 'Turn round and face them', need: ['J'], odds: g, fn: () => { const c = check(['J'], g, 'grit'); if (c.ok) { mood('J', 5); travel('Turned on a ship that was following us. It left'); return outcome({ who: ['J'], name: 'Jory', roll: c.txt, txt: 'Jory reads their hull number out over the radio and tells them he knows who they are. He doesn\'t, but they leave.' }); } hit(); mood('J', -3); outcome({ who: ['J'], name: 'Jory', roll: c.txt, txt: 'They aren\'t scared of us, and they open fire.' }); } },
+      { t: 'Drop a decoy', icon: 'coin', cost: `${S().gear.decoy || 0} aboard`, dis: !S().gear.decoy, fn: () => { S().gear.decoy--; note('−1 decoy', 'n'); travel('A decoy drew off a ship that was following us'); outcome({ ...T, txt: 'The decoy sends out our signal, and they follow it instead of us.' }); } },
+      { t: 'Pay them to leave us alone', icon: 'coin', cost: '300 cr', dis: S().credits < 300, fn: () => { money(-300); outcome({ ...T, txt: '"Thank you, captain," says a voice, and both lights turn away.' }); } }] });
+  }
+
+  /* ------------------------------------------------------------ what you see */
+  const CLOCK = '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.500V8l2.500 1.500" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
+  const meter = n => `<span class="thr" title="Threat ${n} of 4">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? 'f' : ''}"></i>`).join('')}</span>`;
+  const payT = j => j.pay ? `${CUR}${j.pay}` : j.id === 'cores' && S().cargo.cores ? `~${CUR}${r10(S().cargo.cores * 440)}` : j.id === 'med' ? `~${CUR}${S().job.pay}` : '<span title="No pay named">–</span>';
+  const pips = j => j.r && j.r.stops.some(x => x.done) ? `<span class="prog">✓ ${tally(j)} done</span>` : j.r && j.r.stops.length > 2 ? `<span class="pips" title="${j.r.stops.length} stops">${j.r.stops.map(s => `<i class="${s.done ? 'f' : ''}"></i>`).join('')}</span>` : '';
+  // The due date, in the job's header. Orange: under two days, or less time than the trip takes. Red: past it. A new offer shows how long you would have.
+  const CAL = '<svg viewBox="0 0 20 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.500"><path d="M4 3h12v11H4zM4 6.500h12M7.500 1v3.500M12.500 1v3.500"/></svg>';
+  const dueOf = j => (j.r && j.r.due) || (j.c && j.c.due) || (j.g && j.g.due) || 0;
+  function dueLine(j) {
+    const s = state(j), d = dueOf(j), left = d - S().t; if (s === 'done' || s === 'no') return '';
+    if (s !== 'on') return j.r && j.r.days ? `<span class="ldue">${CAL}${j.r.days} days to finish</span>` : ''; if (!d) return '';
+    const e = cost(j); return `<span class="ldue ${left <= 0 ? 'over' : left < 48 || (e && e.h > left) ? 'soon' : ''}">${CAL}Due day ${day(d)} · ${left <= 0 ? 'late' : left < 48 ? `${left} h left` : `${Math.floor(left / 24)} days left`}</span>`;
+  }
+  // Where a job is: the town, then a planet mark with the planet's name and a cluster mark with the cluster's (the sector's) name.
+  // A name is bright when you have to travel to it and plain when you are already there.
+  const PLANET = '<svg viewBox="0 0 20 16" role="img" aria-label="Planet"><circle cx="10" cy="8" r="4.800" fill="currentColor"/><path d="M5.200 10.100C2.700 11.600 1.200 12.900 1.700 13.500c.700.900 5-.900 9.700-4s8-6.400 7.300-7.300c-.500-.600-2.300-.100-4.700 1.100" fill="none" stroke="currentColor" stroke-width="1.300"/></svg>';
+  const CLUSTER = '<svg viewBox="0 0 20 16" role="img" aria-label="Star cluster" fill="currentColor"><path d="M8 2.200l1.300 4 4 1.300-4 1.300-1.300 4-1.300-4-4-1.300 4-1.300z"/><circle cx="15.500" cy="3.500" r="1.700"/><circle cx="16.500" cy="10" r="1.300"/><circle cx="13.300" cy="13.500" r="1.500"/><circle cx="3" cy="2.800" r="1.200"/><circle cx="3.600" cy="13" r="1.200"/></svg>';
+  const cluster = p => api.secName(worldOf(p)).replace(' Sector', ''), elsewhere = p => api.secName(worldOf(p)) !== api.secName(base());
+  const inC = p => `<span class="lf ${elsewhere(p) ? 'lgo' : ''}">${CLUSTER}${cluster(p)}</span>`;
+  const tag = p => `<span class="lfs"><span class="lf ${worldOf(p) !== base() ? 'lgo' : ''}">${PLANET}${WORLDS[worldOf(p)].name}</span>${inC(p)}</span>`;
+  const spot = (p, pre = '') => `<span class="lo1">${pre ? `<i>${pre}</i>` : ''}<b>${PLACES[p].name}</b>${tag(p)}</span>`;
+  function locate(j) {
+    const q = j.r ? todo(j) : j.place ? [{ p: j.place }] : [], n = q.length; if (!n) return j.where && state(j) !== 'done' ? `<span class="lo1"><span>${j.where}</span></span>` : '';
+    if (n === 1) return spot(q[0].p, j.r ? 'To' : '');
+    if (n === 2) return spot(q[0].p, j.r.stops.length === 2 ? 'From' : 'Next') + spot(q[1].p, j.r.stops.length === 2 ? 'To' : 'Then');
+    const far = q.slice(1).filter(x => cluster(x.p) !== cluster(q[0].p)).map(x => x.p); // name the other cluster if the later stops leave this one
+    return spot(q[0].p, n === j.r.stops.length ? 'First' : 'Next') + `<span class="lo1"><i>Then</i><span>${n - 1} more stops</span>${far.length ? inC(far[0]) : ''}</span>`;
+  }
+  // The hologram: the planet a job is on, with the town lit. A job with several stops has a button for each. see = the stop on show.
+  let see = null;
+  const MAPICO = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.400" aria-hidden="true"><path d="M6 3H2.500v10.500H13V10M9 2.500h4.500V7M13.500 2.500L7.500 8.500"/></svg>';
+  const pin = p => { const w = WORLDS[worldOf(p)], c = (w.pins && w.pins[p]) || { saltmere: [400, 520], ferrow: [560, 650], kettle: [300, 760], flats: [260, 470] }[p] || [470, 600]; return [50 + (c[0] - 470) / 6.72, 50 + (c[1] - 600) / 6.72]; }; // the planet map draws its globe at 470,600 and 672 across
+  function holo(j) {
+    const L = j && state(j) !== 'done' ? j.r ? j.r.stops : j.place ? [{ p: j.place }] : [] : []; if (!L.length) return '';
+    let i = see && see.id === j.id && L[see.i] ? see.i : L.findIndex(x => !x.done); if (i < 0) i = 0;
+    const x = L[i], w = worldOf(x.p), W = WORLDS[w], [px, py] = pin(x.p), s = S(), also = [...new Set(L.map(y => y.p))].filter(p => p !== x.p && worldOf(p) === w);
+    const h = w !== base() && ['orbit', 'planet'].includes(s.phase) && !s.flight ? `${CLOCK}${dur(leg(base(), w, cargoT()).h)} away` : '', here = (s.flight && s.flight.leg === 'hop') || s.phase === 'space' ? 'On our way there' : s.phase === 'planet' && s.place === x.p ? 'You\'re here' : 'You\'re at this planet', open = s.phase !== 'planet';
+    const g = `${api.planetImg(W.art)}<svg class="grid" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width=".4"><circle cx="50" cy="50" r="49.500"/><ellipse cx="50" cy="50" rx="20" ry="49.500"/><ellipse cx="50" cy="50" rx="39" ry="49.500"/><path d="M50 .5v99M.5 50h99M7 25h86M7 75h86"/></g></svg>` +
+      also.map(p => (([a, b]) => `<i class="gjd" style="left:${a}%;top:${b}%"></i>`)(pin(p))).join('') + `<i class="gjp" style="left:${px}%;top:${py}%"></i><span class="gjn ${py > 72 ? 'up' : ''}" style="left:${clampX(px, PLACES[x.p].name.length)}%;top:${py}%">${PLACES[x.p].name}</span>`;
+    return `<div class="hglobe" ${open ? `data-go="mapat:${x.p}" tabindex="0" title="Show ${W.name} on the star map"` : ''}>${g}</div><div class="gjr"><div class="gjt">${open ? `<button class="gjw" data-go="mapat:${x.p}" aria-label="Show ${W.name} on the star map">${PLANET}${W.name}${MAPICO}</button>` : `<b class="gjw">${PLANET}${W.name}</b>`}<span class="gjs">${CLUSTER}${cluster(x.p)}</span><span class="gjs">${api.sysName(w)} system</span><span class="gjs gjh">${h || (w === base() ? here : '')}</span>` +
+      (L.length > 1 ? `<div class="gjb">${L.map((y, n) => `<button data-go="jb_see:${j.id}|${n}" class="${n === i ? 'on' : ''} ${y.done ? 'f' : ''}" aria-label="Stop ${n + 1}: ${PLACES[y.p].name}">${y.done ? '✓' : n + 1}</button>`).join('')}</div><span class="gja">${x.a || ''}</span>` : '') + '</div>' + clientBox(j) + '</div>';
+  }
+  /* ------------------------------------------------------------ the client */
+  // Who picks up when you call a company. [name, what they do, how they look (portrait.js), the ship they are on (range.js)]
+  const DESK = {
+    'Crossing Rail Depot': ['Hanne Dray', 'Freight clerk', 'f old bun glasses pale grey'], 'Port Ashby Freight Office': ['Curtis Lyle', 'Dispatcher', 'm short glasses brown black'], 'Millbrook Grain Co-op': ['Bess Amory', 'Co-op secretary', 'f brim braid tan fair'], 'The Tessel Lounge': ['Julian Marsh', 'Manager', 'm short tache pale brown'],
+    'Greyhaven Parish': ['Agnes Rook', 'Parish clerk', 'f old bun pale grey'], 'Orrin Ferry Works': ['Len Hobday', 'Foreman', 'm beard cap tan brown'], 'A friend on Lantern Row': ['No name given', 'Voice only', 'm hood stubble tan black'], 'Glasslight Lampworks': ['Ivy Sorrel', 'Shop foreman', 'f short goggles pale red'], 'Rookstack Fuel Board': ['Dov Kessler', 'Fuel clerk', 'm crop stubble tan black'],
+    "Haddon's Caravans": ['Rosa Haddon', 'Caravan master', 'f scarf long brown black'], "Wreckers' Guild": ['Big Anders', 'Guild steward', 'm bald beard scar pale red'], 'The Harvest Guild': ['Nadia Voss', 'Rope buyer', 'f braid tan brown'], 'The Skimmer Company': ['Felix Orme', 'Shift boss', 'm goggles stubble brown black'], 'The Ringhold families': ['Moira Callan', 'Speaks for the families', 'f old long pale grey'], 'Kelpline Ranchers': ['Jonah Pell', 'Rancher', 'm brim beard tan fair'],
+    'Rim Post': ['Lowell Tweed', 'Mail captain', 'm crop glasses pale brown', 'regards'], 'Rim Medical Relief': ['Dr. Amara Quist', 'Surgeon', 'f curly glasses dark black', 'mercy'], 'Long Yard Shipwrights': ['Gus Fairley', 'Shipwright', 'm old cap tache tan grey'], 'The Okoro family': ['Chidi Okoro', 'Father of the bride', 'm old beard dark grey'], 'Sable & Marsh, Collections': ['Verity Sable', 'Collections', 'f bun glasses pale black'],
+    'Meridian Survey': ['Anton Reyes', 'Survey lead', 'm glasses curly brown black'], 'Vane & Pell, Advocates': ['Lucille Vane', 'Advocate', 'f short pale grey old'], 'No name given': ['No name given', 'Voice only', 'm hood scarf dark black'], 'Saltmere job board': ['Winnie Pruitt', 'Runs the job board', 'f curly glasses tan brown'],
+  };
+  const ICONS = { call: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.500h3.200l1.600 4.300-2.200 1.700a12 12 0 0 0 5.900 5.900l1.700-2.200 4.300 1.600V18a2.500 2.500 0 0 1-2.700 2.500C10.200 20 4 13.800 3.500 6.200A2.500 2.500 0 0 1 6 3.500z"/></svg>', mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3zM3 6l9 7 9-7"/></svg>' };
+  function clientOf(j) { // { name, role, img, place, id } or null when nobody is behind the job
+    const r = j.from && S().res[j.from], P = j.from && SEC.people[j.from], home = (j.r && j.r.home) || (r && r.place) || j.place;
+    if (r) return { id: j.from, name: r.name, role: r.role, place: r.place && PLACES[r.place] ? r.place : home, img: api.facePic(j.from) || (P && P.look ? window.RimPortrait.uri(j.from, `${P.look.sex === 'woman' ? 'f' : 'm'} ${/young|old/.test(P.look.age) ? P.look.age : ''}`) : '') };
+    const d = DESK[j.by]; return d ? { name: d[0], role: d[1], place: home, img: window.RimPortrait.uri(d[3] ? d[3] + '_0' : j.by, d[2]), ship: d[3] } : null;
+  }
+  const lag = p => !p || sysOf(worldOf(p)) === sysOf(base()) ? 0 : 4 + 4 * jumpDays(worldOf(p), base()); // the same wait as any other call between stars
+  function clientBox(j) {
+    const c = clientOf(j); if (!c) return ''; const far = lag(c.place), sh = c.ship && api.ship(c.ship), can = !j.gone && (questions(j).length || (c.id && api.isContact(c.id)));
+    return `<div class="gjc"><i class="gjf" style="${c.img ? `background-image:url('${c.img}')` : ''}">${c.img ? '' : c.name[0]}</i><span class="gjo"><b>${c.name}</b><small>${sh ? `${sh.svg}${sh.n}` : c.role}</small></span>` + (can ? `<span class="gja2">${far ? '' : `<button data-go="jcall:${j.id}" aria-label="Call ${c.name}">${ICONS.call}Call</button>`}<button data-go="jmail:${j.id}" aria-label="Message ${c.name}">${ICONS.mail}Message</button></span>` : '') + '</div>';
+  }
+  // What you can ask, and what they say. A client who lies about pay says the job is safe and doesn't like the money question.
+  const CARGO = { mail: 'Letters, mostly, and a few small parcels. It\'s all legal.', relief: 'Fever medicine. It\'s all legal, and both towns need it badly.', engine: 'Engine parts. They\'re heavy, so tie them down well.', wedding: 'Two passengers and a cake. Please be careful with the cake.', debts: 'There\'s no cargo. You collect the money and bring back the ledger.', survey: 'There\'s no cargo. You read three instruments and write down the numbers.', witness: 'Two passengers. Please don\'t say their names on the radio.', relay: 'I can\'t tell you that. Please don\'t open it.' };
+  function questions(j) {
+    if (j.id === 'med' && !j.done && S().job.stage === 0) return [['cargo', 'What is the cargo?', 'It just says medicine. Nobody told me anything else.'], ['danger', 'Is it dangerous?', 'I don\'t know. They asked for a crew that won\'t talk, so I\'d be careful.'], ['pay', 'What does it pay?', `The card says about ${S().job.pay} cr. You can talk about the price in Saltmere.`]];
+    if (!j.r || j.done) return [];
+    const R = j.r, T = TPL[R.x], P = j.from && SEC.people[j.from], liar = P && P.liar, end = R.stops[R.stops.length - 1], hot = R.sealed || T.hot, gate = hot && todo(j).find(s => core(s.p)), cut = R.stops.reduce((a, s) => a + (s.cut || 0), 0), who = isG(end.p) ? SEC.people[SEC.places[end.p].who] : null, desk = LOCAL[end.p] && DESK[LOCAL[end.p][0]];
+    const meetAt = who ? who.name : desk && desk[1] !== 'Voice only' ? desk[0] : 'Somebody', at = `${PLACES[end.p].name} on ${WORLDS[worldOf(end.p)].name}`;
+    return [
+      ['cargo', 'What is the cargo?', CARGO[R.x] || (R.sealed ? 'I can\'t tell you that. Don\'t open it, and don\'t let the Core open it.' : R.rider != null ? `It's one passenger: ${R.cargo}.` : `${cap(R.cargo)}. It's all legal.`)],
+      ['danger', 'Is it dangerous?', liar ? 'No, not at all. It\'s easy work.' : [T.risk ? `It might be. ${T.risk[1]}.` : '', gate ? `There are Core scanners at ${PLACES[gate.p].name}, so be careful there.` : R.sealed ? 'Not if you keep the crate shut.' : ''].filter(Boolean).join(' ') || 'No. It\'s ordinary work.'],
+      ['time', 'How long do we have?', state(j) === 'on' ? `We need it done by day ${day(R.due)}.` : `You'd have ${R.days} days from when you say yes. I need an answer by day ${day(j.exp)}.`],
+      ['who', 'Who do we meet at the end?', `${meetAt} will meet you in ${at}.`],
+      ['pay', 'When do we get paid?', liar ? `You'll get your ${j.pay} cr. Don't you trust me?` : cut ? `You get ${cut} cr of it along the way, and the other ${j.pay - cut} cr at the end.` : `You get all ${j.pay} cr when it's delivered.`]];
+  }
+  function contact(i, how, back, last) { // how: 'call' answers at once, 'mail' answers later in the feed
+    const j = find(i), c = j && clientOf(j); if (!c) return; if (mute(j) || (!j.r && S().dark)) return alert('Turn the ID on to call', 3000);
+    const L = questions(j), known = c.id && api.isContact(c.id); if (!L.length) return known && api.callContact(c.id);
+    const h = lag(c.place) || 1, mail = how === 'mail' || lag(c.place) > 0, qa = j.qa || {}, wait = st().ask || [], head = s => `<div class="who"><div class="face npc pic" style="--p:100;background-image:url('${c.img}');background-size:cover;background-position:50% 20%"></div><div class="nm"><b>${c.name}</b>${s}</div></div>`;
+    if (!mail) api.snd.click();
+    card({ call: mail ? null : {}, leave: 1, name: c.name, line: mail ? 0 : 1, close: true, html: head(mail ? `Message · answer in about ${h} h` : `${j.from ? c.role : j.by} · live`), q: mail ? 'What do you want to ask?' : last ? `"${last}"` : '"Hello, captain. What do you want to know?"', opts: [
+      ...L.map(([k, q, a]) => { const sent = wait.some(x => x.j === j.id && x.k === k); return { t: q, sub: sent ? 'Waiting for an answer' : qa[k] && qa[k] === a ? 'Asked' : '', dis: sent, fn: () => {
+        if (mail) { (st().ask = st().ask || []).push({ j: j.id, k, q, a, from: c.name, short: j.short, due: S().t + h }); alert(`Message sent · answer in about ${h} h`, 3500); return back(); }
+        (j.qa = j.qa || {})[k] = a; contact(i, how, back, a); } }; }),
+      ...(known ? [{ t: 'Talk about something else', off: 1, fn: () => api.callContact(c.id, () => contact(i, how, back, last)) }] : []), { t: 'Back', fn: back }] });
+  }
+  function mailbag() { // answers that have come in
+    const b = st().ask; if (!b || !b.length || S().dark) return; const got = b.filter(x => x.due <= S().t); if (!got.length) return; st().ask = b.filter(x => x.due > S().t);
+    for (const x of got) { const j = find(x.j); if (j) (j.qa = j.qa || {})[x.k] = x.a; api.msg(x.from, `About "${x.short}". You asked: ${x.q} <em>"${x.a}"</em>`, { job: x.j }); }
+  }
+  const asked = j => { const Q = j.qa ? questions(j).filter(([k]) => j.qa[k]) : []; return Q.length ? `<dl class="jqa">${Q.map(([k, q]) => `<dt>${q}</dt><dd>"${j.qa[k]}"</dd>`).join('')}</dl>` : ''; };
+  const clampX = (x, n) => (h => Math.max(h, Math.min(100 - h, x)))(Math.min(50, n * 2.6 + 2)); // keep the town's name over the globe
+  // The most room it still has to have at any one time, in units: what is left to pick up, or what you promised to bring and don't have yet.
+  function need(j) {
+    if (state(j) === 'done') return null; if (j.c) { const t = one(Math.max(0, j.c.n - (S().hold[j.c.g] || 0))); return t ? { t } : null; }
+    if (j.id === 'med') return S().job.stage < 3 ? { t: .4, hot: 1, whole: 1 } : null; // the serum crate, until it is aboard
+    let c = 0, t = 0; if (j.r) todo(j).forEach(x => { c += x.t || 0; t = Math.max(t, c); }); return t > .0005 ? { t: one(t), hot: j.r.sealed, whole: j.r.sealed && t <= 1 } : null;
+  }
+  function item(j) {
+    const s = state(j), n = threat(j).n, e = s === 'done' ? null : cost(j);
+    return `<div class="jb ${s}" style="--j:${hue(j)}" data-go="job:${j.id}" tabindex="0" title="${WORD[s]}"><i class="jm">${MARK[s]}</i><span class="jt">${chip(j)}${j.short}</span><span class="jp">${payT(j)}</span>${s === 'done' ? '' : `<span class="jl2">${locate(j)}${dueLine(j)}</span>`}<span class="jc t${n}">${client(j)}${meter(n)}</span>` +
+      (e ? `<span class="je"><span title="Total travel time">${CLOCK}${dur(e.h)}</span><span title="Total fuel" class="${e.f > S().fuel ? 'lo' : ''}">${ICO.fuel}${e.f} m³</span>${api.volChip(need(j))}${pips(j)}</span>` : '') + '</div>';
+  }
+  // In a town, whatever starts, stops or ends there comes first. Refused work stays at the very bottom.
+  const local = (j, p) => state(j) !== 'no' && (at(j, p) || (j.r && j.st && j.r.home === p));
+  function list(p) {
+    const L = all().filter(j => state(j) !== 'done').map((j, i) => [j, i]).sort((a, b) => RANK[state(a[0])] - RANK[state(b[0])] || (b[0].t || 0) - (a[0].t || 0) || a[1] - b[1]).map(x => x[0]), old = S().jobs.filter(j => j.done);
+    return (S().dark ? '<p class="mute">ID off. No new work can reach you.</p>' : '') + (p ? (N => `<h4 class="jsec">${PLACES[p].name}</h4>${N.map(item).join('') || '<p class="mute">Nothing posted here today.</p>'}` + (L.length > N.length ? `<h4 class="jsec">Elsewhere</h4>${L.filter(j => !N.includes(j)).map(item).join('')}` : ''))(L.filter(j => local(j, p))) : L.map(item).join('')) + (old.length ? `<div class="jold" data-go="jb_past:x" tabindex="0">${st().past ? '▾' : '▸'} ${old.length} finished</div>` + (st().past ? [...old].reverse().map(j => `<div class="jb done" data-go="job:${j.id}" tabindex="0"><i class="jm">✓</i><span class="jt">${j.short}</span><span class="je">${j.status}</span></div>`).join('') : '') : '');
+  }
+  const btn = (k, j, t, c = '') => `<button class="jbtn ${c}" data-go="jb_${k}:${j.id}">${t}</button>`;
+  function detail(j) {
+    const s = state(j), T = threat(j), e = s === 'done' ? null : cost(j), q = todo(j), R = j.r, who = j.from && S().res[j.from];
+    const when = s === 'done' ? '' : R && s === 'on' ? '' : R && !j.gone ? ` · open until day ${day(j.exp)}` : '', cutT = R ? R.stops.reduce((a, x) => a + (x.done ? 0 : x.cut || 0), 0) : 0;
+    let i = 0;
+    return `<h4 class="jh ${s}" style="--j:${hue(j)}">${chip(j)}${j.short}</h4>${s === 'done' ? '' : `<div class="jl2">${locate(j)}${dueLine(j)}</div>`}<p class="jw ${s}">${MARK[s]} ${WORD[s]}${when}</p>${s === 'on' && R && R.stops.some(x => x.done) ? `<p class="jprog">${steps(j)}${tally(j)} done</p>` : ''}<p class="jf t${T.n}">${who && who.known ? A('person:' + j.from, client(j)) : client(j)}${meter(T.n)}</p>${s === 'done' ? '' : T.why.map(x => `<p class="jy t${T.n}">${x}</p>`).join('')}` +
+      (j.q ? `<p class="jq">"${j.q}"</p>` : '') + (s === 'done' ? '' : asked(j)) + (!R || s === 'done' ? (t => t ? `<p>${t}${/[.?!]$/.test(t) ? '' : '.'}</p>` : '')(s === 'on' && dueOf(j) ? plain(j.status).replace(/( · )?due day \d+( of Y\d+)?\.?\s*/i, '') : plain(j.status)) : '') +
+      `<div class="jpay"><b>${payT(j)}</b>${cutT ? `<span>${cutT} cr of it along the way</span>` : ''}</div>` +
+      (e ? `<div class="jtot"><span title="Total travel time">${CLOCK}${dur(e.h)}</span><span title="Total fuel" class="${e.f > S().fuel ? 'lo' : ''}">${ICO.fuel}${e.f} m³<small>about ${r10(e.f * FUEL_CR)} cr</small></span></div>${e.f > S().fuel ? `<p class="jn">You have ${Math.round(S().fuel)} m³. Refuel on the way.</p>` : ''}` : '') +
+      api.volRow(need(j)) +
+      (s === 'on' && api.stowed(j) ? `<p class="jstow">${api.stowed(j)}</p>` : '') +
+      (R && s !== 'done' ? `<ol class="jr">${R.stops.map(x => { const l = x.done ? null : e.legs[i++]; return `<li class="${x.done ? 'f' : ''}"><i>${x.done ? '✓' : ''}</i><span>${A('place:' + x.p, PLACES[x.p].name)}${x.done ? `<span class="ldone">Done${x.on ? `, day ${day(x.on)}` : ''}</span>` : `<span class="lo1">${tag(x.p)}</span>`}<em>${x.a}${x.t && !x.done ? ` <span class="jvol">${x.t > 0 ? '+' : '−'}${M3(Math.abs(x.t))} m³</span>` : ''}</em></span><small class="jl">${l && (l.h || l.f) ? `${dur(l.h)}<br>${l.f}%` : ''}</small></li>`; }).join('')}</ol>` : j.place && s !== 'done' ? `<p>${A('place:' + j.place, PLACES[j.place].name)} <span class="mute">${WORLDS[worldOf(j.place)].name}</span></p>` : '') +
+      (j.said ? `<p class="mute">${j.said}</p>` : '') +
+      (s === 'new' || s === 'read' ? (j.st && mute(j) ? `<p class="jn">${mute(j)}.</p>` : `<div class="jbs">${btn('take', j, 'Accept terms', 'yes')}${btn('refuse', j, 'Refuse', 'no')}${j.st && !j.asked ? btn('more', j, `Ask for more · ${haggle()}%`, 'ask') : ''}</div>`)
+        : s === 'no' && !j.gone ? `<div class="jbs">${btn('again', j, 'Reconsider', 'ask')}</div>` : s === 'on' && R && !R.stops.some(x => x.done) ? `<div class="jbs">${btn('quit', j, 'Back out', 'no')}</div>` : '');
+  }
+
+  /* ------------------------------------------------------------ the feed */
+  // One stream, newest first: what reached you, and where you went.
+  function feed() {
+    const L = [...S().msgs.map((m, i) => ({ t: m.t, m, i })), ...S().travel.map((e, i) => ({ t: e.t, e, i }))].sort((a, b) => b.t - a.t || (a.m && b.m || a.e && b.e ? b.i - a.i : a.m ? -1 : 1)).slice(0, 140); let d = null;
+    return L.map(x => { const n = day(x.t), h = n !== d ? `<p class="fd">Day ${d = n}</p>` : ''; return h + (x.m ? `<div class="fm ${x.m.prod ? 'fcore ' : ''}${x.m.read ? '' : 'unread'}" data-go="msg:${x.i}" tabindex="0"><span class="fh">${hh(x.t)}</span><span><b>${x.m.from}</b><span class="fx">${x.m.txt}</span></span></div>` : `<div class="fv"><span class="fh">${hh(x.t)}</span><span>${x.e.x}</span></div>`); }).join('');
+  }
+  return { dueLine, fly, item1: item, holo, locate, contact, clientOf, questions, count, hue, chip, tick, list, detail, feed, find, state, threat, cost, read, act, unread, active, here, at, run, plan, tail, add, complex, simple, take, st, TPL, COMPLEX, RUN, sync, route,
+    label: p => { const x = here(p); return x ? x[1].a : 'Job'; }, badge: p => S().jobs.filter(j => at(j, p)).map(j => `<span class="badge job">${chip(j)}Job: ${j.short}</span>`).join('') };
+};

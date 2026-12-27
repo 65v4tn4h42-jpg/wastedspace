@@ -1,0 +1,8 @@
+/* stores.js: tabs on the Core store and market cards, and the second line on a pin */
+.card .stabs{display:flex;flex-wrap:wrap;gap:4px 20px;margin:4px 0 14px;border-bottom:1px solid rgba(255,207,122,.22)}
+.card .stabs button{all:unset;cursor:pointer;padding:8px 0 9px;margin-bottom:-1px;font-size:17px;color:rgba(255,236,205,.68);border-bottom:2px solid transparent}
+.card .stabs button:hover{color:#ffe6b8}
+.card .stabs button:focus-visible{outline:2px solid #ffcf7a;outline-offset:3px}
+.card .stabs button[aria-selected=true]{color:#ffe6b8;border-bottom-color:#ffcf7a}
+.card .sline{margin:0 0 10px;font-size:16px;line-height:1.4;color:rgba(255,236,205,.75)}
+.spot small{font-size:14px;opacity:.68}

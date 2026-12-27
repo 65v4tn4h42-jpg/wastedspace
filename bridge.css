@@ -1,0 +1,85 @@
+/* The working lights and screens of the bridge, and the holograms. Built by bridge.js. */
+/* the two painted lamps: the light itself is drawn in the scene, these are the buttons over them */
+.plamp{position:absolute;top:96px;width:92px;height:60px;border-radius:8px}#comLamp{left:562px}#warnLamp{left:1218px}
+.plamp svg{position:absolute;left:50%;top:62px;width:17px;height:17px;margin-left:-8px;color:rgba(214,196,164,.5)}
+.plamp:hover{box-shadow:0 0 0 2px rgba(255,235,200,.3)}.plamp:active{transform:translateY(1px)}
+#comLamp.ring svg{color:#ff9a86}#comLamp.live svg{color:#8ef59a}#warnLamp.bad svg{color:#ffc65a}
+/* the ID switch: a fat square button somebody bolted over the old panel */
+#idSw{position:absolute;left:434px;top:92px;width:104px;height:66px;border-radius:6px;display:flex;align-items:center;justify-content:center;gap:12px;background:linear-gradient(170deg,#4b4336,#2a251d 60%,#1a1712);box-shadow:inset 0 1px 0 rgba(255,235,200,.28),inset 0 -3px 5px rgba(0,0,0,.6),0 0 0 3px #0c0a07,0 4px 9px #000}
+#idSw::before{content:"";position:absolute;inset:5px;pointer-events:none;background:radial-gradient(circle at 2px 2px,#a99b80 0 1.500px,#17130d 1.700px 3px,transparent 3.200px) 0 0/90px 52px}
+#idSw b{font:400 31px/1 'Share Tech Mono',monospace;letter-spacing:.06em;color:#e6dbc0;text-shadow:0 -1px 0 rgba(0,0,0,.85),0 1px 0 rgba(255,235,200,.16)}
+#idSw i{width:26px;height:34px;border-radius:4px;border:1px solid rgba(0,0,0,.7);background:radial-gradient(circle at 50% 38%,#ffd2c8,#ff3a20 50%,#7a1408);box-shadow:0 0 14px rgba(255,60,30,.8),inset 0 0 3px #000}
+#idSw.on i{background:radial-gradient(circle at 50% 38%,#e0ffe0,#3fd65a 50%,#17602a);box-shadow:0 0 14px rgba(80,240,110,.75),inset 0 0 3px #000}
+#idSw:hover{filter:brightness(1.2)}#idSw:active{transform:translateY(2px)}
+#lights{width:312px}#life{width:112px}
+/* the Core's own screen, cold and tidy, screwed to somebody else's ship */
+#core{--c:#b9f2d0;position:absolute;left:107px;top:1041px;width:369px;height:105px;padding:9px 13px 7px;border-radius:5px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;text-align:left;font-family:'Share Tech Mono',monospace;color:#dbe9f2;background:radial-gradient(ellipse at 50% 20%,#14222c,#070d12 90%);box-shadow:inset 0 0 18px rgba(150,200,230,.12)}
+#core.a{--c:#ffc65a}#core.r{--c:#ff7a58}#core:hover,#core.sel{background:radial-gradient(ellipse at 50% 20%,#1d3140,#0a131a 90%)}
+#core>span{display:flex;align-items:center;white-space:nowrap}
+.ch{gap:9px}.ch svg{width:23px;height:23px;color:#a9c6d6}.ch b{font-weight:400;font-size:18px;color:#a9c6d6}.ch em{margin-left:auto;font-style:normal;font-size:24px;line-height:1;color:var(--c);text-shadow:0 0 10px var(--c)}
+.cm{gap:12px}.cm>b{font-weight:400;font-size:20px;line-height:1;width:32px;text-align:right;color:var(--c)}
+.cb{flex:1;display:flex;height:17px;padding:2px;border:1px solid rgba(169,198,214,.35);-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(5% - 2px),transparent calc(5% - 2px) 5%);mask:repeating-linear-gradient(90deg,#000 0 calc(5% - 2px),transparent calc(5% - 2px) 5%);background:rgba(169,198,214,.08)}
+.cb i{background:var(--c);box-shadow:0 0 10px var(--c);transition:width .8s}.cb u{background:repeating-linear-gradient(115deg,#ffc65a 0 3px,transparent 3px 7px);opacity:.8;transition:width .8s}
+#core .cl{display:block;font-size:16px;line-height:1.2;color:rgba(190,214,226,.8);overflow:hidden;text-overflow:ellipsis}#core .cl.w{color:var(--c)}#core.g .cl.w{color:#ffc65a}
+#core.off{--c:#6d7d87;background:repeating-linear-gradient(0deg,rgba(160,190,205,.05) 0 1px,transparent 1px 4px),#080c0f}#core.off::after{content:"";position:absolute;left:0;right:0;height:22px;top:-22px;background:linear-gradient(180deg,transparent,rgba(180,210,225,.14),transparent);animation:coreroll 3.4s linear infinite}@keyframes coreroll{to{top:110px}}
+/* food grade and the reserve tank on the needs console */
+.need .ng{font-style:normal;font-size:25px;line-height:1;margin-left:4px;padding:3px 6px 2px;border:1px solid currentColor;border-radius:3px;align-self:center;text-shadow:none}
+.ng.g-A{color:#8ef59a}.ng.g-B{color:#b9e88a}.ng.g-C{color:#ffe08a}.ng.g-D{color:#ffae62}.ng.g-E{color:#ff7a58}
+.need .bar3{display:block;height:6px;margin-top:5px;border-radius:2px;background:rgba(255,198,90,.14)}.need .bar3 i{display:block;height:100%;border-radius:2px;background:#ffc65a;box-shadow:0 0 8px #ffb040}.need .bar3+.nl{margin-top:4px}
+/* the intercom: whoever is speaking lights up, whoever is calling you pulses */
+#log .crewrow{margin:0 0 8px;flex:none}
+.crewrow .talk .face,.crewrow .want .face{position:relative}
+.crewrow .talk{background:rgba(142,245,154,.12)}.crewrow .talk .face{animation:talk 1.1s ease-in-out infinite}.crewrow .want .face{animation:want 1s ease-in-out infinite}.crewrow .talk span{color:#d9ffdd}
+@keyframes talk{0%,100%{box-shadow:0 0 0 3px #0a0f11,0 0 0 6px rgba(142,245,154,.9),0 0 14px rgba(142,245,154,.5)}50%{box-shadow:0 0 0 3px #0a0f11,0 0 0 9px rgba(142,245,154,.45),0 0 28px rgba(142,245,154,.9)}}
+@keyframes want{0%,100%{box-shadow:0 0 0 3px #0a0f11,0 0 0 5px rgba(255,198,90,.2)}50%{box-shadow:0 0 0 3px #0a0f11,0 0 0 8px rgba(255,198,90,.85),0 0 24px rgba(255,180,60,.9)}}
+@media (prefers-reduced-motion:reduce){.crewrow .talk .face{box-shadow:0 0 0 3px #0a0f11,0 0 0 7px #8ef59a}.crewrow .want .face{box-shadow:0 0 0 3px #0a0f11,0 0 0 7px #ffc65a}}
+
+/* ---------------------------------------------------------------- holograms */
+#cards .card.holo,.beam,.hfig{--h:127,230,240;--w:600px;--x:846px}
+#cards .card.holo.wide{--w:800px}#cards .card.holo.call{--w:600px;--x:942px}#cards .card.holo.call.wide{--w:690px;--x:950px}
+#cards .card.holo.alarm,.beam.alarm{--h:255,150,104}
+#cards .card.holo{left:calc(var(--x) - var(--w)/2)!important;bottom:470px!important;top:auto!important;width:var(--w);max-height:492px;overflow-y:auto;padding:18px 22px;scrollbar-width:thin;scrollbar-color:rgba(var(--h),.4) transparent;
+  color:rgb(var(--h));text-shadow:0 0 8px rgba(var(--h),.45);border:1px solid rgba(var(--h),.5)!important;border-radius:3px!important;
+  background:repeating-linear-gradient(0deg,rgba(var(--h),.05) 0 1px,transparent 1px 4px),linear-gradient(180deg,rgba(6,24,32,.84),rgba(8,34,44,.8) 70%,rgba(var(--h),.2))!important;
+  box-shadow:0 0 0 1px rgba(var(--h),.12),0 0 34px rgba(var(--h),.28),inset 0 0 44px rgba(var(--h),.12)!important;backdrop-filter:blur(5px)!important;transform-origin:50% 100%;animation:holoin .42s cubic-bezier(.2,.8,.3,1)}
+#cards .card.holo.alarm{background:repeating-linear-gradient(0deg,rgba(var(--h),.05) 0 1px,transparent 1px 4px),linear-gradient(180deg,rgba(34,14,8,.86),rgba(44,18,10,.82) 70%,rgba(var(--h),.2))!important}
+@keyframes holoin{0%{opacity:0;transform:scale(.7,.02)}45%{opacity:.8;transform:scale(1.01,.5)}60%{opacity:.45}100%{opacity:1;transform:none}}
+#cards .card.holo::after{display:none}
+.holo .q,.holo .outcome{color:#e6fbff!important}.holo .q em,.holo .outcome em{color:#fff!important;text-shadow:0 0 10px rgb(var(--h))!important}
+.holo .who .nm{color:rgba(var(--h),.8)!important}.holo .who .nm b{color:#f0fdff!important}
+.holo .opt{background:rgba(var(--h),.07)!important;border:1px solid rgba(var(--h),.3)!important;border-left:3px solid rgba(var(--h),.75)!important;color:#e6fbff!important}
+.holo .opt:hover:not([disabled]){background:rgba(var(--h),.2)!important;border-color:rgb(var(--h))!important}
+.holo .opt .lb small,.holo .roll{color:rgba(var(--h),.78)!important}.holo .cost{color:#e6fbff!important}
+.holo .go{background:rgba(var(--h),.2)!important;border-color:rgb(var(--h))!important;color:#f0fdff!important;box-shadow:0 0 18px rgba(var(--h),.3)!important}.holo .go:hover{background:rgba(var(--h),.34)!important}
+.holo .x{color:rgba(var(--h),.8);z-index:3}.holo .cardpic{height:130px;filter:saturate(.6) brightness(1.05)}
+.holo.alarm .q,.holo.alarm .outcome,.holo.alarm .opt,.holo.alarm .cost,.holo.alarm .go,.holo.alarm .who .nm b{color:#fff1ea!important}
+#cards .card.holo.wide:not(.dossier){display:grid;grid-template-columns:1fr 1fr;gap:8px}.holo.wide>*:not(.opt){grid-column:1/-1}.holo.wide .opt{margin-top:0;font-size:18px}.holo.wide .q{margin-bottom:6px}.holo.wide .who{margin-bottom:2px}
+/* the light it is made of: a slot in the console edge, and the beam above it */
+.beam{position:absolute;left:calc(var(--x) - 300px);top:690px;width:600px;height:62px;pointer-events:none!important;z-index:19;background:linear-gradient(0deg,rgba(var(--h),.6),rgba(var(--h),.12) 75%,transparent);clip-path:polygon(0 0,100% 0,66% 100%,34% 100%);animation:beam 3.1s ease-in-out infinite}
+.beam.call{--x:846px;left:446px;width:850px}
+@keyframes beam{0%,100%{opacity:.75}48%{opacity:.95}50%{opacity:.55}52%{opacity:.95}}
+.hfig{position:absolute;left:414px;top:270px;width:212px;height:432px;z-index:19;pointer-events:none!important;background-size:cover;background-position:50% 0;mix-blend-mode:screen;filter:grayscale(1) contrast(1.35) brightness(2) sepia(1) hue-rotate(143deg) saturate(2.4);animation:holofig .6s ease-out,figflick 5.3s linear infinite .6s;
+  -webkit-mask:repeating-linear-gradient(0deg,#000 0 2px,rgba(0,0,0,.45) 2px 4px),linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent),linear-gradient(0deg,transparent,#000 14%,#000 94%,transparent);-webkit-mask-composite:source-in;mask:repeating-linear-gradient(0deg,#000 0 2px,rgba(0,0,0,.45) 2px 4px),linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent),linear-gradient(0deg,transparent,#000 14%,#000 94%,transparent);mask-composite:intersect}
+.hfig.bust{top:470px;height:222px}.hfig.shade{filter:none;opacity:.75}.hfig.shade svg{width:100%;height:100%}.hfig.dim{opacity:.35}
+@keyframes holofig{from{opacity:0;transform:translateY(30px) scaleY(.6)}}@keyframes figflick{0%,71%,74%,100%{opacity:.95}72%{opacity:.55;transform:translateX(3px)}73%{opacity:.9;transform:translateX(-2px)}}
+.hfig.dim{animation:figdim 1s infinite}@keyframes figdim{50%{opacity:.12}}
+#cards .holo.call .who .face.npc{display:none}
+.ringbar{display:flex;gap:9px;justify-content:center;padding:14px 0 18px}.ringbar i{width:12px;height:12px;border-radius:50%;background:rgb(var(--h));animation:ringdot 1s infinite}.ringbar i:nth-child(2){animation-delay:.12s}.ringbar i:nth-child(3){animation-delay:.24s}.ringbar i:nth-child(4){animation-delay:.36s}.ringbar i:nth-child(5){animation-delay:.48s}@keyframes ringdot{0%,60%,100%{opacity:.2}25%{opacity:1;box-shadow:0 0 12px rgb(var(--h))}}
+/* open talk, as a hologram */
+.holo.tk .tklog{height:216px;scrollbar-color:rgba(var(--h),.4) transparent}.holo .tklog .them{color:#e6fbff}.holo .tklog .you{color:#ffe2ad}.holo .tklog .sys{color:rgba(var(--h),.75)}
+.holo .tkbar input{color:#f0fdff;background:rgba(0,14,20,.6);border-color:rgba(var(--h),.45)}.holo .tkbar input:focus{outline-color:rgb(var(--h))}
+.holo .tkmic:not(.on),.holo .tksend{color:#e6fbff;background:rgba(var(--h),.2);box-shadow:inset 0 0 0 1px rgba(var(--h),.6)}.holo .tkvoice{color:rgba(var(--h),.85)}.holo .tkmute{color:rgba(var(--h),.8)}
+/* the bench */
+#cards .card.holo.bench{--w:800px}.holo.bench .sg>b{color:rgba(var(--h),.8)}.holo .chip{color:#e6fbff;border-color:rgba(var(--h),.35);background:rgba(var(--h),.07)}.holo .chip:hover:not(:disabled){border-color:rgb(var(--h))}.holo .chip.on{background:rgb(var(--h));color:#04161b;border-color:#fff}
+.holo.bench .say input{border-color:rgba(var(--h),.45);color:#f0fdff}.holo.bench .say input::placeholder{color:rgba(var(--h),.65)}.holo.bench .say button{border-color:rgb(var(--h));background:rgba(var(--h),.2);color:#f0fdff}.holo.bench .sl,.holo.bench .sl b,.holo.bench .sl em{color:#e6fbff}
+/* a crew profile, inside the windshield. The buttons stay put while the page scrolls */
+#cards .card.holo.dossier{--w:896px;height:496px;max-height:none;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:minmax(0,1fr);grid-auto-rows:auto;gap:8px;overflow:hidden;padding:18px 20px 16px;z-index:20}
+.holo.dossier .dos{grid-column:1/-1;margin:0;grid-template-columns:214px minmax(0,1fr);gap:0 24px;min-height:0}
+.holo.dossier .opt{grid-column:span 2;width:auto;margin:0;min-height:50px;font-size:17px;padding:5px 10px}.holo.dossier .dos:nth-last-child(-n+3)~.opt{grid-column:span 3}
+.holo.dossier .dos aside,.holo.dossier .dos main{min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(var(--h),.45) transparent}.holo.dossier .dos aside{gap:4px;scrollbar-width:none}.holo.dossier .dos main{padding-right:30px}
+.holo.dossier .dos .fig{width:92px;height:104px;object-position:50% 14%;flex:none;border-radius:3px;box-shadow:0 0 0 1px rgba(var(--h),.45),0 0 18px rgba(var(--h),.25);filter:grayscale(.75) sepia(.5) hue-rotate(145deg) saturate(1.6) brightness(1.12)}
+.holo.dossier .pn b{font-size:25px;color:#f0fdff}.holo.dossier .pn span,.holo.dossier h5{color:rgb(var(--h))}.holo.dossier .dnow,.holo.dossier .dsk{color:#cfeaf0}.holo.dossier .dfile,.holo.dossier .dim{color:rgba(var(--h),.7)!important}
+.holo.dossier .dos .past{font-size:19px;color:#e6fbff;margin-bottom:12px}.holo.dossier section{border-top-color:rgba(var(--h),.25);margin-bottom:11px;padding-top:9px}.holo.dossier section p{font-size:17px}
+.holo.dossier .who2 b,.holo.dossier .steps li.on{color:#f0fdff}.holo.dossier .who2 span,.holo.dossier .two li,.holo.dossier .jots li{color:#cfeaf0}.holo.dossier .steps li,.holo.dossier .jots i{color:rgba(var(--h),.65)}.holo.dossier .jots .up{color:#bff0cf}.holo.dossier .jots .dn{color:#ffb8a4}
+.holo.dossier .dos .meter{flex:none;height:8px}.holo.dossier .dos aside>*{flex:none}.holo.dossier .dsk{margin-top:3px;gap:3px 12px}
+.holo.dossier .dos aside{display:grid;grid-template-columns:92px minmax(0,1fr);align-content:start;column-gap:12px}.holo.dossier .dos aside>*{grid-column:1/-1}.holo.dossier .dos aside>.fig,.holo.dossier .dos aside>.face{grid-column:1}.holo.dossier .dos aside>.pn{grid-column:2;align-self:center}.holo.dossier .dos aside>.face{width:84px;height:84px;margin:6px 0}

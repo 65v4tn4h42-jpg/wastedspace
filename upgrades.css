@@ -1,0 +1,8 @@
+/* ship upgrades and the shuttle, see upgrades.js */
+#yardBar{display:none}
+.crops{display:flex;flex-wrap:wrap;gap:4px 14px}.crops b{font-weight:400;color:#d2ffd6;border-bottom:1px solid currentColor}
+.upc{font-weight:400;color:#ffc65a;white-space:nowrap}
+.crewrow .gone .face{opacity:.35;filter:grayscale(.7)}.bunk.gone .face{opacity:.3}
+.pk #yardBar{display:flex;gap:8px;margin:8px 0;width:100%;grid-column:1/-1;font-family:'Share Tech Mono',monospace;font-size:17px}
+.pk #yardBar button{flex:1;min-height:48px;display:grid;grid-template-columns:22px 1fr;align-items:center;column-gap:8px;text-align:left;padding:6px 10px;border:1px solid rgba(142,245,154,.3);border-radius:6px;color:#8ef59a;background:rgba(142,245,154,.06);font:inherit}
+.pk #yardBar svg{width:20px;height:20px;grid-row:1/3}.pk #yardBar b{font-weight:400;color:#d2ffd6}.pk #yardBar small{grid-column:2;opacity:.75}

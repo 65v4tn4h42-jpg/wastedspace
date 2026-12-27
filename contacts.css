@@ -1,0 +1,30 @@
+/* The contact list on the left amber screen, and the call button on a contact's page. */
+.con{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 10px!important}
+.con .face{margin:0}.con .cn{display:flex;flex-direction:column;min-width:0}.con .cn .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.con .cn .mute{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.con.ringing{background:rgba(255,200,120,.12)}.con.ringing .face,.callb.ringing{animation:conring 1s infinite}@keyframes conring{50%{box-shadow:0 0 0 3px rgba(255,207,122,.55),0 0 18px rgba(255,207,122,.6)}}
+.csig{width:9px;height:9px;border-radius:50%;justify-self:end}.csig.live{background:#8ef59a;box-shadow:0 0 7px #8ef59a}.csig.off{background:#4a3a24}.csig.far{width:auto;height:auto;border-radius:0;font-size:14px;color:rgba(255,207,122,.6);white-space:nowrap}
+.cf{font-style:normal;font-size:12px;margin-left:7px;letter-spacing:1px}.cf.up{color:#8ef59a}.cf.dn{color:#ff9f86}.cf .cur{width:12px;height:12px}
+.conwait{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0 10px;margin-bottom:6px;border-bottom:1px solid rgba(255,207,122,.2)}
+.conwait button,.callb{font:inherit;color:#ffe2ad;background:linear-gradient(180deg,#6b4714,#422a0a);box-shadow:inset 0 1px 0 rgba(255,220,160,.35),0 0 0 1px rgba(255,207,122,.4);border-radius:4px;padding:5px 12px;white-space:nowrap;cursor:pointer}.conwait button:hover,.callb:hover:not(:disabled){filter:brightness(1.12)}
+.callb{display:block;width:100%;font-size:18px;padding:9px 12px;margin:4px 0 12px}.callb:disabled{background:rgba(255,207,122,.14);color:rgba(255,207,122,.7);cursor:default}
+.conq{font-size:.78em;opacity:.75}
+/* Open conversation on a call, and the voice switch. */
+.tkmute{position:absolute;right:calc(clamp(60px,calc(44px/var(--k,1)),112px) + 26px);top:20px;z-index:3;width:30px;height:30px;padding:4px;color:rgba(255,207,122,.7);cursor:pointer}.tkmute.on{color:#8ef59a;filter:drop-shadow(0 0 5px #8ef59a)}.tkmute svg,.tkmic svg{width:22px;height:22px;display:block}
+.card.tk{width:520px}
+.tklog{height:250px;overflow-y:auto;margin:6px 0 10px;padding-right:8px;display:flex;flex-direction:column;gap:9px;scrollbar-width:thin}.tklog p{margin:0;font-size:19px;line-height:1.35;max-width:92%;white-space:pre-wrap;overflow-wrap:anywhere}.tklog p:first-child{margin-top:auto}
+.tklog .them{color:#ffe2ad}.tklog .you{align-self:flex-end;text-align:right;color:#9fdfe6}.tklog .sys{font-size:15px;color:rgba(255,207,122,.6);font-style:italic}.tklog .dots{animation:tkdots 1s infinite}@keyframes tkdots{50%{opacity:.25}}
+.tkbar{display:flex;gap:8px;align-items:stretch}.tkbar input{flex:1;min-width:0;font:inherit;font-size:18px;color:#ffe9c4;background:rgba(0,0,0,.45);border:1px solid rgba(255,207,122,.35);border-radius:4px;padding:10px 12px}.tkbar input:focus{outline:2px solid rgba(255,207,122,.6)}.tkbar input:disabled{opacity:.4}
+.tkmic,.tksend,.tkok{font:inherit;font-size:17px;color:#ffe2ad;background:linear-gradient(180deg,#6b4714,#422a0a);box-shadow:inset 0 1px 0 rgba(255,220,160,.35),0 0 0 1px rgba(255,207,122,.4);border-radius:4px;padding:8px 14px;cursor:pointer}.tkmic{padding:8px 10px}.tkmic.on{color:#fff;background:#a5281a;animation:tkdots 1.2s infinite}.tkbar button:disabled,.tkok:disabled{opacity:.4;cursor:default}
+.tkok{display:flex;justify-content:space-between;gap:12px;width:100%;margin-bottom:10px;padding:11px 14px;text-align:left;background:linear-gradient(180deg,#2c5a34,#173a1e);box-shadow:inset 0 1px 0 rgba(200,255,210,.3),0 0 0 1px rgba(142,245,154,.5)}.tkok b{font-weight:400;white-space:nowrap}.tkok .cur{width:14px;height:14px;margin-right:4px}
+.pk .tkmute.tkmute{right:72px}
+/* Back and End call, at the foot of every card in a call. */
+#tkslot{position:fixed;left:150px;top:8px;width:40px;height:40px;z-index:60;pointer-events:none}
+.tknote{margin:10px 0 4px;padding:9px 12px;font-size:16px;line-height:1.35;color:#ffe2ad;background:rgba(255,198,90,.1);border-left:3px solid #ffc65a;border-radius:3px;grid-column:1/-1}
+.tknote div{display:flex;gap:10px;margin-top:9px}.pk .tknote button{min-height:44px;flex:1;padding:0 4px}
+.tknote button{padding:0 14px;min-height:clamp(40px,calc(44px/var(--k,1)),70px);font:inherit;color:#ffe2ad;background:rgba(255,198,90,.14);box-shadow:inset 0 0 0 1px rgba(255,207,122,.5);border-radius:3px;cursor:pointer}
+/* the last row of a call. Nothing here is sticky, not even the ×: it would lie over the answers and their prices. × is at the top, End call at the bottom. */
+#cards .card.card:not(.wide):has(>.cfoot) .x,.pk #deck #cards .card.card.card:has(>.cfoot) .x{position:relative;top:0}
+.cfoot{display:flex;gap:10px;margin-top:14px;padding:2px 0}.pk .cfoot button{min-height:52px}.pk #deck #cards .card.card.card:has(>.cfoot){padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}@media(max-height:480px){.pk .holo.tk .tklog{height:84px}.pk .cfoot button{min-height:46px}}.cfoot button{flex:1;min-height:clamp(52px,calc(44px/var(--k,1)),80px);font:inherit;font-size:18px;border-radius:3px;cursor:pointer;color:#ffe2ad;background:rgba(255,198,90,.1);box-shadow:inset 0 0 0 1px rgba(255,207,122,.4)}.cfoot .cend{color:#ffc4b3;background:rgba(200,60,40,.24);box-shadow:inset 0 0 0 1px rgba(255,130,105,.6)}.cfoot button:hover{filter:brightness(1.35)}.cfoot .reacts{margin-left:10px}
+.holo .cfoot .cback{color:#e6fbff;background:rgba(var(--h),.12);box-shadow:inset 0 0 0 1px rgba(var(--h),.45)}
+.tkvoice{font:inherit;font-size:15px;color:rgba(255,207,122,.75);cursor:pointer;padding:10px 0 0}
+.cwill{color:#8ef59a}

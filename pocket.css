@@ -1,0 +1,114 @@
+/* The phone layout (pocket.js). Everything here is under body.pk, except the button that switches layouts. */
+#deck,#pkTop{display:none}
+#pkSwap{position:fixed;right:8px;bottom:8px;z-index:70;width:44px;height:44px;border-radius:50%;font-size:22px;line-height:1;color:#d8ccb4;background:rgba(0,0,0,.6);border:1px solid rgba(255,230,190,.25)}#pkSwap[hidden]{display:none}
+.pk #pkSwap{top:6px;right:8px;bottom:auto;width:40px;height:40px;font-size:18px;z-index:12}
+.pk.wide #pkSwap{right:auto;left:104px}
+.pk #stage{left:0;top:0;transform-origin:0 0}
+.pk #deck{display:block;position:fixed;z-index:10;overflow:hidden;background:#0a0c0c;box-shadow:0 -1px 0 rgba(255,230,190,.2);font-size:16px}
+.pk #pkTop{display:flex;gap:6px;position:fixed;left:8px;top:6px;z-index:12}
+.pk #pkTop button{position:static;width:40px;height:40px;background:rgba(0,0,0,.55);color:#d8ccb4;font-size:18px}
+.pkv{display:none;height:100%;flex-direction:column}
+#deck[data-v=bridge] [data-for=bridge],#deck[data-v=scene] [data-for=scene],#deck[data-v=map] [data-for=map]{display:flex}
+.pkscroll{flex:1;min-height:0;overflow-y:auto;padding:0 12px 20px}
+
+/* ---- the bridge */
+.pk #pkStat{display:flex;gap:6px;padding:8px 10px 6px;flex:none}
+.pk #banner{position:relative;left:0;top:0;flex:1;width:auto;height:60px;background:#120b04}
+.pk #banner .clock{gap:3px;padding:0 8px}.pk #banner .tick{display:none}
+.pk #banner .now{display:flex;flex-direction:column;gap:5px}.pk #banner .dt{font-size:14px!important}
+.pk #banner{font-family:'Share Tech Mono',monospace}.pk .trip{grid-template-columns:auto 40px auto;justify-content:space-between;gap:5px;font-size:14px;letter-spacing:-.03em;padding-top:4px}.pk .trip .lt b{font-size:14px}.pk .trip .lt i{width:42px}
+.pk #banner .al{font-size:15px}
+.pk #comLamp,.pk #idSw{position:relative;left:0;top:0;width:46px;height:60px;flex:none;border-radius:6px;background:linear-gradient(170deg,#4b4336,#2a251d 60%,#1a1712)}
+.pk #comLamp svg,.pk #warnLamp svg{position:static;margin:0;width:26px;height:26px;color:#e6dbc0}.pk #comLamp.ring{animation:blink 1s infinite;background:#7a1c10}.pk #comLamp.live{background:#1d5a2a}
+.pk #idSw{flex-direction:column;gap:5px}.pk #idSw::before{display:none}.pk #idSw b{font-size:18px}.pk #idSw i{width:26px;height:16px}
+.pk #pkRun{flex:none;padding:0 10px}
+.pk #needs{position:static;width:auto;height:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.pk .need{padding:4px 0;min-height:58px;justify-content:flex-start}
+.pk .need .nt{font-size:13px;line-height:16px}.pk .need .nt svg{width:13px;height:13px}
+.pk .need .nb,.pk .need[data-go="need:food"] .nb{height:26px;margin:2px 0;gap:2px}
+.pk .need .nb b,.pk .need .nb b.l5,.pk .need .nb b.l6,.pk .need[data-go="need:food"] .nb b{font-size:24px;letter-spacing:-.02em}.pk .need .nb small,.pk .need[data-go="need:food"] .nb small{font-size:13px}.pk .need .ng{font-size:14px;padding:1px 3px 0;margin-left:2px}
+.pk .need .bar2{height:7px;padding:1px}.pk .need .nl{display:none}.pk .need[data-go="need:food"] .nl{display:block;position:static;margin:3px 0 0;font-size:12px;line-height:14px;max-width:none}
+.pk #helm{position:static;width:auto;height:auto;padding:4px 0 6px}
+.pk #helm .scanrow{grid-template-columns:52px 1fr 1fr 52px;margin:0}.pk #helm .scan{width:52px;height:56px;padding:5px;border-radius:9px}.pk #helm .scan svg{width:30px;height:38px}
+.pk #helm .slab{font-size:18px;text-align:left;padding-left:10px}.pk #helm .slab.chart{text-align:right;padding:0 10px 0 0}
+.pk #helm .hb{margin-top:8px}.pk #helm .hb:not(:has(button:not(:disabled))){display:none}.pk #helm .hbtn,.pk #helm #hOut{position:static;min-height:44px;font-size:17px}
+#pkNav{display:flex;flex:none;border-bottom:1px solid rgba(255,207,122,.3)}
+#pkNav button{flex:1 1 auto;min-height:44px;padding:0 4px;font:16px 'Share Tech Mono',monospace;color:rgba(255,220,160,.7);white-space:nowrap}
+#pkNav .on{color:#ffe6b8;box-shadow:inset 0 -3px #ffc65a;background:rgba(255,198,90,.08)}#pkNav .warn{color:#ff9f86}
+.pkv[data-for=bridge]{overflow-y:auto}#pkNav{position:sticky;top:0;z-index:3;background:#0e0c08}
+.pkbody{flex:1 0 auto;position:relative;display:flex}
+.pkbody>div{display:none;width:100%}#deck[data-pane=SIDE] #pkSide,#deck[data-pane=CREW] #pkCrew{display:flex}#deck[data-pane=SHIP] #pkShip{display:flex}
+.pk #side,.pk #log{position:relative;left:0;top:0;width:100%;height:auto;border-radius:0;padding:8px 14px 0;overflow:visible}.pk #side .body,.pk #range{overflow:visible;flex:none}
+.pk #side .side2{display:none}.pk #side .body{font-size:17px;padding-bottom:24px}.pk #side .back{margin:0 0 4px}.pk #side .back a{display:inline-block;padding:8px 12px 8px 0}
+.pk #side .mute,.pk #side .item .mute{font-size:15px}.pk #side .body p:has(>a){padding:3px 0}
+.pk #range{padding-bottom:6px}.pk .rs{min-height:40px}.pk .lfoot button{height:44px;min-width:40px}.pk .lfoot .grow,.pk .lfoot .ftxt{display:none}
+.pk #pkShip{flex-wrap:wrap;align-content:flex-start;gap:14px 12px;padding:12px 12px 24px}
+.pk #hold{position:relative;left:0;top:0;width:454px;height:204px;zoom:.8;flex:none;margin:0 auto}
+.pk #core,.pk #rigs,.pk #rigs.many{position:relative;left:0;top:0;width:100%;max-width:420px;flex:none}
+.pk #lights,.pk #life,.pk #warnLamp{position:relative;left:0;top:0;height:66px;flex:none}.pk #lights{width:300px}.pk #life{width:104px}
+.pk #warnLamp{width:52px;background:linear-gradient(170deg,#4b4336,#2a251d 60%,#1a1712)}.pk #warnLamp.bad{background:#8a5a10;animation:blink 1s infinite}
+.pk #rigs:not(:has(.rig)){display:none}
+.pk #tip{display:none}.pk .float{font-size:44px}
+
+.pk .vis.pic{height:104px}.pk .vis.big .face{width:60px;height:60px;font-size:24px}.pk .vis.big .face::before{display:none}.pk .vis.fig img{height:150px}
+
+/* ---- lists that press the marks on the picture */
+.pklist{display:grid;gap:7px;counter-reset:n;padding:4px 0 12px}
+.pklist button{counter-increment:n;display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 12px 6px 8px;border-radius:10px;text-align:left;font-size:17px;line-height:1.25;color:#f4ecdc;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+.pklist small{display:block;font-size:14px;color:#a9bcc0}
+.pklist i{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:600 15px Inter,sans-serif;color:#14100a;background:#f4ecdc}.pklist .pkhot i{background:#ffc65a}
+#pkSpots i::before{content:counter(n)}#pkPins i{width:10px;height:10px;margin:0 4px;background:#ffc65a}#pkPins .dim i{background:#6f8f9a}#pkPins .dim{opacity:.75}#pkPins .sel{border-color:#ffc65a;background:rgba(255,198,90,.12)}
+
+/* ---- a town */
+.pk #spots{counter-reset:n}.pk .spot{counter-increment:n;font-size:0;gap:0;padding:0;border:0;background:none}.pk .spot small{display:none}
+.pk .spot i,.pk .spot.hot2 i{width:78px;height:78px;border:5px solid rgba(20,14,6,.85);display:grid;place-items:center;font:600 46px Inter,sans-serif;font-style:normal;color:#14100a;animation:none}.pk .spot i::before{content:counter(n)}
+#pkPlate{display:flex;gap:8px;align-items:center;padding:10px 12px;flex:none}
+.pk #sPlate{position:static;flex:1;padding:0;border:0;background:none;font-size:20px;line-height:1.25}.pk #sPlate small{font-size:14px}
+#pkGo{flex:none;padding:8px 12px 12px;border-top:1px solid rgba(255,198,90,.2)}.pk #sTools{position:static;gap:8px}.pk #sTools .tool{flex:1;justify-content:center;min-height:48px}.pk .tool{min-height:44px;padding:0 12px;font-size:16px}
+.pk #places,.pk #places.many{position:static;display:grid;grid-template-columns:1fr 1fr;gap:7px;max-width:none}.pk #places .plead,.pk #places.many .plead{grid-column:1/-1;margin:4px 0 0;text-align:left}
+.pk #places .place,.pk #places.many .place{min-height:46px;padding:4px 10px 4px 6px;gap:8px;font-size:16px;line-height:1.2}.pk .place .ic{width:32px!important;height:32px!important;flex:none}
+.pk #party{position:static;padding:18px 6px 6px}
+
+/* ---- the maps */
+#pkCrumb{display:flex;gap:8px;align-items:center;padding:8px 12px;flex:none}
+.pk #crumbs{position:static;flex:1;gap:4px;flex-wrap:wrap}.pk #crumbs .tool{min-height:40px;padding:0 8px;font-size:15px;border-radius:8px}.pk #crumbs .sep{font-size:16px}
+.pk #crumbs>*{display:none}.pk #crumbs .cur,.pk #crumbs .tool:nth-last-child(3){display:flex}.pk #crumbs .cur{border:0;background:none;font-weight:600;font-size:17px}
+.pk #crumbs .tool:nth-last-child(3){order:-1;color:#9fe8ff}.pk #crumbs .tool:nth-last-child(3)::before{content:"‹";font-size:20px;margin-top:-2px}.pk [data-for=map]:has(.town) #crumbs .cur{display:none}
+.pk #mapClose{position:static;font-size:0;width:44px;padding:0;justify-content:center;flex:none}.pk #mapClose::before{content:"×";font-size:26px}
+.pk .mapPanel,.pk .mapPanel.small,.pk .mapPanel.small.east,.pk .mapPanel.hint{position:static;width:auto;padding:4px 0 10px;border:0;background:none;box-shadow:none;overflow:visible}
+.pk .mapPanel h3{font-size:24px}.pk .mapPanel p{font-size:16px}.pk .mapPanel.hint p{font-size:15px;color:#a9bcc0}
+.pk .leg b{font-size:30px}.pk .leg div{font-size:17px}.pk .leg small{font-size:15px}
+.pk .picker{gap:6px;justify-content:space-between}
+.pk .pin{background:none!important;border:0;padding:0;font-size:42px;font-weight:600;gap:12px;text-shadow:0 0 12px #000,0 2px 6px #000;transform:translate(-18px,-50%)}.pk .pin.lft{transform:translate(18px,-50%);padding:0}
+.pk .pin i{width:36px;height:36px}.pk .pin small,.pk .star small{display:none}.pk .pin.dim{font-size:0}.pk .pin[data-p=driftless]{flex-direction:column;gap:26px;transform:translate(-50%,-18px)}.pk .pin.dim i{width:22px;height:22px}.pk .pin.sel{color:#ffd88a}
+.pk .town-pin{font-size:0}.pk .town-pin i{width:40px;height:40px;border:4px solid #06222a}.pk .town-pin.sel i{background:#ffc65a}
+.pk .star b{font-size:44px}.pk .star i{left:-60px;top:-60px;width:120px;height:120px}.pk .ax,.pk #chartBtns{display:none}
+
+/* ---- cards and the full log cover the deck, and the picture stays in view */
+.pk #cards{position:absolute;inset:0;z-index:20;pointer-events:none}.pk #cards:not(:empty){pointer-events:auto;background:#070808}
+.pk .beam,.pk .hfig{display:none}
+.pk #deck #cards .card.card.card{position:absolute;left:0!important;right:0;top:0!important;bottom:0!important;width:auto!important;height:auto!important;max-height:none!important;display:block!important;overflow-y:auto;padding:16px 14px 28px;border-radius:0!important;border-width:1px 0 0!important;box-shadow:none!important;transform:none;animation:none}
+.pk .card .q{font-size:19px;padding-right:44px}.pk .card .who{padding-right:44px}.pk .card .outcome{font-size:18px}.pk .card .x{width:48px;height:48px;right:4px;top:4px;font-size:30px}
+.pk #cards .holo.call .who .face.npc{display:grid}
+.pk #deck .card.card .opt{display:flex;width:100%;min-height:52px;margin:8px 0 0;font-size:17px;padding:7px 10px}.pk .opt .lb small{font-size:14px}
+.pk #deck .card.card .dos{display:block;margin:0}.pk #deck .card .dos aside,.pk #deck .card .dos main{overflow:visible;padding:0}.pk #deck .card .dos aside{margin-bottom:14px}.pk #deck .card .dos aside>.pn{padding-right:44px}
+.pk #deck .card .dos .past{font-size:17px}.pk .who2:not(.end) li{grid-template-columns:18px 112px minmax(0,1fr)}.pk .dos .pair{display:block}
+.pk .tkbar input,.pk .say input{font-size:16px}
+.pk .logbig{left:0;right:0;top:0;bottom:0;width:auto;height:auto;border:0;border-radius:0;box-shadow:none;padding:8px 14px 0;z-index:25}
+.pk .logbig .tabs button{font-size:16px;min-height:44px}.pk .logbig .body,.pk .logbig .body h4,.pk .logbig .irow{font-size:17px}.pk .shiptwo{display:block}
+
+/* ---- the opening */
+.pk #intro{position:fixed;overflow:hidden}.pk #intro video{width:100%;height:auto;top:50%;transform:translate(-50%,-62%)}.pk.wide #intro video{width:auto;height:100%;top:0;transform:translateX(-50%)}
+.pk #intro .cap{padding:0 20px;bottom:48px}.pk.wide #intro .cap{bottom:16px}.pk #intro h1{font-size:38px;letter-spacing:.16em}.pk #intro .k{font-size:14px;letter-spacing:.06em}.pk #intro .s{font-size:17px}.pk #intro button{font-size:18px}
+@media (prefers-reduced-motion:reduce){.pk #comLamp.ring,.pk #warnLamp.bad{animation:none}}
+.pk .who2.end li{grid-template-columns:74px minmax(0,1fr)}
+.pk:not(.wide) #intro video{-webkit-mask-image:linear-gradient(transparent,#000 14%,#000 78%,transparent);mask-image:linear-gradient(transparent,#000 14%,#000 78%,transparent)}
+.pk .svlist{max-height:none;overflow:visible}.pk .svname input{font-size:17px;height:48px}.pk .svgo{min-width:84px;font-size:17px}
+
+.pk .card .x.x,.pk .logbig .jtown button,.pk .logbig .status button{width:52px;height:52px;font-size:34px}
+.pk #deck .card.card .x{position:sticky;float:right;top:0;right:auto;margin:-10px -8px 6px 10px}.pk .card .q,.pk .card .who{padding-right:0}.pk #deck .card .dos aside>.pn{padding-right:0}
+.pk .logbig .status{right:8px;top:6px}.pk .logbig .tabs{padding-right:62px}
+.pk #mapClose{width:52px;min-height:52px}.pk #mapClose::before{font-size:34px}
+.pk #later{left:12px;right:12px;top:auto;bottom:14px;transform:none;white-space:normal;font-size:18px;min-height:54px}
+
+.pk .need .bunks{height:37px;gap:2px;margin:2px 0 0}.pk .need .bunk{height:17.500px;border-bottom-width:2px;border-radius:2px;font-size:10px}

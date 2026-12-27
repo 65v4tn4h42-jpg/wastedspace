@@ -1,0 +1,54 @@
+/* The six hold meters on the left glass (renderHold in game.js), the job colour chip, and the hold and cargo pages on the left screen. Loaded last. */
+.jcol{display:inline-block;width:11px;height:11px;margin-right:7px;border-radius:2px;background:var(--j);box-shadow:0 0 7px var(--j);vertical-align:-1px;flex:none}
+.jcol.ctb,.bbar i.ctb{background:repeating-linear-gradient(135deg,var(--j) 0 4px,#0a1214 4px 6px)}
+/* an accepted job: the mark, the edge and the word stay green, the title takes the job's own colour */
+.jb.on .jt,.body h4.jh.on{color:var(--j)}.body p.jstow{font-size:15px;color:rgba(255,232,196,.85)}
+#hold{overflow:visible;display:block}
+#hold .bars{position:absolute;inset:0;width:454px;height:204px;overflow:visible;pointer-events:none}
+#hold .well{fill:rgba(127,230,240,.06);stroke:rgba(127,230,240,.5);stroke-width:1.4}#hold g.hid .well{stroke-dasharray:4 3.5;stroke:rgba(196,243,248,.6)}#hold g.sel .well{stroke:#eafcff;stroke-width:2.2}
+#hold .tick{stroke:rgba(196,243,248,.55);stroke-width:1.2}
+#hold button{position:absolute;padding:0;background:none;border:0;color:inherit;text-shadow:inherit;font:inherit;cursor:pointer}
+#hold .hcap{top:0;height:24px;margin:0;display:flex;justify-content:space-between;align-items:center;font-size:19px;line-height:22px;z-index:2}
+#hold .hcap span{font-size:19px;color:rgba(196,243,248,.72);display:flex;align-items:center;gap:0}#hold .hcap b{font-size:19px;font-weight:400;color:#eafcff}#hold .hcap svg{width:19px;height:19px;margin-right:8px;color:#7fe6f0}
+#hold .hb1{inset:0;width:454px;height:204px;pointer-events:none}
+#hold .hb1 span{position:absolute;width:80px;text-align:center;white-space:nowrap;font-size:16px;line-height:20px;letter-spacing:-.03em;color:#c4f3f8}
+#hold .hb1 b{font-weight:400;color:#fff}#hold .hb1 .hn{color:#eafcff}#hold .hb1.hid .hn{color:rgba(196,243,248,.7);font-style:normal}
+#hold .hb1 .hp{color:#7fe6f0}#hold .hb1 .hl{font-size:15px;letter-spacing:-.05em;word-spacing:-3px;color:rgba(196,243,248,.78)}
+#hold .hb1.full .hp,#hold .hb1.full .hl{color:#ffc65a}#hold .hb1.over .hp,#hold .hb1.over .hl{color:#ff8a6a}
+#hold .hb1 i{position:absolute;inset:0;pointer-events:auto}
+#hold .hb1:hover i,#hold .hb1.sel i{background:rgba(127,230,240,.09)}#hold .hb1:focus-visible,#hold .hcap:focus-visible{outline:none}#hold .hb1:focus-visible i{background:rgba(127,230,240,.2)}#hold .hcap:hover b,#hold .hcap:focus-visible b{text-decoration:underline}
+/* left screen */
+.bpick{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:4px 0 12px}.bpick button,.mv button{font:inherit;font-size:14.5px;padding:7px 0;text-align:center;border:1px solid rgba(255,207,122,.35);border-radius:4px;background:rgba(255,207,122,.05);color:#ffe2ad;cursor:pointer;text-transform:none}
+.bpick .hid,.mv .hid{border-style:dashed}.bpick button:hover,.mv button:hover,.bpick button:focus-visible,.mv button:focus-visible{background:rgba(255,207,122,.2);outline:none}.bpick .on{background:rgba(255,207,122,.24);border-color:#ffcf7a;color:#fff3d8}
+.bsum{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:16px;margin-bottom:8px;color:#ffe2ad;white-space:nowrap}.bsum b{font-weight:400;font-size:21px;color:#fff3d8}
+.bbar{display:flex;height:16px;padding:2px;border:1px solid rgba(255,207,122,.4);border-radius:3px;margin-bottom:10px}.bbar i{background:var(--j);box-shadow:inset -1px 0 #120b04}
+.hrow{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:0 4px;align-items:center;padding:7px 2px;border-bottom:1px solid rgba(255,207,122,.13);cursor:pointer}.hrow:hover,.hrow:focus-visible{background:rgba(255,200,120,.1);outline:none}
+.hrow .jcol{margin:0}.hrow b{display:block;font-weight:400;color:#fff0d0}.hrow small{display:block;font-size:15px;color:rgba(255,226,176,.7);line-height:1.25}.hrow em{font-style:normal;white-space:nowrap}
+.body p.hdesc{margin-top:12px}.hid svg,svg.hid,svg.hoti{width:16px;height:16px;vertical-align:-3px;margin-right:4px}
+.body p.cw{display:flex;align-items:center}.cw em{font-style:normal;margin-left:auto}
+.mv{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:8px 0 12px}.mv span{grid-column:1/-1;font-size:15px;color:rgba(255,226,176,.7)}.mv small{display:block;font-size:14px;opacity:.75}
+/* the switch on the cargo screen, and the rows of things that take no hold space */
+.bagtabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:4px 0 12px}.bagtabs button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px;font:inherit;font-size:17px;color:rgba(255,226,176,.75);background:rgba(255,207,122,.05);border:1px solid rgba(255,207,122,.35);border-radius:4px;cursor:pointer}
+.bagtabs svg{width:17px;height:17px;flex:none}.bagtabs b{font-weight:400;color:#fff3d8}.bagtabs .on{background:rgba(255,207,122,.24);border-color:#ffcf7a;color:#fff3d8}.bagtabs button:hover,.bagtabs button:focus-visible{background:rgba(255,207,122,.2);outline:none}.pk .bagtabs button{min-height:44px}
+.bagrow{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:0 9px;padding:7px 2px;border-bottom:1px solid rgba(255,207,122,.13)}.bagrow i svg{width:19px;height:19px;color:#ffcf7a;margin-top:2px}.bagrow b{display:block;font-weight:400;color:#fff0d0}.bagrow small{display:block;font-size:15px;line-height:1.25;color:rgba(255,226,176,.7);text-transform:none}.bagrow em{font-style:normal;color:#fff3d8;white-space:nowrap}
+/* How much room an offer takes: a chip on the card or job. Pointing at it or tapping it opens the holds (volChip and showPeek in game.js) */
+.volc{display:inline-flex;align-items:center;justify-content:center;gap:7px;font:inherit;font-size:17px;line-height:1.15;white-space:nowrap;color:#fff0d0;background:rgba(255,207,122,.1);border:1px solid rgba(255,207,122,.42);border-radius:4px;padding:6px 10px;min-height:38px;cursor:pointer}
+.volc svg{width:17px;height:17px;flex:none}.volc:hover,.volc:focus-visible,.volc.on{background:rgba(255,207,122,.26);border-color:#ffcf7a;outline:none}
+.volc.no{color:#ff9c7e;border-color:rgba(255,138,106,.6);background:rgba(255,110,80,.1)}
+.holo .volc:not(.no){color:#e6fbff;background:rgba(var(--h),.1);border-color:rgba(var(--h),.45)}.holo .volc:not(.no):hover,.holo .volc.on:not(.no){background:rgba(var(--h),.28)}
+.volrow{display:flex;align-items:center;gap:12px;margin:10px 0 4px;font-size:16px;color:rgba(255,226,176,.8)}.volrow .no,.body .volrow .no{color:#ff9c7e}.holo .volrow>span:not(.no){color:rgba(var(--h),.85)}
+.optw{display:flex;gap:6px;margin-top:8px;align-items:stretch}.card .optw>.opt,.pk #deck .card.card .optw>.opt{flex:1;width:auto;min-width:0;margin:0}
+.optw>.volc{flex:none;flex-direction:column;gap:2px;width:74px;padding:4px 2px;font-size:15px}
+.card.holo.wide>.optw{grid-column:auto;margin-top:0}
+.je .volc{min-height:30px;padding:2px 8px;font-size:inherit;gap:5px}.jtot .volc{font-size:inherit}.jtot .volc svg{width:17px;height:17px}.pk .je .volc{min-height:40px}
+.jvol{color:rgba(255,226,176,.7);white-space:nowrap}
+/* the holds, as they would be with the offered cargo aboard. Drawn in screen pixels, over everything */
+#peekBack{position:fixed;inset:0;z-index:9998}#peekBack[hidden],#peek[hidden]{display:none}
+#peek{position:fixed;z-index:9999;box-sizing:border-box;width:min(372px,calc(100vw - 16px));padding:12px 12px 10px;border-radius:6px;background:#06151a;border:1px solid rgba(127,230,240,.5);box-shadow:0 12px 44px rgba(0,0,0,.75);font:15px/1.25 'Share Tech Mono',monospace;color:#c4f3f8;pointer-events:none}
+#peek .vhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 2px 10px;font-size:16px;white-space:nowrap}#peek .vhead b{font-weight:400;font-size:20px;color:#fff6dc}#peek .no{color:#ff9c7e}
+#peek .vbars{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}#peek .vcol{text-align:center;white-space:nowrap;font-size:13px;letter-spacing:-.02em}
+#peek .vcol>em{display:block;height:18px;font-style:normal;font-size:15px;color:#fff6dc}
+#peek .vwell{display:flex;flex-direction:column-reverse;height:104px;width:34px;margin:0 auto 5px;padding:2px;box-sizing:border-box;border:1px solid rgba(127,230,240,.5);background:rgba(127,230,240,.06)}#peek .hid .vwell{border-style:dashed}
+#peek .vwell i{flex:none;box-sizing:border-box;background:var(--j);border-top:1px solid #04181c}#peek .vwell i.ctb{background:repeating-linear-gradient(135deg,var(--j) 0 4px,#04181c 4px 7px)}
+#peek .vwell i.in{background:rgba(255,246,220,.3);border:2px solid #fff6dc}#peek .vwell i.in.bad{background:rgba(255,110,80,.22);border-color:#ff8a6a}
+#peek .vcol b{display:block;font-weight:400;color:#eafcff}#peek .vcol small{display:block;font-size:13px;color:rgba(196,243,248,.75)}

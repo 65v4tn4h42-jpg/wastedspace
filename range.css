@@ -1,0 +1,95 @@
+/* the right screen: our crew on top, then every ship close enough to read, then what the ship has */
+#log .lcrew .crewrow{margin:2px 0 6px}
+#range{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;border-top:1px solid rgba(142,245,154,.22);margin:0 -4px;padding:7px 4px 0;scrollbar-width:thin;scrollbar-color:rgba(142,245,154,.4) transparent;position:relative}
+.rg{position:relative;padding:1px 0 6px;overflow:hidden;max-height:132px;border-radius:5px}
+.rg+.rg{border-top:1px solid rgba(142,245,154,.1)}
+.rs{display:grid;grid-template-columns:66px minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;min-height:44px;padding:4px 4px 3px 0;font:inherit;color:#d2ffd6;text-align:left;text-shadow:inherit;border-radius:4px}
+/* ship pictures: outline and tint in the colour of the group, important parts solid */
+.shi{display:block;height:auto;flex:none;overflow:visible;filter:drop-shadow(0 0 5px color-mix(in srgb,currentColor 45%,transparent))}.shi *{fill:currentColor;fill-opacity:.24;stroke:currentColor;stroke-width:1.4;vector-effect:non-scaling-stroke;stroke-linejoin:round}.shi .s{fill-opacity:1;stroke:none}.shi [fill=none]{fill:none}
+.rs .rt{min-width:0}.rs b{display:block;font-weight:400;font-size:17px;line-height:1.15;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rs small{display:block;font-size:14.5px;line-height:1.2;color:var(--sc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rs .rd{display:flex;flex-direction:column;align-items:flex-end;gap:2px}.rs em{font-style:normal;font-size:14px;line-height:1.2;color:rgba(142,245,154,.65);white-space:nowrap}.rs u{display:flex;align-items:center;gap:4px;text-decoration:none;font-size:15px;line-height:1.1;color:#d2ffd6}.rs u svg{width:11px;height:11px;opacity:.7}
+.rs:hover,.rs:focus-visible,.rg.open .rs{background:rgba(142,245,154,.14);outline:none}
+.rc{display:flex;gap:10px;padding:4px 0 2px 4px;align-items:center;font-size:15px;color:rgba(142,245,154,.7)}
+.rc button{position:relative;padding:3px;border-radius:50%}
+.rc i{display:block;width:40px;height:40px;border-radius:50%;box-shadow:0 0 0 2px #0a0f11,0 0 0 4px var(--c);background-color:#0c1215;filter:contrast(1.1) saturate(.9)}
+.rc button:hover i,.rc button:focus-visible i{box-shadow:0 0 0 2px #0a0f11,0 0 0 5px #d2ffd6}.rc button:focus-visible{outline:none}
+.rc .talk i{animation:talk 1.1s ease-in-out infinite}
+.rg.corps .rs b{color:#cfe6ff}.rg.corps .rs em,.rg.corps .rs u{color:#a9cdf2}.rg.corps .rs:hover,.rg.corps.open .rs{background:rgba(111,184,255,.16)}
+.rc .rmore{min-width:42px;height:42px;padding:0 8px;border-radius:22px;border:1px solid rgba(142,245,154,.35);font:inherit;font-size:16px;color:#d2ffd6;text-shadow:inherit}.rc .rmore:hover,.rc .rmore:focus-visible{background:rgba(142,245,154,.16);outline:none}.rg.corps .rmore{border-color:rgba(111,184,255,.5);color:#cfe6ff}
+/* the Core diamond, on every agent */
+.cseal{position:absolute;left:0;bottom:0;width:15px;height:15px;color:#6fb8ff;stroke:#07130b;stroke-width:1.4;paint-order:stroke;overflow:visible}
+.cbadge{display:flex;align-items:center;gap:5px;color:#6fb8ff!important}.cbadge .cseal{position:static;width:11px;height:11px;stroke:none}.holo.corps .dos .fig{box-shadow:0 0 0 2px #6fb8ff,0 0 18px rgba(111,184,255,.4)!important}
+.con.corps .t{color:#a9d3ff}.con.corps .face{box-shadow:0 0 0 2px #6fb8ff}
+.rg.pod .rs b{color:#ffb8a4}.rg.pod .shi{animation:blink 1.1s infinite}
+.rg.far .rs b,.rg.far .rs em,.rg.far .rs svg,.rg.far .rc{opacity:.5}
+/* tap again to call: the open picture turns into a handset */
+.ph{display:none;position:absolute;right:-3px;bottom:-2px;width:24px;height:24px;border-radius:50%;background:#8ef59a;color:#04160a;place-items:center;box-shadow:0 0 10px rgba(142,245,154,.8);text-decoration:none;pointer-events:none}
+.ph svg{width:15px;height:15px}.again .ph{display:grid}
+.crewrow .again .ph{right:8px;bottom:24px}.again i,.crewrow .again .face{filter:brightness(1.25)}
+.rn{margin:0;padding:54px 0;text-align:center;font-size:16px;color:rgba(142,245,154,.5)}
+/* coming into range, and blipping out */
+.rg.in{animation:rin .7s steps(9) both}.rg.in::after,.rg.out::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(180,255,190,.5),transparent);animation:rsweep .6s linear both}
+.rg.out{animation:rout .6s ease-in both}
+@keyframes rin{0%{opacity:0;max-height:0;padding:0}25%{opacity:.9}40%{opacity:.15}60%{opacity:1}75%{opacity:.5}100%{opacity:1;max-height:132px}}
+@keyframes rsweep{from{transform:translateY(-100%)}to{transform:translateY(100%)}}
+@keyframes rout{0%{opacity:1;max-height:132px}20%{opacity:.2}35%{opacity:1;filter:brightness(2)}55%{opacity:.6;transform:scaleY(.06);max-height:132px}70%{opacity:0;transform:scaleY(.02)}100%{opacity:0;max-height:0;padding:0}}
+/* the foot: what we have, one picture and one number each */
+.lfoot{display:flex;align-items:center;gap:2px;border-top:1px dashed rgba(142,245,154,.35);margin-top:4px;padding-top:6px;flex:none}
+.lfoot button{display:flex;align-items:center;gap:4px;min-width:30px;height:32px;padding:0 6px;border-radius:4px;color:rgba(142,245,154,.75);font:inherit;font-size:17px;text-shadow:inherit;position:relative}
+.lfoot svg{width:19px;height:19px;flex:none}.lfoot b{font-weight:400;color:#d2ffd6}.lfoot button:hover,.lfoot button:focus-visible,.lfoot .sel{background:rgba(142,245,154,.15);outline:none}
+.lfoot .warn,.lfoot .warn b,.lfoot .ftxt.warn{color:#ffc65a}.lfoot .ringing{animation:blink 1s infinite}@media (prefers-reduced-motion:reduce){.lfoot .ringing{animation:none}}.lfoot .new::after{content:"";position:absolute;right:2px;top:4px;width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green)}
+.lfoot .grow{margin-left:auto;font-size:20px;justify-content:center}
+/* the enlarged log */
+.logbig .tabs{grid-template-columns:repeat(4,1fr)}
+.shiptwo{display:grid;grid-template-columns:1fr 1.2fr;gap:0 40px;margin-top:18px}.logbig .irow{font-size:23px}
+.logbig .crewrow{max-width:620px}
+/* a stranger's profile, and a ship, as holograms */
+.holo.dossier.reg{height:440px!important}.holo.dossier.reg .opt{grid-column:span 3!important}
+#cards .card.holo.shipm{--w:780px;height:492px;display:flex;flex-direction:column;overflow:hidden}
+body:not(.pk) #cards .card.holo.shipm .x{position:absolute;float:none;top:10px;right:10px;margin:0}#cards .card.holo.shipm{background:repeating-linear-gradient(0deg,rgba(var(--h),.05) 0 1px,transparent 1px 4px),linear-gradient(180deg,rgba(6,24,32,.9),rgba(7,28,37,.95))!important}
+.shipc{display:flex;align-items:center;gap:20px;margin:0 clamp(70px,calc(54px/var(--k,1)),120px) 8px 0;flex:none}.shipc .big{flex:none;min-width:98px}
+.shipc b{display:block;font-weight:400;font-size:27px;line-height:1.1;color:#f0fdff;text-transform:uppercase;letter-spacing:.04em}.shipc small{display:block;font-size:17px;line-height:1.3;color:rgba(var(--h,255,207,122),.85)}.shipc .kd{color:var(--sc);font-size:19px}
+.shipl{margin:0 0 12px;font-size:18px;line-height:1.4;color:#e6fbff;flex:none}.shipl span{font-size:17px;color:rgba(var(--h,255,207,122),.8)}
+.mtabs{display:flex;gap:8px;flex:none;border-bottom:1px solid rgba(var(--h,255,207,122),.3);font-size:18px}.mtabs button,.mtabs span{font:inherit;min-height:40px;padding:6px 14px 6px 0;color:rgba(var(--h,255,207,122),.65);text-shadow:inherit;border-bottom:2px solid transparent;display:flex;align-items:center}.mtabs button{padding:6px 14px;min-height:44px}.mtabs .on,.mtabs span{color:#f0fdff}.mtabs .on{border-color:rgb(var(--h,255,207,122))}.mtabs button:hover{color:#fff}
+.mlist{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:min-content;gap:0 22px;scrollbar-width:thin;scrollbar-color:rgba(var(--h,255,207,122),.45) transparent}
+.mr{display:grid;grid-template-columns:minmax(0,1fr) 48px;align-items:center;border-bottom:1px solid rgba(var(--h,255,207,122),.14);height:60px;content-visibility:auto;contain-intrinsic-size:auto 60px}
+.mp{display:flex;align-items:center;gap:12px;min-width:0;height:100%;padding:0 4px;text-align:left;font:inherit;text-shadow:inherit;color:inherit}.mp span{min-width:0}.mp b{display:block;font-weight:400;font-size:18px;line-height:1.2;color:#f0fdff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mp small{display:block;font-size:15px;line-height:1.2;color:rgba(var(--h,255,207,122),.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mp .cs{color:#6fb8ff}
+.mp:hover,.mp:focus-visible,.mc:hover,.mc:focus-visible{background:rgba(var(--h,255,207,122),.14);outline:none}.mp .mug{box-shadow:0 0 0 2px var(--c)}
+.mc{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#8ef59a}.mc svg{width:21px;height:21px}.mc.no{color:rgba(var(--h,255,207,122),.35)}
+.pk #deck .card.card.shipm .mlist{display:block;overflow:visible}.pk .shipm .shipc{margin-right:0;gap:14px}.pk .shipm .shipc b{font-size:23px}.pk .shipm .shipc small{font-size:16px}.pk .shipm .mtabs{clear:both}
+.mug{width:42px;height:42px;border-radius:50%;flex:none;box-shadow:0 0 0 1px rgba(var(--h,255,207,122),.5)}
+@media (prefers-reduced-motion:reduce){.rg.in,.rg.out,.rg::after,.rc .talk i{animation:none!important}}
+.holo.dossier.reg .pn b{font-size:21px;line-height:1.15}
+.need[data-go="need:food"] .nb b{font-size:68px;flex:none}.need[data-go="need:food"] .nb small{font-size:20px}
+/* the top screen: Core Date over the leg we are on */
+#banner .clock{gap:7px}
+#banner .dt{flex:none;overflow:visible;font-size:20px!important;color:#ffd8a0}#banner .dt b{font-weight:400;color:#fff0d0}#banner .dt i{font-style:normal;opacity:.65;margin-left:8px}
+.trip{display:grid;grid-template-columns:minmax(0,1fr) 78px minmax(0,1fr);gap:10px;align-items:center;font-size:18px;border-top:1px solid rgba(255,190,110,.25);padding-top:6px;white-space:nowrap}
+.trip .lh{text-align:right;overflow:hidden;text-overflow:ellipsis}.trip .ld{overflow:hidden;text-overflow:ellipsis;color:#fff0d0}
+.trip .lt{display:flex;flex-direction:column;gap:4px;align-items:center;line-height:1}.trip .lt b{font-weight:400;font-size:18px;color:#fff0d0}
+.trip .lt i{position:relative;display:block;width:72px;height:2px;background:rgba(255,190,110,.35)}.trip .lt i::after{content:"";position:absolute;right:-2px;top:-4px;border:5px solid transparent;border-left:8px solid rgba(255,190,110,.75);border-right:0}
+.trip .lt u{position:absolute;left:0;top:-1px;height:4px;background:#ffd08a;box-shadow:0 0 8px #ffb050;transition:width 1s}
+.trip.none .ld,.trip.none .lt{opacity:.45}.trip.none .lt i::after{display:none}.trip.fly .lt i::after{animation:blink 1.4s infinite}
+/* the fingerprint reader */
+#helm .scanrow{display:flex;align-items:center;gap:20px;margin:0 0 14px 4px}
+.scan{--p:255,198,90;width:92px;height:112px;padding:9px;border-radius:12px;background:linear-gradient(160deg,#4b4a45,#23221f 45%,#121110);box-shadow:0 0 0 1px #000,0 5px 12px rgba(0,0,0,.7),inset 0 1px 1px rgba(255,255,255,.28),inset 0 -2px 3px #000;flex:none}
+.scan .glass{position:relative;display:grid;place-items:center;width:100%;height:100%;border-radius:7px;overflow:hidden;color:rgb(var(--p));background:radial-gradient(ellipse at 50% 45%,rgba(var(--p),.34),rgba(var(--p),.06) 75%),#07090a;box-shadow:inset 0 0 0 1px rgba(var(--p),.5),inset 0 0 14px rgba(var(--p),.35),0 0 20px rgba(var(--p),.3)}
+.scan svg{width:60px;height:76px;filter:drop-shadow(0 0 5px rgba(var(--p),.85))}
+.scan i{position:absolute;left:0;right:0;height:3px;top:-6px;background:rgb(var(--p));box-shadow:0 0 14px 4px rgba(var(--p),.7);opacity:0}
+.slab{font-weight:400;font-size:33px;letter-spacing:.06em;color:#ffe2a8;text-shadow:0 0 12px rgba(255,180,80,.7)}
+.ready .scan .glass{animation:sready 2.2s ease-in-out infinite}@keyframes sready{50%{box-shadow:inset 0 0 0 1px rgba(var(--p),.9),inset 0 0 22px rgba(var(--p),.6),0 0 34px rgba(var(--p),.55)}}
+.scan:hover .glass,.scan:focus-visible .glass{filter:brightness(1.25)}.scan:focus-visible{outline:2px solid rgb(var(--p));outline-offset:2px}.scan:active{transform:translateY(1px)}
+.scan.read{--p:142,255,170}.scan.read i{opacity:1;animation:sread .7s ease-in-out}@keyframes sread{0%{top:0}50%{top:calc(100% - 3px)}100%{top:0}}
+#helm.on .scan{--p:110,235,140}#helm.on .slab{color:#bff4fa;text-shadow:0 0 10px rgba(127,230,240,.6)}
+#helm.none .scan,#helm.dead .scan{--p:120,130,134}#helm.none .glass,#helm.dead .glass{background:#0a0c0d;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}#helm.none .scan svg,#helm.dead .scan svg{filter:none;opacity:.32}
+#helm.none .slab,#helm.dead .slab{color:rgba(190,200,205,.35);text-shadow:none}#helm.dead .scan{--p:255,90,60}
+#helm #hOut{position:static;font-size:17px;padding:8px 10px}#helm .hbtn{min-height:46px;font-size:17px}#helm .hbtn.pickme{border-color:rgba(255,198,90,.8);color:#ffe2a8;animation:hcue 2.2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.ready .scan .glass,#helm .hbtn.pickme,.trip.fly .lt i::after{animation:none}}
+/* the newest feed entries, running along the bottom of the top screen */
+#banner{top:82px;height:98px}#banner .clock{gap:0}#banner .now{display:flex;flex-direction:column;gap:5px}#banner .trip{padding-top:4px}
+#banner .al{pointer-events:none}#banner .tick{display:block;flex:none;width:100%;text-align:left;font-family:inherit;font-size:15px;line-height:1.3;color:rgba(255,216,160,.85);margin-top:5px;padding:4px 0 0;pointer-events:auto;cursor:pointer}
+#banner .tick b{font-weight:400;color:#fff0d0}#banner .tick i{font-style:normal;opacity:.6}#banner .tick u{text-decoration:none;opacity:.45;font-size:10px;margin:0 16px;vertical-align:2px}
+#banner .tick:hover,#banner .tick:focus-visible{color:#fff0d0;outline:none;background:rgba(255,190,110,.1)}#banner.on .tick{pointer-events:none}
+
+.pk .rc i{width:46px;height:46px}.pk .rc .rmore{min-width:52px;height:52px;border-radius:26px}.pk .rs b{font-size:18px}.pk .rs small{font-size:15.5px}
+.pk .shipm .shipc .big{min-width:0}.pk .shipm .shipc .shi{width:92px!important}

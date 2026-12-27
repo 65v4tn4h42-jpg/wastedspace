@@ -1,0 +1,149 @@
+// The cargo holds: how big each one is, what is stowed where, and what a search of the ship would turn up.
+// Quantities in the state (S.cargo, S.hold, a job's j.g.t) count stowage units of 10 m³. Everything the player reads is in cubic meters:
+// M3(n) turns units into cubic meters, and CAP is what all the holds take together. game.js calls it HOLDS.
+//   S.bays   what has been built to make the holds bigger: { racks: { t: when, at: 'ferrow' } }. See HOLD_WORK
+//   S.stow   where things are: { 'c-parts': { main: 4 }, 'g-meds': { side: 1 }, 'j-<job id>': { floor: 1 } }, in units
+// The rest of the game only changes how much there is. sync() notices, finds room for what is new and lets go of what has left.
+const HOLD_LIST = [
+  // odds: how often a search finds contraband in there, with a clean file and with a flagged one. see: how much of its risk still shows.
+  { id: 'main', s: 'Main', n: 'Main hold', kind: 'Primary', cap: 6, odds: [75, 90], see: 1, d: 'The biggest hold, behind the big ramp. It\'s the first place inspectors look.' },
+  { id: 'aft', s: 'Aft', n: 'Aft hold', kind: 'Secondary', cap: 2.6, odds: [75, 90], see: 1, d: 'Behind the engine bulkhead. Loud, warm and dry.' },
+  { id: 'side', s: 'Side', n: 'Side lockers', kind: 'Alternative', cap: 1.2, odds: [75, 90], see: 1, d: 'Netted lockers down both sides of the gangway.' },
+  { id: 'cold', s: 'Cold', n: 'Cold store', kind: 'Alternative', cap: .8, odds: [75, 90], see: 1, d: 'Off the galley. The food goes here first.' },
+  { id: 'floor', s: 'Floor', n: 'Under the floor', kind: 'Hidden', cap: 1, hid: 1, odds: [25, 45], see: .4, d: 'A space under the main deck. It\'s big enough for one full crate, and it sounds solid when you knock on it.' },
+  { id: 'duct', s: 'Duct', n: 'Coolant duct', kind: 'Hidden', cap: .4, hid: 1, odds: [10, 25], see: .2, d: 'An unused duct behind the reactor. Inspectors don\'t like putting their arms in it.' },
+];
+// Work that makes one of the six holds bigger, for good. add: units of 10 m³. cr: price. h: hours it takes. self: how many of our own spares Tobiah
+// needs to build it himself. any: every shop with a mechanic does it, the rest need a yard. black: only sold under the counter. after: needs that one first.
+const HOLD_WORK = {
+  racks:  { to: 'side', add: .8, cr: 350, h: 8, self: 2, any: 1, n: 'Overhead racks', d: 'Steel racks above the side lockers, all along the gangway.', ok: 'You have to duck a little on the way to the bridge now. Jory hits his head twice on the first day.' },
+  chill:  { to: 'cold', add: .6, cr: 450, h: 10, self: 2, any: 1, n: 'Bigger cold store', d: 'They take out a wall and a cupboard, and put in a second cooler.', ok: 'It hums a bit louder than the old one. There\'s room to walk in and close the door.' },
+  shelf:  { to: 'aft', add: 1, cr: 900, h: 24, self: 4, n: 'Aft shelving', d: 'Three levels of shelves in the aft hold, so cargo can be stacked to the ceiling.', ok: 'The shelves are bolted to the frame. They don\'t move, even when Jory hangs from them.' },
+  deck:   { to: 'main', add: 2, cr: 1600, h: 36, n: 'Second deck', d: 'A steel floor halfway up the main hold, with its own hoist.', ok: 'There are two floors in the main hold now, and the hoist runs smoothly.' },
+  bulk:   { to: 'aft', add: 1.4, cr: 2600, h: 48, after: 'shelf', n: 'Moved bulkhead', d: 'The wall behind the aft hold moves back three meters, into empty space by the engine.', ok: 'Tobiah complains that he has less room to work. Then he admits that he never used it.' },
+  long:   { to: 'main', add: 3, cr: 4200, h: 96, after: 'deck', n: 'Longer main hold', d: 'The yard cuts the ship open and welds in a new section. It\'s the biggest job they do.', ok: 'It takes them four days. You can see the new welds from outside, and the main hold is half as long again.' },
+  crawl:  { to: 'floor', add: 1, cr: 1100, h: 20, black: 1, n: 'Deeper floor space', d: 'They dig out the space under the floor, so it takes two sealed crates instead of one.', ok: 'They put the old floor plates back on top. You can\'t see that anything has changed.' },
+  pipe:   { to: 'duct', add: .4, cr: 600, h: 10, self: 2, black: 1, n: 'Second coolant duct', d: 'Another empty duct beside the first one. It looks like it belongs there.', ok: 'It even has the right warning labels on it.' },
+};
+let holdWork = () => ({}); // what has been built, from the saved game: { racks: { t, at } }
+for (const h of HOLD_LIST) { const own = h.cap; Object.defineProperty(h, 'cap', { enumerable: true, get: () => { const w = holdWork(); let c = own; for (const k in w) if (HOLD_WORK[k] && HOLD_WORK[k].to === h.id) c += HOLD_WORK[k].add; return +c.toFixed(1); } }); }
+// CAP is always the size of the ship as it is now. Don't copy it into a const.
+Object.defineProperty(window, 'CAP', { get: () => +HOLD_LIST.reduce((a, h) => a + h.cap, 0).toFixed(1) });
+const M3 = t => +(t * 10).toFixed(1);
+
+window.RimHolds = api => {
+  const S = () => api.S, r3 = n => Math.round(n * 1000) / 1000, H = Object.fromEntries(HOLD_LIST.map(h => [h.id, h])), EPS = .0005;
+  const HOT = { serum: ['Unlicensed serum', 20], arms: ['Core rifles', 15], quick: ['Quickiron', 12] }, WEIGHTLESS = { pearl: 1 };
+  holdWork = () => S() && S().bays || {};
+  const live = j => j && !j.done; let extra = null; // cargo that is only offered, while peek() works out where it would go
+
+  // Everything that takes up room. parts: how much of it is promised to which job; the rest is ours.
+  function lots() {
+    const s = S(), out = [], put = (k, t, o = {}) => { if (t > EPS) out.push({ k, t: r3(t), parts: [], ...o }); };
+    for (const k in s.cargo) if (!WEIGHTLESS[k]) {
+      const t = s.cargo[k], id = { parts: 'haul', cores: 'cores', serum: 'med', kessit: 'kessit' }[k], j = id && s.jobs.find(x => x.id === id);
+      put(k, t, { hot: HOT[k], own: k === 'stores', whole: k === 'serum', parts: live(j) ? [{ job: j, t: k === 'kessit' ? Math.min(2, t) : t }] : [] });
+    }
+    for (const j of s.jobs) if (j.g && !j.done && j.g.t) { const sealed = j.g.k === 'sealed'; put('j-' + j.id, j.g.t, { hot: sealed ? ['A sealed crate', 15] : null, whole: sealed, parts: [{ job: j, t: j.g.t }] }); }
+    for (const g in s.hold || {}) {
+      let left = s.hold[g]; const parts = [];
+      for (const j of s.jobs) if (j.c && !j.done && j.c.g === g && left > EPS) { const n = Math.min(left, j.c.n); parts.push({ job: j, t: n }); left -= n; }
+      put('g-' + g, s.hold[g], { parts });
+    }
+    if (extra) put('new', extra.t, extra);
+    return out;
+  }
+
+  /* ------------------------------------------------------------ stowing */
+  const stow = () => S().stow || (S().stow = {});
+  const used = id => r3(Object.values(stow()).reduce((a, w) => a + (w[id] || 0), 0)), free = id => Math.max(0, r3(H[id].cap - used(id)));
+  const add = (k, id, n) => { const w = stow()[k] || (stow()[k] = {}); w[id] = r3((w[id] || 0) + n); if (w[id] <= EPS) delete w[id]; };
+  const OPEN = ['main', 'aft', 'side', 'cold'];
+  // Contraband goes to the smallest hiding place that takes all of it, food to the cold store, freight to the big holds.
+  const order = l => l.hot ? ['duct', 'floor'].sort((a, b) => (free(b) >= l.t - EPS) - (free(a) >= l.t - EPS) || H[a].cap - H[b].cap).concat(['side', 'aft', 'main', 'cold']) : l.own ? ['cold', 'side', 'aft', 'main', 'floor', 'duct'] : [...OPEN, 'floor', 'duct'];
+  function place(l, n) { // false when a crate that can't be split fits nowhere
+    const L = order(l); if (l.whole) { const id = L.find(x => free(x) >= n - EPS); if (!id) return false; add(l.k, id, n); return true; }
+    for (const id of L) { const x = Math.min(n, free(id)); if (x > EPS) { add(l.k, id, x); n = r3(n - x); } }
+    if (n > EPS) add(l.k, 'main', n); return true; // more than the ship holds: it stands in the gangway of the main hold
+  }
+  const rank = l => (l.whole ? 0 : 2) + (l.hot ? 0 : 1), sorted = L => [...L].sort((a, b) => rank(a) - rank(b) || (b.own ? 1 : 0) - (a.own ? 1 : 0) || b.t - a.t);
+  function restow() { S().stow = {}; for (const l of sorted(lots())) if (!place(l, l.t)) add(l.k, 'main', l.t); }
+  function sync() {
+    const L = lots(), st = stow(), by = Object.fromEntries(L.map(l => [l.k, l])), more = [];
+    for (const k in st) if (!by[k]) delete st[k]; else for (const id in st[k]) if (!H[id]) delete st[k][id];
+    for (const l of L) {
+      const w = st[l.k] || {}; let d = r3(l.t - Object.values(w).reduce((a, b) => a + b, 0));
+      if (d < -EPS) { for (const id of l.hot ? [...OPEN, 'floor', 'duct'] : ['duct', 'floor', 'main', 'aft', 'side', 'cold']) { const x = Math.min(-d, w[id] || 0); if (x > EPS) { add(l.k, id, -x); d = r3(d + x); } if (d > -EPS) break; } }
+      else if (d > EPS) more.push([l, d]);
+    }
+    more.sort((a, b) => rank(a[0]) - rank(b[0])); for (const [l, d] of more) if (!place(l, d)) { restow(); break; }
+    // a big main hold can be over full after a windfall: let it spread as room appears
+    if (used('main') > H.main.cap + EPS && r3(HOLD_LIST.reduce((a, h) => a + used(h.id), 0)) <= CAP + EPS) restow();
+    return L;
+  }
+  // Move as much of one cargo as fits into one hold, out of all the others.
+  function room(k, id) { const l = lots().find(x => x.k === k); if (!l) return 0; const n = r3(l.t - ((stow()[k] || {})[id] || 0)), f = free(id); return l.whole ? (f >= n - EPS ? n : 0) : Math.min(n, f); }
+  function move(k, id) { sync(); let n = room(k, id), got = 0; const w = stow()[k]; if (!w || !H[id]) return 0; for (const h of HOLD_LIST) if (h.id !== id && w[h.id]) { const x = Math.min(n, w[h.id]); if (x > EPS) { add(k, h.id, -x); add(k, id, x); n = r3(n - x); got = r3(got + x); } } return got; }
+
+  // What each hold has in it, lowest first: { k, t, job, hot }. Promised goods are counted off from the first hold on.
+  function view() {
+    const L = sync(), out = Object.fromEntries(HOLD_LIST.map(h => [h.id, []]));
+    for (const l of [...L].sort((a, b) => (b.parts.length ? 1 : 0) - (a.parts.length ? 1 : 0) || (a.own ? 1 : 0) - (b.own ? 1 : 0) || b.t - a.t)) {
+      const q = l.parts.map(p => ({ ...p }));
+      for (const h of HOLD_LIST) { let n = (stow()[l.k] || {})[h.id] || 0; while (n > EPS) { while (q[0] && q[0].t <= EPS) q.shift(); const p = q[0], x = p ? Math.min(n, p.t) : n; if (p) p.t = r3(p.t - x); out[h.id].push({ k: l.k, t: r3(x), job: p && p.job, hot: !!l.hot, own: l.own }); n = r3(n - x); } }
+    }
+    return HOLD_LIST.map(h => ({ ...h, in: out[h.id], used: used(h.id), free: free(h.id) }));
+  }
+  const where = k => { sync(); return HOLD_LIST.filter(h => (stow()[k] || {})[h.id]).map(h => ({ ...h, t: stow()[k][h.id] })); };
+
+  // The holds as they would be with this cargo aboard. Changes nothing. o: { t, hot, whole, own }. What came in is the 'new' part of each hold.
+  // If it is too much, as much as there is room for is shown, and short says how much is left over.
+  function peek(o) {
+    const s = S(); sync(); const was = JSON.stringify(s.stow || {}), room = Math.max(0, r3(CAP - lots().reduce((a, l) => a + l.t, 0))), fit = Math.min(o.t, room), short = r3(Math.max(0, o.t - room));
+    try { extra = fit > EPS ? { t: fit, hot: o.hot ? ['', 0] : null, own: o.own, whole: o.whole && short <= EPS } : null; return { holds: view(), room, short, t: o.t }; }
+    finally { extra = null; s.stow = JSON.parse(was); }
+  }
+
+  /* ------------------------------------------------------------ a search */
+  const hot = () => sync().filter(l => l.hot).map(l => ({ ...l, at: where(l.k) }));
+  const inside = h => h.id === 'main' ? 'in the main hold' : h.id === 'aft' ? 'in the aft hold' : h.id === 'side' ? 'in the side lockers' : h.id === 'cold' ? 'in the cold store' : h.id === 'floor' ? 'under the floor' : 'in the coolant duct';
+  // For the Core screen: [what, points]. Hidden cargo counts for less, because they would probably miss it.
+  const risk = () => hot().map(l => { const h = l.at.reduce((a, x) => x.see > a.see ? x : a); return [`${l.hot[0]}, ${inside(h)}`, Math.max(1, Math.round(l.hot[1] * h.see))]; });
+  // They go through the ship hold by hold. Returns what they found, already taken off the ship, or null.
+  function search(flagged) {
+    const L = hot(), got = []; for (const h of HOLD_LIST) { const here = L.filter(l => l.at.some(x => x.id === h.id)); if (here.length && api.roll(h.odds[flagged ? 1 : 0])) got.push(...here.map(l => ({ k: l.k, n: l.hot[0], t: l.at.find(x => x.id === h.id).t, h }))); }
+    for (const g of got) { if (g.k.startsWith('j-')) { const j = S().jobs.find(x => 'j-' + x.id === g.k); if (j) { j.done = 1; j.status = 'Seized by a Core patrol'; } } else S().cargo[g.k] = Math.max(0, r3(S().cargo[g.k] - g.t)); }
+    if (got.length) sync(); return got.length ? got : null;
+  }
+  /* ------------------------------------------------------------ bigger holds */
+  const W = HOLD_WORK, KEYS = Object.keys(W), built = k => !!holdWork()[k], open = k => !built(k) && (!W[k].after || built(W[k].after));
+  const m3 = u => `${M3(u)} m³`, low = t => t[0].toLowerCase() + t.slice(1), size = k => { const h = H[W[k].to]; return `${h.n}, ${M3(h.cap)} to ${M3(h.cap + W[k].add)} m³`; }, span = h => h < 48 ? `${h} h` : `${h / 24} days`;
+  const why = k => { const s = S(); return !W[k].self || !open(k) ? 'no' : s.flight || !['orbit', 'planet'].includes(s.phase) ? 'Not while flying' : !api.hand('T') ? 'Tobiah isn\'t aboard' : s.crates < W[k].self ? `You have ${s.crates} spares` : ''; };
+  // where: 'yard' does everything legal, 'any' only the small jobs, 'under' only the hiding places
+  const sold = where => KEYS.filter(k => open(k) && (where === 'under' ? W[k].black : !W[k].black && (where === 'yard' || W[k].any)));
+  function fits(back, where) {
+    const l = sold(where); if (!l.length) return [];
+    return [{ t: where === 'under' ? 'Bigger hiding places' : 'Bigger cargo holds', sub: where === 'under' ? 'Inspectors won\'t know about it' : `Now ${m3(CAP)} · ${l.map(k => low(W[k].n)).slice(0, 2).join(', ')}${l.length > 2 ? ' and more' : ''}`, icon: 'crate', fn: () => shop(back, where) }];
+  }
+  function shop(back, where) {
+    const l = sold(where); if (!l.length) return back();
+    api.card({ close: true, html: `<h3 class="shop">${where === 'under' ? 'Hiding places' : 'Cargo holds'}<small>${m3(CAP)} in all</small></h3>`, opts: [...l.map(k => ({ t: `${W[k].n}, +${m3(W[k].add)}`, sub: `${size(k)} · ${span(W[k].h)}`, icon: 'crate', cost: `${W[k].cr} cr`, fn: () => item(k, () => shop(back, where)) })), { t: 'Back', fn: back }] });
+  }
+  // back: a shop's card. Without it Tobiah builds it from spares.
+  function item(k, back) {
+    const w = W[k], s = S(), no = back ? (s.credits < w.cr ? 'You don\'t have enough money' : '') : why(k), h = back ? w.h : w.h * 2, end = back || api.shut;
+    api.card({ close: true, ...(back ? {} : { who: ['T'], name: 'Tobiah', sub: 'Engine room' }), html: `<h3 class="shop">${w.n}</h3><p class="q">${w.d}</p><p class="sline">${size(k)}</p>`, opts: [
+      { t: back ? 'Build it' : 'Tobiah builds it', sub: no || span(h), icon: 'wrench', cost: back ? `${w.cr} cr` : `${w.self} spares`, dis: !!no, re: { T: 1 }, fn: () => {
+        if (back) api.money(-w.cr); else { s.crates -= w.self; api.note(`−${w.self} spares`, 'n'); }
+        api.hours(h); build(k); api.mood('T', back ? 3 : 6); api.travel(`${w.n} ${back ? `fitted at ${api.placeName()}` : 'built by Tobiah'}. The holds take ${m3(CAP)} now`);
+        api.outcome({ ...(back ? { name: w.n } : { who: ['T'], name: 'Tobiah' }), txt: `${w.ok}<br><span class="invdo">${H[w.to].n}: ${m3(H[w.to].cap)}. All holds: ${m3(CAP)}.</span>`, then: end }); } },
+      ...(back ? [{ t: 'Back', fn: back }] : [])] });
+  }
+  function build(k) { const s = S(); (s.bays = s.bays || {})[k] = { t: s.t, at: s.phase === 'planet' ? s.place : '' }; api.note(`+${m3(W[k].add)} hold`, 'p'); api.markNew('SHIP'); }
+  // The lines on the left screen: what can still be done to one hold, or to all of them, and where.
+  function plans(id) {
+    const l = KEYS.filter(k => !built(k) && (!id || W[k].to === id)); if (!l.length) return '';
+    return api.sec(id ? 'Make it bigger' : 'Make the holds bigger') + l.map(k => { const w = W[k], x = why(k); return `<p>${w.n}, +${m3(w.add)} <b class="upc">${w.cr} cr</b><br><span class="mute">${id ? '' : H[w.to].n + '. '}${w.after && !built(w.after) ? `Needs ${low(W[w.after].n)} first. ` : ''}${w.black ? 'Sold under the counter.' : w.any ? 'Most markets and every yard.' : 'At a yard.'}</span>${w.self && open(k) ? `<br>${x ? `<span class="mute">Tobiah can build it from ${w.self} spares. ${x}.</span>` : api.A('build:' + k, `Tobiah builds it from ${w.self} spares ▸`)}` : ''}</p>`; }).join('');
+  }
+  return { WORK: W, built, fits, item, build, plans, LIST: HOLD_LIST, H, lots, sync, view, peek, where, move, room, restow, hot, risk, search, inside, used, free };
+};

@@ -1,0 +1,22 @@
+/* The bench: what you have, who you know, or your own words */
+.card.bench{width:640px;max-height:1010px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,207,122,.35) transparent}
+.bench .sq{font-size:20px!important;margin-bottom:12px!important;padding-right:34px}
+.bench .sg{display:flex;gap:10px;margin:7px 0}
+.bench .sg>b{flex:0 0 66px;font-weight:400;font-size:15px;line-height:40px;color:rgba(255,207,122,.6)}
+.bench .sg>div{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.chip{min-height:40px;padding:0 11px;border-radius:3px;border:1px solid rgba(255,207,122,.25);background:rgba(255,200,120,.05);color:#ffe6b8;font:16px 'Share Tech Mono',monospace;cursor:pointer}
+.chip:hover:not(:disabled){border-color:rgba(255,207,122,.7)}
+.chip.on{background:rgba(255,198,90,.85);color:#1a1206;border-color:#ffc65a;text-shadow:none}
+.chip:disabled{opacity:.35;cursor:not-allowed}
+.chip.cold{border-style:dashed}
+.bench .say{display:flex;gap:8px;margin:12px 0 4px}
+.bench .say input{flex:1;min-width:0;height:46px;padding:0 12px;border-radius:3px;border:1px solid rgba(255,207,122,.35);background:rgba(0,0,0,.35);color:#ffe6b8;font:17px 'Share Tech Mono',monospace}
+.bench .say input::placeholder{color:rgba(255,207,122,.6)}
+.bench .say input:focus{outline:2px solid rgba(255,198,90,.6);outline-offset:1px}
+.bench .say button{width:64px;border-radius:3px;border:1px solid rgba(255,207,122,.5);background:rgba(255,198,90,.15);color:#ffe6b8;font:17px 'Share Tech Mono',monospace;cursor:pointer}
+.bench .sl{margin:10px 0 2px;font-size:17px;line-height:1.45;color:#ffdf9f}
+.bench .sl b{font-weight:400;color:#fff2d6}.bench .sl em{font-style:normal;color:#fff2d6}
+.bench .dimx{opacity:.65}
+.bench .think::after{content:'';animation:dots 1.2s steps(4) infinite}
+@keyframes dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+.card .want{display:block;margin-top:8px;font-size:18px;opacity:.75}
