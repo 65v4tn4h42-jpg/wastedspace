@@ -5,7 +5,6 @@
 (() => {
   if (window.claude && window.claude.use) return;
   const API = 'https://rimward-calls.johns-game-night.workers.dev';
-  window.RIMWARD_WEB = true;
   const post = (path, body, signal) => fetch(API + path, { method: 'POST', body: body instanceof Blob ? body : JSON.stringify(body), headers: { 'Content-Type': body instanceof Blob ? body.type || 'audio/mp4' : 'application/json' }, signal });
   const today = () => new Date().toISOString().slice(0, 10);
 
@@ -93,6 +92,10 @@
     r.start(); phase('listening');
   }
   const dictation = { start: () => now ? Promise.resolve() : own ? listen() : tape(), stop: () => now ? new Promise(f => { idle = f; now.stop(); }) : Promise.resolve(), active: () => !!now, onPartial: sub('p'), onFinal: sub('f'), onState: sub('s') };
+
+  // A saved game under a short code, for save.js. Each resolves with null when it doesn't work.
+  const move = (path, body, k) => post(path, body).then(r => r.ok ? r.json() : null).then(o => o && o[k] || null, () => null);
+  window.RIMWARD_WEB = { keep: z => move('/keep', { z }, 'code'), fetch: code => move('/fetch', { code }, 'z') };
 
   const have = { sample: ask, tts, dictation: Rec || canTape ? dictation : null };
   window.claude = { use: async n => have[n] || null };
