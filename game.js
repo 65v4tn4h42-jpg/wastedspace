@@ -3379,7 +3379,7 @@ function showIntro() {
 $('#sndBtn').addEventListener('click', () => { const on = snd.toggle(); $('#sndBtn').textContent = on ? '♪' : '×'; $('#sndBtn').setAttribute('aria-label', on ? 'Sound on' : 'Sound off'); });
 $('#menuBtn').addEventListener('click', () => {
   if (!canLeave()) return;
-  card({ html: '<p class="q">Rimward <span style="color:var(--dim);font-size:17px">(working title)</span></p>', close: true, opts: [
+  card({ html: '<p class="q">Wasted Space</p>', close: true, opts: [
     { t: 'Save game', fn: () => SAVES.saveCard() },
     { t: 'Load game', fn: () => SAVES.loadCard() },
     { t: 'Open the log', fn: () => openLog() },

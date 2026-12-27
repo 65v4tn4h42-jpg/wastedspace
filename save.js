@@ -204,7 +204,7 @@ window.RimSaves = api => {
     draw(); el.querySelector('.svmove').onclick = pasteCard;
   }
   // Carrying a game between the Claude version and the web page: the save as one long line of text.
-  const MARK = 'RIMWARD-GAME:';
+  const MARK = 'WASTED-SPACE:';
   async function copyCard() {
     const code = MARK + await pack(JSON.stringify(api.S)), el = api.card({ raw: 1, close: true, html: '<p class="q">Copy this game</p><textarea class="svcode" readonly aria-label="Your game as text"></textarea><button class="svgo svwide">Copy</button><p class="svnote">Then open the game in the other place, choose Load game, then Paste a copied game.</p>' });
     const t = el.querySelector('textarea'), b = el.querySelector('.svgo'); t.value = code; t.addEventListener('focus', () => t.select());
@@ -214,7 +214,7 @@ window.RimSaves = api => {
     const el = api.card({ raw: 1, close: true, html: '<p class="q">Paste a copied game</p><textarea class="svcode" aria-label="The copied game" placeholder="Paste it here"></textarea><button class="svgo svwide">Load it</button><p class="svnote">The game you are playing now is kept under Load game.</p>' }), t = el.querySelector('textarea'), n = el.querySelector('.svnote');
     t.addEventListener('keydown', e => e.stopPropagation());
     el.querySelector('.svgo').onclick = async () => {
-      const v = t.value, x = v.includes(MARK + 'js:') ? v : v.replace(/\s+/g, ''), i = x.indexOf(MARK); let json = null; if (i >= 0) try { json = await unpack(x.slice(i + MARK.length)); } catch (e) {}
+      const v = t.value.replace('RIMWARD-GAME:', MARK), x = v.includes(MARK + 'js:') ? v : v.replace(/\s+/g, ''), i = x.indexOf(MARK); let json = null; if (i >= 0) try { json = await unpack(x.slice(i + MARK.length)); } catch (e) {}
       const out = json ? read(json) : { bad: 'damaged' }; if (!out.s) { n.textContent = out.bad === 'newer' ? 'This game comes from a newer version. Reload this page and try again.' : 'That isn\'t a whole copied game. Copy it again and make sure you get all of it.'; return; }
       load(keep('named', `Brought over, day ${api.sum(out.s).d}`, json).id);
     };
