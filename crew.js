@@ -59,7 +59,7 @@ window.RimCrew = api => {
   const cover = id => ({ S: ['T', 'J', 'I'], I: ['S', 'T', 'J'], J: ['T', 'S', 'I'], T: ['S', 'J', 'I'] })[id].find(aboard);
   const name = id => aboard(id) ? CREW[id].name : st().sub[id] && !api.off(id) ? st().sub[id].split(' ')[0] : cover(id) ? CREW[cover(id)].name : 'You';
   const trust = (id, n) => { if (!n || !aboard(id) || id === 'C') return; const c = st()[id]; c.trust = cl(c.trust + n, 0, 100); };
-  const warm = (k, n) => { const s = st(); s.tie[k] = cl((s.tie[k] || 0) + n, -1, 3); const r = S().res[k]; if (r) r.att = cl(s.tie[k], -3, 3); };
+  const warm = (k, n) => { const s = st(), was = s.tie[k] || 0; s.tie[k] = cl((s.tie[k] || 0) + n, -1, 3); const r = S().res[k]; if (r) r.att = cl(s.tie[k], -3, 3); if (r && api.trust && api.trust()) api.trust().on(k, n, was); };
   const tie = k => st().tie[k] || 0;
   const jot = (id, x, tone = 0) => { if (id === 'C' || !aboard(id)) return; const j = st()[id].jots; if (j[0] && j[0].x === x) return; j.unshift({ t: S().t, x, d: tone }); j.length = Math.min(j.length, 14); };
   const step = (id, n) => { const c = st()[id]; if (c.step < n) { c.step = n; note(`${CREW[id].name} · ${low(BIO[id].steps[n - 1])}`, 'p'); } };

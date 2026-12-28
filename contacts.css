@@ -28,3 +28,12 @@
 .holo .cfoot .cback{color:#e6fbff;background:rgba(var(--h),.12);box-shadow:inset 0 0 0 1px rgba(var(--h),.45)}
 .tkvoice{font:inherit;font-size:15px;color:rgba(255,207,122,.75);cursor:pointer;padding:10px 0 0}
 .cwill{color:#8ef59a}
+
+/* close friends and the worlds they leave you (trust.js) */
+.cclose { color: #ff8f8f; letter-spacing: 1px; white-space: nowrap; }
+.lown { margin: 4px 0 8px; }
+.lfacts { margin: 6px 0 12px; }
+.card .lfacts p { display: flex; justify-content: space-between; gap: 14px; margin: 0; padding: 4px 0; border-bottom: 1px solid rgba(127, 225, 232, .18); }
+.lfacts span { opacity: .75; }
+.lfacts b { font-weight: 500; text-align: right; }
+.lfacts b span { opacity: 1; }
