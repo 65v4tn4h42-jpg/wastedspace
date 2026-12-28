@@ -212,6 +212,7 @@ function newState() {
 let S;
 const CAPT = window.RimCaptain({ get S() { return S; }, CREW }); // who the captain is, see captain.js
 let SAVES = null; // the autosave, named saves and backups, see save.js
+let HOLDVIEW = null; // a hold in 3D, see holdview.js
 let HOLDS = null; // where the cargo is stowed, see holds.js
 let BOARD = null; // the jobs board and the feed, see jobs.js
 let SOLVE = null; // any answer that makes sense, for any conflict, see solve.js
@@ -824,7 +825,7 @@ function setView(v) {
   if (v === 'bridge' && S && onPlanet()) v = 'scene'; // while you are in a town, the town is home: closing a map comes back to it, not to the bridge
   if (app) { L.bridge.visible = v === 'bridge'; L.scene.visible = v === 'scene'; L.map.visible = v === 'map'; }
   $('#bgimg').style.visibility = v === 'bridge' ? 'visible' : 'hidden';
-  for (const id of ['#banner', '#helm', '#log', '#side', '#lights', '#comLamp', '#warnLamp', '#resSw', '#coreBox', '#life', '#rigs', '#needs', '#feedBar', '#hold', '#hots', '#cues', '#jobHolo']) { const e = $(id); if (e) e.style.display = v === 'bridge' ? '' : 'none'; }
+  for (const id of ['#banner', '#helm', '#log', '#side', '#lights', '#comLamp', '#warnLamp', '#resSw', '#coreBox', '#life', '#rigs', '#needs', '#feedBar', '#hold', '#hots', '#cues', '#jobHolo', '#holdHolo']) { const e = $(id); if (e) e.style.display = v === 'bridge' ? '' : 'none'; }
   $('#scene').classList.toggle('on', v === 'scene');
   $('#map').classList.toggle('on', v === 'map');
   $('#menuBtn').style.display = $('#sndBtn').style.display = v === 'map' ? 'none' : '';
@@ -1095,13 +1096,14 @@ function feedNew() { if (S.side === 'FEED' && !S.detail || S.feedN === undefined
 function renderSide() {
   const el = $('#side'); if (!el) return;
   if (S.detail && S.detail.type === 'job') { if (!BOARD.find(S.detail.id)) S.detail = null; else S.side = BOARD.tabOf(S.detail.id); }
-  const page = S.detail && S.detail.type !== 'job' ? S.detail : null, key = page ? page.type + ':' + page.id : S.side, old = el.querySelector('.body'), top = old && el.dataset.k === key ? old.scrollTop : 0; el.dataset.k = key;
+  const inHold = HOLDVIEW.open(), page = S.detail && S.detail.type !== 'job' && !inHold ? S.detail : null, // an open hold hangs over the windshield too
+    key = page ? page.type + ':' + page.id : S.side, old = el.querySelector('.body'), top = old && el.dataset.k === key ? old.scrollTop : 0; el.dataset.k = key;
   const tabs = `<div class="tabs side2">${['JOBS', 'TASKS'].map(t => `<button data-side="${t}" class="${S.side === t && !page ? 'on' : ''}">${t} ${t === 'JOBS' ? BOARD.count() : BOARD.tasks()}</button>`).join('')}</div>`;
   let body;
   if (page) body = `<p class="back">${A('back:', '◂ Back')}</p>` + sideVisual(page) + logDetail(page).replace(/^<p class="back">.*?<\/p>/, '');
   else if (S.side === 'CONTACTS') body = CONTACTS.list();
   else body = S.side === 'FEED' ? BOARD.feed() : BOARD.list(0, S.side);
-  el.innerHTML = money$(tabs + `<div class="body">${body}</div>`); el.querySelector('.body').scrollTop = top; renderJobHolo(); RimPocket.side(S.detail, S.side, CONTACTS.waiting());
+  el.innerHTML = money$(tabs + `<div class="body">${body}</div>`); el.querySelector('.body').scrollTop = top; renderJobHolo(); HOLDVIEW.render(); RimPocket.side(inHold ? null : S.detail, S.side, CONTACTS.waiting());
 }
 /* ------------------------------------------------------ console glass */
 // The three panes under the windshield, placed by console.css. Writing stands upright; what follows the
@@ -1185,7 +1187,7 @@ function sellersOf(g) {
 }
 const buyersOf = g => MARKET.buyers('g-' + g).map(x => [x.id, x.v, x.d]).sort((a, b) => a[2] - b[2] || b[1] - a[1]);
 // Everything aboard, promised cargo first, then what is for sale, then our own. parts: how much of it is owed to which job, and that job's colour.
-const FREE_COL = '#93a5a6', OWN_COL = '#5b7075', holdCol = x => x.job && BOARD.hue(x.job) || (x.own ? OWN_COL : FREE_COL);
+const FREE_COL = '#93a5a6', OWN_COL = '#5b7075', holdCol = x => x.job && BOARD.hue(x.job) || HOLDVIEW && x.k && HOLDVIEW.tint(x) || (x.own ? OWN_COL : FREE_COL); // a job's color, or the color of what it is
 function manifest() {
   const out = [], L = Object.fromEntries(HOLDS.lots().map(l => [l.k, l]));
   const put = o => { const l = L[o.k], ps = l ? l.parts : [], j = ps[0] && ps[0].job; out.push({ buy: [], ...o, hot: !!(l && l.hot), parts: ps, job: j && j.id, to: o.own ? null : j && j.place ? j.place : o.buy && o.buy[0] ? o.buy[0][0] : null, due: j && (j.r ? j.r.due : j.c ? j.c.due : j.g ? j.g.due : 0), kind: o.own ? 2 : j ? 0 : 1 }); };
@@ -1196,7 +1198,7 @@ function manifest() {
   for (const j of S.jobs) if (j.g && !j.done && j.g.t) put({ k: 'j-' + j.id, n: j.g.n || (j.g.k === 'sealed' ? 'Sealed crate' : j.short.replace(/ to .*$/, '')), d: j.g.k === 'sealed' ? 'You were told not to open this.' : 'Freight. Somebody is waiting for it.', t: j.g.t });
   for (const g in S.hold) if (S.hold[g] > 0) put({ k: 'g-' + g, n: cap(gName(g)), d: ECO.HOW[g] || '', t: S.hold[g], buy: buyersOf(g) });
   if (S.pet) out.push({ k: 'pet', n: cap(gName(S.pet)), d: `${ECO.HOW[S.pet]} Lives with the crew: ${BT.effect(S.pet)}.`, t: 0, count: 1, own: 1, to: null, buy: [], parts: [], kind: 2 });
-  out.sort((a, b) => a.kind - b.kind || b.t - a.t).forEach(c => c.col = holdCol({ job: c.parts[0] && c.parts[0].job, own: c.own }));
+  out.sort((a, b) => a.kind - b.kind || b.t - a.t).forEach(c => c.col = holdCol({ k: c.k, job: c.parts[0] && c.parts[0].job, own: c.own }));
   return out;
 }
 const vol = t => `${M3(t)} m³`, amount = c => c.count ? `×${c.count}` : vol(c.t), whole = t => { const n = M3(t); return n > 0 && n < 1 ? 1 : Math.round(n); };
@@ -1212,7 +1214,7 @@ function renderHold() {
   let svg = '', html = '';
   V.forEach((h, i) => {
     const a = (i + .2) / n, b = (i + .8) / n, c = (i + .5) / n, over = h.used > h.cap + .001, full = Math.max(h.cap, h.used), pc = Math.round(100 * h.used / h.cap); let y = B - 3, s = '';
-    for (const x of h.in) { const hh = (B - T - 6) * x.t / full, on = lot && x.k === lot; s += `<polygon points="${box(a + .006, b - .006, y - hh, y)}" fill="${holdCol(x)}" fill-opacity="${lot && !on ? .3 : .9}"/>`; if (x.hot) s += `<polygon points="${box(a + .006, b - .006, y - hh, y)}" fill="url(#hotp)"/>`; y -= hh; if (hh > 3) s += `<polyline points="${pt(a + .006, y)} ${pt(b - .006, y)}" stroke="#04181c" stroke-width="1.500"/>`; }
+    for (const x of h.in.flatMap(HOLDVIEW ? HOLDVIEW.parts : x => [x])) { const hh = (B - T - 6) * x.t / full, on = lot && x.k === lot; s += `<polygon points="${box(a + .006, b - .006, y - hh, y)}" fill="${holdCol(x)}" fill-opacity="${lot && !on ? .3 : .9}"/>`; if (x.hot) s += `<polygon points="${box(a + .006, b - .006, y - hh, y)}" fill="url(#hotp)"/>`; y -= hh; if (hh > 3) s += `<polyline points="${pt(a + .006, y)} ${pt(b - .006, y)}" stroke="#04181c" stroke-width="1.500"/>`; }
     svg += `<g class="${h.id === sel ? 'sel' : ''} ${h.hid ? 'hid' : ''}"><polygon class="well" points="${box(a, b, T, B)}"/>${s}${[.25, .5, .75].map(q => `<polyline class="tick" points="${pt(b - .02, B - (B - T) * q)} ${pt(b, B - (B - T) * q)}"/>`).join('')}</g>`;
     const at = (y, t, k = '') => `<span class="${k}" style="left:${(GX(c, y + 8) - 40).toFixed(1)}px;top:${y}px">${t}</span>`;
     html += `<button class="hb1 ${h.id === sel ? 'sel' : ''} ${h.hid ? 'hid' : ''} ${over ? 'over' : pc >= 100 ? 'full' : ''}" data-go="bay:${h.id}" title="${h.n}" aria-label="${h.n}${h.hid ? ', hidden' : ''}: ${M3(h.used)} of ${M3(h.cap)} cubic meters, ${pc}% full, ${M3(h.free)} left">${at(28, h.s, 'hn')}${at(135, `<b>${whole(h.used)}</b>/${M3(h.cap)}`)}${at(156, pc + '%', 'hp')}${at(177, over ? 'over' : `${Math.max(0, M3(h.cap) - whole(h.used))}${HOLDS.LIST.some(x => x.cap >= 10) ? '' : ' left'}`, 'hl')}<i style="clip-path:polygon(${[[i / n, 26], [(i + 1) / n, 26], [(i + 1) / n, 200], [i / n, 200]].map(([u, y]) => `${GX(u, y).toFixed(0)}px ${y}px`).join(',')})"></i></button>`;
@@ -3546,6 +3548,7 @@ $('#yardBar').addEventListener('click', onLogClick);
 $('#banner').addEventListener('click', e => { if (e.target.closest('[data-go]')) { snd.click(); onLogClick(e); } }); // the place on the top screen opens its page
 RimPocket.open = k => { if (S.side === k && !S.detail) return; S.side = k; S.detail = null; renderLog(); save(); };
 $('#jobHolo').addEventListener('click', onLogClick);
+$('#holdHolo').addEventListener('click', onLogClick);
 $('#needs').addEventListener('click', onLogClick);
 for (const ev of ['mouseover', 'mouseout', 'focusin', 'focusout']) $('#hold').addEventListener(ev, e => { const c = /over|in$/.test(ev) && e.target.closest('[data-c]'); $('#hold').querySelectorAll('[data-c]').forEach(x => x.classList.toggle('lit', !!c && x.dataset.c === c.dataset.c)); });
 $('#lights').addEventListener('click', e => { const b = e.target.closest('[data-part]'); if (!b) return; const k = b.dataset.part; S.detail = { type: 'part', id: k }; refresh(); });
@@ -3559,12 +3562,12 @@ addEventListener('keydown', e => {
    work with a card open: the tap reaches them, and the card closes too unless they put up another. */
 const CONTROLS = '#side,#log,#helm,#needs,#feedBar,#hold,#core,#lights,#life,#warnLamp,#resSw,#rigs,#banner,#comLamp,#idSw,#menuBtn,#pkNav,#mapPanel,#crumbs,#mapClose';
 { let down = null, quietTo = 0;
-  const holo = $('#jobHolo'), job = () => holo.offsetParent && holo.classList.contains('on') && holo; // the open job, over the windshield
-  const box = () => bigLog || cardOpen || job(), shut = b => b === bigLog ? toggleBig() : b === cardOpen ? dismiss(b) : b === holo && (S.detail = null, refresh());
+  const holos = [$('#jobHolo'), $('#holdHolo')], job = () => holos.find(h => h.classList.contains('on') && h.getClientRects().length); // the open job or hold, over the windshield
+  const box = () => bigLog || cardOpen || job(), shut = b => b === bigLog ? toggleBig() : b === cardOpen ? dismiss(b) : holos.includes(b) && (S.detail = null, refresh());
   addEventListener('pointerdown', e => {
-    down = null; const b = box(), t = e.target; if (!b || !(t instanceof Element) || t.closest('.card,.hfig,.hship,.logbig,#jobHolo,#later,#sndBtn,#pkSwap,#intro,#film') || e.button) return;
+    down = null; const b = box(), t = e.target; if (!b || !(t instanceof Element) || t.closest('.card,.hfig,.hship,.logbig,#jobHolo,#holdHolo,#later,#sndBtn,#pkSwap,#intro,#film') || e.button) return;
     const typing = b.contains(document.activeElement) && document.activeElement.matches('input,textarea'), press = t.closest(CONTROLS) && t.closest('button,a,[data-go],[data-crew],[data-part],[data-c],[role=button]');
-    const r = b === holo && b.getBoundingClientRect(), on = r && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom; if (r && (press || t.closest('#side'))) return; // the left screen goes with the job
+    const r = holos.includes(b) && b.getBoundingClientRect(), on = r && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom; if (r && (press || t.closest('#side'))) return; // the left screen goes with the job
     down = { b, typing, press, on, x: e.clientX, y: e.clientY }; if (!press) e.stopPropagation(); if (typing) document.activeElement.blur(); // the first tap only puts the keyboard away
   }, true);
   addEventListener('pointerup', e => {
@@ -3611,6 +3614,10 @@ SOLVE = window.RimSolve({ get S() { return S; }, card, outcome, money, mood, fue
 ICON.idea = SOLVE.icons.idea;
 SAVES = window.RimSaves({ get S() { return S; }, fit: fitSave, enter, card, close: () => { closeCard(); refresh(); }, alert, later: (...a) => { notice = a; }, money: money$, free: () => !cardOpen && !aside.length && !mapLevel && !bigLog && $('#intro').style.display === 'none' && !(S.flight && S.flight.queue.length),
   sum: s => ({ d: day(s.t), w: s.phase === 'planet' && s.place && PLACES[s.place] ? PLACES[s.place].name : s.phase === 'ended' ? 'Run over' : s.flight ? 'In flight' : s.phase === 'space' ? 'On the way in' : s.world && WORLDS[s.world] ? WORLDS[s.world].name : 'Open space', cr: s.credits }) });
+HOLDVIEW = window.RimHoldView.play({ get S() { return S; }, away: () => !!bigLog || onPlanet(), get holds() { return HOLDS; }, good: GOOD, market: () => MARKET, galley: () => GALLEY, hue: j => BOARD.hue(j), PLACES, manifest, vol, M3, day, worldOf, HOT: HOT_ICO, money: money$,
+  course: w => { const c = courseState(w); return !c[0] && INV.helps(w) ? [true, ''] : c; }, flagged: () => /Flagged|Forged|Wanted/.test(S.shipDesig), use: k => /^g-/.test(k) && BT.effect(k.slice(2)) && BTY.GOODS[k.slice(2)][1] !== 'hoof', click: () => snd.click(),
+  dist: x => x.w === S.world ? 'this planet' : x.d < 1 ? 'this star' : `${x.d} day${x.d > 1 ? 's' : ''} away`, sum: (n, v) => { let s = 0; for (let i = 0; i < n - .001; i++) s += v * Math.min(1, n - i) * Math.max(.6, 1 - .04 * i); return Math.round(s / 5) * 5 || Math.round(s); }, // buyers() already counts what a town has bought lately
+  meters: () => renderHold(), shown: () => { if (!RimPocket.on) return; const d = $('#deck'); if (d.dataset.pane !== 'SHIP') $('#pkNav [data-nav=SHIP]').click(); $('#hold').scrollIntoView({ block: 'center' }); } }); // on a phone the six meters stay in sight under it
 HOLDS = window.RimHolds({ get S() { return S; }, roll, card, outcome, money, note, hours, mood, travel, markNew, sec, A, hand: i => !LIFE || LIFE.aboard(i), placeName: () => PLACES[S.place].name, shut: () => { closeCard(); refresh(); } });
 BR = window.RimBridge({ vary: (k, l) => VOYAGE.vary(k, l), print: PRINT, illegal: () => !!YARD && YARD.illegal(), holds: () => HOLDS, get S() { return S; }, CREW, PARTS, card, outcome, closeCard, refresh, alert, travel, markNew, snd, roll, sec, row, A, day, hh, stamp, onPlanet, inBelt, canLeave, partCard, name: crewName, cardOpen: () => cardOpen, view: () => onPlanet() ? 'scene' : mapLevel ? 'map' : 'bridge', breach: breachCard,
   contacts: () => CONTACTSOK(), life: () => LIFE, aboard: i => LIFEOK() ? LIFE.aboard(i) : true, armed: () => INV.armed(), hood: () => INV.has('hood'), banned: () => PROD.risk(), hear: k => ({ jory: evJory, pump: evPump })[k](),
@@ -3699,6 +3706,6 @@ FLEET = window.RimFleet({ get S() { return S; }, PLACES, WORLDS, SEC, CREW, card
   redraw: () => { if (app && onPlanet()) dressScene(S.place); } });
 if (CONTACTS.TALK) CONTACTS.TALK.extra.push(() => FLEET.brief());
 
-window.__rw = { get LAB() { return LAB; }, FLEET, VOYAGE, get TRUST() { return TRUST; }, SPHERE, FALL, RETURN, JUMP, BLOOD, BEYOND, WEAVE, DANGER, CAPT, get TRADE() { return TRADE; }, get MARKET() { return MARKET; }, courseState, SELV, WINF, PODS, MATES, YARD, SAVES, fitSave, enter, PROD, STORES, GROUND, WORLDS, HOLDS, RANGE, BOARD, BR, GALLEY, ARC, beltLab, endRun, SOLVE, card, LIFE, CONTACTS, NEEDS, BT, ghall, INV, flightTick, evPatrol, ambush, search, liftOff, crewBeat, held, reach, gate, enterBelt, evHeld, heldTown, chart, mapSelect: id => { mapSel = id; renderMap(); }, mapGo, arriveNow: () => scene('pad', arrive), get L() { return L; }, get S() { return S; }, openMap, setCourse: w => { setCourse(w); burnNow(); }, course: setCourse, coreDate, descend, leaveCard, fns: { kesh, iceField, hesper, vaskDeal, cardGame, teo, orchard, marn, raid, villas, yards, dish, eastWood }, burn: startBurn, refresh, newRun, evFire, evStrand, EVENTS, DEEP_IN, ghall, learn, GEN, ECO, fast(ms) { HOUR_MS = ms; }, snd };
+window.__rw = { get HOLDVIEW() { return HOLDVIEW; }, get LAB() { return LAB; }, FLEET, VOYAGE, get TRUST() { return TRUST; }, SPHERE, FALL, RETURN, JUMP, BLOOD, BEYOND, WEAVE, DANGER, CAPT, get TRADE() { return TRADE; }, get MARKET() { return MARKET; }, courseState, SELV, WINF, PODS, MATES, YARD, SAVES, fitSave, enter, PROD, STORES, GROUND, WORLDS, HOLDS, RANGE, BOARD, BR, GALLEY, ARC, beltLab, endRun, SOLVE, card, LIFE, CONTACTS, NEEDS, BT, ghall, INV, flightTick, evPatrol, ambush, search, liftOff, crewBeat, held, reach, gate, enterBelt, evHeld, heldTown, chart, mapSelect: id => { mapSel = id; renderMap(); }, mapGo, arriveNow: () => scene('pad', arrive), get L() { return L; }, get S() { return S; }, openMap, setCourse: w => { setCourse(w); burnNow(); }, course: setCourse, coreDate, descend, leaveCard, fns: { kesh, iceField, hesper, vaskDeal, cardGame, teo, orchard, marn, raid, villas, yards, dish, eastWood }, burn: startBurn, refresh, newRun, evFire, evStrand, EVENTS, DEEP_IN, ghall, learn, GEN, ECO, fast(ms) { HOUR_MS = ms; }, snd };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

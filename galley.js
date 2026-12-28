@@ -4,6 +4,11 @@
 (function (root) {
   // Five kinds of food. A good larder has some of each.
   const GROUP = { staple: 'Staples', meat: 'Protein', green: 'Greens', fruit: 'Fruit', spice: 'Flavour' };
+  // A color for each kind, the same on the food page, on the hold meters and in the hologram of a hold (holdview.js). tint() makes it brighter with
+  // better quality, as [top, bottom] of a gradient. No blue, pink or teal: those are job colors.
+  const COLOR = { staple: '#ecca5c', meat: '#e2604a', green: '#7fd257', fruit: '#ff9a38', spice: '#f6ecd2' };
+  const blend = (a, b, u) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - u) + parseInt(b.slice(i, i + 2), 16) * u).toString(16).padStart(2, '0')).join('');
+  const tint = (k, q = FOOD[k][2]) => { const c = COLOR[FOOD[k][1]], top = q >= 4 ? blend(c, '#ffffff', (q - 3) * .14) : blend(c, '#57524a', (4 - q) * .17); return [top, blend(top, '#120d08', .66 - q * .07)]; };
   // [name, kind, quality 1-5, days it keeps (0 = for good), price against plain stores, what it turns into when a cook saves it]
   const FOOD = {
     bars: ['ration bars', 'staple', 1, 0, .7], grain: ['grain', 'staple', 2, 0, .8], bread: ['proper bread', 'staple', 4, 7, 1.2, 'grain'], nightwheat: ['nightwheat', 'staple', 3, 0, 1],
@@ -129,7 +134,7 @@ root.RimGalley = function (a) {
   const who = () => { const c = cook(); return c ? { who: [CHEF[c] ? { id: c } : c], name: CHEF[c] ? CHEF[c].n : a.CREW[c].name, sub: 'Galley' } : { name: 'Galley' }; };
   const list = v => Object.keys(SKILL).map(k => `<span class="gs"><small>${SKILL[k][0]}</small><i class="${v[k] ? '' : 'no'}">${LET[Math.min(5, v[k])] || '–'}</i></span>`).join('');
   const pill = l => l ? `<b class="gg g-${l}">${l}</b>` : '';
-  const larder = () => { const ks = kinds(); return `<div class="lard">${Object.keys(GROUP).map(k => `<span class="${ks.includes(k) ? 'on' : ''}">${GROUP[k]}</span>`).join('')}</div>`; };
+  const larder = () => { const ks = kinds(); return `<div class="lard">${Object.keys(GROUP).map(k => `<span class="${ks.includes(k) ? 'on' : ''}" style="--c:${COLOR[k]}">${GROUP[k]}</span>`).join('')}</div>`; };
   const head = () => `<p class="q">Food aboard: <em>${N().m3(total())}</em>, ${Math.floor(N().days())} days${grade() ? ', grade ' + pill(grade()) : ''}</p>${larder()}<p class="sline">Free in the hold: ${N().free()}</p>`;
   const busy = () => a.busy();
 
@@ -273,7 +278,7 @@ root.RimGalley = function (a) {
   }
   function pantry() {
     const g = groups(), ks = kinds();
-    const line = k => a.row(GROUP[k], ks.includes(k) ? g[k].k.sort((x, y) => FOOD[y][2] - FOOD[x][2]).slice(0, 2).map(x => FOOD[x][0]).join(', ') + ` · ${N().m3(g[k].t)}` : `<span class="mute">None</span>`);
+    const sw = k => { const c = tint(ks.includes(k) ? g[k].k.sort((x, y) => FOOD[y][2] - FOOD[x][2])[0] : Object.keys(FOOD).find(x => FOOD[x][1] === k)); return `<i class="jcol fd" style="--a:${c[0]};--b:${c[1]}"></i>`; }, line = k => a.row(sw(k) + GROUP[k], ks.includes(k) ? g[k].k.sort((x, y) => FOOD[y][2] - FOOD[x][2]).slice(0, 2).map(x => FOOD[x][0]).join(', ') + ` · ${N().m3(g[k].t)}` : `<span class="mute">None</span>`);
     return a.sec('In the galley') + Object.keys(GROUP).map(line).join('') +
       '<p class="mute">Five kinds of food and good quality make an A. Good meals lift the crew every day, and poor ones wear them down.</p>';
   }
@@ -289,7 +294,7 @@ root.RimGalley = function (a) {
 
   // jump.js: the cook gets off, or comes back
   const join = k => { const g = st(); person(k); g.chef = k; g.cm = 65; g.xp = 0; g.up = 0; g.since = S().t; };
-  return { CHEF, st, leave: let_go, join, out, mood: () => cm(), setMood: (k, d) => { const g = st(); g.cm = cl(cm() + d, 0, 100); }, up: upFor, learnOpt, brief: k => `You are NOT at your home town now. The captain hired you as the ship's cook and you live aboard their ship. This is the ship's intercom, not a radio call from far away, and it is a clear line. You are paid ${CHEF[k].wage} credits a day. You feel ${a.moodWord(cm()).toLowerCase()} about the job. ${CHEF[k].past} The food aboard would last about ${Math.floor(N().days())} days, and the meals are ${N().starving() ? 'nothing, because there is no food' : WORD[meals()].toLowerCase()}. ${lackLine()}`, about, isChef, crewIcon, profile, call, pic, figure, faceOf, st, FOOD, GROUP, CHEF, SKILL, sync, eat, arrive, stock, kinds, score, grade, meals, cook, chef, nameOf, lv, skill, saves, mouths, wages, paid, day, page, pantry, click, line, pill, head, market, pins, crewOpts, assign, hire, supper, learned, open, source, tags, doing: busyWith, plainCost, PLAIN, LOCAL, land, well, sick,
+  return { COLOR, tint, CHEF, st, leave: let_go, join, out, mood: () => cm(), setMood: (k, d) => { const g = st(); g.cm = cl(cm() + d, 0, 100); }, up: upFor, learnOpt, brief: k => `You are NOT at your home town now. The captain hired you as the ship's cook and you live aboard their ship. This is the ship's intercom, not a radio call from far away, and it is a clear line. You are paid ${CHEF[k].wage} credits a day. You feel ${a.moodWord(cm()).toLowerCase()} about the job. ${CHEF[k].past} The food aboard would last about ${Math.floor(N().days())} days, and the meals are ${N().starving() ? 'nothing, because there is no food' : WORD[meals()].toLowerCase()}. ${lackLine()}`, about, isChef, crewIcon, profile, call, pic, figure, faceOf, st, FOOD, GROUP, CHEF, SKILL, sync, eat, arrive, stock, kinds, score, grade, meals, cook, chef, nameOf, lv, skill, saves, mouths, wages, paid, day, page, pantry, click, line, pill, head, market, pins, crewOpts, assign, hire, supper, learned, open, source, tags, doing: busyWith, plainCost, PLAIN, LOCAL, land, well, sick,
     icon: '<svg viewBox="0 0 32 32" fill="none" stroke="#ffe6b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14h20v8a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4zM3 15h3M26 15h3M12 10c-1.500-2 1.500-3 0-5.500M20 10c-1.500-2 1.500-3 0-5.500"/></svg>' };
 };
 })(typeof window !== 'undefined' ? window : globalThis);
