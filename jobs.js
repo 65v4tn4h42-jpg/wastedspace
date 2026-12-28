@@ -523,12 +523,51 @@ window.RimJobs = api => {
       `<div class="gjz">${actions(j)}</div>`;
   }
 
+  // The course on the top screen, in the same marks as the job headers, and the town there that waits for us.
+  const course = w => `<b class="cw">${PLANET}${WORLDS[w].name}</b><span class="cs">${STAR}${api.sysName(w)}</span><span class="cc">${CLUSTER}${api.secName(w).replace(' Sector', '')}</span>`;
+  const stopAt = w => { const L = [...new Set(S().jobs.filter(j => state(j) === 'on').flatMap(j => j.r || j.place || j.legs ? todo(j).slice(0, 1) : []).filter(x => PLACES[x.p] && worldOf(x.p) === w).map(x => PLACES[x.p].name))]; return L.length ? L[0] + (L.length > 1 ? ` +${L.length - 1}` : '') : ''; };
+  const marks = { clock: CLOCK, cal: CAL, fuel: ICO.fuel, way: '<svg viewBox="0 0 20 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.500"><path d="M2 8h16M5 4.500L1.500 8 5 11.500M15 4.500L18.500 8 15 11.500"/></svg>' };
+
   /* ------------------------------------------------------------ the feed */
+  // What kind of thing each entry is: a mark and a color, the same on the strip above the console and in the feed itself.
+  // An entry can name its own kind in `kind`; otherwise the sender decides, and for the ship's record the first fitting line in SAYS.
+  const FK = {
+    watch: ['Watcher', '#5fe3f5', '<path d="M1.500 8S4 3.500 8 3.500 14.500 8 14.500 8 12 12.500 8 12.500 1.500 8 1.500 8z"/><circle cx="8" cy="8" r="2" fill="currentColor"/>'],
+    news: ['News', '#ffe066', '<path d="M2 3.500h9.500v9H3.500A1.500 1.500 0 0 1 2 11zM11.500 6H14v5a1.500 1.500 0 0 1-1.500 1.500M4.500 6h4.500M4.500 8.500h4.500M4.500 10.500h3"/>'],
+    core: ['Core notice', '#6fb0ff', '<path d="M8 1.500L14.500 8 8 14.500 1.500 8z"/><path d="M8 5.500L10.500 8 8 10.500 5.500 8z" fill="currentColor"/>'],
+    radio: ['Radio', '#ff9bc2', '<path d="M8 8v6.500M4.800 11a4.500 4.500 0 0 1 0-6M11.200 11a4.500 4.500 0 0 0 0-6M2.500 13a7.500 7.500 0 0 1 0-10M13.500 13a7.500 7.500 0 0 0 0-10"/><circle cx="8" cy="8" r="1.300" fill="currentColor"/>'],
+    note: ['Message', '#b9f26b', '<path d="M2 3h12v8H7.500L4.500 14v-3H2z"/>'],
+    crew: ['Crew', '#4fe0b0', '<circle cx="8" cy="5" r="2.800"/><path d="M2.500 14c.4-3.300 2.500-5 5.500-5s5.100 1.700 5.500 5"/>'],
+    log: ['Log', '#dfb98a', '<path d="M3.500 2h9v12h-9zM6 2v12M8 5.500h2.500M8 8h2.500"/>'],
+    travel: ['Travel', '#ff9d42', '<path d="M8 1.500c2.500 2 3.200 4.800 2.700 8.500H5.300C4.800 6.300 5.500 3.500 8 1.500zM5.300 7.500L3 10v2.500l2.500-1.500M10.700 7.500L13 10v2.500l-2.500-1.500M8 12v2.500"/>'],
+    trade: ['Money', '#ffc83d', '<circle cx="8" cy="8" r="6"/><path d="M8 4.500L11.500 8 8 11.500 4.500 8z"/>'],
+    job: ['Job', '#7fee8c', '<path d="M2 5.500h12V13H2zM5.500 5.500V3h5v2.500M5.500 9.300l1.800 1.700 3.200-3.300"/>'],
+    danger: ['Danger', '#ff6a52', '<path d="M8 2l6.500 11.500h-13zM8 6.500v3.500M8 11.300v1"/>'],
+    ship: ['Ship', '#c9d6de', '<path d="M10.500 2a3.700 3.700 0 0 0-3.400 5L2 12l2 2 5-5.100a3.700 3.700 0 0 0 5-4.400L11.800 6.700 9.600 6.300 9.300 4.200 11.500 2z"/>'],
+    care: ['Health', '#ff8f9e', '<path d="M6 2h4v4h4v4h-4v4H6v-4H2V6h4z"/>'],
+  };
+  const SAYS = [
+    ['job', /^(accepted|finished|refused|gave up|load |deliver|dropped off|picked up)|stops? done|\bjob\b/i],
+    ['danger', /\b(fire|burned|cutter|scavs?|pirates?|flagged|wanted|arrest|died|dead|killed|breach|leaking|leak|strike|pressure|engine dead|stranded|lure|inspect|boarded|shot|attack|raid|fined|exploded|lost)/i],
+    ['travel', /^(burn|flew|set the ship down|reached|shuttle|outbound|landed|lifted|jump|left|entered|crossed|turned back|came home|arrived)|orbit/i],
+    ['care', /\b(treated|patients?|doctor|medicine|sick|fever|healed|cure|laboratory|research|blood|baby|clinic|tablets)/i],
+    ['trade', /\b(sold|bought|paid|borrowed|earned|repaid|traded|loan|debt|wages|cr)\b/i],
+    ['ship', /\b(fitted|repaired|fixed|built|started on|tank|engine|reserve|coolant|injector|decoy|upgraded|refit|papers|transponder|\bID\b)/i],
+    ['crew', /\b(talked|cooked|crew|aboard|hired|joined|argued|supper|birthday)/i],
+  ];
+  const NAMES = () => [...Object.values(PLACES).map(p => p.name), ...Object.values(WORLDS).map(w => w.name)];
+  let towns = null; const kinds = new Map();
+  function kindOf(e) {
+    if (e.kind && FK[e.kind]) return e.kind; if (e.from === undefined) { let k = kinds.get(e.x); if (!k) { const t = e.x.replace(/<[^>]+>/g, ''); k = (SAYS.find(([, r]) => r.test(t)) || ['log'])[0]; kinds.set(e.x, k); } return k; }
+    const f = e.from; if (f === 'Watcher') return 'watch'; if (f === 'Your own log') return 'log'; if (e.prod || /^core\b/i.test(f)) return 'core'; if (/relay|gazette|notice board|news/i.test(f)) return 'news'; if (/open band|unknown|distress|beacon/i.test(f)) return 'radio';
+    if (/^(galley|laboratory)$/i.test(f) || Object.values(CREW).some(c => c.name === f)) return 'crew'; towns = towns || new Set(NAMES()); return towns.has(f) ? 'news' : 'note';
+  }
+  const mark = e => { const [n, c, d] = FK[kindOf(e)]; return `<svg class="fk" style="color:${c}" viewBox="0 0 16 16" role="img" aria-label="${n}" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round" stroke-linecap="round"><title>${n}</title>${d}</svg>`; };
   // One stream, newest first: what reached you, and where you went.
   function feed() {
     const L = [...S().msgs.map((m, i) => ({ t: m.t, m, i })), ...S().travel.map((e, i) => ({ t: e.t, e, i }))].sort((a, b) => b.t - a.t || (a.m && b.m || a.e && b.e ? b.i - a.i : a.m ? -1 : 1)).slice(0, 140); let d = null;
-    return L.map(x => { const n = day(x.t), h = n !== d ? `<p class="fd">Day ${d = n}</p>` : ''; return h + (x.m ? `<div class="fm ${x.m.prod ? 'fcore ' : ''}${x.m.read ? '' : 'unread'}" data-go="msg:${x.i}" tabindex="0"><span class="fh">${hh(x.t)}</span><span><b>${x.m.from}</b><span class="fx">${x.m.txt}</span></span></div>` : `<div class="fv"><span class="fh">${hh(x.t)}</span><span>${x.e.x}</span></div>`); }).join('');
+    return L.map(x => { const n = day(x.t), h = n !== d ? `<p class="fd">Day ${d = n}</p>` : ''; return h + (x.m ? `<div class="fm ${x.m.prod ? 'fcore ' : ''}${x.m.read ? '' : 'unread'}" data-go="msg:${x.i}" tabindex="0"><span class="fh">${hh(x.t)}</span>${mark(x.m)}<span><b>${x.m.from}</b><span class="fx">${x.m.txt}</span></span></div>` : `<div class="fv"><span class="fh">${hh(x.t)}</span>${mark(x.e)}<span>${x.e.x}</span></div>`); }).join('');
   }
-  return { task, tabOf, tasks, wants, sources, sellers, panel, offer, dueLine, fly, item1: item, holo, locate, contact, clientOf, questions, count, hue, chip, tick, list, detail, feed, find, state, threat, cost, read, act, unread, active, here, at, run, plan, tail, add, complex, simple, take, st, TPL, COMPLEX, RUN, sync, route,
+  return { course, stopAt, marks, mark, kindOf, task, tabOf, tasks, wants, sources, sellers, panel, offer, dueLine, fly, item1: item, holo, locate, contact, clientOf, questions, count, hue, chip, tick, list, detail, feed, find, state, threat, cost, read, act, unread, active, here, at, run, plan, tail, add, complex, simple, take, st, TPL, COMPLEX, RUN, sync, route,
     label: p => { const x = here(p); return x ? x[1].a : 'Job'; }, badge: p => S().jobs.filter(j => at(j, p)).map(j => `<span class="badge job">${chip(j)}Job: ${j.short}</span>`).join('') };
 };

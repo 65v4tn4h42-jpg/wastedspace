@@ -824,7 +824,7 @@ function setView(v) {
   if (v === 'bridge' && S && onPlanet()) v = 'scene'; // while you are in a town, the town is home: closing a map comes back to it, not to the bridge
   if (app) { L.bridge.visible = v === 'bridge'; L.scene.visible = v === 'scene'; L.map.visible = v === 'map'; }
   $('#bgimg').style.visibility = v === 'bridge' ? 'visible' : 'hidden';
-  for (const id of ['#banner', '#helm', '#log', '#side', '#lights', '#comLamp', '#warnLamp', '#resSw', '#coreBox', '#life', '#rigs', '#needs', '#hold', '#hots', '#cues', '#jobHolo']) { const e = $(id); if (e) e.style.display = v === 'bridge' ? '' : 'none'; }
+  for (const id of ['#banner', '#helm', '#log', '#side', '#lights', '#comLamp', '#warnLamp', '#resSw', '#coreBox', '#life', '#rigs', '#needs', '#feedBar', '#hold', '#hots', '#cues', '#jobHolo']) { const e = $(id); if (e) e.style.display = v === 'bridge' ? '' : 'none'; }
   $('#scene').classList.toggle('on', v === 'scene');
   $('#map').classList.toggle('on', v === 'map');
   $('#menuBtn').style.display = $('#sndBtn').style.display = v === 'map' ? 'none' : '';
@@ -1089,7 +1089,7 @@ function renderJobHolo() {
   if (el.dataset.h === h) return; const at = k === holoWas && h ? [el.scrollTop, el.querySelector('.gjx').scrollTop] : [0, 0]; el.dataset.h = h; el.innerHTML = h ? h + '<i class="hbeam"></i>' : ''; el.classList.toggle('on', !!h);
   if (h) { el.scrollTop = at[0]; el.querySelector('.gjx').scrollTop = at[1]; } if (h && !holoWas) { el.classList.remove('rise'); void el.offsetWidth; el.classList.add('rise'); } holoWas = k; // from one job to the next it only changes
 }
-// The feed has no tab. The line of news on the top screen opens it, and says how many messages came in since it was last open. A second tap puts back what was there.
+// The feed has no tab. The strip of news above the console opens it, and says how many messages came in since it was last open. A second tap puts back what was there.
 function openFeed() { const open = S.side === 'FEED' && !S.detail; if (open) S.msgs.forEach(m => m.read = true); S.side = open ? lastSide : 'FEED'; S.detail = null; snd.click(); renderLog(); save(); }
 function feedNew() { if (S.side === 'FEED' && !S.detail || S.feedN === undefined || S.feedN > S.msgs.length) S.feedN = S.msgs.length; const n = S.msgs.length - S.feedN; return n > 99 ? '99+' : n || ''; }
 function renderSide() {
@@ -1150,7 +1150,7 @@ const townsHere = () => Object.keys(WORLDS).filter(w => sysOf(w) === sysOf(S.wor
 function renderNeeds() {
   const el = $('#needs'); if (!el || !NEEDS) return;
   const sel = S.detail && S.detail.type === 'need' ? S.detail.id : '';
-  el.innerHTML = [...NEEDS.gauges(), fuelGauge()].map(n => { const b = String(n.big); if (n.html) return `<button class="need ${n.cls} ${n.id === sel ? 'sel' : ''}" data-go="need:${n.id}" aria-label="${n.t}: ${n.line}. ${n.say}"><span class="nt">${NEED_ICO[n.id]}${n.t}</span>${n.html}<span class="nl">${n.line}</span></button>`; return `<button class="need ${n.cls} ${n.id === sel ? 'sel' : ''}" data-go="need:${n.id}" aria-label="${n.t}: ${b}${n.unit === '%' ? '%' : ' ' + n.unit}. ${n.line}${n.extra ? `. Reserve tank${n.extra.on ? ', in use' : ''}: ${n.extra.now} of ${n.extra.max} m³` : ''}"><span class="nt">${NEED_ICO[n.id]}${n.t}</span><span class="nb"><b class="${b.length > 6 ? 'l6 l7' : b.length > 5 ? 'l6' : b.length > 4 ? 'l5' : b.length > 3 && n.grade ? 'l4' : ''}">${b}</b><small>${n.unit}</small>${n.grade ? `<em class="ng g-${n.grade}">${n.grade}</em>` : ''}</span><span class="bar2"><i style="width:${n.pct}%"></i>${n.ghost ? `<u style="width:${n.ghost}%"></u>` : ''}</span>${n.extra ? `<span class="bar3 ${n.extra.on ? 'on' : ''}"><i style="width:${100 * (n.extra.now - n.extra.need) / n.extra.max}%"></i>${n.extra.need ? `<u style="width:${100 * n.extra.need / n.extra.max}%"></u>` : ''}</span>` : ''}<span class="nl">${n.line}</span>${n.extra ? `<span class="rsv ${n.extra.on ? 'on' : n.extra.now ? '' : 'mt'}">Reserve ${n.extra.now}/${n.extra.max}<small> m³</small></span>` : ''}</button>`; }).join('');
+  el.innerHTML = `<div class="nhead"><span>Core Date: <b>${coreDate(S.t)}</b></span><i>${hh(S.t)}</i></div>` + [...NEEDS.gauges(), fuelGauge()].map(n => { const b = String(n.big); if (n.html) return `<button class="need ${n.cls} ${n.id === sel ? 'sel' : ''}" data-go="need:${n.id}" aria-label="${n.t}: ${n.line}. ${n.say}"><span class="nt">${NEED_ICO[n.id]}${n.t}</span>${n.html}<span class="nl">${n.line}</span></button>`; return `<button class="need ${n.cls} ${n.id === sel ? 'sel' : ''}" data-go="need:${n.id}" aria-label="${n.t}: ${b}${n.unit === '%' ? '%' : ' ' + n.unit}. ${n.line}${n.extra ? `. Reserve tank${n.extra.on ? ', in use' : ''}: ${n.extra.now} of ${n.extra.max} m³` : ''}"><span class="nt">${NEED_ICO[n.id]}${n.t}</span><span class="nb"><b class="${b.length > 6 ? 'l6 l7' : b.length > 5 ? 'l6' : b.length > 4 ? 'l5' : b.length > 3 && n.grade ? 'l4' : ''}">${b}</b><small>${n.unit}</small>${n.grade ? `<em class="ng g-${n.grade}">${n.grade}</em>` : ''}</span><span class="bar2"><i style="width:${n.pct}%"></i>${n.ghost ? `<u style="width:${n.ghost}%"></u>` : ''}</span>${n.extra ? `<span class="bar3 ${n.extra.on ? 'on' : ''}"><i style="width:${100 * (n.extra.now - n.extra.need) / n.extra.max}%"></i>${n.extra.need ? `<u style="width:${100 * n.extra.need / n.extra.max}%"></u>` : ''}</span>` : ''}<span class="nl">${n.line}</span>${n.extra ? `<span class="rsv ${n.extra.on ? 'on' : n.extra.now ? '' : 'mt'}">Reserve ${n.extra.now}/${n.extra.max}<small> m³</small></span>` : ''}</button>`; }).join('');
 }
 // What each kind of cargo is, and who pays for it. Anything new added to S.cargo still shows, under its own key.
 const CARGO = {
@@ -1313,24 +1313,35 @@ const jobsLabel = () => `Jobs ${BOARD.count()}`;
 function openTownJobs() { jobsOnly = true; S.newTabs = S.newTabs.filter(x => x !== 'JOBS'); S.detail = null; toggleBig(true); renderLog(); } // in a town
 function openLog(tab, detail) { if (tab) { S.tab = tab; S.newTabs = S.newTabs.filter(x => x !== tab); } S.detail = detail || null; toggleBig(true); renderLog(); }
 /* --------------------------------------------------------- bridge ui */
-// Left plate: date, where we are, and a scrolling comms ticker. The banner above the
-// windshield only lights up for something happening now, then goes dark again.
-// The top screen: the Core Date, where we are, where we are going, and how long it takes.
+// The top screen is the course (John, 2026-12-28): where we are going, how far along we are, when we arrive and what fuel it takes.
+// The Core Date heads the middle console screen (renderNeeds). The feed runs on its own strip above the console (renderFeed).
+// An alert covers the top screen for a few seconds.
 const courseTo = () => S.flight ? S.flight.to || (S.flight.leg === 'in' ? 'reach' : null) : S.phase === 'space' ? 'reach' : S.course && S.course !== S.world ? S.course : null;
 const span = (h, step = 1) => { const n = Math.max(1, Math.round(h * step)); return n >= 48 ? `${Math.round(n / 24)} d` : `${n} h`; };
 function tripTime() {
   const f = S.flight, to = courseTo(); const l = f || S.phase === 'space' ? tripLeg() : to ? tripLeg(to) : null; return l ? span(l.h * INV.pace(l.n).k) : ''; // at the speed we fly now
 }
 function renderPlate() {
-  const f = S.flight, to = courseTo(), here = onPlanet() && S.place ? PLACES[S.place].name : inBelt() ? 'The Driftless' : f ? f.jump ? 'Between stars' : `${sysName(f.from || f.to || 'reach')} system` : S.phase === 'space' ? 'Calder system' : S.phase === 'ended' ? 'Deep space' : WORLDS[S.world].name;
-  const dest = to ? WORLDS[to].name : f || S.phase === 'depart' ? 'Deep space' : '', time = tripTime(), done = f ? Math.round(100 * f.h / f.total) : 0;
-  const c = $('#banner .clock'); if (!c.firstChild) { c.innerHTML = '<div class="now"></div><button class="tick" title="Open the feed"><span class="tkl">Feed<b></b></span><span class="tkr"><span class="run"></span></span></button>'; c.lastChild.onclick = openFeed; }
-  const nw = String(feedNew()), tk = c.querySelector('.tkl b'); if (tk.textContent !== nw) tk.textContent = nw; c.lastChild.classList.toggle('on', S.side === 'FEED' && !S.detail);
-  // The newest entries of the feed run along the bottom. The line only starts again when there is something new.
-  const feed = [...S.msgs.map((m, i) => ({ t: m.t, i: i - S.msgs.length, x: `<b>${m.from}</b> ${m.txt}` })), ...S.travel.map((e, i) => ({ t: e.t, i: i - S.travel.length, x: e.x }))].sort((a, b) => b.t - a.t || b.i - a.i).slice(0, 4), fk = feed.map(e => e.t + e.x).join('|'), run = c.querySelector('.run');
-  if (run.dataset.k !== fk) { run.dataset.k = fk; run.innerHTML = feed.map(e => `<i>${hh(e.t)}</i> ${e.x}`).join('<u>◆</u>'); run.style.animation = 'none'; void run.offsetWidth; run.style.animation = ''; run.style.animationDuration = `${Math.max(14, Math.round(run.textContent.length * .17))}s`; }
-  const key = [S.newTabs.includes('WORLD'), S.t, here, dest, time, done, f && f.hold].join('|'), n = c.firstChild; if (n.dataset.k === key) return; n.dataset.k = key;
-  n.innerHTML = `<span class="dt">Core Date: <b>${coreDate(S.t)}</b> <i>${hh(S.t)}</i></span><span class="trip ${dest ? '' : 'none'} ${f && !f.hold ? 'fly' : ''}"><button class="lh ${S.newTabs.includes('WORLD') ? 'new' : ''}" data-go="world:" title="About this place">${here}</button><span class="lt" title="${f ? 'Time left' : 'Time to get there'}"><b>${time || '- -'}</b><i><u style="width:${done}%"></u></i></span><span class="ld" title="Destination">${dest || 'No destination'}</span></span>`;
+  renderFeed();
+  const f = S.flight, to = courseTo(), l = f || S.phase === 'space' ? tripLeg() : to ? tripLeg(to) : null, from = f ? f.from : S.phase === 'space' ? null : S.world, m = BOARD.marks;
+  const name = w => w && WORLDS[w] ? WORLDS[w].name : inBelt() ? 'The Driftless' : 'Deep space', where = w => w && WORLDS[w] ? BOARD.course(w) : `<b class="cw">${name(w)}</b>`, lost = f || S.phase === 'depart';
+  const fresh = S.newTabs.includes('WORLD') ? 'new' : '', here = (cls, x) => `<button class="lh ${cls} ${fresh}" data-go="world:" title="About ${name(S.world)}">${x}</button>`; let h;
+  if (!to && !lost) h = `<div class="cto">${here('', where(S.world))}</div><div class="cbar none"><span class="cend">In orbit</span><i class="cline"></i><span class="cend">No destination</span></div>`;
+  else {
+    const p = l ? INV.pace(l.n) : null, left = l ? Math.max(1, Math.round(l.h * p.k)) : 0, pct = f ? Math.min(100, Math.round(100 * f.h / f.total)) : 0, end = to ? BOARD.stopAt(to) : '';
+    const ly = f && f.jump && f.from && to ? CH.ly(sysOf(f.from), sysOf(to)) * (1 - f.h / f.total) : !f && to && S.world && jumps(to) ? CH.ly(sysOf(S.world), sysOf(to)) : 0;
+    h = `<div class="cto">${where(to)}</div><div class="cbar ${f ? f.hold ? 'held' : 'fly' : ''}">${f || !from ? `<span class="cend" title="From">${name(from)}</span>` : here('cend', name(from))}<i class="cline" role="progressbar" aria-valuenow="${pct}"><u style="width:${pct}%"></u><s style="left:${pct}%"></s></i>${f ? `<b class="cpct">${pct}%</b>` : ''}${end ? `<span class="cend ct">${end}</span>` : ''}</div>` +
+      `<div class="cst">${f && f.hold ? '<span class="chold">Engine off</span>' : ''}${l ? `<span title="${f ? 'Time left' : 'Travel time'}">${m.clock}<b>${span(left)}</b></span>${ly > .05 && !(f && f.hold) ? `<span title="Distance${f ? ' left' : ''}">${m.way}${ly < 10 ? ly.toFixed(1) : Math.round(ly)} ly</span>` : ''}<span title="Arrival">${m.cal}Day ${day(S.t + left)} ${hh(S.t + left)}</span>${p.main > 0 ? `<span title="Fuel ${f ? 'still ' : ''}needed">${m.fuel}${Math.ceil(p.main - 1e-6)} m³</span>` : ''}` : ''}</div>`;
+  }
+  const n = $('#banner .clock'); if (n.dataset.k !== h) { n.dataset.k = h; n.innerHTML = h; }
+}
+// The newest entries of the feed run along the strip, each behind the mark of its kind. The line only starts again when there is something new.
+const brief = x => { const t = String(x).replace(/<[^>]+>/g, ''); return t.length > 120 ? t.slice(0, 110).replace(/\s+\S*$/, '') + '…' : t; }; // tap for the rest
+function renderFeed() {
+  const el = $('#feedBar'); if (!el) return; if (!el.firstChild) { el.innerHTML = '<span class="tkl">Feed<b></b></span><span class="tkr"><span class="run"></span></span>'; el.onclick = openFeed; }
+  const nw = String(feedNew()), tk = el.querySelector('.tkl b'); if (tk.textContent !== nw) tk.textContent = nw; el.classList.toggle('on', S.side === 'FEED' && !S.detail);
+  const feed = [...S.msgs.map((m, i) => ({ t: m.t, i: i - S.msgs.length, k: BOARD.mark(m), x: `<b>${m.from}</b> ${brief(m.txt)}` })), ...S.travel.map((e, i) => ({ t: e.t, i: i - S.travel.length, k: BOARD.mark(e), x: e.x }))].sort((a, b) => b.t - a.t || b.i - a.i).slice(0, 6), fk = feed.map(e => e.t + e.x).join('|'), run = el.querySelector('.run');
+  if (run.dataset.k !== fk) { run.dataset.k = fk; run.innerHTML = feed.map(e => `<span class="fe">${e.k}<i>${hh(e.t)}</i> ${e.x}</span>`).join(''); run.style.animation = 'none'; void run.offsetWidth; run.style.animation = ''; run.style.animationDuration = `${Math.max(16, Math.round(run.textContent.length * .15))}s`; }
 }
 // The helm: a fingerprint reader starts the burn, and holds it. It is dead until there is somewhere to go.
 const PRINT = `<svg viewBox="0 0 80 100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M40 52v12c0 9-2 16-5 22M33 58v-6a7 7 0 0 1 14 0v11c0 11-2 20-6 27M33 66c0 7-2 13-5 18M26 68V52a14 14 0 0 1 28 0v9M54 68c0 9-2 17-5 23M19 73c1-4 1-8 1-12v-9a20 20 0 0 1 14-19M41 32a20 20 0 0 1 19 20v11c0 8-1 14-3 21M13 66c1-3 1-6 1-14a26 26 0 0 1 9-20M29 28a26 26 0 0 1 37 24v10c0 5 0 9-1 13M9 54c-1-13 5-24 15-31M31 19a32 32 0 0 1 41 32v10M17 21a38 38 0 0 1 46 0"/></svg>`;
@@ -3546,7 +3557,7 @@ addEventListener('keydown', e => {
 
 /* A tap outside a card, or outside the large log, closes it and does nothing else. The screens and switches round the bridge still
    work with a card open: the tap reaches them, and the card closes too unless they put up another. */
-const CONTROLS = '#side,#log,#helm,#needs,#hold,#core,#lights,#life,#warnLamp,#resSw,#rigs,#banner,#comLamp,#idSw,#menuBtn,#pkNav,#mapPanel,#crumbs,#mapClose';
+const CONTROLS = '#side,#log,#helm,#needs,#feedBar,#hold,#core,#lights,#life,#warnLamp,#resSw,#rigs,#banner,#comLamp,#idSw,#menuBtn,#pkNav,#mapPanel,#crumbs,#mapClose';
 { let down = null, quietTo = 0;
   const holo = $('#jobHolo'), job = () => holo.offsetParent && holo.classList.contains('on') && holo; // the open job, over the windshield
   const box = () => bigLog || cardOpen || job(), shut = b => b === bigLog ? toggleBig() : b === cardOpen ? dismiss(b) : b === holo && (S.detail = null, refresh());

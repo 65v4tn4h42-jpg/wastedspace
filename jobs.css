@@ -27,12 +27,12 @@
 .jbtn.yes{border-color:#7fe88c;color:#b9f7c1;background:rgba(110,230,130,.13)}.jbtn.yes:hover{background:rgba(110,230,130,.28)}.jbtn.no{border-color:rgba(226,85,63,.75);color:#ff9c88}.jbtn.no:hover{background:rgba(226,85,63,.2)}.jbtn.ask,.jbtn:only-child{grid-column:1/-1}
 /* the feed */
 .body p.fd{font-size:14px;color:rgba(255,226,176,.6);margin:12px 0 5px;padding-bottom:3px;border-bottom:1px solid rgba(255,207,122,.16)}.body p.fd:first-child{margin-top:0}
-.fm,.fv{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px;padding:4px 4px 4px 5px;margin:0 0 2px;border-left:3px solid transparent;line-height:1.3}.fh{font-size:14px;opacity:.6;padding-top:2px}
+.fk{width:17px;height:17px;flex:none;margin-top:1px}.fm,.fv{display:grid;grid-template-columns:41px 18px minmax(0,1fr);gap:6px;padding:4px 4px 4px 5px;margin:0 0 2px;border-left:3px solid transparent;line-height:1.3}.fh{font-size:14px;opacity:.6;padding-top:2px}
 .fv{font-size:15px;color:rgba(255,226,176,.62)}
 .fm{cursor:pointer;border-radius:3px;padding-top:6px;padding-bottom:6px}.fm:hover,.fm:focus-visible{background:rgba(255,200,120,.1);outline:none}.fm b{display:block;font-weight:400;font-size:15px;color:#ffcf7a}.fx{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#f3dfba}
 .fm.unread{border-left-color:#fffdf6;background:rgba(255,250,235,.08)}.fm.unread b,.fm.unread .fx{color:#fffdf6}
 .jn2 b{font-weight:inherit}.jn2{white-space:nowrap}.jop{color:#a89f8d}.tabs .jct,.tool .jct{color:#7fe88c;font-weight:inherit}.tabs .jun,.tool .jun{font-weight:inherit;color:#fffdf6;text-shadow:0 0 8px #fffdf6}
-.logbig .jb,.logbig .fm,.logbig .fv{margin-left:0;margin-right:0}.logbig .jt,.logbig .jp{font-size:22px}.logbig .jc,.logbig .je,.logbig .fm,.logbig .fv,.logbig .fm b{font-size:19px}.logbig .fh{font-size:17px}.logbig .fm,.logbig .fv{grid-template-columns:64px minmax(0,1fr)}.logbig .jr,.logbig .jbs{max-width:620px}.logbig .fx{-webkit-line-clamp:4}
+.logbig .jb,.logbig .fm,.logbig .fv{margin-left:0;margin-right:0}.logbig .jt,.logbig .jp{font-size:22px}.logbig .jc,.logbig .je,.logbig .fm,.logbig .fv,.logbig .fm b{font-size:19px}.logbig .fh{font-size:17px}.logbig .fm,.logbig .fv{grid-template-columns:58px 24px minmax(0,1fr)}.logbig .fk{width:22px;height:22px}.logbig .jr,.logbig .jbs{max-width:620px}.logbig .fx{-webkit-line-clamp:4}
 /* the board in a town: jobs and nothing else */
 .jtown{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:27px;color:var(--green)}.jtown b{font-weight:400}.jtown button{font:inherit;color:inherit;width:48px;height:44px;cursor:pointer}
 .logbig .body h4.jsec{font-size:20px;margin:18px 0 8px;opacity:.8}.logbig .body h4.jsec:first-child{margin-top:0}
@@ -125,10 +125,6 @@ button.gjw{pointer-events:auto;cursor:pointer;padding:0;border:0;background:none
 
 /* two tabs. The feed opens from the line of news on the top screen, so that line looks like something to press */
 #side .side2{grid-template-columns:1fr 1fr!important}
-#banner .clock .tick{display:flex;align-items:center;gap:8px;padding:3px 0 0}#banner.on .clock .tick{pointer-events:auto}
-.tkl{flex:none;display:inline-flex;align-items:center;gap:6px;padding:1px 8px;border:1px solid rgba(255,198,90,.7);border-radius:4px;color:#ffd88a;text-shadow:none}.tkl::before{content:"";width:0;height:0;border:4px solid transparent;border-left:6px solid currentColor;border-right:0}#banner .tkl b{color:#1a1204;background:#ffc65a;border-radius:8px;padding:0 5px;font:12px/16px Inter,sans-serif}#banner .tkl b:empty{display:none}
-#banner .tick:hover .tkl,#banner .tick:focus-visible .tkl{background:rgba(255,198,90,.25)}#banner .tick.on .tkl{background:#ffc65a;color:#1a1204}#banner .tick.on .run{opacity:.5}.tkr{flex:1;min-width:0;overflow:hidden}
-.pk #banner .tick{min-height:36px;margin-top:2px}.pk #comLamp{height:94px!important}
 #side h4.jsec{font-weight:400;font-size:15px;margin:12px 0 6px;color:rgba(255,226,176,.75)}#side h4.jsec:first-child{margin-top:0}.pk #side h4.jsec{font-size:16px}
 /* a task: no pay, no status and no danger, so none of those colours */
 .jb.task,.jh.task,.jw.task{--s:#ffd9a0}.jb.task{border-left-style:dotted;border-left-color:rgba(255,217,160,.75);background:none}.jb.task .jt{grid-column:2/4}.jb.task .jc,#jobHolo .jf:not([class*=" t"]),.body p.jf:not([class*=" t"]){color:rgba(255,226,176,.75)}

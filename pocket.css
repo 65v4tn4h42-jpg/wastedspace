@@ -13,11 +13,6 @@
 
 /* ---- the bridge */
 .pk #pkStat{display:flex;gap:6px;padding:8px 10px 6px;flex:none}
-.pk #banner{position:relative;left:0;top:0;flex:1;width:auto;height:94px;background:#120b04}
-.pk #banner .clock{gap:3px;padding:0 8px}
-.pk #banner .now{display:flex;flex-direction:column;gap:5px}.pk #banner .dt{font-size:14px!important}
-.pk #banner{font-family:'Share Tech Mono',monospace}.pk .trip{grid-template-columns:auto 40px auto;justify-content:space-between;gap:5px;font-size:14px;letter-spacing:-.03em;padding-top:4px}.pk .trip .lt b{font-size:14px}.pk .trip .lt i{width:42px}
-.pk #banner .al{font-size:15px}
 .pk #comLamp{position:relative;left:0;top:0;width:46px;height:60px;flex:none;border-radius:6px;background:linear-gradient(170deg,#4b4336,#2a251d 60%,#1a1712)}
 .pk #comLamp svg,.pk #warnLamp svg{position:static;margin:0;width:26px;height:26px;color:#e6dbc0}.pk #comLamp.ring{animation:blink 1s infinite;background:#7a1c10}.pk #comLamp.live{background:#1d5a2a}
 .pk #pkRun{flex:none;padding:0 10px}
@@ -117,3 +112,8 @@
 .pk #resSw{position:relative;left:0;top:0;width:132px;height:66px;flex:none;padding:0 10px 0 6px;gap:8px}.pk #ui:has(#resSw:not([hidden])) #lights{left:0}
 
 .pk .plamp b{display:none}.pk #comLamp svg{margin:0}
+
+.pk #banner{position:relative;left:0;top:0;flex:1;width:auto;height:94px;background:#120b04;min-width:0}.pk #banner .clock{gap:7px;padding:0 9px}.pk #banner .al{font-size:15px}.pk #comLamp{height:94px!important}
+.pk .cto,.pk .cto .lh{gap:0 10px}.pk .cto>*,.pk .cto .lh>*{font-size:14px;gap:4px;line-height:22px}.pk .cto .cw{font-size:18px}.pk .cto svg{width:15px;height:12px}.pk .cto .cw svg{width:20px;height:16px}
+.pk .cbar{font-size:14px;gap:7px}.pk #banner .lh.cend{font-size:14px;min-height:24px}.pk .cst{font-size:14px;gap:0 10px;letter-spacing:-.03em}.pk .cst>span{gap:4px}.pk .cst svg{width:14px;height:12px}
+.pk #feedBar{position:static;width:100%;height:44px;margin:7px 0 6px;font-size:16px;box-shadow:inset 0 0 0 1px rgba(255,190,110,.25)}.pk .nhead{font-size:15px;line-height:20px;height:22px;margin:0 0 2px}
