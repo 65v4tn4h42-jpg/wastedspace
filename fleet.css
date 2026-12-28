@@ -1,6 +1,7 @@
 /* The ships you can own (fleet.js) */
 h3.shop+.hship,h3.shop+.fpic{clear:both}
 .fpic{display:block;width:100%;max-height:190px;object-fit:contain;margin:2px 0 8px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.55))}
+button.fpic{position:relative;padding:6px 0 0;border:0;background:none;color:inherit;font:inherit;max-height:none;cursor:pointer}button.fpic img{display:block;width:100%;max-height:190px;object-fit:contain}button.fpic.film::after{left:4px;bottom:0}
 .fstat{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin:8px 0 12px}
 .fstat span{display:block;padding:5px 8px;border:1px solid rgba(255,214,150,.22);border-radius:4px}.fstat small{display:block;font-size:.74em;opacity:.75}.fstat b{font-weight:400;font-size:.95em;white-space:nowrap}
 .fstat .up b::after{content:' ▲';color:#7ff0a8;font-size:.7em}.fstat .dn b::after{content:' ▼';color:#ff8d73;font-size:.7em}

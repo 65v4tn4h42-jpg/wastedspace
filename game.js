@@ -777,10 +777,10 @@ async function dressScene(kind) {
   if (lastGen && lastGen !== ART[kind] && /art\/gen\//.test(lastGen)) PIXI.Assets.unload(lastGen);
   lastGen = ART[kind];
   if (!g) return;
-  const me = MYSHIP, art = me.art, url = art ? `art/ships/${me.id}.png` : 'art/ship-hover.png', tx = shipTex[url] = shipTex[url] || await PIXI.Assets.load(url); if (S.place !== kind || L.ship || MYSHIP.id !== me.id) return;
-  const { y, m } = g.ship, w = Math.min(g.ship.w * (art ? art.big : 1), 1150), x = clamp(g.ship.x, w / 2 + 20, W - w / 2 - 20), k = w / 820, hgt = w * tx.height / tx.width, gain = art ? art.light : 1;
+  const me = MYSHIP, art = me.art, url = shipPic(me.id, 1), tx = shipTex[url] = shipTex[url] || await PIXI.Assets.load(url); if (S.place !== kind || L.ship || MYSHIP.id !== me.id) return;
+  const { y, m } = g.ship, w = Math.min(g.ship.w * (art ? art.big : 1), 1150), x = clamp(g.ship.x, w / 2 + 20, W - w / 2 - 20), k = w / 820, hgt = w * tx.height / tx.width;
   const shadow = new PIXI.Sprite(tex.glow); shadow.anchor.set(.5); shadow.tint = 0x000000; shadow.position.set(x, y + 4); L.shipC.addChild(shadow);
-  const body = new PIXI.Container(), s = new PIXI.Sprite(tx); s.anchor.set(.5, 1); const f = new PIXI.ColorMatrixFilter(); f.matrix = m.map((v, i) => i < 15 && i % 5 < 3 ? v * gain : v); s.filters = [f]; s.scale.set(w / tx.width); body.addChild(s);
+  const body = new PIXI.Container(), s = new PIXI.Sprite(tx); s.anchor.set(.5, 1); const f = new PIXI.ColorMatrixFilter(); f.matrix = shipLight(m, art); s.filters = [f]; s.scale.set(w / tx.width); body.addChild(s);
   const jets = (art ? art.feet : NOZZLE).map(([nx, ny]) => { const j = glow((nx - .5) * w, (ny - 1) * hgt + 4, 0xffb060, .5, 0, body); j.anchor.set(.5, .35); return j; });
   L.shipC.addChild(body);
   const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -1643,7 +1643,7 @@ function drawMap() {
   const here = p => isSys(mapLevel) && p.id === S.world && mapLevel === sysOf(S.world);
   $('#mapPins').innerHTML = (isSys(mapLevel) ? `<button class="pin sun ${mapSel === 'sun' ? 'sel' : ''}" data-p="sun" style="left:${SYS.cx + 70}px;top:${SYS.cy}px"><i></i><span>${M.star[0]}<small>${M.star[1]}</small></span></button>` : '') +
     M.pins.map(p => `<button class="pin ${p.red ? 'red' : ''} ${p.go || p.world ? 'gp' : ''} ${mapSel === p.id ? 'sel' : ''} ${p.left ? 'lft' : ''} ${isSys(mapLevel) && !p.world ? 'dim' : ''}" data-p="${p.id}" style="${p.hit ? `--hit:${Math.round(p.hit)}px;` : ''}${p.left ? `right:${W - p.x + (p.ox || 34)}px` : `left:${p.x + (p.ox || (isSec(mapLevel) ? 34 : 0))}px`};top:${p.y}px"><i></i><span>${p.t}${here(p) ? ' ◂' : ''}<small>${pinSub(p)}</small></span></button>`).join('') +
-    (ship ? `<div class="ship" style="left:${ship[0]}px;top:${ship[1]}px" title="Your ship"><img src="${MYSHIP.id === 'hauler' ? 'art/ship-mini.png' : `art/ships/${MYSHIP.id}.png`}" alt=""></div>` : '');
+    (ship ? `<div class="ship" style="left:${ship[0]}px;top:${ship[1]}px" title="Your ship"><img src="${MYSHIP.id === 'hauler' ? 'art/ship-mini.png' : shipPic(MYSHIP.id)}" alt=""></div>` : '');
   if (mapLevel === 'planet') {
     const W2 = WORLDS[mapWorld];
     const pins = mapWorld === 'reach' ? [['saltmere', 400, 520], ['ferrow', 560, 650], ['kettle', 300, 760]].concat(S.job.stage === 2 ? [['flats', 260, 470]] : []) : W2.towns.map(k => [k, ...W2.pins[k]]);

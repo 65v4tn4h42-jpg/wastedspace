@@ -5,7 +5,14 @@
 #film .fr>img,#film .fr>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #film .fr>img{transition:opacity .7s}#film .fr>img.off{opacity:0}
 #film.soft .fr{-webkit-mask-image:linear-gradient(transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(transparent,#000 10%,#000 90%,transparent)}
+/* something in front of a plain background, which goes on past the picture and gets darker towards the ends of the screen */
+#film>canvas{position:absolute;inset:0;width:100%;height:100%}
+#film.up .fr{-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent)}
+#film.side .fr{-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+#film.up::after,#film.side::after{content:'';position:absolute;inset:0;background:linear-gradient(rgba(5,7,10,.86),transparent var(--v)),linear-gradient(0deg,rgba(5,7,10,.86),transparent var(--v)),linear-gradient(90deg,rgba(5,7,10,.86),transparent var(--s)),linear-gradient(-90deg,rgba(5,7,10,.86),transparent var(--s))}
+#film.back>button{z-index:1}
 #film.slow .fr>img{animation:filmNear 9s cubic-bezier(.35,.1,.4,1) both}
+#film.pan .fr>img{animation:filmPan 7s cubic-bezier(.45,.05,.55,.95) .7s both}#film.pan.stay .fr>img{animation:filmPan 11s ease-in-out .7s infinite alternate both}
 /* a recording: an old camera, with the time in the corner */
 #film.tape .fr{border-radius:3%/4.5%;box-shadow:0 0 0 1px rgba(170,195,220,.14),0 0 90px rgba(50,80,120,.3)}
 #film.tape .fr::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(rgba(0,0,0,.2) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 56%,rgba(0,0,0,.5))}
@@ -13,8 +20,10 @@
 #film>button{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:48px;height:48px;display:grid;place-items:center;padding:0;border:0;border-radius:8px;font:400 30px/1 Inter,system-ui,sans-serif;color:#f4ecdc;background:rgba(10,16,18,.6);box-shadow:inset 0 0 0 1px rgba(255,230,190,.25);cursor:pointer}
 @keyframes filmIn{from{opacity:0}}
 @keyframes filmNear{to{transform:scale(var(--to))}}
-/* a picture that opens one of them */
+@keyframes filmPan{to{transform:translateX(var(--dx))}}
+/* a picture that opens one of them. The class film puts the play sign on it */
 .beltpic{position:relative}
 .beltpic.wide img{aspect-ratio:2.46;object-fit:cover}
-.beltpic.film::after{content:'';position:absolute;left:12px;bottom:14px;width:34px;height:34px;border-radius:50%;background:rgba(6,10,12,.72) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cpath d='M13.5 10.5v13l11-6.5z' fill='%23ffe6be'/%3E%3C/svg%3E") center/100%;box-shadow:inset 0 0 0 1px rgba(255,230,190,.4)}
+.beltpic.film::after,.fpic.film::after{content:'';position:absolute;left:12px;bottom:14px;width:34px;height:34px;border-radius:50%;background:rgba(6,10,12,.72) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cpath d='M13.5 10.5v13l11-6.5z' fill='%23ffe6be'/%3E%3C/svg%3E") center/100%;box-shadow:inset 0 0 0 1px rgba(255,230,190,.4)}
+.fullpic{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer}
 @media (prefers-reduced-motion:reduce){#film,#film.bye,#film .fr>img{animation:none;transition:none}}

@@ -44,7 +44,7 @@
       if (f && f.jump) { const a = POS[g.sysOf(f.from)], b = POS[g.sysOf(f.to)], k = g.legDone(); return { p: a.map((v, i) => v + (b[i] - v) * k), star: null }; }
       const star = g.sysOf(S.world || 'reach'); return { p: POS[star], star };
     }
-    function away(id) { const s = shipAt(), p = at(id), d = len(s.p, p); return { d, days: GEN.days(d) * (g.warp ? g.warp() : 1), ly: d / PER_LY, here: d < 1 }; }
+    function away(id) { const s = shipAt(), p = at(id), d = len(s.p, p); return { d, days: +(GEN.days(d) * (g.warp ? g.warp() : 1)).toFixed(1), ly: d / PER_LY, here: d < 1 }; }
 
     function camera(level) {
       const pts = pins(level).map(p => at(p.id)), lo = i => Math.min(...pts.map(p => p[i])), hi = i => Math.max(...pts.map(p => p[i]));
@@ -150,7 +150,7 @@
       const box = $('#mapPins'), n = cur, sel = g.sel;
       box.innerHTML = `<div id="chartHit"></div>` + pins(level).map(p => { const a = away(p.id), gate = !!p.gate || p.id === 'tamber' || p.id === 'wayfarer' || p.id === 'driftless';
         return `<button class="star ${p.red ? 'red' : ''} ${gate ? 'gate' : ''} ${sel === p.id ? 'sel' : ''} ${a.here ? 'here' : ''}" data-p="${p.id}" aria-label="${p.t.replace(/[◂▸]/g, '').trim()}"><i></i><span><b>${p.t}</b><small>${p.id === 'driftless' ? p.s : gate && p.go === g.secAt() ? 'You are here' : rowTime(a)}</small></span></button>`; }).join('') +
-        `<div class="ship" style="left:0;top:0"><img src="${MYSHIP.id === 'hauler' ? 'art/ship-mini.png' : `art/ships/${MYSHIP.id}.png`}" alt="Your ship"></div><b class="ax" id="axX">X</b><b class="ax" id="axY">Y</b><b class="ax" id="axZ">Z</b>
+        `<div class="ship" style="left:0;top:0"><img src="${MYSHIP.id === 'hauler' ? 'art/ship-mini.png' : shipPic(MYSHIP.id)}" alt="Your ship"></div><b class="ax" id="axX">X</b><b class="ax" id="axY">Y</b><b class="ax" id="axZ">Z</b>
         <div id="chartBtns"><button data-v="top" title="Look straight down" aria-label="Look straight down"><svg viewBox="0 0 32 32"><rect x="7" y="7" width="18" height="18"/><path d="M7 16h18M16 7v18"/></svg></button><button data-v="home" title="Reset the view" aria-label="Reset the view"><svg viewBox="0 0 32 32"><path d="M5 20l11-7 11 7-11 7zM16 13V5"/></svg></button></div>`;
       box.querySelectorAll('.star').forEach(b => {
         b.onclick = () => { if (drag.moved) return; const p = pins(level).find(q => q.id === b.dataset.p); if (b.classList.contains('gate') || g.sel === p.id && p.go) return open(p); hover = null; g.pick(p.id); };
