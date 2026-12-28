@@ -8,17 +8,25 @@
     calder: [20, 540, 0], marrow: [-540, 870, -150], wick: [-995, 800, 50], sallow: [-880, 1440, -120],
     veil: [140, -10, 380], corran: [110, 950, -230], driftless: [1700, 960, -60],
   };
-  { const r = GEN.rng(HSEED); for (const s of SEC.systems) POS[s.id] = [s.x, s.y, Math.round((r() * 2 - 1) * HMAX)]; }
+  { const r = GEN.rng(HSEED); for (const s of SEC.systems) POS[s.id] = [s.x, s.y, s.h === undefined ? Math.round((r() * 2 - 1) * HMAX) : s.h]; }
   const len = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
   const dist = (a, b) => len(POS[a], POS[b]), days = (a, b) => GEN.days(dist(a, b)), ly = (a, b) => dist(a, b) / PER_LY;
   const lyT = v => (v < 10 ? v.toFixed(1) : String(Math.round(v)));
-  const FIRST = SEC.systems.slice().sort((a, b) => dist('calder', a.id) - dist('calder', b.id))[0].id;
+  const OUT = SEC.systems.filter(s => !s.sec), SEL = SEC.systems.filter(s => s.sec === 'selvage'); // Wayfarer, and the Selvage (selvage.js)
+  const FIRST = OUT.slice().sort((a, b) => dist('calder', a.id) - dist('calder', b.id))[0].id;
   // lanes: the shortest set of hops that joins every star
   const LANES = { cluster: [['wick', 'marrow'], ['marrow', 'calder'], ['wick', 'sallow'], ['calder', 'veil', 1], ['calder', 'corran', 1], ['calder', FIRST]], outer: [['calder', FIRST]] };
-  { const inn = [FIRST], rest = SEC.systems.map(s => s.id).filter(k => k !== FIRST);
+  { const inn = [FIRST], rest = OUT.map(s => s.id).filter(k => k !== FIRST);
     while (rest.length) { let b = null; for (const p of inn) for (const q of rest) if (!b || dist(p, q) < b[2]) b = [p, q, dist(p, q)]; LANES.outer.push([b[0], b[1]]); inn.push(b[1]); rest.splice(rest.indexOf(b[1]), 1); } }
+  // the one lane into the Selvage joins the two nearest stars
+  const [NEAR, DOOR] = SEL.length ? OUT.flatMap(a => SEL.map(b => [a.id, b.id])).sort((p, q) => dist(...p) - dist(...q))[0] : [FIRST, FIRST];
+  if (SEL.length) {
+    LANES.outer.push([NEAR, DOOR]); LANES.selvage = [[NEAR, DOOR]];
+    const inn = [DOOR], rest = SEL.map(s => s.id).filter(k => k !== DOOR);
+    while (rest.length) { let b = null; for (const p of inn) for (const q of rest) if (!b || dist(p, q) < b[2]) b = [p, q, dist(p, q)]; LANES.selvage.push([b[0], b[1]]); inn.push(b[1]); rest.splice(rest.indexOf(b[1]), 1); }
+  }
   // A pin's place on the chart. Gates to the next sector sit on the real star they lead to.
-  const at = id => POS[id === 'tamber' ? 'calder' : id === 'wayfarer' ? FIRST : id];
+  const at = id => POS[id === 'tamber' ? 'calder' : id === 'wayfarer' ? FIRST : id === 'backlane' ? NEAR : id === 'selvage' ? DOOR : id];
   const SIZE = { 'Red dwarf': .62, 'Old red giant': 1.35, 'Blue-white star': 1.12, 'Orange star': .85, 'Pale yellow star': .92, 'White star': 1 };
 
   // g: what the chart needs from the game. See the call in game.js.
@@ -136,8 +144,8 @@
     const rowTime = a => a.here ? 'You are here' : `${a.days} d<em>${lyT(a.ly)} ly</em>`;
     function render(level) {
       const box = $('#mapPins'), n = cur, sel = g.sel;
-      box.innerHTML = `<div id="chartHit"></div>` + pins(level).map(p => { const a = away(p.id), gate = p.id === 'tamber' || p.id === 'wayfarer' || p.id === 'driftless';
-        return `<button class="star ${p.red ? 'red' : ''} ${gate ? 'gate' : ''} ${sel === p.id ? 'sel' : ''} ${a.here ? 'here' : ''}" data-p="${p.id}" aria-label="${p.t.replace(/[◂▸]/g, '').trim()}"><i></i><span><b>${p.t}</b><small>${p.id === 'driftless' ? p.s : gate && p.id === 'wayfarer' && g.isGen(g.S.world) ? 'You are here' : rowTime(a)}</small></span></button>`; }).join('') +
+      box.innerHTML = `<div id="chartHit"></div>` + pins(level).map(p => { const a = away(p.id), gate = !!p.gate || p.id === 'tamber' || p.id === 'wayfarer' || p.id === 'driftless';
+        return `<button class="star ${p.red ? 'red' : ''} ${gate ? 'gate' : ''} ${sel === p.id ? 'sel' : ''} ${a.here ? 'here' : ''}" data-p="${p.id}" aria-label="${p.t.replace(/[◂▸]/g, '').trim()}"><i></i><span><b>${p.t}</b><small>${p.id === 'driftless' ? p.s : gate && p.go === g.secAt() ? 'You are here' : rowTime(a)}</small></span></button>`; }).join('') +
         `<div class="ship" style="left:0;top:0"><img src="art/ship-mini.png" alt="Your ship"></div><b class="ax" id="axX">X</b><b class="ax" id="axY">Y</b><b class="ax" id="axZ">Z</b>
         <div id="chartBtns"><button data-v="top" title="Look straight down" aria-label="Look straight down"><svg viewBox="0 0 32 32"><rect x="7" y="7" width="18" height="18"/><path d="M7 16h18M16 7v18"/></svg></button><button data-v="home" title="Reset the view" aria-label="Reset the view"><svg viewBox="0 0 32 32"><path d="M5 20l11-7 11 7-11 7zM16 13V5"/></svg></button></div>`;
       box.querySelectorAll('.star').forEach(b => {
@@ -195,6 +203,6 @@
     }
     return { layer, render, tick, get cam() { return cur && cur.c; }, touch };
   }
-  root.RimChart = { POS, LANES, FIRST, dist, days, ly, lyT, init };
+  root.RimChart = { POS, LANES, FIRST, NEAR, DOOR, dist, days, ly, lyT, init };
   if (typeof module !== 'undefined') module.exports = root.RimChart;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -107,7 +107,7 @@
   for (const [w, R] of Object.entries(RICH)) R.goods.forEach(g => { FROM[g] = w; });
   for (const [g, d] of Object.entries(GOODS)) { G.GOODS[g] = [d[0], d[2]]; ECO.HOW[g] = d[3]; ECO.WHERE[g] = FROM[g]; }
   const oldMade = ECO.whereMade; ECO.whereMade = g => FROM[g] ? `${worldName(FROM[g])}, ${starName(FROM[g])}` : oldMade(g);
-  const lean = Object.keys(SEC.worlds).filter(w => !RICH[w]).sort();
+  const lean = Object.keys(SEC.worlds).filter(w => !RICH[w] && !/^g2\d/.test(w)).sort();
   const strikeAt = t => { const n = Math.floor(t / 240), r = G.rng(G.hash('strike' + n)), w = lean[Math.floor(r() * lean.length)]; return { n, w, txt: STRIKE[Math.floor(r() * STRIKE.length)](G.GOODS[ECO.sig(w)][0]), end: (n + 1) * 240 }; };
   const buyersOf = g => Object.entries(GOODS[g][5]);
   // what each world pays for the rich goods. Fixed per town, like the other prices.

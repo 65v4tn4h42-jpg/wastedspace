@@ -40,6 +40,8 @@
     g11p2: ['burnlac', 'burn lacquer', 400, 'A coating made from a beetle that lives in hot vents. With three coats, a hull can drop through any atmosphere without a mark.', 'The beetles get the best cliffs. The town was once moved to make room for them.', { holdfast: 'for the climbers', cinderfoam: 'for carts that go down the stairs' }],
     g11p4: ['winterfruit', 'winter fruit', 270, 'Fruit that ripens as it freezes and keeps for two years. It\'s the only fresh food within ten days of here.', 'People eat together at long tables. The newest guest is always served first.', { sunsalt: 'to warm the roots', nightglass: 'to find orchards under the ice' }],
   };
+  const SEL = root.RimSelvage; // the Selvage Sector, and what it sells to these worlds (selvage.js)
+  if (SEL) { Object.assign(E, SEL.E); for (const w in SEL.BUY) E[w][5][SEL.BUY[w][0]] = SEL.BUY[w][1]; }
   const HOW = {}, WHERE = {};
   for (const [w, [k, n, p, what]] of Object.entries(E)) { G.GOODS[k] = [n, p]; HOW[k] = what; WHERE[k] = w; }
   const old = G.trade;

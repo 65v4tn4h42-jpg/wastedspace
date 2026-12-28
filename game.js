@@ -222,6 +222,7 @@ let RANGE = null; // the ships close enough to read, and their crews, see range.
 let BR = null; // the working lights and screens of the bridge, see bridge.js
 let LIFE = null; // the crew as people: wants, ties, offers, profiles, see crew.js
 let ARC = null; // the main arc, what Ines is carrying, see arc.js
+let SELV = null; // the Selvage Sector's stories, see selvage-story.js
 let PODS = null; // lifepods and the people taken from them, see pods.js
 let MATES = null; // who can be hired, and what everybody aboard has learned, see hands.js
 let GALLEY = null; // what the food is, its grade, and who cooks, see galley.js
@@ -1268,7 +1269,7 @@ function renderHelm() {
     if (f) { snd.click(); return holdBurn(); }
     scanning = 1; snd.click(); $('#hGo').classList.add('read'); setTimeout(() => { scanning = 0; if (S.flight || cardOpen && !canLeave()) return renderHelm(); snd.static(); burnNow(); renderHelm(); }, 750);
   };
-  $('#hMap').onclick = () => { if (charting || !canLeave()) return; charting = 1; snd.click(); $('#hMap').classList.add('read'); setTimeout(() => { charting = 0; $('#hMap').classList.remove('read'); if (canLeave()) openMap(S.phase === 'space' ? 'cluster' : S.flight && S.flight.jump ? (isGen(S.flight.from) || isGen(S.flight.to) ? 'outer' : 'cluster') : sysOf(S.world)); }, 450); };
+  $('#hMap').onclick = () => { if (charting || !canLeave()) return; charting = 1; snd.click(); $('#hMap').classList.add('read'); setTimeout(() => { charting = 0; $('#hMap').classList.remove('read'); if (canLeave()) openMap(S.phase === 'space' ? 'cluster' : S.flight && S.flight.jump ? (secOf(sysOf(S.flight.to)) === 'cluster' ? secOf(sysOf(S.flight.from)) : secOf(sysOf(S.flight.to))) : sysOf(S.world)); }, 450); };
   if ($('#hLand')) $('#hLand').onclick = () => { if (canLeave()) openMap('planet'); };
   if ($('#hOut')) $('#hOut').onclick = () => { if (canLeave()) leaveCard(); };
 }
@@ -1324,6 +1325,7 @@ const MAPS = {
     { id: 'middle', x: 361, y: 494, t: 'Middle worlds', s: 'Old colonies', info: 'Old colonies, quiet and dull. The Core Republic is strict here, and it charges fees for everything.' },
     { id: 'sector', x: 1156, y: 540, t: 'Tamber Sector', s: 'Rim worlds', go: 'cluster', you: 1, sec: 'cluster' },
     { id: 'wayfarer', x: 978, y: 318, t: 'Wayfarer Sector', s: 'Open space', go: 'outer', sec: 'outer' },
+    { id: 'selvage', x: 1286, y: 300, t: 'Selvage Sector', s: 'Cut off since the war', go: 'selvage', sec: 'selvage' },
     { id: 'fringe', x: 1031, y: 786, t: 'The Fringe', s: 'Outposts going dark', red: 1, info: 'These are the last outposts before the Driftless. They\'re going silent one at a time, and each one is closer to home. <em>Nobody has found a body.</em>' },
     { id: 'driftless', x: 1412, y: 560, t: 'The Driftless', s: 'Nothing moves here', red: 1, go: 'driftless' },
   ] },
@@ -1333,7 +1335,7 @@ const MAPS = {
     { id: 'calder', x: 1060, y: 520, t: 'Calder', s: '10 planets', col: 0xffc65a, go: 'calder', you: 1 },
     { id: 'veil', x: 1420, y: 250, t: 'Veil', s: 'Veil Station · no signal', red: 1, info: 'A blue-white star at the edge of the known map. Ships used to refuel at Veil Station. Its last message was an ordinary fuel order.' },
     { id: 'corran', x: 1420, y: 870, t: 'Corran', s: "Corran's Drift · no signal", red: 1, info: 'An old orange star with an ice-mining colony, Corran\'s Drift. In their last call they asked if anyone else could see "the glitter".' },
-    { id: 'wayfarer', x: 1390, y: 560, t: 'Wayfarer Sector ▸', s: `${SEC.systems.length} stars · open space`, col: 0x9fe8ff, go: 'outer' },
+    { id: 'wayfarer', x: 1390, y: 560, t: 'Wayfarer Sector ▸', s: `${SEC.systems.filter(y => !y.sec).length} stars · open space`, col: 0x9fe8ff, go: 'outer' },
     { id: 'sallow', x: 230, y: 900, t: 'Sallow', s: '5 planets · farm worlds', col: 0xfff4d8, go: 'sallow' },
   ] },
   calder: { title: 'Calder system', star: ['Calder', 'Orange star', 'An old, steady star. It gives Calder\'s Reach its amber skies.', '255,170,90'], belt: [670, 715], pins: [
@@ -1378,13 +1380,17 @@ const MAPS = {
   planet: { title: '', pins: [] },
 };
 for (const sys of ['calder', 'marrow', 'wick', 'sallow']) MAPS[sys].pins.forEach(p => { [p.x, p.y] = orbitPos(p.rx, p.a); p.ox = Math.max(26, 150 * p.sc); });
+const starPins = sec => SEC.systems.filter(y => (y.sec || '') === sec).map(y => ({ id: y.id, x: y.x, y: y.y, t: y.name, s: `${y.bodies.length} planets · ${y.bodies.filter(b => b.live).length} settled`, col: y.sun[2], go: y.id }));
 MAPS.outer = { title: 'Wayfarer Sector', seed: 31, pins: [
   { id: 'driftless', x: 1560, y: 1025, t: 'The Driftless', s: 'Nothing moves here', red: 1, left: 1, go: 'driftless' },
   { id: 'tamber', x: 70, y: 430, t: '◂ Tamber Sector', s: 'Calder', col: 0xffc65a, go: 'cluster' },
-  ...SEC.systems.map(y => ({ id: y.id, x: y.x, y: y.y, t: y.name, s: `${y.bodies.length} planets · ${y.bodies.filter(b => b.live).length} settled`, col: y.sun[2], go: y.id })),
+  { id: 'selvage', gate: 1, x: 900, y: 60, t: 'Selvage Sector ▸', s: 'Cut off since the war', col: 0xffd890, go: 'selvage' },
+  ...starPins(''),
 ] };
+// The third sector, past Wayfarer (selvage.js). One lane goes in.
+MAPS.selvage = { title: 'Selvage Sector', seed: 47, pins: [{ id: 'backlane', gate: 1, x: 900, y: 900, t: '◂ Wayfarer Sector', s: 'The only lane', col: 0x9fe8ff, go: 'outer' }, ...starPins('selvage')] };
 SEC.systems.forEach((y, i) => {
-  MAPS[y.id] = { title: y.name + ' system', gen: 1, seed: 100 + i * 7, star: [y.name, y.sun[0], `${y.sun[0]}. ${y.bodies.length} planets, ${y.bodies.filter(b => b.live).length} of them settled.`, y.sun[1]], belt: (() => { const j = Math.floor(y.bodies.length / 2), a = y.bodies[j - 1].rx, b = y.bodies[j].rx, m = (a + b) / 2; return [m - 18, m + 18]; })(),
+  MAPS[y.id] = { title: y.name + ' system', gen: 1, sec: y.sec, seed: 100 + i * 7, star: [y.name, y.sun[0], `${y.sun[0]}. ${y.bodies.length} planets, ${y.bodies.filter(b => b.live).length} of them settled.`, y.sun[1]], belt: (() => { const j = Math.floor(y.bodies.length / 2), a = y.bodies[j - 1].rx, b = y.bodies[j].rx, m = (a + b) / 2; return [m - 18, m + 18]; })(),
     pins: y.bodies.map(b => { const w = SEC.worlds[b.id], n = w && w.towns.length, p = BODY(b.id, b.name, w ? `${n} settlement${n > 1 ? 's' : ''} · ${GEN.BIOMES[b.biome].t.toLowerCase()}` : b.s, 'x-' + b.id, b.rx, b.a, b.sc, b.info || '', { ...(w ? { world: 1 } : {}), ...(b.rx > 1180 ? { left: 1 } : {}) }); [p.x, p.y] = orbitPos(p.rx, p.a); p.ox = Math.max(26, 150 * p.sc); return p; }) };
 });
 // The Driftless: John's paintings of worlds the glitter is eating. You see the light first and learn what it is later.
@@ -1399,8 +1405,8 @@ MAPS.driftless = { title: 'The Driftless', belt: 1, pic: () => beltOpen() ? 'bel
     : 'Everything in the belt is round or broken. But in one photograph, on one small rock, there\'s a square corner. <em>The Core asked for that photograph back.</em>' },
 ]; } };
 const isSys = l => !!(MAPS[l] && MAPS[l].star);
-const secOf = l => MAPS[l] && MAPS[l].gen ? 'outer' : 'cluster';
-const isSec = l => l === 'cluster' || l === 'outer';
+const secOf = l => MAPS[l] && MAPS[l].gen ? MAPS[l].sec || 'outer' : 'cluster';
+const isSec = l => l === 'cluster' || l === 'outer' || l === 'selvage';
 const pinSub = p => p.world && isSys(mapLevel) && mapLevel === sysOf(S.world) && p.id !== S.world && S.phase !== 'space' && !S.flight ? `${hopH(S.world, p.id)} h · ${farT(S.world, p.id)}` : p.go && (p.id === sysOf(S.world) || (p.sec && p.sec === secOf(sysOf(S.world)))) ? (p.sec ? 'You are here' : p.s + ' · you are here') : p.s;
 let mapLevel = null, mapSel = null, mapTown = null, mapPick = [], mapPrev = 'bridge', tweens = [], mapWorld = 'reach';
 function tween(obj, to, ms, done) { tweens.push({ obj, from: Object.fromEntries(Object.keys(to).map(k => [k, k === 'scale' ? obj.scale.x : obj[k]])), to, t0: performance.now(), ms, done }); }
@@ -1431,6 +1437,7 @@ function paintMap(level) {
     blob(1235, 790, 90, 'rgba(127,230,240,A)', .16);
   }
   if (level === 'outer') { blob(420, 420, 480, 'rgba(60,150,150,A)', .13); blob(1250, 380, 460, 'rgba(90,80,190,A)', .15); blob(820, 860, 520, 'rgba(200,110,70,A)', .10); blob(1500, 900, 300, 'rgba(120,60,150,A)', .12); }
+  if (level === 'selvage') { blob(500, 480, 520, 'rgba(210,150,70,A)', .12); blob(1200, 420, 480, 'rgba(70,120,190,A)', .13); blob(880, 880, 500, 'rgba(150,60,70,A)', .11); }
   if (isSec(level)) {
     if (level === 'cluster') { blob(700, 600, 520, 'rgba(110,70,160,A)', .16); blob(1100, 420, 380, 'rgba(60,140,170,A)', .12); blob(400, 820, 320, 'rgba(200,120,60,A)', .08);
  }
@@ -1491,7 +1498,7 @@ function shipOnMap(level) {
 let chartObj = null;
 const chart = () => chartObj || (chartObj = CH.init({ W, H, MAPS, $, glow, sysOf, isGen, planetImg, get S() { return S; }, get level() { return mapLevel; }, get sel() { return mapSel; },
   backdrop: l => mapCache[l] || (mapCache[l] = paintMap(l)), legDone: () => (S.flight.h + S.flight.acc / HOUR_MS) / S.flight.total,
-  pick: id => { mapSel = mapSel === id ? null : id; mapTown = null; renderMap(); }, go: (l, x, y, w) => mapGo(l, x, y, false, w), known: w => cap(gName(ECO.sig(w))),
+  pick: id => { mapSel = mapSel === id ? null : id; mapTown = null; renderMap(); }, go: (l, x, y, w) => mapGo(l, x, y, false, w), known: w => cap(gName(ECO.sig(w))), secAt: () => secOf(sysOf(S.world || 'reach')),
   jumpFuel: w => jumpFuel(w), warp: () => YARD ? YARD.warp() : 1 }));
 const jumpFuel = w => Math.round(hopH(S.world, w) * (2 + cargoT() * .1) / 3 * 2 * (YARD ? YARD.warp() : 1)) + 3;
 function openMap(level, w) {
@@ -1569,7 +1576,7 @@ function drawMap() {
   const sel = mapSel === 'sun' && isSys(mapLevel) ? { t: M.star[0], s: M.star[1], info: M.star[2] } : M.pins.find(p => p.id === mapSel);
   $('#mapClose').style.display = inBelt() ? 'none' : '';
   if (mapLevel === 'driftless') return beltPanel(panel, sel);
-  if (!sel) { panel.className = 'mapPanel hint'; panel.innerHTML = `<p>${{ galaxy: 'You are in <b>Tamber Sector</b>. Select it to zoom in.', outer: `Open space. Each light is a star with its own worlds.`, cluster: `Each light is a star. Select one to see its planets.`, calder: 'Ten planets and a moon. The <b>gold rings</b> are the nine worlds you can land on.', marrow: 'Six planets under a red dwarf. Passed through on day 267. Out of range this run.', wick: 'Home: nine planets. Out of range this run.', sallow: 'Five quiet planets. Out of range this run.' }[mapLevel] || 'The <b>gold rings</b> are the worlds you can land on.'}</p>`; return; }
+  if (!sel) { panel.className = 'mapPanel hint'; panel.innerHTML = `<p>${{ galaxy: 'You are in <b>Tamber Sector</b>. Select it to zoom in.', outer: `Open space. Each light is a star with its own worlds.`, selvage: 'The Core closed the lane here when the war ended.', cluster: `Each light is a star. Select one to see its planets.`, calder: 'Ten planets and a moon. The <b>gold rings</b> are the nine worlds you can land on.', marrow: 'Six planets under a red dwarf. Passed through on day 267. Out of range this run.', wick: 'Home: nine planets. Out of range this run.', sallow: 'Five quiet planets. Out of range this run.' }[mapLevel] || 'The <b>gold rings</b> are the worlds you can land on.'}</p>`; return; }
   if (sel.world) {
     const [ok, lab] = courseState(sel.id), W2 = WORLDS[sel.id];
     panel.className = 'mapPanel small';
@@ -1641,6 +1648,7 @@ function face(id, o = {}) {
   if (inCard && CREW[id] && YARD && YARD.off(id)) id = LIFE && LIFE.stand(id) || 'C'; // out with the shuttle: whoever does their work
   if (LIFE && S && S.life && CREW[id] && LIFE.away(id)) return LIFE.face(id, o); // a hired hand, or nobody
   if (PODS && PODS.is(id)) return PODS.face(id, o);
+  if (SELV && SELV.isFace(id)) return SELV.face(id, o);
   if (CREW[id]) return `<div class="face ${o.sm ? 'sm' : ''} ${o.off ? 'off' : ''} ${PORTRAIT.has(id) ? 'pic' : ''}" style="--c:${moodCol(id)};--p:${id === 'C' ? 100 : S.crew[id].c};${pic(id)}" title="${CREW[id].name}">${PORTRAIT.has(id) ? '' : id}</div>`;
   const ck = GALLEY && GALLEY.pic(id) || MATES && MATES.pic(id) || ''; // a cook, hired or looking for work: a drawn picture, like the people on other ships
   const r = S.res[id]; const ini = r.name.replace(/^Lt\. /, '').split(' ').map(w => w[0]).join('').slice(0, 2);
@@ -1795,7 +1803,7 @@ function partCard(k) {
 /* ------------------------------------------------------------- flow */
 function refresh() {
   CONTACTS.tick(); BOARD.tick();
-  LIFE.daily(); ARC.daily(); BT.daily(); NEEDS.daily(); MATES.daily(); PODS.daily(); SOLVE.daily(); PROD.daily(); YARD.tick();
+  LIFE.daily(); ARC.daily(); BT.daily(); NEEDS.daily(); MATES.daily(); PODS.daily(); SELV.daily(); SOLVE.daily(); PROD.daily(); YARD.tick();
   renderHelm();
   if (S.fire) alert('Fire · engine room', 0); else if (S.stranded) alert('Engine dead · stranded', 0);
   else if (/Fire ·|Engine dead/.test($('#banner .al').textContent)) $('#banner').classList.remove('on');
@@ -1955,7 +1963,7 @@ function arriveLeg() {
     quickHold(); INV.arrived();
     if (S.parts.coolant < 50 && roll((100 - S.parts.coolant) * PARTS.coolant.w)) return evFire(askJory);
     if (crewBeat()) return;
-    if (S.seen.jory && (ARC.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || MATES.moment())) return;
+    if (S.seen.jory && (ARC.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || SELV.moment() || MATES.moment())) return;
     return askJory();
   }
   refresh(); endRun();
@@ -2140,7 +2148,7 @@ function liftOff() {
   ledger = []; hours(1); fuel(-2); ledger = [];
   if (L.ship) L.ship.up = .01; travel(`${isGen(worldOf(S.place)) ? 'Lifted off from' : 'Shuttle back up from'} ${PLACES[S.place].name}`);
   S.party = ['C']; S.place = null; S.phase = 'orbit';
-  fadeTo(async () => { setView('bridge'); refresh(); if (S.job.end && !S.seen.doneHint) { S.seen.doneHint = 1; alert('Job done · Leave burns out, or pick a world on the map'); } if (!cardOpen) ARC.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || MATES.moment(); });
+  fadeTo(async () => { setView('bridge'); refresh(); if (S.job.end && !S.seen.doneHint) { S.seen.doneHint = 1; alert('Job done · Leave burns out, or pick a world on the map'); } if (!cardOpen) ARC.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || SELV.moment() || MATES.moment(); });
 }
 
 // Places you can walk to, pinned on the painting itself. Every open town has one market; MK names the building it is in.
@@ -2718,7 +2726,7 @@ Object.assign(PLACE_INFO, {
 // crew.js says who and what else is here. This finds each of them a clear spot on the painting.
 function lifePins(spots) {
   const sc = isGen(worldOf(S.place)) ? genScene(S.place) : { ship: { x: -2000, y: -2000 }, spots: [] }, all = [...sc.spots, ...(GROUND[S.place] || []).map(s => [s.x, s.y])];
-  return [...LIFE.pins(S.place), ...ARC.pins(S.place), ...GALLEY.pins(S.place), ...MATES.pins(S.place), ...PODS.pins(S.place)].map(p => { const [x, y] = freePin({ ship: sc.ship, spots: all }); all.push([x, y]); return { ...p, x, y }; });
+  return [...LIFE.pins(S.place), ...ARC.pins(S.place), ...GALLEY.pins(S.place), ...MATES.pins(S.place), ...PODS.pins(S.place), ...SELV.pins(S.place)].map(p => { const [x, y] = freePin({ ship: sc.ship, spots: all }); all.push([x, y]); return { ...p, x, y }; });
 }
 // solve.js: a pin for whatever is wrong in this town
 function solvePins(spots) {
@@ -3082,7 +3090,7 @@ const FIRST_IN = {
 };
 function garrive() {
   const id = S.place, k = GT(id).kind, key = 'a_' + id; S.jobs.forEach(j => { if (j.g && !j.done && j.place === id) markNew('JOBS'); });
-  if (S.seen[key] && k !== 'silent' && !S.seen['h_' + id] && roll(heldRisk())) return heldTown(id);
+  if (S.seen[key] && k !== 'silent' && !S.seen['h_' + id] && roll(heldRisk() * SELV.risk(id))) return heldTown(id);
   if (S.seen[key] || !(DEEP_IN[id] || FIRST_IN[k])) return hub();
   S.seen[key] = 1; if (DEEP_IN[id] || !CONTACTS.ASKS.door(k, Object.keys(S.seen).filter(x => x !== key && /^a_/.test(x) && (GT(x.slice(2)) || {}).kind === k).length)) (DEEP_IN[id] || FIRST_IN[k])(id);
 }
@@ -3219,7 +3227,7 @@ function beltPanel(panel, sel) {
   if (sel) { panel.className = 'mapPanel small'; panel.innerHTML = `<h3>${sel.t}</h3><p class="sub">${sel.s}</p><p>${sel.info}</p><p><button class="linkish" data-back>${all && !b.end ? 'Go in ▸' : 'What it takes to go in ▸'}</button></p>`; panel.querySelector('[data-back]').onclick = () => { mapSel = null; renderMap(); }; return; }
   panel.className = 'mapPanel small east';
   if (b.end) { panel.innerHTML = `<h3>The Driftless</h3><p class="sub">${BELT_END[b.end][0]}</p><p>${BELT_END[b.end][1]}</p>${heldLine()}`; return; }
-  const far = !isGen(S.world), busy = S.flight ? 'Under way' : S.phase === 'planet' ? 'Lift off first' : S.phase !== 'orbit' && S.phase !== 'depart' ? 'Make orbit first' : far ? 'Too far. Start from the Wayfarer Sector' : S.fuel < BELT_FUEL ? `Not enough fuel · needs ${BELT_FUEL} m³` : '';
+  const far = secOf(sysOf(S.world)) !== 'outer', busy = S.flight ? 'Under way' : S.phase === 'planet' ? 'Lift off first' : S.phase !== 'orbit' && S.phase !== 'depart' ? 'Make orbit first' : far ? 'Too far. Start from the Wayfarer Sector' : S.fuel < BELT_FUEL ? `Not enough fuel · needs ${BELT_FUEL} m³` : '';
   panel.innerHTML = `<h3>${all ? 'The way in is open' : 'What it takes to go in'}</h3><p class="sub">${beltDays()} days deep</p>${heldLine()}
     <ul class="gate">${G.map(g => `<li class="${g.ok ? 'ok' : ''}"><i>${g.ok ? '◆' : '◇'}</i><span><b>${g.t}</b>${g.s}</span></li>`).join('')}</ul>
     ${all && ironHull() ? `<p class="warn">There is quickiron in ${ironAt()}. He'll be able to feel you coming.</p>` : ''}
@@ -3503,7 +3511,7 @@ EVENTS.tail = id => BOARD.tail(id);
 for (const k in PLACES) GROUND[k].push({ get t() { return BOARD.label(k); }, board: 1, x: 690, y: 930, show: () => !!BOARD.here(k), hotIf: () => true, fn: () => BOARD.run(k) }); // the next stop of a job from the board
 LIFE = window.RimCrew({ off: id => !!YARD && YARD.off(id), get S() { return S; }, card, outcome, mood, money, fuel, note, alert, markNew, travel, msg, news, roll, chance, check, sk, good, hours, meet, face, CREW, PLACES, GRADE, moodWord, moodCol, doing, knows, learn, deep, day, snd, hub, has, cargoT, gName,
   feed: d => NEEDS.feed(d), vol: d => NEEDS.vol(d), booming: () => BT.booming(S.world), rich: () => !!WORLDS[S.world].rich || S.world === 'brannock', worldName: w => WORLDS[w].name, portrait: id => PORTRAIT.has(id) ? `<img class="fig" src="${facePath(id)}" alt="">` : face(id), invTags: id => (t => t ? `<div class="tags">${t}</div>` : '')(INV.crewTags(id) + GALLEY.tags(id)), invOpts: id => [...INV.crewOpts(id), ...GALLEY.crewOpts(id)], learnOpt: id => [...GALLEY.learnOpt(id), ...MATES.learnOpt(id)], mates: () => MATES, arc: () => ARC });
-ARC = window.RimArc({ keep: n => SAVES.keep('backup', n), get S() { return S; }, card, outcome, mood, money, fuel, part, note, alert, markNew, travel, msg, news, roll, chance, check, sk, good, hours, day, knows, learn, has, hub, CREW, PLACES, WORLDS, gName, deep, reach, held, heldSet, addCond, sysOf, irow, A, sec, endRun, life: () => LIFE,
+ARC = window.RimArc({ selv: () => SELV, keep: n => SAVES.keep('backup', n), get S() { return S; }, card, outcome, mood, money, fuel, part, note, alert, markNew, travel, msg, news, roll, chance, check, sk, good, hours, day, knows, learn, has, hub, CREW, PLACES, WORLDS, gName, deep, reach, held, heldSet, addCond, sysOf, irow, A, sec, endRun, life: () => LIFE,
   rich: () => !!WORLDS[S.world].rich || S.world === 'brannock', beast: () => S.pet ? gName(S.pet) : (k => k && gName(k))(Object.keys(S.hold).find(g => ['riverox', 'ironcrab', 'woolback', 'longmilk', 'fattail'].includes(g))) });
 Object.assign(EVENTS, ARC.events);
 STORES = window.RimStores({ bays: (...x) => HOLDS.fits(...x), lots: () => HOLDS.lots(), base: x => GEN.GOODS[x][1], asks: (id, x) => { const t = GT(id) && GEN.trade(GT(id))[x]; return t && t.buy || BTY.GOODS[x] && GEN.GOODS[x] && BTY.isRich(worldOf(id)) && BTY.goodsOf(worldOf(id)).includes(x) && BTY.askAt(id, x) || 0; }, why: whyWant, deal: () => MATES ? MATES.deal() : 1, sum: (k, n, p) => saleSum(k, n, p * (MATES ? MATES.sell() : 1)), sat: satAt, galley: () => GALLEY, cap: () => `${M3(CAP)} m³`,
@@ -3528,7 +3536,10 @@ ICON.star = MATES.icon; SOLVE.addSource(() => MATES.source()); EVENTS.mate = k =
 PODS = window.RimPods({ get S() { return S; }, snd, PLACES, card, outcome, mood, money, fuel, part, note, travel, msg, hours, markNew, good, roll, chance, check, sk, addCond, knows, hub, name: crewName, needs: () => NEEDS, life: () => LIFEOK(), mates: () => MATES, biome: id => { const p = SEC.places[id]; return p ? SEC.worlds[p.world].biome : ''; },
   jump: w => !S.world || !w || sysOf(w) === sysOf(S.flight && S.flight.to || S.world) ? 0 : jumpDays(S.flight && S.flight.to || S.world, w), worldName: w => (WORLDS[w] || {}).name || '' });
 EVENTS.guest = k => PODS.event(k);
-window.__rw = { PODS, MATES, YARD, SAVES, fitSave, enter, PROD, STORES, GROUND, WORLDS, HOLDS, RANGE, BOARD, BR, GALLEY, ARC, beltLab, endRun, SOLVE, card, LIFE, CONTACTS, NEEDS, BT, ghall, INV, flightTick, evPatrol, ambush, search, liftOff, crewBeat, held, reach, gate, enterBelt, evHeld, heldTown, chart, mapSelect: id => { mapSel = id; renderMap(); }, mapGo, arriveNow: () => scene('pad', arrive), get L() { return L; }, get S() { return S; }, openMap, setCourse: w => { setCourse(w); burnNow(); }, course: setCourse, coreDate, descend, leaveCard, fns: { kesh, iceField, hesper, vaskDeal, cardGame, teo, orchard, marn, raid, villas, yards, dish, eastWood }, burn: startBurn, refresh, newRun, evFire, evStrand, EVENTS, DEEP_IN, ghall, learn, GEN, ECO, fast(ms) { HOUR_MS = ms; }, snd };
+SELV = window.RimSelvageStory({ get S() { return S; }, PLACES, card, outcome, mood, money, fuel, part, note, travel, msg, hours, markNew, good, att, chance, check, sk, hub, gName, name: crewName, needs: () => NEEDS, life: () => LIFEOK(), mates: () => MATES, room: () => CAP - cargoT(), biome: id => { const p = SEC.places[id]; return p ? SEC.worlds[p.world].biome : ({ kelp: 'ocean', lantern: 'ocean' })[id] || 'farm'; },
+  worldName: w => (WORLDS[w] || {}).name || '', father: () => { const e = (S.belt || {}).end; return ['freed', 'burned'].includes(e) ? 'dead' : e === 'woke' || e === 'changed' ? 'calm' : ''; } });
+EVENTS.selvage = () => SELV.event(); for (const id in SELV.FIRST) DEEP_IN[id] = SELV.arrive; CONTACTS.WORDS.extra.push(id => SELV.chat(id));
+window.__rw = { SELV, PODS, MATES, YARD, SAVES, fitSave, enter, PROD, STORES, GROUND, WORLDS, HOLDS, RANGE, BOARD, BR, GALLEY, ARC, beltLab, endRun, SOLVE, card, LIFE, CONTACTS, NEEDS, BT, ghall, INV, flightTick, evPatrol, ambush, search, liftOff, crewBeat, held, reach, gate, enterBelt, evHeld, heldTown, chart, mapSelect: id => { mapSel = id; renderMap(); }, mapGo, arriveNow: () => scene('pad', arrive), get L() { return L; }, get S() { return S; }, openMap, setCourse: w => { setCourse(w); burnNow(); }, course: setCourse, coreDate, descend, leaveCard, fns: { kesh, iceField, hesper, vaskDeal, cardGame, teo, orchard, marn, raid, villas, yards, dish, eastWood }, burn: startBurn, refresh, newRun, evFire, evStrand, EVENTS, DEEP_IN, ghall, learn, GEN, ECO, fast(ms) { HOUR_MS = ms; }, snd };
 addEventListener('pointerdown', () => snd.start(), { once: true });
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

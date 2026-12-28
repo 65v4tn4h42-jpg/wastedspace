@@ -244,7 +244,7 @@ window.RimArc = api => {
   // where: 'lab' face to face, all three at a sitting. 'radio' one answer a call, and he is harder to move.
   function argue(where, o = {}) {
     const a = st(), k = leftD()[0], done = o.done || (() => {}); if (!k) return change('father', where, o);
-    const dq = DOUBT[k], ar = dq.args.filter(x => !a.used[x.k] && x.when() && (!x.who || aboard(x.who)) && !(o.said || {})[x.k]), near = where === 'lab' ? 14 : 0, soft = fatherEnd() === 'woke' ? 20 : 0;
+    const dq = DOUBT[k], ar = [...(k === 'hunger' && api.selv() ? [api.selv().crates] : []), ...dq.args].filter(x => !a.used[x.k] && x.when() && (!x.who || aboard(x.who)) && !(o.said || {})[x.k]), near = where === 'lab' ? 14 : 0, soft = fatherEnd() === 'woke' ? 20 : 0;
     const odds = x => Math.round(cl((x.plain ? 6 + x.plain * 10 + sk('I', 'Empathy') * 7 : 66) + near + soft + a.got.length * 1.5 + a.bond * 1.5 - (S().belt && S().belt.sang && where === 'lab' ? -6 : 0), 5, 95));
     const show = [...ar.filter(x => !x.plain).slice(0, 4), ...ar.filter(x => x.plain)];
     if (!show.length) { return outcome({ who: ['I'], name: 'Ines', txt: '"I don\'t have anything else to say to him," says Ines. "Not yet. I need to see more first, and find better reasons." <em>He says goodnight to her, in several voices.</em>', then: () => { for (const x of dq.args) if (x.plain) delete a.used[x.k]; done(0); } }); }
