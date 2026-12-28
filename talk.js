@@ -1,83 +1,18 @@
-// Voices on calls, and open conversation with a contact. contacts.js calls RimTalk(api) once and keeps it as TALK.
-//   Voices: claude.use('tts') reads out what the caller says. Conversation: claude.use('sample') plays the character.
-//   Speech in: claude.use('dictation'). Each may be missing, or refused by the viewer. Then the written calls carry on alone.
+// Open conversation with a contact, in writing. contacts.js calls RimTalk(api) once and keeps it as TALK.
+//   claude.use('sample') plays the character. The captain types, or speaks to claude.use('dictation'), which writes it down.
+//   Each may be missing, or refused by the viewer. Then the written calls carry on alone.
+//   Nobody is read out loud. The only voices this game may ever have are recordings made with ElevenLabs and saved in art/:
+//   no claude.use('tts'), no speechSynthesis, no voice from the web page's worker.
 // Everyone has a SHEET: how they talk, what they are after, what they are hiding. The model only ever sees a secret once the
 // character trusts you, and it can only offer deals the game says are open. The game, not the model, moves money and people.
 window.RimTalk = api => {
-  const { card, alert, snd, face } = api, S = () => api.S, $ = (e, s) => e.querySelector(s), cl = (v, a, b) => Math.max(a, Math.min(b, v));
-  let tts = null, ask = null, ear = null, speaking = false;
+  const { card, snd } = api, S = () => api.S, $ = (e, s) => e.querySelector(s), cl = (v, a, b) => Math.max(a, Math.min(b, v));
+  let ask = null, ear = null;
   const use = n => { try { return window.claude && window.claude.use ? window.claude.use(n).catch(() => null) : Promise.resolve(null); } catch (e) { return Promise.resolve(null); } };
-  // Four things can be true of a call's sound: Claude's voices play; they wait for a tap on a button that Claude itself draws
-  // (phone apps, Safari); there are none here; or the player turned them off. The call always says which (note()).
-  let looked = false, drawn = false, lit = false, refused = false, snag = '', last = null, slot = null;
-  setTimeout(() => { looked = true; paint(); }, 7000); // use() can take a minute to say no
-  use('tts').then(t => {
-    tts = t; looked = true; if (!t) return paint();
-    t.onState(s => { speaking = s.state === 'speaking'; if (speaking) snag = ''; paint(); });
-    if (t.onSound) t.onSound(e => { const was = lit; drawn = !!e.drawn; lit = !!e.on; if (lit && !was && last && inCall()) speak(last.id, last.txt, last.o); paint(); });
-    paint(); room();
-  });
-  // Claude's own sound button needs a free spot near the top of the screen while somebody is on the line.
-  const inCall = () => !!document.querySelector('.card .cfoot');
-  function room() {
-    if (!tts || !tts.soundButton) return; const on = inCall(); if (on === !!slot) return;
-    if (on) { slot = document.createElement('div'); slot.id = 'tkslot'; document.body.appendChild(slot); } else { slot.remove(); slot = null; }
-    try { Promise.resolve(tts.soundButton(slot, { tone: 'dark' })).then(v => { drawn = !!v; paint(); }).catch(() => {}); } catch (e) {}
-  }
-  const table = document.querySelector('#cards'); if (table) new MutationObserver(room).observe(table, { childList: true });
-  /* The phone's own voice, for where Claude's can't play. Only if the player asks for it: S.con.own, 1 yes, 0 no. */
-  const syn = window.speechSynthesis && window.SpeechSynthesisUtterance ? window.speechSynthesis : null; let ownBad = !syn, utter = null, primed = false;
-  const own = () => !tts && !refused && !ownBad && S() && S().con && S().con.own === 1;
-  const MEN = ['cassian', 'cade', 'pike', 'vask', 'pim', 'daws', 'teo', 'rusk'], WOMEN = ['dessa', 'ruth', 'posy', 'delphine', 'nell', 'tull', 'varga', 'corwin', 'hesper', 'marn', 'kesh', 'mae', 'quade', 'wren', 'ismene'];
-  const NM = /Daniel|Aaron|Arthur|Gordon|Rishi|Fred|Alex|Oliver|Male|David|Mark|Guy/i, NW = /Samantha|Karen|Moira|Tessa|Martha|Catherine|Nicky|Kate|Serena|Fiona|Female|Zira|Susan|Aria/i;
-  function phoneVoice(id) { const l = syn.getVoices().filter(v => /^en/i.test(v.lang) && (NM.test(v.name) || NW.test(v.name))), w = l.filter(v => NW.test(v.name)), m = l.filter(v => !NW.test(v.name)), p = MEN.includes(id) && m.length ? m : WOMEN.includes(id) && w.length ? w : l; return p.length ? p[hash(id) % p.length] : null; }
-  function phoneSpeak(id, txt, o) {
-    try {
-      syn.cancel(); const u = utter = new SpeechSynthesisUtterance(txt), v = phoneVoice(id); if (v) u.voice = v; u.lang = v ? v.lang : 'en-US'; u.rate = cl(o.rate || voiceOf(id).rate, .7, 1.4); u.pitch = .85 + (hash(id + 'p') % 7) * .05;
-      let heard = 0; const end = () => { if (utter === u) { speaking = false; paint(); } }; u.onstart = () => { heard = 1; primed = true; if (utter === u) { speaking = true; paint(); } }; u.onend = end;
-      u.onerror = e => { end(); if (utter === u && !/cancel|interrupt|not-allowed/.test(e.error || '')) { ownBad = true; paint(); } };
-      setTimeout(() => { if (!heard && !primed && utter === u) { ownBad = true; paint(); } }, 5000); syn.speak(u);
-    } catch (e) { ownBad = true; paint(); }
-  }
-  // iPhones only let a page speak once a tap has made it speak, so after a reload the first tap says nothing, silently.
-  if (syn) document.addEventListener('click', function f() { if (!own()) return; document.removeEventListener('click', f, true); try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; syn.speak(u); } catch (e) {} }, true);
   use('sample').then(s => { ask = s; }); use('dictation').then(d => { ear = d; if (d) wireEar(); });
 
-  /* ------------------------------------------------------------- voices */
-  // [voice, pace]. Claude has four voices, so pace does the rest. The player can change anyone's from the call.
-  const V = ['buttery', 'airy', 'glassy', 'rounded'];
-  const VOICE = { cassian: [0, .95], dessa: [2, 1.12], cade: [3, .9], ruth: [1, .9], posy: [1, 1.15], delphine: [0, .9], nell: [2, 1.08], tull: [3, 1.08], pike: [0, .85], dace: [3, 1], varga: [2, .95], corwin: [2, .88], vask: [0, 1.05], hesper: [1, .95], pim: [1, 1.25], daws: [3, .95], marn: [1, .78], bel: [3, 1.2], teo: [0, 1.18], kesh: [2, .8], fen: [1, 1], gage: [3, .85], pip: [1, 1.3], arden: [2, 1.05], ona: [2, 1.12], mae: [0, 1.02], crane: [3, .8], hale: [2, 1], ostry: [3, .92], holloway: [0, .82], quill: [2, .92], rusk: [3, 1.15] };
-  const hash = s => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-  const voiceOf = id => { const c = api.C(id), v = VOICE[id] || [hash(id) % 4, .88 + (hash(id + 'r') % 7) * .05]; return { voice: V[c.voice != null ? c.voice : v[0]], rate: v[1] }; };
-  const muted = () => !!S().con.mute;
   const plain = h => String(h).replace(/<br>.*$/s, '').replace(/<[^>]+>/g, '').replace(/(\d) cr\b/g, '$1 credits').replace(/&amp;/g, '&');
-  const quoted = h => (plain(h).match(/"[^"]+"/g) || []).map(q => q.slice(1, -1).trim()).join(' ');
-  function speak(id, txt, o = {}) {
-    if (!txt) return; last = { id, txt, o }; if (muted()) return; if (own()) return phoneSpeak(id, txt, o); if (!tts || (drawn && !lit)) return paint();
-    const v = voiceOf(id); tts.speak(txt.slice(0, 1900), { voice: v.voice, rate: o.rate || v.rate, language: 'en', ...(tts.web ? { who: id, look: (S().res[id] || {}).look, pick: api.C(id).voice } : {}) }).then(() => { snag = ''; }, e => {
-      const c = e && e.code; if (c === 'not_granted') { tts = null; refused = true; } else snag = { rate_limited: 'Too many voices in a short time, so this call is silent. Try again in a while.', unavailable: 'Voices aren\'t working right now.', upstream_error: 'Voices aren\'t working right now.' }[c] || ''; paint(); });
-  }
-  const hush = () => { last = null; if (tts && (speaking || tts.web)) try { Promise.resolve(tts.stop()).catch(() => {}); } catch (e) {} if (!tts && syn && speaking) { utter = null; speaking = false; syn.cancel(); } };
-  // One line on the call when it is silent, in plain words, and what can be done about it.
-  function note() {
-    if (!looked) return null; const c = S().con; if (muted()) return null;
-    if (tts) return drawn && !lit ? ['Sound is off. Tap the speaker button at the top of the screen to hear them.'] : snag ? [snag] : null;
-    if (refused) return ['Voices are switched off for this game. You can turn them back on in its Permissions menu.'];
-    if (c.own === 0 || own()) return null; if (ownBad) return ['This app can\'t play voices, so calls are text only.', 2];
-    return ['Claude\'s voices don\'t play in this app. Your device can read calls out loud instead, in a plainer voice.', 1];
-  }
-  function paintNote() {
-    room(); const n = note(); document.querySelectorAll('.card').forEach(el => { if (!$(el, '.tkmute,.tkhas')) return; let p = $(el, '.tknote'); const key = n ? n.join() : ''; if (!n) { if (p) p.remove(); return; } if (p && p.dataset.k === key) return; if (p) p.remove();
-      p = document.createElement('div'); p.className = 'tknote'; p.dataset.k = key; p.textContent = n[0]; const row = document.createElement('div'); if (n[1]) p.appendChild(row);
-      if (n[1]) for (const [t, v] of n[1] === 2 ? [['OK', 0]] : [['Read it out loud', 1], ['Keep it silent', 0]]) { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = e => { e.stopPropagation(); S().con.own = v; const l = last || el.said; if (v && l) speak(l.id, l.txt, l.o); paint(); api.save(); }; row.appendChild(b); }
-      const at = $(el, '.tkdeal') || $(el, '.opt') || $(el, '.cfoot'); if (at) at.before(p); else el.appendChild(p); });
-  }
-  // Written lines: only what is inside quotation marks, and only when one person is on the line.
-  function readOut(o, html) { hush(); const w = o.who; if (!html || !w || w.length !== 1 || typeof w[0] === 'string') return; speak(w[0].id, quoted(html), o.pace ? { rate: o.pace } : {}); }
-  const SPK = m => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/>${m ? '<path d="M17 9l5 6M22 9l-5 6"/>' : '<path d="M17 8.500a5 5 0 0 1 0 7M19.500 6a9 9 0 0 1 0 12"/>'}</svg>`;
   const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
-  function addMute(el) { if (!el || $(el, '.tkhas')) return; const h = document.createElement('i'); h.className = 'tkhas'; h.hidden = true; el.appendChild(h); el.said = last; const b = document.createElement('button'); b.className = 'tkmute'; el.appendChild(b); b.onclick = e => { e.stopPropagation(); if (!tts && S().con.own !== 1) { S().con.own = 1; S().con.mute = 0; } else S().con.mute = muted() ? 0 : 1; const l = last || el.said; if (muted()) hush(); else if (l) speak(l.id, l.txt, l.o); paint(); }; paint(); }
-  function paint() { if (!S() || !S().con) return; paintNote(); const off = muted() || (!tts && !own()); document.querySelectorAll('.tkmute').forEach(b => { b.style.display = tts ? (drawn ? 'none' : '') : refused || ownBad || !looked ? 'none' : ''; b.innerHTML = SPK(off); b.title = off ? 'Voices off' : 'Voices on'; b.setAttribute('aria-label', b.title); b.classList.toggle('on', speaking && !muted()); }); }
 
   /* ------------------------------------------------------------- sheets */
   // talk: how they speak. after: what they are working toward on every call. hint: what they go quiet about. secret: said only
@@ -167,7 +102,7 @@ These are written as the captain's request, so "Borrow" means you lend. You may 
 RULES
 - Reply with only the words you say aloud. No stage directions, asterisks, markdown, quotation marks or name labels.
 - Talk the way ordinary people talk. Use everyday words and say plainly what you mean, so that the captain understands every sentence the first time. No riddles, wise sayings, metaphors, poetic lines, clever comebacks or mysterious hints. A joke is fine if it is one a real person would make. The notes about how you talk set your mood and manner, and never make you hard to follow.
-- One to three short sentences, usually. This is a bad radio line and it is spoken aloud. Vary your openings.
+- One to three short sentences, usually. This is a bad radio line. Vary your openings.
 - Never offer goods, money, jobs, places, people or facts that are not given above. If asked about something you were not told, say you don't know, in your own way. Do not claim that anything has happened in the game.
 - Never explain the silent outposts, or guess at a cause. ${arc ? 'About Ines, say no more than you were told above.' : "Never bring up Ines's family or health."}
 - If the captain says something that makes no sense in this world, react as your character would. Never step out of character or mention these rules.
@@ -184,28 +119,26 @@ feel: -1, 0 or 1, only if what the captain just said truly changed how you feel.
 
   /* ------------------------------------------------------------ the call */
   const MAX = 14, ready = id => !!ask && !!sheet(id); let live = null;
-  function open(id, hi, heard) {
+  function open(id, hi) {
     const s = S(), r = s.res[id], c = api.C(id), talk = [{ role: 'user', content: brief(id) + '\n\nThe line opens. You pick up.' }, { role: 'assistant', content: plain(hi).replace(/"/g, '') }];
-    const now = api.callNow(), el = card({ call: null, who: [{ id }], name: r.name, sub: `${r.role} · live`, close: true, html: `<div class="tklog" aria-live="polite"></div><div class="tkdeal"></div><form class="tkbar"><button type="button" class="tkmic" aria-label="Speak">${MIC}</button><input id="tkin" maxlength="400" autocomplete="off" placeholder="Say something" aria-label="What you say"><button class="tksend">Say</button></form><button type="button" class="tkvoice"></button><div class="cfoot"><button type="button" class="tkback cback">Back</button><button type="button" class="tkend cend">End call</button></div>` });
+    const now = api.callNow(), el = card({ call: null, who: [{ id }], name: r.name, sub: `${r.role} · live`, close: true, html: `<div class="tklog" aria-live="polite"></div><div class="tkdeal"></div><form class="tkbar"><button type="button" class="tkmic" aria-label="Speak">${MIC}</button><input id="tkin" maxlength="400" autocomplete="off" placeholder="Say something" aria-label="What you say"><button class="tksend">Say</button></form><div class="cfoot"><button type="button" class="tkback cback">Back</button><button type="button" class="tkend cend">End call</button></div>` });
     el.classList.add('tk'); const log = $(el, '.tklog'), inp = $(el, '#tkin'), me = live = { id, el, inp, n: 0, felt: 0, helped: 0, busy: false, ctl: null };
     const line = (who, txt) => { const p = document.createElement('p'); p.className = who; p.textContent = txt; log.appendChild(p); log.scrollTop = 1e6; return p; };
-    const vb = $(el, '.tkvoice'), setV = () => { vb.style.display = tts ? '' : 'none'; vb.textContent = `Voice ${V.indexOf(voiceOf(id).voice) + 1} of 4`; }; setV();
-    vb.onclick = () => { c.voice = (V.indexOf(voiceOf(id).voice) + 1) % 4; setV(); const l = log.querySelectorAll('.them'); if (l.length) speak(id, l[l.length - 1].textContent); };
-    addMute(el); el.said = { id, txt: talk[1].content }; snd.static(); line('them', talk[1].content); if (!heard) speak(id, talk[1].content);
+    snd.static(); line('them', talk[1].content);
     if (!ear) $(el, '.tkmic').style.display = 'none'; setTimeout(() => { if (el.isConnected) inp.focus({ preventScroll: true }); }, 90);
-    const over = () => { if (me.done) return; me.done = 1; if (me.ctl) me.ctl.abort(); stopEar(); hush(); if (live === me) live = null; if (me.n) { c.last = s.t; api.jotTravel(id); } snd.static(); };
+    const over = () => { if (me.done) return; me.done = 1; if (me.ctl) me.ctl.abort(); stopEar(); if (live === me) live = null; if (me.n) { c.last = s.t; api.jotTravel(id); } snd.static(); };
     me.over = over; const mo = new MutationObserver(() => { if (!el.isConnected) { mo.disconnect(); over(); } }); mo.observe(el.parentNode, { childList: true });
     const shut = f => { over(); api.closeCard(); f && f(); api.refresh(); };
     const within = fn => now ? api.inCall(now, fn) : fn(), stop = (b, fn) => { $(el, b).onclick = e => { e.stopPropagation(); fn(); }; };
     stop('.tkend', () => shut()); stop('.tkback', () => shut(() => within(() => api.call(id, 0, { again: 1 }))));
     function trouble(code) { const t = line('sys', { not_granted: 'Open talk is switched off. Press Back to choose from the list instead.', rate_limited: 'Too much traffic on the relay. Try again in a while, or press Back.' }[code] || 'The line broke up. Say it again, or press Back.'); if (code === 'not_granted') { ask = null; inp.disabled = true; $(el, '.tksend').disabled = true; } return t; }
     async function send(txt) {
-      txt = txt.trim(); if (!txt || me.busy || me.done || !ask || me.ended) return; hush(); me.busy = true; el.classList.add('wait'); inp.value = ''; $(el, '.tkdeal').textContent = ''; const mine = line('you', txt), p = line('them dots', '· · ·'); me.n++;
+      txt = txt.trim(); if (!txt || me.busy || me.done || !ask || me.ended) return; me.busy = true; el.classList.add('wait'); inp.value = ''; $(el, '.tkdeal').textContent = ''; const mine = line('you', txt), p = line('them dots', '· · ·'); me.n++;
       const left = MAX - me.n; talk.push({ role: 'user', content: txt + (left <= 1 ? '\n[The signal is failing. End the call in this reply, in character, and set bye to 1.]' : '') }); me.ctl = new AbortController();
       try {
         const out = await ask(talk, { modelTier: 'default', cache: false, signal: me.ctl.signal, onText: ({ text }) => { const d = parse(text.replace(/@$/, '')).say; if (d && d !== 'Thinking...' && el.isConnected) { p.className = 'them'; p.textContent = d; log.scrollTop = 1e6; } } });
         if (me.done) return; const { say, m } = parse(out.text || ''); if (!say) throw { code: 'empty' };
-        p.className = 'them'; p.textContent = say; log.scrollTop = 1e6; talk.push({ role: 'assistant', content: out.text }); speak(id, say); effects(m, left <= 0);
+        p.className = 'them'; p.textContent = say; log.scrollTop = 1e6; talk.push({ role: 'assistant', content: out.text }); effects(m, left <= 0);
       } catch (e) { if (me.done) return; talk.pop(); me.n--; p.remove(); mine.remove(); inp.value = txt; trouble(e && e.code); }
       finally { me.busy = false; el.classList.remove('wait'); if (el.isConnected && !me.ended) inp.focus({ preventScroll: true }); }
     }
@@ -225,7 +158,7 @@ feel: -1, 0 or 1, only if what the captain just said truly changed how you feel.
     // The game holds the terms: the model can only move the price a little, and nothing happens until you agree.
     function deal(o, price) { const cost = o.cost ? Math.round(cl(price || o.cost, o.cost * .75, o.cost * 1.25)) : 0; chip(o.t, cost, !!cost && S().credits < cost && !o.tab, () => shut(() => within(() => api.strike(id, o.k, cost))), o.sub); }
     me.send = send; $(el, '.tkbar').onsubmit = e => { e.preventDefault(); stopEar(); send(inp.value); };
-    $(el, '.tkmic').onclick = () => { if (!ear || me.busy || me.ended) return; if (me.hearing) return ear.stop().catch(() => {}); hush(); me.base = ''; inp.value = ''; ear.start().catch(e => { if (e && e.code === 'not_granted') { ear = null; $(el, '.tkmic').style.display = 'none'; } }); };
+    $(el, '.tkmic').onclick = () => { if (!ear || me.busy || me.ended) return; if (me.hearing) return ear.stop().catch(() => {}); me.base = ''; inp.value = ''; ear.start().catch(e => { if (e && e.code === 'not_granted') { ear = null; $(el, '.tkmic').style.display = 'none'; } }); };
     return el;
   }
   function stopEar() { if (ear && live && live.hearing) { live.hearing = 0; ear.stop().catch(() => {}); } }
@@ -234,5 +167,5 @@ feel: -1, 0 or 1, only if what the captain just said truly changed how you feel.
     ear.onFinal(({ text }) => { if (live && live.hearing) { live.base = (live.base + ' ' + text).trim(); live.inp.value = live.base; } });
     ear.onState(({ state }) => { if (!live) return; const on = state === 'listening', was = live.hearing; live.hearing = on ? 1 : 0; const b = $(live.el, '.tkmic'); if (b) b.classList.toggle('on', on); if (was && !on && live.inp.value.trim()) live.send(live.inp.value); });
   }
-  return { SHEET, KSHEET, extra, ready, open, brief, parse, readOut, addMute, hush, get voices() { return !!tts; } };
+  return { SHEET, KSHEET, extra, ready, open, brief, parse };
 };

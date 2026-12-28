@@ -7,9 +7,7 @@ window.RimContacts = api => {
   const { money, fuel, part, note, travel, alert, chance, roll, check, sk, snd, CREW, PARTS, PLACES, WORLDS, SEC, GEN, ECO, sysOf, sysName, jumpDays, worldOf, addCond, news, good, meet, day, job, markNew, A, sec, row, face, attWord, refresh, cargoT, learn, knows, gName, cap, TRUTH } = api;
   const TRUST = () => api.trust && api.trust(); // how close they are to the captain, beyond Trusted (trust.js)
   const S = () => api.S, D = 24, pick = a => a[Math.floor(Math.random() * a.length)], cl = (v, a, b) => Math.max(a, Math.min(b, v));
-  // Every card about a call is also read aloud, in that person's voice, where voices are available (talk.js).
-  const card = o => { const now = api.callNow(), el = api.card(now && now.must && o.back === undefined ? { ...o, back: null } : o); if (TALK) { TALK.readOut(o, o.q); if ((o.who || []).some(w => w.id)) TALK.addMute(el); } return el; };
-  const outcome = o => { const el = api.outcome(o); if (TALK) TALK.readOut(o, o.txt); return el; };
+  const card = o => { const now = api.callNow(); return api.card(now && now.must && o.back === undefined ? { ...o, back: null } : o); }, outcome = o => api.outcome(o);
   let TALK = null, WORDS = null; // WORDS (words.js): what somebody has to say when you call
   const st = () => S().con = S().con || { c: {}, out: [], in: [], debts: [], next: S().t + 30, clear: null, line: null, grudge: 0 };
   const C = id => st().c[id] = st().c[id] || { fav: 0, cd: {} };
@@ -283,7 +281,7 @@ window.RimContacts = api => {
   // Someone he already holds picks up the line.
   function heldVoice(id) {
     const odds = chance(35, 11, sk('T', 'Jury-rig')); C(id).held = 1; snd.static();
-    card({ who: [{ id }], pace: .72, name: nm(id), sub: 'It sounds like them, but something is wrong', q: `"Hello, captain. How is Ines?" ${first(id)} has never met Ines. <em>"There are so many of us here now."</em>`, opts: [
+    card({ who: [{ id }], name: nm(id), sub: 'It sounds like them, but something is wrong', q: `"Hello, captain. How is Ines?" ${first(id)} has never met Ines. <em>"There are so many of us here now."</em>`, opts: [
       !S().crew.T.gone && { t: 'Keep them talking', sub: 'Tobiah traces the call', need: ['T'], odds, dis: !aboard('T') && !(LF() && LF().away('T')), off: 1, fn: () => { const c = check(['T'], odds, 'trace'); mood('I', -4); if (c.ok) { if (!knows('hand')) learn('hand'); else learn('lattice'); travel(`Something else answered when we called ${nm(id)}`); return outcome({ who: ['T'], name: 'Tobiah', roll: c.txt, txt: '"It isn\'t coming from one radio. It\'s every radio in that town, all switched on at once, <em>and all of them are listening</em>." He unplugs ours to be safe.' }); } mood('T', -5); if (S().flight) S().flight.queue.push('held'); outcome({ who: ['T'], name: 'Tobiah', roll: c.txt, txt: `"Captain, hang up. They're tracing <em>us</em>."${S().flight ? '' : ' You hang up.'}` }); } },
       { t: 'Hang up', fn: () => { mood('I', -3); travel(`Something else answered when we called ${nm(id)}`); outcome(aboard('I') ? { who: ['I'], name: 'Ines', txt: '"What did they want?" says Ines. You tell her it was a wrong number.' } : { txt: 'The line goes quiet. It takes you a while to put the radio down.' }); } }].filter(Boolean) });
   }
@@ -322,7 +320,7 @@ window.RimContacts = api => {
     const hi = o.again ? pick(['"Was there anything else?"', '"Anything else, captain?"', '"What else?"']) : R(id).att <= -2 ? '"I\'m surprised you\'d call here, after what you did."' : !h && TRUST() && TRUST().hello(id) && !(C(id).fav < 0) && !debtOf(id) && roll(50) ? WORDS.join(TRUST().hello(id), WORDS.opener(id)) : C(id).fav < 0 ? '"Are you calling about the favour I did you?"' : debtOf(id) ? '"Are you calling about the money you owe me?"' : h ? hello : WORDS.join(hello, WORDS.opener(id)), off = k => state(id, k).dis ? 1 : 0, all = asks(id).sort((a, b) => off(a) - off(b)), open1 = !h && !more && !!TALK && TALK.ready(id) && R(id).att > -2, top = open1 ? 5 : 6, list = more ? all.slice(more) : all.length > top ? all.slice(0, top - 1) : all;
     me.back = () => call(id, more, { again: 1 });
     card({ call: me, back: more ? () => call(id, 0, { again: 1 }) : me.from, leave: !more, who: [{ id }], name: nm(id), sub: h ? `${R(id).role} · ${h} h away by relay` : `${R(id).role} · live`, close: true, html: h ? `<p class="outcome">They will hear this in ${Math.round(h / 2)} hours. The answer takes ${h} in all.</p>` : '', q: h ? '' : hi, opts: [
-      ...(open1 ? [{ t: 'Talk', sub: 'Say anything you like, and they\'ll answer', icon: 'talk', fn: () => TALK.open(id, hi, 1) }] : []),
+      ...(open1 ? [{ t: 'Talk', sub: 'Say anything you like, and they\'ll answer', icon: 'talk', fn: () => TALK.open(id, hi) }] : []),
       ...list.map(k => { const a = ASK[k], s = state(id, k); return { t: a.t(id), sub: s.sub, vol: a.vol, icon: a.icon, need: a.need, odds: a.odds && !s.dis ? a.odds(id) : null, cost: s.cost ? `${s.cost} cr` : '', dis: s.dis, fn: () => put(id, k, s) }; }),
       ...(all.length > top && !more ? [{ t: 'Something else', fn: () => call(id, top - 1, { again: 1 }) }] : [])] });
   }

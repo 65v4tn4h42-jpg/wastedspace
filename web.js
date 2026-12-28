@@ -1,12 +1,11 @@
 // Only on the game's own web page (GitHub Pages), never in the Claude version. Stands in for what Claude gives the page:
-// conversation, voices and speech, through the worker in worker.js. Loaded before every other script.
-// Voices: Cloudflare first; once its free day is used up, or it fails, the device's own voice.
+// conversation, and the captain's own speech written down, through the worker in worker.js. Loaded before every other script.
+// It never speaks: 'tts' is absent on purpose. The only voices the game may have are recordings made with ElevenLabs.
 // Saves: 'db' and 'user' are absent here, so save.js keeps everything in this browser.
 (() => {
   if (window.claude && window.claude.use) return;
   const API = 'https://rimward-calls.johns-game-night.workers.dev';
   const post = (path, body, signal) => fetch(API + path, { method: 'POST', body: body instanceof Blob ? body : JSON.stringify(body), headers: { 'Content-Type': body instanceof Blob ? body.type || 'audio/mp4' : 'application/json' }, signal });
-  const today = () => new Date().toISOString().slice(0, 10);
 
   /* ---------------------------------------------------------- newest version */
   // Browsers may keep an old copy of the page for ten minutes, and phones keep a sleeping tab for days. So the page asks which
@@ -29,57 +28,6 @@
     if (o.onText) o.onText({ text, delta: text }); return { text, truncated: false };
   }
   ask.json = async (input, o) => { const { text } = await ask(input, o), m = text.match(/\{[\s\S]*\}|\[[\s\S]*\]/); try { return JSON.parse(m[0]); } catch (e) { throw { code: 'invalid_json', text }; } };
-
-  /* -------------------------------------------------------------- voices */
-  const MEN = ['orion', 'zeus', 'arcas', 'perseus', 'angus', 'orpheus', 'helios'], WOMEN = ['asteria', 'athena', 'hera', 'luna', 'stella'];
-  const CAST = { cassian: 'orpheus', cade: 'zeus', pike: 'perseus', dace: 'arcas', vask: 'helios', pim: 'arcas', daws: 'angus', bel: 'angus', teo: 'orion', gage: 'zeus', crane: 'perseus', holloway: 'orion', father: 'orpheus', rusk: 'arcas', varga: 'helios', dessa: 'stella', ruth: 'hera', posy: 'luna', delphine: 'athena', nell: 'asteria', tull: 'hera', corwin: 'athena', hesper: 'hera', marn: 'athena', kesh: 'athena', fen: 'luna', pip: 'luna', arden: 'stella', ona: 'asteria', mae: 'hera', hale: 'asteria', ostry: 'stella', quill: 'athena' };
-  const hash = s => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-  const woman = (id, look) => { if (CAST[id]) return WOMEN.includes(CAST[id]); const w = typeof look === 'string' ? look.split(' ') : [look && look.sex]; return w.some(x => /^(f|female|woman)$/.test(x)) || !w.some(x => /^(m|male|man)$/.test(x)) && hash(id) % 2 === 0; };
-  // A part speaks with the voice it was cast with until the player picks another; the choices are of the same sex.
-  function speaker(o) { const id = o.who || '', f = woman(id, o.look), all = f ? WOMEN : MEN, first = CAST[id] || all[hash(id) % all.length]; return { f, name: o.pick == null ? first : all[(all.indexOf(first) + o.pick) % all.length] }; }
-  const player = new Audio(), hear = new Set(); player.preload = 'auto'; let run = 0, state = 'idle', ctl = null, spent = '', drop = null, woke = false;
-  const set = (s, reason) => { if (s === state) return; state = s; hear.forEach(f => f({ state: s, reason })); };
-  const SILENT = 'data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==', syn = window.speechSynthesis;
-  // Phones only play sound that a tap has asked for once: the first tap wakes both players.
-  const wake = () => { if (woke) return; woke = true; if (state === 'idle') { player.src = SILENT; player.play().catch(() => { woke = false; }); } if (syn) try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; syn.speak(u); } catch (e) {} };
-  for (const ev of ['touchend', 'click', 'keydown']) addEventListener(ev, wake, true);
-  function hush(reason = 'stopped') { run++; if (ctl) ctl.abort(); ctl = null; player.pause(); if (syn && (syn.speaking || syn.pending)) syn.cancel(); if (drop) { const d = drop; drop = null; d({ code: 'stopped', reason }); } set('idle', reason); }
-  const F = /samantha|karen|moira|tessa|fiona|victoria|serena|zira|susan|female|aria|jenny|google us english/i, M = /daniel|alex|fred|aaron|arthur|gordon|rishi|david|mark|guy|google uk english male/i;
-  function device(text, f, id, rate) {
-    return new Promise((ok, no) => {
-      if (!syn) return no({ code: 'unavailable' });
-      const en = syn.getVoices().filter(v => /^en/i.test(v.lang)), fit = en.filter(v => /female/i.test(v.name) ? f : (f ? F : M).test(v.name)), pool = fit.length ? fit : en, u = new SpeechSynthesisUtterance(text);
-      if (pool.length) u.voice = pool[hash(id) % pool.length]; u.lang = 'en-US'; u.rate = rate; if (!fit.length) u.pitch = f ? 1.15 : .8;
-      u.onend = ok; u.onerror = e => no({ code: /interrupt|cancel/.test(e.error) ? 'stopped' : 'upstream_error' }); syn.speak(u); device.keep = u; // kept, or some browsers lose the end
-    });
-  }
-  async function cloud(text, name, rate, signal) {
-    const r = await post('/say', { text, voice: name }, signal); if (!r.ok) { const e = await r.json().catch(() => ({})); if (e.error === 'spent') spent = today(); throw { code: e.error || 'upstream_error' }; }
-    const url = URL.createObjectURL(await r.blob());
-    try {
-      if (signal.aborted) throw { code: 'stopped' };
-      await new Promise((ok, no) => { player.onended = ok; player.onerror = () => no({ code: 'upstream_error' }); signal.addEventListener('abort', () => no({ code: 'stopped' })); player.src = url; player.defaultPlaybackRate = player.playbackRate = rate; player.play().then(() => signal.aborted || set('speaking'), no); });
-    } finally { player.onended = player.onerror = null; URL.revokeObjectURL(url); }
-  }
-  const tts = {
-    speak(text, o = {}) {
-      hush('replaced'); text = String(text).trim(); if (!text) return Promise.reject({ code: 'invalid_argument' });
-      const me = run, v = speaker(o), rate = Math.max(.7, Math.min(1.5, o.rate || 1)), c = ctl = new AbortController(); set('starting');
-      return new Promise((ok, no) => {
-        drop = no;
-        (async () => {
-          try {
-            let done = false;
-            if (spent !== today() && text.length <= 600) try { await cloud(text, v.name, rate, c.signal); done = true; } catch (e) { if (me !== run) return; console.warn('voice', e && (e.code || e.name)); }
-            if (!done) { set('speaking'); await device(text, v.f, o.who || '', rate); }
-            if (me === run) { drop = null; set('idle', 'completed'); ok({ playedMs: 0 }); }
-          } catch (e) { if (me === run) { drop = null; set('idle', 'upstream_error'); no(e); } }
-        })();
-      });
-    },
-    stop: async () => hush(), onState(f) { hear.add(f); return () => hear.delete(f); }, active: () => state !== 'idle', web: true,
-  };
-  document.addEventListener('visibilitychange', () => { if (document.hidden && state !== 'idle') hush('hidden'); });
 
   /* -------------------------------------------------------------- speech */
   const on = { p: new Set(), f: new Set(), s: new Set() }, tell = (k, x) => on[k].forEach(f => f(x)), sub = k => f => { on[k].add(f); return () => on[k].delete(f); };
@@ -109,6 +57,6 @@
   const move = (path, body, k) => post(path, body).then(r => r.ok ? r.json() : null).then(o => o && o[k] || null, () => null);
   window.RIMWARD_WEB = { keep: z => move('/keep', { z }, 'code'), fetch: code => move('/fetch', { code }, 'z') };
 
-  const have = { sample: ask, tts, dictation: Rec || canTape ? dictation : null };
+  const have = { sample: ask, dictation: Rec || canTape ? dictation : null };
   window.claude = { use: async n => have[n] || null };
 })();

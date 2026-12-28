@@ -62,7 +62,7 @@
 /* open talk, as a hologram */
 .holo.tk .tklog{height:216px;scrollbar-color:rgba(var(--h),.4) transparent}.holo .tklog .them{color:#e6fbff}.holo .tklog .you{color:#ffe2ad}.holo .tklog .sys{color:rgba(var(--h),.75)}
 .holo .tkbar input{color:#f0fdff;background:rgba(0,14,20,.6);border-color:rgba(var(--h),.45)}.holo .tkbar input:focus{outline-color:rgb(var(--h))}
-.holo .tkmic:not(.on),.holo .tksend{color:#e6fbff;background:rgba(var(--h),.2);box-shadow:inset 0 0 0 1px rgba(var(--h),.6)}.holo .tkvoice{color:rgba(var(--h),.85)}.holo .tkmute{color:rgba(var(--h),.8)}
+.holo .tkmic:not(.on),.holo .tksend{color:#e6fbff;background:rgba(var(--h),.2);box-shadow:inset 0 0 0 1px rgba(var(--h),.6)}
 /* the bench */
 #cards .card.holo.bench{--w:800px}.holo.bench .sg>b{color:rgba(var(--h),.8)}.holo .chip{color:#e6fbff;border-color:rgba(var(--h),.35);background:rgba(var(--h),.07)}.holo .chip:hover:not(:disabled){border-color:rgb(var(--h))}.holo .chip.on{background:rgb(var(--h));color:#04161b;border-color:#fff}
 .holo.bench .say input{border-color:rgba(var(--h),.45);color:#f0fdff}.holo.bench .say input::placeholder{color:rgba(var(--h),.65)}.holo.bench .say button{border-color:rgb(var(--h));background:rgba(var(--h),.2);color:#f0fdff}.holo.bench .sl,.holo.bench .sl b,.holo.bench .sl em{color:#e6fbff}

@@ -238,7 +238,7 @@ window.RimRange = api => {
   }
 
   /* ----------------------------------------------- what you can ask a ship in range */
-  const say = (id, txt, then) => { const c = api.contacts(), o = { line: 1, who: [{ id }], name: S().res[id].name, sub: ship(S().res[id].hand).n, txt, then, nav: 1 }; api.outcome(o); if (c.TALK) c.TALK.readOut(o, txt); };
+  const say = (id, txt, then) => api.outcome({ line: 1, who: [{ id }], name: S().res[id].name, sub: ship(S().res[id].hand).n, txt, then, nav: 1 });
   const here = id => { const r = S().res[id]; return !!(r && r.hand && r.live); };
   function trade(id) { // what they can pass across while the two ships are close
     const s = S(), k = s.res[id].k, off = s.res[id].att > 0 ? .85 : 1, P = n => Math.round(n * off / 5) * 5, N = api.needs(), L = [];
