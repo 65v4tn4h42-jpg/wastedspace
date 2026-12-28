@@ -66,7 +66,7 @@ window.RimBridge = api => {
   }
   // A clean file sometimes gets you waved through. A bad one brings cutters out to look for you.
   function wave() { const s = S(); if (s.dark || !s.seen.patrol1) { s.seen.patrol1 = 1; return false; } if (risk().f >= 15 || !api.roll(35)) return false;
-    api.travel('A Core cutter read our ID and waved us through'); api.outcome({ line: 1, who: ['S'], name: 'Core Agents cutter', sub: 'Reading your ID', txt: `"${reg()}, your file is clear. Carry on." <em>Sol lets out a long breath once they've gone.</em>` }); return true; }
+    api.travel('A Core cutter read our ID and waved us through'); api.outcome({ line: 1, who: ['S'], name: 'Core Agents cutter', sub: 'Reading your ID', txt: api.vary('wave', [`"${reg()}, your file is clear. Carry on." <em>Sol lets out a long breath once they've gone.</em>`, `"${reg()}, you're clear. Your left light is broken." <em>It isn't, but nobody tells them that.</em>`, `"${reg()}, carry on." You can hear somebody eating. <em>They don't even slow down.</em>`, `"${reg()}, thank you for your cooperation." <em>You hadn't done anything yet.</em>`, `"${reg()}? You're the fourth one today with a clean file," says a bored voice. <em>"Off you go."</em>`]) }); return true; }
   function plan(at, has, leg, total) { const f = risk().f; if (leg === 'hop' && f >= 40 && !has && api.roll(Math.round(f / 3))) at(Math.max(1, total - 1), 'patrol'); }
   const CAUGHT = ['They could see us from their window', 'They read the number painted on our hull', 'They followed our heat'];
   function seen() { // found while dark: by eye, or by some other tool

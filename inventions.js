@@ -266,7 +266,7 @@ window.RimInv = api => {
     el.appendChild(c); $('#ui').appendChild(el); setTimeout(() => el.remove(), 1500);
   }
   // Whoever was waiting in the hours you skipped never gets near you. Calls and trouble of your own still do.
-  const outrun = (f, due) => { if (!f.kicked) return due; const left = due.filter(e => !['patrol', 'lure', 'trader', 'pod', 'derelict', 'scrap'].includes(e)); if (due.includes('patrol')) { alert('Core cutter · left behind', 3500); travel('Kicked past a Core cutter before it could hail'); } return left; };
+  const outrun = (f, due) => { if (!f.kicked) return due; const left = due.filter(e => !['patrol', 'lure', 'trader', 'pod', 'derelict', 'scrap'].includes(e) && !/^way:/.test(e)); if (due.includes('patrol')) { alert('Core cutter · left behind', 3500); travel('Kicked past a Core cutter before it could hail'); } return left; };
   const dash = (t, sub, win) => bottles() ? [{ t, gad: 'kick', sub: sub + (st().heat >= 60 ? ' · engine already hot' : ''), icon: 'fuel', cost: `${bottles()} bottle${bottles() > 1 ? 's' : ''}`, dis: st().heat >= 60, re: { T: 1 }, fn: () => { burnHot(40); mood('T', 3); win(); } }] : [];
   // Yards sell both, ready made, and refill the bottles.
   const PRICE = { reserve: 640, kick: 560 };
@@ -284,6 +284,7 @@ window.RimInv = api => {
     return T[id].l.map(p => ({ t: PARTS[p].n, sub: `Scrap. ${scrap(p) ? `You have ${scrap(p)}` : PARTS[p].d}`, icon: 'wrench', cost: '170 cr', dis: S().credits < 170, re: { T: 1 }, fn: () => { api.money(-170); T[id].l = T[id].l.filter(q => q !== p); gain(p); const k = Object.keys(ITEMS).find(q => ripe(q) && needs(q).includes(p)); outcome({ txt: `You find it at the bottom of a bin.${k ? ` <em>${names(k)} ${ITEMS[k].who.length > 1 ? 'are' : 'is'} already thinking about what to do with it.</em>` : ''}`, then }); } }));
   }
   // Junk drifting near the course. The planned hour comes from plan().
+  const say1 = (k, l) => api.vary ? api.vary(k, l) : l[0]; // not the same words every time, see voyage.js
   const JUNK = [
     ['A tug, cut in half', 'There\'s half a tug ahead of us. <em>The engine end is still in one piece.</em> Nobody\'s aboard.', 'ship'],
     ['A dead Core satellite', 'It\'s an old Core satellite. The lights are out, and it\'s turning slowly. <em>I don\'t think anybody would miss it.</em>', 'core'],
@@ -291,14 +292,22 @@ window.RimInv = api => {
     ['A spill of mine gear', 'There\'s mining gear all over the lane, tools and boxes and a whole conveyor belt. <em>It must have fallen off a hauler.</em>', 'mine'],
     ['A hospital crate', 'There\'s a big crate out there with a red cross on it. <em>One side has split open.</em>', 'clinic'],
     ['A broken fuel barge', 'It\'s a fuel barge, and it\'s empty. <em>But all the tanks and pipes are still on it.</em>', 'refinery'],
+    ['A burned-out ferry', 'It\'s an old ferry, and there\'s been a fire. <em>Everybody got off, because the pods are gone.</em>', 'ship'],
+    ['A weather station', 'It\'s a weather station, and it\'s come loose from its moon. <em>It\'s still telling everybody that it\'s going to rain.</em>', 'core'],
+    ['Somebody\'s greenhouse', 'There\'s a greenhouse floating out there. <em>The tomatoes are frozen, but the pumps look all right.</em>', 'farm'],
+    ['A drill as long as we are', 'That\'s a deep drill. It\'s as long as we are. <em>They must have lost a lot of money when they dropped it.</em>', 'mine'],
+    ['An empty ambulance', 'It\'s an ambulance shuttle, and there\'s nobody in it. <em>The doors are open, and the light on top is still flashing.</em>', 'clinic'],
+    ['A pipe that goes on for miles', 'There\'s a long piece of pipe out here, and I can\'t see the end of it. <em>It\'s full of valves.</em>', 'refinery'],
+    ['A race boat with no nose', 'It\'s a race boat, and the front is gone. <em>The driver has written SORRY on the side.</em>', 'ship'],
+    ['A crashed news drone', 'There\'s a news drone out there with its lens smashed. <em>I think somebody threw something at it.</em>', 'core'],
   ];
-  function plan(at, leg, total) { const s = st(); if (total < 3) return; if (S().t - (s.junk || s.from) > 6 * D || roll(s.junk ? 30 : 60)) at(Math.max(1, Math.min(total - 1, 2 + Math.floor(Math.random() * (total - 2)))), 'scrap'); }
+  function plan(at, leg, total) { const s = st(); if (total < 3) return; if (S().t - (s.junk || s.from) > 8 * D || roll(s.junk ? 18 : 60)) at(Math.max(1, Math.min(total - 1, 2 + Math.floor(Math.random() * (total - 2)))), 'scrap'); }
   function evScrap() {
     const s = st(); s.junk = S().t; s.jn = ((s.jn === undefined ? Math.floor(Math.random() * JUNK.length) : s.jn) + 1) % JUNK.length; const [n, q, th] = JUNK[s.jn], a = chance(48, 10, sk('T', 'Mechanics')), b = chance(38, 10, sk('J', 'Grit'));
     card({ ship: { scene: 'wreck' }, who: ['S'], name: api.name('S'), sub: n, q: `"${q.replace(/<\/?em>/g, '')}"`, opts: [
-      { t: 'Tobiah goes over and takes his time', gad: has('magnet') ? 'magnet' : '', sub: has('magnet') ? '3 h · the magnet finds more' : '3 h', need: ['T'], odds: a, re: { T: 1 }, fn: () => { api.hours(3); const c = check(['T'], a, 'salvage'), x = c.ok ? sift('wreck', th) : ''; mood('T', c.ok ? 3 : -2); travel(`Stripped ${low(n)}`); outcome({ who: ['T'], name: api.name('T'), roll: c.txt, txt: c.ok ? (x ? '"There was some good stuff in there."' : '"It looked better from outside. There was nothing I could use."') + x : 'Everything he touches is cracked or burned. He comes back with nothing.' }); } },
-      { t: 'Jory grabs what he can with the clamps', sub: 'Quick, but hard on the clamps', gad: 'claw', need: ['J'], odds: b, re: { J: 1 }, fn: () => { const c = check(['J'], b, 'grab'), x = c.ok ? sift('good', th) : ''; api.part('clamps', c.ok ? -2 : -7); mood('J', c.ok ? 3 : -1); travel(`Grabbed what we could from ${low(n)}`); outcome({ who: ['J'], name: api.name('J'), roll: c.txt, txt: c.ok ? (x ? '"Got it! I only dropped it twice."' : '"I got hold of something, but it was only a door."') + x : 'He gets hold of it, and it swings round and hits us. <em>The clamps are bent.</em>' }); } },
-      { t: 'Fly on', fn: () => outcome({ txt: 'You leave it for somebody else.' }) },
+      { t: 'Tobiah goes over and takes his time', gad: has('magnet') ? 'magnet' : '', sub: has('magnet') ? '3 h · the magnet finds more' : '3 h', need: ['T'], odds: a, re: { T: 1 }, fn: () => { api.hours(3); const c = check(['T'], a, 'salvage'), x = c.ok ? sift('wreck', th) : ''; mood('T', c.ok ? 3 : -2); travel(`Stripped ${low(n)}`); outcome({ who: ['T'], name: api.name('T'), roll: c.txt, txt: c.ok ? (x ? say1('jt', ['"There was some good stuff in there."', '"I had to take half of it apart to get this out."', '"I nearly didn\'t look behind the last panel. I\'m glad I did."', '"Somebody looked after this once. You can tell."']) : say1('jt0', ['"It looked better from outside. There was nothing I could use."', '"Somebody got here before us."'])) + x : say1('jt-', ['Everything he touches is cracked or burned. He comes back with nothing.', 'A door shuts behind him, and it takes him three hours to get out. He comes back with nothing.', 'He finds a nest of rats. They\'re very well, and he isn\'t. He comes back with nothing.']) }); } },
+      { t: 'Jory grabs what he can with the clamps', sub: 'Quick, but hard on the clamps', gad: 'claw', need: ['J'], odds: b, re: { J: 1 }, fn: () => { const c = check(['J'], b, 'grab'), x = c.ok ? sift('good', th) : ''; api.part('clamps', c.ok ? -2 : -7); mood('J', c.ok ? 3 : -1); travel(`Grabbed what we could from ${low(n)}`); outcome({ who: ['J'], name: api.name('J'), roll: c.txt, txt: c.ok ? (x ? say1('jj', ['"Got it! I only dropped it twice."', '"One try! Did you see that? Nobody saw that?"', '"I was aiming for the other bit, but this is better."']) : say1('jj0', ['"I got hold of something, but it was only a door."', '"It\'s a chair. Does anybody want a chair?"'])) + x : say1('jj-', ['He gets hold of it, and it swings round and hits us. <em>The clamps are bent.</em>', 'He pulls, and the whole thing comes apart in the clamps. <em>One of them is bent.</em>', 'He grabs our own aerial by mistake. <em>He bends a clamp when he lets go of it.</em>']) }); } },
+      { t: 'Fly on', fn: () => outcome({ txt: say1('j0', ['You leave it for somebody else.', 'You fly round it.', 'Tobiah watches it go past the window. "That was a good pump," he says.']) }) },
     ] });
   }
   function fillGas() { const c = S().cargo; if (!(c.gas >= 1) || bottles() >= 3) return; c.gas = +(c.gas - 1).toFixed(1); st().bottles = 3; travel('Filled the kick bottles from the brightgas in the hold'); alert('Kick bottles full', 3000); refresh(); }
