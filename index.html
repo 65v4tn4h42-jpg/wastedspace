@@ -7,10 +7,10 @@
 <meta name="claude:search" content="A painted space western game played from a dark ship's bridge seen behind the pilot's chair. The player captains a freighter crew, watches a glowing ship cutaway and a green terminal log, lands on a frontier planet and picks how a medicine job ends. Narrative strategy game with crew contentment, ship parts and fuel.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap">
-<link rel="stylesheet" href="inventions.css?v=a5b477baed">
-<link rel="stylesheet" href="crew.css?v=a5b477baed">
-<link rel="stylesheet" href="contacts.css?v=a5b477baed">
-<link rel="stylesheet" href="solve.css?v=a5b477baed">
+<link rel="stylesheet" href="inventions.css?v=b06d2389ed">
+<link rel="stylesheet" href="crew.css?v=b06d2389ed">
+<link rel="stylesheet" href="contacts.css?v=b06d2389ed">
+<link rel="stylesheet" href="solve.css?v=b06d2389ed">
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--ink:#ece4d2;--dim:#a99f8c;--teal:#7fe6f0;--amber:#ffc65a;--red:#ff6a4a;--green:#8ef59a}
@@ -324,7 +324,9 @@ svg.cur{display:inline-block;width:.85em;height:.85em;vertical-align:-.08em;marg
 #log .tabs button{font-size:16px}
 #helm .ht svg{width:18px;height:18px;vertical-align:-3px}
 
-#sndBtn{position:absolute;left:66px;top:18px;width:44px;height:44px;border-radius:50%;color:#8d8576;font-size:20px;background:rgba(0,0,0,.25);z-index:5}
+#sndBtn{position:absolute;left:66px;top:18px;width:44px;height:44px;border-radius:50%;color:#8d8576;background:rgba(0,0,0,.25);z-index:5}
+#sndBtn svg{width:22px;height:22px;display:block;margin:auto}#sndBtn .m,#sndBtn.off .w{display:none}#sndBtn.off .m{display:inline}#sndBtn.off{opacity:.75}
+#sndTip{position:fixed;z-index:60;max-width:240px;padding:8px 12px;border-radius:8px;background:rgba(8,12,12,.94);border:1px solid rgba(255,230,190,.3);color:#efe6d2;font-size:15px;line-height:1.35;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;pointer-events:none}#sndTip.on{opacity:1;visibility:visible}
 #life{position:absolute;left:1336px;top:92px;width:150px;height:70px;display:flex;justify-content:space-between;padding:6px 6px;border-radius:6px;background:linear-gradient(180deg,rgba(0,0,0,.6),rgba(0,0,0,.4));box-shadow:inset 0 1px 3px #000}
 #life .lamp{width:44px}
 .covert{color:#ff9f86;margin:8px 0 0;font-size:15px}
@@ -388,27 +390,27 @@ svg.cur{display:inline-block;width:.85em;height:.85em;vertical-align:-.08em;marg
 .crow .face{width:48px;height:48px}.crow:last-of-type{margin-bottom:12px}
 .lamp span{font-size:13px}
 </style>
-<link rel="stylesheet" href="needs.css?v=a5b477baed">
-<link rel="stylesheet" href="jobs.css?v=a5b477baed">
-<link rel="stylesheet" href="products.css?v=a5b477baed">
-<link rel="stylesheet" href="galley.css?v=a5b477baed">
-<link rel="stylesheet" href="stores.css?v=a5b477baed">
-<link rel="stylesheet" href="upgrades.css?v=a5b477baed">
-<link rel="stylesheet" href="bridge.css?v=a5b477baed">
-<link rel="stylesheet" href="range.css?v=a5b477baed">
-<link rel="stylesheet" href="console.css?v=a5b477baed">
-<link rel="stylesheet" href="holds.css?v=a5b477baed">
-<link rel="stylesheet" href="save.css?v=a5b477baed">
-<link rel="stylesheet" href="tidy.css?v=a5b477baed">
-<link rel="stylesheet" href="holoship.css?v=a5b477baed">
-<link rel="stylesheet" href="danger.css?v=a5b477baed">
-<link rel="stylesheet" href="blood.css?v=a5b477baed">
-<link rel="stylesheet" href="lab.css?v=a5b477baed">
-<link rel="stylesheet" href="market.css?v=a5b477baed">
-<link rel="stylesheet" href="fleet.css?v=a5b477baed">
-<link rel="stylesheet" href="pocket.css?v=a5b477baed">
-<link rel="stylesheet" href="captain.css?v=a5b477baed">
-<link rel="stylesheet" href="film.css?v=a5b477baed">
+<link rel="stylesheet" href="needs.css?v=b06d2389ed">
+<link rel="stylesheet" href="jobs.css?v=b06d2389ed">
+<link rel="stylesheet" href="products.css?v=b06d2389ed">
+<link rel="stylesheet" href="galley.css?v=b06d2389ed">
+<link rel="stylesheet" href="stores.css?v=b06d2389ed">
+<link rel="stylesheet" href="upgrades.css?v=b06d2389ed">
+<link rel="stylesheet" href="bridge.css?v=b06d2389ed">
+<link rel="stylesheet" href="range.css?v=b06d2389ed">
+<link rel="stylesheet" href="console.css?v=b06d2389ed">
+<link rel="stylesheet" href="holds.css?v=b06d2389ed">
+<link rel="stylesheet" href="save.css?v=b06d2389ed">
+<link rel="stylesheet" href="tidy.css?v=b06d2389ed">
+<link rel="stylesheet" href="holoship.css?v=b06d2389ed">
+<link rel="stylesheet" href="danger.css?v=b06d2389ed">
+<link rel="stylesheet" href="blood.css?v=b06d2389ed">
+<link rel="stylesheet" href="lab.css?v=b06d2389ed">
+<link rel="stylesheet" href="market.css?v=b06d2389ed">
+<link rel="stylesheet" href="fleet.css?v=b06d2389ed">
+<link rel="stylesheet" href="pocket.css?v=b06d2389ed">
+<link rel="stylesheet" href="captain.css?v=b06d2389ed">
+<link rel="stylesheet" href="film.css?v=b06d2389ed">
 </head>
 <body>
 <div id="stage">
@@ -447,7 +449,7 @@ svg.cur{display:inline-block;width:.85em;height:.85em;vertical-align:-.08em;marg
     <div id="cards"></div>
     <button id="later" hidden></button>
     <button id="menuBtn" aria-label="Menu">⋯</button>
-    <button id="sndBtn" aria-label="Sound on">♪</button>
+    <button id="sndBtn" aria-label="Sound"></button>
     <div id="tip"></div>
     <div id="floats" class="pass"></div>
     <div id="fade"></div>
@@ -456,62 +458,63 @@ svg.cur{display:inline-block;width:.85em;height:.85em;vertical-align:-.08em;marg
     <div id="nogl">This game needs WebGL to draw its lighting.</div>
   </div>
 </div>
-<script src="web.js?v=a5b477baed"></script>
-<script src="vendor/pixi.min.js?v=a5b477baed"></script>
-<script src="worldgen.js?v=a5b477baed"></script>
-<script src="selvage.js?v=a5b477baed"></script>
-<script src="windfall.js?v=a5b477baed"></script>
-<script src="economy.js?v=a5b477baed"></script>
-<script src="starmap.js?v=a5b477baed"></script>
-<script src="bounty.js?v=a5b477baed"></script>
-<script src="market.js?v=a5b477baed"></script>
-<script src="trade.js?v=a5b477baed"></script>
-<script src="art/gen/manifest.js?v=a5b477baed"></script>
-<script src="save.js?v=a5b477baed"></script>
-<script src="film.js?v=a5b477baed"></script>
-<script src="fleet.js?v=a5b477baed"></script>
-<script src="holds.js?v=a5b477baed"></script>
-<script src="bridge.js?v=a5b477baed"></script>
-<script src="portrait.js?v=a5b477baed"></script>
-<script src="ships.js?v=a5b477baed"></script><script src="range.js?v=a5b477baed"></script>
-<script src="holoship.js?v=a5b477baed"></script>
-<script src="hulls.js?v=a5b477baed"></script>
-<script src="decks.js?v=a5b477baed"></script>
-<script src="inventions.js?v=a5b477baed"></script>
-<script src="galley.js?v=a5b477baed"></script>
-<script src="hands.js?v=a5b477baed"></script>
-<script src="needs.js?v=a5b477baed"></script>
-<script src="stores.js?v=a5b477baed"></script>
-<script src="talk.js?v=a5b477baed"></script>
-<script src="words.js?v=a5b477baed"></script>
-<script src="asks.js?v=a5b477baed"></script>
-<script src="contacts.js?v=a5b477baed"></script>
-<script src="trust.js?v=a5b477baed"></script>
-<script src="jobs.js?v=a5b477baed"></script>
-<script src="products.js?v=a5b477baed"></script>
-<script src="captain.js?v=a5b477baed"></script>
-<script src="crew.js?v=a5b477baed"></script>
-<script src="after.js?v=a5b477baed"></script>
-<script src="arc.js?v=a5b477baed"></script>
-<script src="solve.js?v=a5b477baed"></script>
-<script src="upgrades.js?v=a5b477baed"></script>
-<script src="pods.js?v=a5b477baed"></script>
-<script src="selvage-story.js?v=a5b477baed"></script>
-<script src="windfall-story.js?v=a5b477baed"></script>
-<script src="weave.js?v=a5b477baed"></script>
-<script src="blood.js?v=a5b477baed"></script>
-<script src="lab.js?v=a5b477baed"></script>
-<script src="beyond.js?v=a5b477baed"></script>
-<script src="sphere.js?v=a5b477baed"></script>
-<script src="fall.js?v=a5b477baed"></script>
-<script src="return.js?v=a5b477baed"></script>
-<script src="jump.js?v=a5b477baed"></script>
-<script src="voyage-scenes.js?v=a5b477baed"></script>
-<script src="voyage-ship.js?v=a5b477baed"></script>
-<script src="voyage.js?v=a5b477baed"></script>
-<script src="danger.js?v=a5b477baed"></script>
-<script src="pocket.js?v=a5b477baed"></script>
-<script src="game.js?v=a5b477baed"></script>
+<script src="web.js?v=b06d2389ed"></script>
+<script src="vendor/pixi.min.js?v=b06d2389ed"></script>
+<script src="worldgen.js?v=b06d2389ed"></script>
+<script src="selvage.js?v=b06d2389ed"></script>
+<script src="windfall.js?v=b06d2389ed"></script>
+<script src="economy.js?v=b06d2389ed"></script>
+<script src="starmap.js?v=b06d2389ed"></script>
+<script src="bounty.js?v=b06d2389ed"></script>
+<script src="market.js?v=b06d2389ed"></script>
+<script src="trade.js?v=b06d2389ed"></script>
+<script src="art/gen/manifest.js?v=b06d2389ed"></script>
+<script src="save.js?v=b06d2389ed"></script>
+<script src="film.js?v=b06d2389ed"></script>
+<script src="fleet.js?v=b06d2389ed"></script>
+<script src="holds.js?v=b06d2389ed"></script>
+<script src="bridge.js?v=b06d2389ed"></script>
+<script src="portrait.js?v=b06d2389ed"></script>
+<script src="ships.js?v=b06d2389ed"></script><script src="range.js?v=b06d2389ed"></script>
+<script src="holoship.js?v=b06d2389ed"></script>
+<script src="hulls.js?v=b06d2389ed"></script>
+<script src="decks.js?v=b06d2389ed"></script>
+<script src="inventions.js?v=b06d2389ed"></script>
+<script src="galley.js?v=b06d2389ed"></script>
+<script src="hands.js?v=b06d2389ed"></script>
+<script src="needs.js?v=b06d2389ed"></script>
+<script src="stores.js?v=b06d2389ed"></script>
+<script src="talk.js?v=b06d2389ed"></script>
+<script src="words.js?v=b06d2389ed"></script>
+<script src="asks.js?v=b06d2389ed"></script>
+<script src="contacts.js?v=b06d2389ed"></script>
+<script src="trust.js?v=b06d2389ed"></script>
+<script src="jobs.js?v=b06d2389ed"></script>
+<script src="products.js?v=b06d2389ed"></script>
+<script src="captain.js?v=b06d2389ed"></script>
+<script src="crew.js?v=b06d2389ed"></script>
+<script src="after.js?v=b06d2389ed"></script>
+<script src="arc.js?v=b06d2389ed"></script>
+<script src="solve.js?v=b06d2389ed"></script>
+<script src="upgrades.js?v=b06d2389ed"></script>
+<script src="pods.js?v=b06d2389ed"></script>
+<script src="selvage-story.js?v=b06d2389ed"></script>
+<script src="windfall-story.js?v=b06d2389ed"></script>
+<script src="weave.js?v=b06d2389ed"></script>
+<script src="blood.js?v=b06d2389ed"></script>
+<script src="lab.js?v=b06d2389ed"></script>
+<script src="beyond.js?v=b06d2389ed"></script>
+<script src="sphere.js?v=b06d2389ed"></script>
+<script src="fall.js?v=b06d2389ed"></script>
+<script src="return.js?v=b06d2389ed"></script>
+<script src="jump.js?v=b06d2389ed"></script>
+<script src="voyage-scenes.js?v=b06d2389ed"></script>
+<script src="voyage-ship.js?v=b06d2389ed"></script>
+<script src="voyage.js?v=b06d2389ed"></script>
+<script src="danger.js?v=b06d2389ed"></script>
+<script src="pocket.js?v=b06d2389ed"></script>
+<script src="sound.js?v=b06d2389ed"></script>
+<script src="game.js?v=b06d2389ed"></script>
 <div id="peekBack" hidden></div><div id="peek" role="status" hidden></div>
 </body>
 </html>

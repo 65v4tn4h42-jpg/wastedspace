@@ -442,7 +442,7 @@ window.RimInv = api => {
   }
   function act(k) {
     const s = st(), S1 = S();
-    if (KIND[k].startsWith('tog')) { if (SPEED.includes(k)) { if (!on(k) && k === 'reserve' && resNow() <= 0) return alert('The reserve is empty', 2500); drive(on(k) ? '' : k); } else s.on[k] = on(k) ? 0 : 1; alert(`${LABEL[k][0]} ${on(k) ? 'on' : 'off'}`, 2500); }
+    if (KIND[k].startsWith('tog')) { if (SPEED.includes(k)) { if (!on(k) && k === 'reserve' && resNow() <= 0) return alert('The reserve is empty', 2500); drive(on(k) ? '' : k); } else s.on[k] = on(k) ? 0 : 1; snd.switch(on(k)); alert(`${LABEL[k][0]} ${on(k) ? 'on' : 'off'}`, 2500); }
     else if (k === 'burner') { if (!S1.crates) alert('No spares to burn', 2500); else if (S1.fuel >= TANK) alert('Tank is full', 2500); else { const g = good(k) ? 12 : 7; S1.crates--; S1.fuel = cl(S1.fuel + g, 0, TANK); travel('Fed a crate of spares to the scrap burner'); alert(`Fuel +${g} m³`, 2500); } }
     else if (k === 'still') { if (!s.tonic) alert('No tonic. One is ready at each new world', 3000); else pourTonic(); }
     else if (k === 'kick') { const f = S1.flight;
@@ -454,7 +454,7 @@ window.RimInv = api => {
   const LEVER = '<svg viewBox="0 0 40 60" aria-hidden="true"><defs><linearGradient id="lvM" x1="0" x2="1"><stop offset="0" stop-color="#5d6163"/><stop offset=".35" stop-color="#f1f3f0"/><stop offset=".6" stop-color="#a4a8a8"/><stop offset="1" stop-color="#3b3e40"/></linearGradient><radialGradient id="lvN" cx=".4" cy=".35"><stop offset="0" stop-color="#c9ccca"/><stop offset=".6" stop-color="#6d7071"/><stop offset="1" stop-color="#2c2e2f"/></radialGradient></defs><path d="M20 15l13 7.500v15L20 45 7 37.500v-15z" fill="url(#lvN)" stroke="#111" stroke-width="1.200"/><circle cx="20" cy="30" r="9" fill="#17181a" stroke="#8f9393" stroke-width="1.500"/><g class="bat"><path d="M16.800 30L15 8.500a5 5 0 0 1 10 0L23.200 30a3.200 3.200 0 0 1-6.400 0z" fill="url(#lvM)" stroke="#141414" stroke-width="1"/><ellipse cx="18.500" cy="8" rx="1.600" ry="2.600" fill="#fff" opacity=".7"/></g></svg>';
   function lever() {
     const b = $('#resSw'); if (!b) return; const lit = on('reserve'); b.hidden = !has('reserve'); if (b.hidden) return;
-    if (!b.firstChild) { b.innerHTML = `${LEVER}<span><b>RESERVE</b><small></small><i></i></span>`; b.onclick = () => { if (on('reserve') && !api.busy()) { snd.click(); act('reserve'); } else press('reserve'); }; }
+    if (!b.firstChild) { b.innerHTML = `${LEVER}<span><b>RESERVE</b><small></small><i></i></span>`; b.onclick = () => { if (on('reserve') && !api.busy()) act('reserve'); else press('reserve'); }; }
     b.classList.toggle('on', lit); b.setAttribute('aria-pressed', lit); b.setAttribute('aria-label', say('reserve')); b.querySelector('small').textContent = `${Math.round(resNow())} m³`;
   }
   // Where everything is in the panel picture, which counts as 2000 x 800. Columns by their middle, two rows. The fifth place at the top is free for a new switch.

@@ -353,7 +353,7 @@ window.RimContacts = api => {
   /* ---------------------------------------------------------- the clock */
   // A call with nothing behind it any more: they are gone, they work for us now, or it has been settled. It must not ring.
   const stale = x => !R(x.id) || mate(x.id) || (x.k !== 'bust' && !!shut(x.id)) || (x.k === 'debt' && !debtOf(x.id)) || (x.k === 'due' && !(C2(x.id).fav < 0)) || !(INB[x.k] || ASK[x.k]);
-  const ring = x => { if (stale(x)) { if (ASK[x.k] && R(x.id) && !mate(x.id)) alert(`${nm(x.id)} · no answer`); return; } st().in.push({ ...x, t: S().t }); snd.static(); markNew('CONTACTS'); alert(`Call waiting · ${nm(x.id)}`); };
+  const ring = x => { if (stale(x)) { if (ASK[x.k] && R(x.id) && !mate(x.id)) alert(`${nm(x.id)} · no answer`); return; } st().in.push({ ...x, t: S().t }); snd.ring(); markNew('CONTACTS'); alert(`Call waiting · ${nm(x.id)}`); };
   function tick() { // from refresh(): cheap, and safe to run many times in the same hour
     const s = st(), t = S().t; if (S().phase === 'ended') return;
     S().jobs.forEach(j => { if (j.c && !j.done && t > j.c.due) { j.done = 1; j.status = 'Too late. They found someone else'; att(j.from, -1); if (j.c.fav) { C(j.from).fav = 0; att(j.from, -1); } alert(`Too late · ${j.short}`); } });

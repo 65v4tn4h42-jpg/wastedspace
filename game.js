@@ -372,7 +372,7 @@ function mood(id, d) {
   note(`${crewName(id)} ${d > 0 ? '+' : ''}${d}`, d > 0 ? 'p' : 'n'); if (LIFE) LIFE.sensed(id, d);
   floatAt(id, d > 0 ? '♥' : '−', d > 0 ? '#7ff0a8' : '#ff7d63');
 }
-function money(d) { if (!d) return; S.credits += d; showPurse(); note(`${d > 0 ? '+' : ''}${d} cr`, d > 0 ? 'p' : 'n'); }
+function money(d) { if (!d) return; S.credits += d; snd.coins(d); showPurse(); note(`${d > 0 ? '+' : ''}${d} cr`, d > 0 ? 'p' : 'n'); }
 // S.fuel is in cubic meters. The main tank holds TANK, which depends on the ship you fly (fleet.js).
 function fuel(d) { d = Math.round(d); if (!d) return; const over = S.fuel + d - TANK; if (over > 0) d -= over; if (!d) return; S.fuel = clamp(S.fuel + d, 0, TANK); note(`Fuel ${d > 0 ? '+' : ''}${d} m³`, d > 0 ? 'p' : 'n'); markNew('SHIP'); }
 function part(k, d) { if (d < 0 && S.seen.plated) d = -Math.ceil(-d / 2); if (d < 0 && YARD && YARD.tough()) d = -Math.ceil(-d / 2); if (d < 0) d = -Math.ceil(-d * BT.wear()); if (d < 0 && MATES) d = -Math.max(1, Math.round(-d * MATES.wear())); if (d < 0) d = -Math.max(1, Math.round(-d * MYSHIP.hurt)); S.parts[k] = clamp(S.parts[k] + d, 0, 100); note(`${PARTS[k].name} ${d > 0 ? '+' : ''}${d}`, d > 0 ? 'p' : 'n'); markNew('SHIP'); }
@@ -1047,9 +1047,9 @@ function onLogClick(e) {
   else if (/^need_/.test(type)) { NEEDS.click(type); refresh(); return; }
   else if (/^fl_/.test(type) || type === 'see' && /^see:fl:/.test(a.dataset.go)) { if (canLeave()) { if (bigLog) toggleBig(); type === 'see' ? FLEET.see(a.dataset.go.slice(7)) : FLEET.click(type, id); } return; }
   else if (type === 'see') { if (canLeave()) { if (bigLog) toggleBig(); seeCard(a.dataset.go.slice(4)); } return; }
-  else if (type === 'stow') { const [k, h] = id.split('|'); if (HOLDS.move(k, h)) snd.click(); }
+  else if (type === 'stow') { const [k, h] = id.split('|'); if (HOLDS.move(k, h)) snd.crate(); }
   else if (type === 'build') { if (HOLDS.WORK[id] && !HOLDS.built(id) && canLeave()) { if (bigLog) toggleBig(); HOLDS.item(id); } return; }
-  else if (type === 'restow') { HOLDS.restow(); snd.click(); alert('Restowed. Contraband hidden first', 2500); }
+  else if (type === 'restow') { HOLDS.restow(); snd.crate(); alert('Restowed. Contraband hidden first', 2500); }
   else if (type === 'hold') { if (bigLog) toggleBig(); if (canLeave()) BT.hold(); return; }
   else if (type === 'use') { if (bigLog) toggleBig(); if (canLeave()) BT.goodCard(id, { back: closeCard }); return; }
   else if (type === 'map') { if (bigLog) toggleBig(); return openMap('planet', id || S.world); }
@@ -1346,9 +1346,9 @@ function renderHelm() {
   $('#hGo').onclick = () => {
     if (scanning) return; if (!fuelOk && canLeave() && INV.helps(to)) { snd.click(); clearHolos(); if (!cardOpen) INV.short(to); return; } if (st === 'none' || st === 'dead') { snd.click(); return alert(why, 3500); } if (st === 'ready') { clearHolos(); if (cardOpen) return; }
     if (f) { snd.click(); return holdBurn(); }
-    scanning = 1; snd.click(); $('#hGo').classList.add('read'); setTimeout(() => { scanning = 0; if (S.flight || cardOpen && !canLeave()) return renderHelm(); snd.static(); burnNow(); renderHelm(); }, 750);
+    scanning = 1; snd.scan(); $('#hGo').classList.add('read'); setTimeout(() => { scanning = 0; if (S.flight || cardOpen && !canLeave()) return renderHelm(); burnNow(); renderHelm(); }, 750);
   };
-  $('#hMap').onclick = () => { if (charting || !canLeave()) return; charting = 1; snd.click(); $('#hMap').classList.add('read'); setTimeout(() => { charting = 0; $('#hMap').classList.remove('read'); if (canLeave()) openMap(S.phase === 'space' ? 'cluster' : S.flight && S.flight.jump ? (secOf(sysOf(S.flight.to)) === 'cluster' ? secOf(sysOf(S.flight.from)) : secOf(sysOf(S.flight.to))) : sysOf(S.world)); }, 450); };
+  $('#hMap').onclick = () => { if (charting || !canLeave()) return; charting = 1; snd.scan(); $('#hMap').classList.add('read'); setTimeout(() => { charting = 0; $('#hMap').classList.remove('read'); if (canLeave()) openMap(S.phase === 'space' ? 'cluster' : S.flight && S.flight.jump ? (secOf(sysOf(S.flight.to)) === 'cluster' ? secOf(sysOf(S.flight.from)) : secOf(sysOf(S.flight.to))) : sysOf(S.world)); }, 450); };
   if ($('#hLand')) $('#hLand').onclick = () => { if (canLeave()) openMap('planet'); };
   if ($('#hOut')) $('#hOut').onclick = () => { if (canLeave()) leaveCard(); };
 }
@@ -1366,7 +1366,7 @@ function alert(txt, ms = 6000) {
   const b = $('#banner'); b.querySelector('.al').textContent = txt; b.classList.add('on'); clearTimeout(alertTimer);
   if (ms) alertTimer = setTimeout(() => { if (!S.fire && !S.stranded) b.classList.remove('on'); }, ms);
 }
-function msg(from, txt, more) { const m = { t: S.t, from, txt, read: false, ...more }; if (BR.held(m)) return; S.msgs.push(m); markNew('FEED'); alert(`Message · ${from}`); if (S.detail && !['part', 'job'].includes(S.detail.type)) { S.detail = null; } }
+function msg(from, txt, more) { const m = { t: S.t, from, txt, read: false, ...more }; if (BR.held(m)) return; S.msgs.push(m); snd.msg(); markNew('FEED'); alert(`Message · ${from}`); if (S.detail && !['part', 'job'].includes(S.detail.type)) { S.detail = null; } }
 function news(x) { msg('Rim news relay', x); }
 
 function hot(x, y, w, h, label, fn, cls = '') {
@@ -1928,7 +1928,7 @@ function refresh() {
   if (!FALL.unheard()) BLOOD.daily(); LAB.daily(); DANGER.tick(); if (S.fire || S.stranded) alert(S.fire ? DANGER.trouble().replace('Fire in the', 'Fire ·') : `${DANGER.trouble()} · stranded`, 0);
   else if (/Fire ·|· stranded/.test($('#banner .al').textContent)) $('#banner').classList.remove('on');
   $('#banner').classList.toggle('red', S.fire || S.stranded);
-  renderLog(); renderLights(); if (!mapLevel) renderHots(); if (onPlanet()) renderScene(); if (mapLevel) renderMap(); save();
+  renderLog(); renderLights(); if (!mapLevel) renderHots(); if (onPlanet()) renderScene(); if (mapLevel) renderMap(); snd.cargo(cargoT()); save();
 }
 
 function evPump() {
@@ -2214,36 +2214,8 @@ function evAir() {
 }
 
 /* ------------------------------------------------------------ sound */
-// Generated in the browser: engine hum, radio static, alarms. Starts on the first tap.
-const snd = (() => {
-  let ctx = null, on = true, hum = null, humGain = null;
-  const noiseBuf = () => { const b = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = b.getChannelData(0); let last = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; last = (last + .02 * w) / 1.02; d[i] = last * 3.5; } return b; };
-  const whiteBuf = () => { const b = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; };
-  function start() {
-    if (ctx) return; ctx = new (window.AudioContext || window.webkitAudioContext)();
-    humGain = ctx.createGain(); humGain.gain.value = 0; humGain.connect(ctx.destination);
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 160; lp.connect(humGain);
-    for (const f of [41, 42.3, 82.5]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const g = ctx.createGain(); g.gain.value = f > 80 ? .15 : .35; o.connect(g); g.connect(lp); o.start(); }
-    const n = ctx.createBufferSource(); n.buffer = noiseBuf(); n.loop = true; const ng = ctx.createGain(); ng.gain.value = .5; n.connect(ng); ng.connect(lp); n.start();
-    hum = lp; level();
-  }
-  function level() { if (!ctx) return; const t = ctx.currentTime, v = !on ? 0 : S.flight && !S.flight.hold ? .16 : .06; humGain.gain.cancelScheduledValues(t); humGain.gain.setTargetAtTime(v, t, .8); hum.frequency.setTargetAtTime(S.flight && !S.flight.hold ? 260 : 150, t, .8); }
-  function blip(f, dur, type = 'sine', vol = .08) { if (!ctx || !on) return; const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + dur); }
-  return {
-    start, level, isOn: () => on, toggle() { on = !on; start(); level(); return on; },
-    burn() { level(); },
-    click() { blip(1400, .05, 'sine', .05); },
-    ring() { for (let i = 0; i < 2; i++) setTimeout(() => { blip(520, .3, 'triangle', .06); blip(655, .3, 'triangle', .05); }, i * 800); },
-    static() {
-      if (!ctx || !on) return; const s = ctx.createBufferSource(); s.buffer = whiteBuf(); const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1900; bp.Q.value = .8;
-      const g = ctx.createGain(), t = ctx.currentTime; g.gain.setValueAtTime(0, t);
-      for (let i = 0; i < 9; i++) g.gain.setValueAtTime(Math.random() * .12, t + i * .07);
-      g.gain.linearRampToValueAtTime(0, t + .9); s.connect(bp); bp.connect(g); g.connect(ctx.destination); s.start(t); s.stop(t + 1);
-      blip(880, .12, 'square', .025);
-    },
-    alarm() { if (!ctx || !on) return; for (let i = 0; i < 4; i++) setTimeout(() => { blip(660, .22, 'square', .05); setTimeout(() => blip(440, .22, 'square', .05), 240); }, i * 520); },
-  };
-})();
+// See sound.js. town: what kind of place it is, which decides what you hear there.
+const snd = window.RimSound({ get S() { return S; }, call: () => !!BR && BR.comm() === 'live', town: id => { const p = SEC.places[id] || {}; return { kind: p.kind, biome: (SEC.worlds[p.world] || {}).biome }; } });
 
 /* landing */
 function descend(dest, pick) {
@@ -2255,19 +2227,20 @@ function descend(dest, pick) {
   if (pick.includes('J') && !S.seen.jDown) { S.seen.jDown = 1; mood('J', 6); }
   travel(`${isGen(worldOf(dest)) ? 'Set the ship down at' : 'Shuttle down to'} ${PLACES[dest].name} with ${pick.map(crewName).join(' and ')}`); LIFE.landed(dest, S.party.filter(i => CREW[i]));
   ledger = [];
-  fadeTo(async () => { await showScene(dest); setView('scene'); closeCard(); refresh(); touchDown(dest); });
+  fadeTo(async () => { await showScene(dest); setView('scene'); snd.land(settling()); closeCard(); refresh(); touchDown(dest); });
 }
 // Let the ship settle before anyone walks up to it.
-function touchDown(dest) { if (!L.ship || L.ship.t >= 1) return scene('pad', arrive); setTimeout(() => { if (S.place === dest && !cardOpen) { scene('pad', arrive); refresh(); } }, 3300); }
+const settling = () => !!L.ship && L.ship.t < 1;
+function touchDown(dest) { if (!settling()) return scene('pad', arrive); setTimeout(() => { if (S.place === dest && !cardOpen) { scene('pad', arrive); refresh(); } }, 3300); }
 function hop(dest) {
   ledger = []; hours(1); fuel(-1); ledger = []; S.place = dest; travel(`${isGen(worldOf(dest)) ? 'Flew the ship to' : 'Shuttle hop to'} ${PLACES[dest].name}`);
-  fadeTo(async () => { await showScene(dest); closeCard(); refresh(); touchDown(dest); });
+  fadeTo(async () => { await showScene(dest); snd.land(settling()); closeCard(); refresh(); touchDown(dest); });
 }
 function canLeave() { return !cardOpen || !!cardOpen.querySelector('.x:not(.fold)'); }
 function liftOff() {
   shopBack = null; closeCard();
   ledger = []; hours(1); fuel(-2); ledger = [];
-  if (L.ship) L.ship.up = .01; travel(`${isGen(worldOf(S.place)) ? 'Lifted off from' : 'Shuttle back up from'} ${PLACES[S.place].name}`);
+  if (L.ship) L.ship.up = .01; snd.lift(); travel(`${isGen(worldOf(S.place)) ? 'Lifted off from' : 'Shuttle back up from'} ${PLACES[S.place].name}`);
   S.party = ['C']; S.place = null; S.phase = 'orbit';
   fadeTo(async () => { setView('bridge'); refresh(); if (S.job.end && !S.seen.doneHint) { S.seen.doneHint = 1; alert('Job done · Leave burns out, or pick a world on the map'); } if (!cardOpen) ARC.moment() || LAB.moment() || JUMP.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || SELV.moment() || WINF.moment() || WEAVE.moment() || BEYOND.moment() || SPHERE.moment() || FALL.moment() || RETURN.moment() || MATES.moment(); });
 }
@@ -3545,7 +3518,7 @@ function showIntro() {
 }
 
 /* menu */
-$('#sndBtn').addEventListener('click', () => { const on = snd.toggle(); $('#sndBtn').textContent = on ? '♪' : '×'; $('#sndBtn').setAttribute('aria-label', on ? 'Sound on' : 'Sound off'); });
+snd.button($('#sndBtn'));
 $('#menuBtn').addEventListener('click', () => {
   if (!canLeave()) return;
   card({ html: '<p class="q">Wasted Space</p>', close: true, opts: [
@@ -3612,7 +3585,7 @@ function enter(s) {
   try {
     S = s; CAPT.wear(); aside = []; shopBack = null; for (const k of Object.values(s.later || {}).flat()) delete s.seen[k]; delete s.later; // scenes put aside and never finished play again
     tradeCache = null; ledger = []; lastSide = 'JOBS'; if (bigLog) toggleBig(); closeCard(); if (mapLevel) { setView('bridge'); mapLevel = null; $('#mapPanel').innerHTML = ''; $('#mapPins').innerHTML = ''; }
-    clearTimeout(alertTimer); $('#banner').classList.remove('on'); snd.burn(false);
+    clearTimeout(alertTimer); $('#banner').classList.remove('on'); snd.level();
     HOLDS.sync();
     if (S.phase === 'planet') { showScene(S.place).catch(e => console.error(e)); setView('scene'); } else setView('bridge');
     refresh(); if (inBelt()) openMap('driftless');
@@ -3716,6 +3689,5 @@ FLEET = window.RimFleet({ get S() { return S; }, PLACES, WORLDS, SEC, CREW, card
 if (CONTACTS.TALK) CONTACTS.TALK.extra.push(() => FLEET.brief());
 
 window.__rw = { get LAB() { return LAB; }, FLEET, VOYAGE, get TRUST() { return TRUST; }, SPHERE, FALL, RETURN, JUMP, BLOOD, BEYOND, WEAVE, DANGER, CAPT, get TRADE() { return TRADE; }, get MARKET() { return MARKET; }, courseState, SELV, WINF, PODS, MATES, YARD, SAVES, fitSave, enter, PROD, STORES, GROUND, WORLDS, HOLDS, RANGE, BOARD, BR, GALLEY, ARC, beltLab, endRun, SOLVE, card, LIFE, CONTACTS, NEEDS, BT, ghall, INV, flightTick, evPatrol, ambush, search, liftOff, crewBeat, held, reach, gate, enterBelt, evHeld, heldTown, chart, mapSelect: id => { mapSel = id; renderMap(); }, mapGo, arriveNow: () => scene('pad', arrive), get L() { return L; }, get S() { return S; }, openMap, setCourse: w => { setCourse(w); burnNow(); }, course: setCourse, coreDate, descend, leaveCard, fns: { kesh, iceField, hesper, vaskDeal, cardGame, teo, orchard, marn, raid, villas, yards, dish, eastWood }, burn: startBurn, refresh, newRun, evFire, evStrand, EVENTS, DEEP_IN, ghall, learn, GEN, ECO, fast(ms) { HOUR_MS = ms; }, snd };
-addEventListener('pointerdown', () => snd.start(), { once: true });
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

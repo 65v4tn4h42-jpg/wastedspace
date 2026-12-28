@@ -77,7 +77,7 @@ window.RimBridge = api => {
   function toggle() {
     const s = S(), g = idl();
     if (comm() === 'live') { if (!api.canLeave()) return api.alert('Finish the call first', 2500); api.closeCard(); } if (dial.el) hang();
-    s.dark = !s.dark; api.snd.click();
+    s.dark = !s.dark; api.snd.switch(!s.dark);
     if (s.dark) { g.off = s.t; api.travel('ID off. Running dark'); api.alert('ID off · running dark', 3000); }
     else {
       const h = s.t - g.off; g.gaps = g.gaps.filter(x => s.t - x.t < FADE); if (h >= 3) g.gaps.push({ t: s.t, n: Math.min(12, 3 + Math.round(h / 4)) });
@@ -139,7 +139,7 @@ window.RimBridge = api => {
 
   /* ------------------------------------------------------------------- the intercom */
   const WAIT = { pump: 2, jory: 12 };
-  function want(id, k) { if (!api.aboard(id)) return; if (!ic()[id]) { ic()[id] = { k, t: S().t }; api.snd.click(); api.alert(`${api.name(id)} · intercom`, 5000); } sync(); }
+  function want(id, k) { if (!api.aboard(id)) return; if (!ic()[id]) { ic()[id] = { k, t: S().t }; api.snd.ping(); api.alert(`${api.name(id)} · intercom`, 5000); } sync(); }
   const unread = id => S().msgs.filter(m => !m.read && crewOf(m.from) === id);
   const scene = id => (api.life() && api.life().waiting ? api.life().waiting(id) : '');
   const wants = id => !!ic()[id] || !!scene(id); // a real call: they have something to say now, and a tap lets them say it
@@ -184,7 +184,7 @@ window.RimBridge = api => {
   function render() { core(); sync(); }
   function wire() { $('#comLamp').onclick = commPress; $('#warnLamp').onclick = warnPress; // the ID reader: a finger on the glass, like Burn and the star map
     const id = $('#idSw'); id.innerHTML = `<span class="glass">${api.print}<i></i></span>`;
-    id.onclick = () => { if (id.classList.contains('read')) return; api.snd.click(); id.classList.add('read'); setTimeout(() => { id.classList.remove('read'); toggle(); }, calm ? 60 : 450); };
+    id.onclick = () => { if (id.classList.contains('read')) return; api.snd.scan(); id.classList.add('read'); setTimeout(() => { id.classList.remove('read'); toggle(); }, calm ? 60 : 450); };
     $('#core').onclick = () => { const s = S(); s.detail = s.detail && s.detail.type === 'core' ? null : { type: 'core' }; api.refresh(); }; }
   return { risk, reg, papers, coreDetail, wave, plan, seen, toggle, held, inside, comm, quiet, call, lamps, trouble, want, wants, sign, tap, overdue, holo, sync, render, wire, events: { ic: id => { const w = ic()[id]; if (w) { delete ic()[id]; api.hear(w.k); } } } };
 };

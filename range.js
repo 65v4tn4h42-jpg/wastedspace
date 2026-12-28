@@ -171,7 +171,7 @@ window.RimRange = api => {
     const el = $('#range'); if (!el || !S()) return; const now = new Map(inRange());
     for (const [id, d] of now) {
       let r = el.querySelector(`[data-ship="${id}"]:not(.out)`);
-      if (!r) { r = document.createElement('div'); r.className = 'rg ' + ship(id).k + (isCore(ship(id)) ? ' corps' : '') + (still || calm ? '' : ' in'); r.dataset.ship = id; r.innerHTML = rowOf(id); el.appendChild(r); if (!still && !sound) { sound = 1; api.snd.click(); setTimeout(() => sound = 0, 900); } }
+      if (!r) { r = document.createElement('div'); r.className = 'rg ' + ship(id).k + (isCore(ship(id)) ? ' corps' : '') + (still || calm ? '' : ' in'); r.dataset.ship = id; r.innerHTML = rowOf(id); el.appendChild(r); if (!still && !sound) { sound = 1; api.snd.ping(); setTimeout(() => sound = 0, 900); } }
       const e = r.querySelector('em'), k = km(d); if (e.textContent !== k) e.textContent = k; r.classList.toggle('far', d > .86);
     }
     el.querySelectorAll('.rg:not(.out)').forEach(r => { if (now.has(r.dataset.ship)) return; if (still || calm) return r.remove(); r.classList.remove('in'); r.classList.add('out'); setTimeout(() => r.remove(), 620); });
