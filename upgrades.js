@@ -150,7 +150,7 @@ window.RimYard = a => {
     s.trip = { k: o.k, p: o.p, who, odds: p, pay: o.pay || 0, x: 1, good: 0, m: 0, wear: w && w.wear || 0, t0: S().t, until: S().t + h, ask: S().t + Math.max(1, Math.round(h * .5)), to: a.sysOf(a.worldOf(o.p)), t: o.t || w.t, ...(o.k === 'job' ? { job: o.id, stops: o.stops } : {}) };
     if (o.k === 'job') { s.trip.ask = 0; a.board().fly.start(o.id, o.stops); } else s.jobs.l = s.jobs.l.filter(x => x !== o);
     a.snd.click(); a.markNew('SHIP'); a.travel(`${both(who)} took the ${s.name} to ${a.PLACES[o.p].name}`);
-    a.outcome({ raw: 1, who, name: both(who), sub: `The ${s.name}`, txt: `The clamps let go, and the shuttle turns away towards ${a.WORLDS[a.worldOf(o.p)].name}. <em>${who.length > 1 ? 'They' : a.cap(HE[who[0]])} should be back on ${when(s.trip.until)}.</em> Until then, the rest of you have to cover ${who.length > 1 ? 'their' : HIS[who[0]]} work.` });
+    a.outcome({ ship: { gads: ['up:shuttle'] }, raw: 1, who, name: both(who), sub: `The ${s.name}`, txt: `The clamps let go, and the shuttle turns away towards ${a.WORLDS[a.worldOf(o.p)].name}. <em>${who.length > 1 ? 'They' : a.cap(HE[who[0]])} should be back on ${when(s.trip.until)}.</em> Until then, the rest of you have to cover ${who.length > 1 ? 'their' : HIS[who[0]]} work.` });
   }
 
   function restCard() {
@@ -220,11 +220,11 @@ window.RimYard = a => {
     }
     who.forEach(i => { a.mood(i, (ok ? 5 : -3) + t.m); a.life().jot(i, `${ok ? 'Did well' : 'Had a bad day'}: ${low(t.t)}`, ok ? 1 : -1); });
     if (s.wear < 40) txt += ` <em>The ${s.name} needs repairs.</em>`;
-    a.markNew('SHIP'); a.travel(`${N} brought the ${s.name} back${t.p ? ` from ${a.PLACES[t.p].name}` : ''}`); a.outcome({ who, name: N, sub: `Back aboard · ${low(t.t)}`, roll, txt });
+    a.markNew('SHIP'); a.travel(`${N} brought the ${s.name} back${t.p ? ` from ${a.PLACES[t.p].name}` : ''}`); a.outcome({ ship: { gads: ['up:shuttle'] }, who, name: N, sub: `Back aboard · ${low(t.t)}`, roll, txt });
   }
   function rentHome() {
     const s = sh(), r = s.rent, c = LEND[r.k]; s.rent = null; a.clear(); let x = Math.random() * c.ends.reduce((n, e) => n + e[0], 0), e = c.ends[0]; for (const q of c.ends) { x -= q[0]; if (x <= 0) { e = q; break; } }
-    a.money(r.left); e[2](s); a.markNew('SHIP'); a.travel(`${c.n} brought the ${s.name} back`); a.outcome({ name: c.n, sub: `The ${s.name} is back`, txt: `<em>${a.cap(c.n)} brought the ${s.name} back.</em> ${e[1]}${s.wear < 40 ? ` <em>The ${s.name} needs repairs.</em>` : ''}` });
+    a.money(r.left); e[2](s); a.markNew('SHIP'); a.travel(`${c.n} brought the ${s.name} back`); a.outcome({ ship: { gads: ['up:shuttle'] }, name: c.n, sub: `The ${s.name} is back`, txt: `<em>${a.cap(c.n)} brought the ${s.name} back.</em> ${e[1]}${s.wear < 40 ? ` <em>The ${s.name} needs repairs.</em>` : ''}` });
   }
   function over() { const s = sh(); if (s && s.trip) { if (s.trip.job) a.board().fly.stop(s.trip.job, s.trip.stops); s.trip = null; } } // the run is ending: everybody is aboard for it
 
@@ -245,11 +245,11 @@ window.RimYard = a => {
     return a.sec(`The ${s.name}`) + a.row('Now', state()) + a.row('Condition', `<span class="${c}">${s.wear}%</span>`) +
       (t ? a.row('Aboard', both(t.who)) + (t.p ? a.row('At', `${a.A('place:' + t.p, a.PLACES[t.p].name)}`) : '') + `<p>${t.t}.</p><p class="mute">Their work here is being covered by the others.</p>`.replace('Their', t.who.length > 1 ? 'Their' : a.cap(HIS[t.who[0]]))
         : r ? a.row('With', LEND[r.k].n) + a.row('Still to pay', `${r.left} cr`) : act('jobs:', 'Send somebody on a job', noGo()) + act('rest:', 'Give somebody a day off with it', noGo()) + act('rent:', 'Rent it out', !here() ? 'Only from orbit' : s.wear < 40 ? 'It needs repairs first' : '')) +
-      (!t && !r && s.wear < 90 ? act('mend:', `Repair it, 1 of ${S().crates} spares`, S().crates ? '' : 'You have no spares') : '') + `<p>${a.A('yard:', 'All ship upgrades ▸')}</p>`;
+      (!t && !r && s.wear < 90 ? act('mend:', `Repair it, 1 of ${S().crates} spares`, S().crates ? '' : 'You have no spares') : '') + (t || r ? '' : `<p>${a.A('see:up:shuttle', 'See it on the ship ▸')}</p>`) + `<p>${a.A('yard:', 'All ship upgrades ▸')}</p>`;
   }
   function page() {
     const s = st(), on = KEYS.filter(has), l = KEYS.filter(k => !has(k) && (!UP[k].late || known())), Y = a.towns().filter(a.yard);
-    return a.sec('Ship upgrades') + (on.length ? on.map(k => k === 'shuttle' ? `<p>▸ ${a.A('yard:shuttle', `The ${sh().name}`)} <span class="mute">${state().toLowerCase()}</span></p>` : `<p>▸ ${UP[k].n}. <span class="mute">${k === 'water' ? `${vol(s.water)} of ${vol(TANK)} in the tank. Your stores last longer, and dry towns buy the rest.` : k === 'green' ? `Grows ${vol(yields())} of ${CROP[s.crop][0].toLowerCase()} a day${has('water') ? '' : ', or twice that with a water maker'}.` : UP[k].does}</span></p>` + (k === 'green' ? `<p class="crops">${Object.keys(CROP).map(c => c === s.crop ? `<b>${CROP[c][0]}</b>` : a.A('up_crop:' + c, CROP[c][0])).join('')}</p>` : '')).join('') : '<p class="mute">Nothing fitted yet.</p>') +
+    return a.sec('Ship upgrades') + (on.length ? on.map(k => k === 'shuttle' ? `<p>▸ ${a.A('yard:shuttle', `The ${sh().name}`)} <span class="mute">${state().toLowerCase()}</span></p>` : `<p>▸ ${a.A('see:up:' + k, UP[k].n)}. <span class="mute">${k === 'water' ? `${vol(s.water)} of ${vol(TANK)} in the tank. Your stores last longer, and dry towns buy the rest.` : k === 'green' ? `Grows ${vol(yields())} of ${CROP[s.crop][0].toLowerCase()} a day${has('water') ? '' : ', or twice that with a water maker'}.` : UP[k].does}</span></p>` + (k === 'green' ? `<p class="crops">${Object.keys(CROP).map(c => c === s.crop ? `<b>${CROP[c][0]}</b>` : a.A('up_crop:' + c, CROP[c][0])).join('')}</p>` : '')).join('') : '<p class="mute">Nothing fitted yet.</p>') +
       (l.length ? a.sec('A yard can fit') + l.map(k => `<p>${UP[k].n} <b class="upc">${UP[k].cr} cr${need(k)}</b><br><span class="mute">${UP[k].does}${UP[k].after && !has(UP[k].after) ? ' Needs deck guns first.' : ''}</span></p>`).join('') + a.sec('Yards near here') + (Y.length ? Y.map(k => `<p>▸ ${a.A('place:' + k, a.PLACES[k].name)} <span class="mute">${a.WORLDS[a.worldOf(k)].name}</span></p>`).join('') : '<p class="mute">None in this star system.</p>') : '') + `<p>${a.A('bay:build', 'Make the cargo holds bigger ▸')}</p>`;
   }
   const detail = id => id === 'shuttle' ? shuttlePage() : page();

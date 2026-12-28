@@ -101,8 +101,9 @@ root.RimProducts = function (a) {
     a.markNew('SHIP');
   }
   const sub = k => p => (P[k].eat ? a.needs().vol(P[k].eat) + ', ' : '') + p + (used(k) && left(k) ? ` · you have ${left(k)}` : '');
+  const ON_SHIP = { burn1: 'injector', burn2: 'injector', liner: 'liner', plate: 'hull' }; // products that are built into the ship: you see where before you pay
   const opt = (k, back, cr, line, txt, copy) => { const full = P[k].eat && a.needs().weigh(P[k].eat) > a.needs().room() + .05;
-    return { t: P[k].n, vol: P[k].eat ? { t: a.needs().weigh(P[k].eat), own: 1 } : null, sub: full ? `Needs ${a.needs().vol(P[k].eat)}. You have ${a.needs().free()} free` : done(k) || copy && own(k) ? 'You have this' : sub(k)(line), icon: 'pr_' + k, cost: `${cr} cr`, dis: full || done(k) || copy && own(k) || S().credits < cr, fn: () => { a.money(-cr); take(k, copy); a.travel(`Bought ${/^(Core|Air|Shift|Light)/.test(P[k].n) ? '' : 'a '}${P[k].n}${copy ? ' copy' : ''} at ${a.PLACES[S().place].name}`); a.outcome({ txt, then: back }); } }; };
+    return { t: P[k].n, vol: P[k].eat ? { t: a.needs().weigh(P[k].eat), own: 1 } : null, sub: full ? `Needs ${a.needs().vol(P[k].eat)}. You have ${a.needs().free()} free` : done(k) || copy && own(k) ? 'You have this' : sub(k)(line), icon: 'pr_' + k, cost: `${cr} cr`, dis: full || done(k) || copy && own(k) || !ON_SHIP[k] && S().credits < cr, look: ON_SHIP[k] && { k: ON_SHIP[k], q: `${line}.`, no: S().credits < cr ? 'You don\'t have enough money' : '', back }, fn: () => { a.money(-cr); take(k, copy); a.travel(`Bought ${/^(Core|Air|Shift|Light)/.test(P[k].n) ? '' : 'a '}${P[k].n}${copy ? ' copy' : ''} at ${a.PLACES[S().place].name}`); a.outcome({ txt, then: back }); } }; };
   // what a Core store has: everything announced and not withdrawn, newest first
   function shelf(back) {
     const s = st(), l = Object.keys(s.out).filter(k => !off(k) && !(k === 'burn1' && out('burn2'))).sort((x, y) => s.out[y].t - s.out[x].t);

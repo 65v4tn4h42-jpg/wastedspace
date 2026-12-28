@@ -1,52 +1,26 @@
-/* Crew-built controls. The bridge layout decides where #rigs sits and how big it is; this styles what is inside. */
-#rigs{display:flex;flex-wrap:wrap;gap:6px;align-content:center;justify-content:center;align-items:center;padding:6px}
-.rig{position:relative;width:88px;height:52px;padding:0;border-radius:4px;transform:rotate(var(--r));display:block;
-  background:linear-gradient(160deg,#4a4438,#2a261f 60%,#1d1a15);box-shadow:inset 0 1px 0 rgba(255,235,200,.22),inset 0 -2px 4px rgba(0,0,0,.6),0 3px 7px rgba(0,0,0,.7)}
-.rig:nth-child(3n+2){background:linear-gradient(160deg,#3c4644,#222a29 60%,#171c1b)}.rig:nth-child(4n+3){background:linear-gradient(160deg,#513a2c,#2e2018 60%,#1f1610)}
-.rig::before{content:"";position:absolute;inset:4px;pointer-events:none;background:radial-gradient(circle at 2px 2px,#a99b80 0 1.4px,#17130d 1.6px 2.8px,transparent 3px) 0 0/76px 40px}
-.rig:hover,.rig:focus-visible{filter:brightness(1.3)}
-.rig span{position:absolute;left:7px;right:7px;bottom:4px;height:17px;background:linear-gradient(180deg,#e9dfc4,#cfc3a2);color:#1b1610;font:14px/17px 'Permanent Marker','Marker Felt',cursive;text-align:center;letter-spacing:.02em;clip-path:polygon(0 8%,3% 0,98% 4%,100% 92%,96% 100%,2% 95%);opacity:.93}
-.rig i{position:absolute;left:50%;top:6px;transform:translateX(-50%);display:block}
-.rig.tog i{width:30px;height:20px;border-radius:10px;background:#0c0a07;box-shadow:inset 0 1px 3px #000,0 0 0 2px rgba(190,175,145,.35)}
-.rig.tog i::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:16px;border-radius:7px;background:linear-gradient(90deg,#d8cdb6,#7d725e);box-shadow:0 1px 3px #000;transition:left .12s}
-.rig.tog.lit i{background:#5a2f06;box-shadow:inset 0 0 6px #ffb040,0 0 0 2px rgba(190,175,145,.35),0 0 12px rgba(255,170,60,.6)}.rig.tog.lit i::after{left:14px}
-.rig.guard i{box-shadow:inset 0 1px 3px #000,0 0 0 3px #a5281a}.rig.guard.lit i{background:#6a1006;box-shadow:inset 0 0 7px #ff5030,0 0 0 3px #d8402a,0 0 14px rgba(255,70,40,.7)}
-.rig.btn i{width:24px;height:24px;top:4px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#5c5346,#26211a 70%);box-shadow:0 0 0 3px #14110c,0 0 0 4px rgba(190,175,145,.35)}
-.rig.btn.lit i{background:radial-gradient(circle at 40% 35%,#d9ffd9,#46c763 45%,#17602a)}.rig.btn.lit[data-rig=still] i{background:radial-gradient(circle at 40% 35%,#fff0c4,#e7a235 50%,#7a4a0c)}.rig.btn.lit[data-rig=burner] i{background:radial-gradient(circle at 40% 35%,#ffd9b0,#e2682c 50%,#75280a)}
-.rig.lmp i{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#3a4a55,#10171c 70%);box-shadow:0 0 0 3px #14110c}
-.rig.lmp.lit i{background:radial-gradient(circle at 40% 35%,#eef,#5a9cff 50%,#123a8a);box-shadow:0 0 0 3px #14110c,0 0 16px #5a9cff;animation:rigblink .7s infinite}
-@keyframes rigblink{50%{opacity:.25}}
-.rig .heat{position:absolute;right:10px;top:6px;width:7px;height:22px;border-radius:2px;background:#0c0a07;box-shadow:0 0 0 1px rgba(190,175,145,.4);overflow:hidden}
-.rig .heat s{position:absolute;left:0;right:0;bottom:0;background:#8ef59a}.rig .heat.a s{background:#ffb630}.rig .heat.r s{background:#ff3a20}.rig .heat.r{animation:rigblink .5s infinite}
-#rigs .tube{width:16px;height:52px;border-radius:8px;border:1px solid rgba(190,220,190,.45);background:radial-gradient(circle at 5px 14px,#d9ffc8 0 1.500px,transparent 2px),radial-gradient(circle at 10px 32px,#d9ffc8 0 1.500px,transparent 2px),linear-gradient(180deg,rgba(20,40,20,.8) 0 12%,#3f8a3a 14%,#1d5a24);box-shadow:0 0 10px rgba(90,220,90,.35)}
+/* The switch panel John painted (art/panel-*.jpg, made by art-source/panel/mk_panel.py). panel-bare = a steel plate over every place, panel-off = everything fitted and off, panel-on = levers up, buttons in, lamps lit. All three lie exactly on top of each other. A part is a window (.pw) onto off or on; inventions.js says where. console.css places the panel. */
+#rigs{background:#17181a url(art/panel-bare.jpg) 0 0/100% 100%}
+.rig{position:absolute;padding:0;background:none;border:0;overflow:visible}
+.pw{position:absolute;display:block;pointer-events:none;background-image:url(art/panel-off.jpg)}
+.pw.on{background-image:url(art/panel-on.jpg);opacity:0;transition:opacity .09s}.rig.lit .pw.sw,.pw.on.y,.rig.in .pw.cap,.rig.btn:active .pw.cap{opacity:1}
+.rig[data-rig=bypass] .heat.r{filter:hue-rotate(-24deg) saturate(1.5)}
+.rig.lmp .pw.y{animation:rigblink .8s infinite}@keyframes rigblink{50%{opacity:.15}}
+.rig span{position:absolute;display:grid;place-items:center;font:14px/1 'Share Tech Mono',monospace;text-transform:uppercase;white-space:nowrap;color:#f4ecd8;text-shadow:0 1px 2px #000,0 0 2px #000}
+.rig:hover .pw:not(.on),.rig:focus-visible .pw:not(.on){filter:brightness(1.25)}.rig:focus-visible{outline:0}.rig:focus-visible span{color:#fff;text-decoration:underline}
+.rig.fresh{animation:rigfit 1.6s .5s ease-out backwards}@keyframes rigfit{0%{opacity:0}60%{opacity:1;filter:brightness(1.8)}100%{filter:none}}
+@media (prefers-reduced-motion:reduce){.rig.fresh,.rig.lmp .pw.y{animation:none}}
 .invdo{display:block;margin-top:8px;font-size:.84em;color:rgba(255,207,122,.75)}.invdo b{font-weight:400;color:#ff9f86}
 #party .mule{display:grid;place-items:center;width:54px;height:54px}#party .mule svg{width:46px}
-/* ten switches: five to a row, with the green tube at the edge */
-#rigs.many{gap:4px 5px;padding:4px 20px 4px 4px;position:absolute}#rigs.many .rig{width:73px}#rigs.many .rig::before{background-size:62px 40px}#rigs.many .rig span{left:4px;right:4px;font-size:13px}
-#rigs.many .tube{position:absolute;right:2px;top:34px}
-#rigs.many .rig .heat{right:6px}
-.rig .heat.lvl s{background:#ffc65a}#rigs .rig:has(.lvl) i{left:calc(50% - 7px)}#rigs .rig .heat.lvl{right:4px}
-.rig .pipz{position:absolute;right:7px;top:6px;display:grid;gap:3px}.rig .pipz s{width:8px;height:5px;border-radius:1px;background:#0c0a07;box-shadow:0 0 0 1px rgba(190,175,145,.4)}.rig .pipz s.on{background:#ffe9a6;box-shadow:0 0 6px #ffc94d}
-.rig.btn.lit[data-rig=kick] i{background:radial-gradient(circle at 40% 35%,#fffbe8,#ffcf4a 50%,#7a5608)}
-.rig:has(.pipz) i,.rig:has(.lvl) i{left:42%}
 .kickfx{position:absolute;left:392px;top:200px;width:908px;height:498px;overflow:hidden;pointer-events:none!important;opacity:0;mix-blend-mode:screen;background:radial-gradient(ellipse at 50% 52%,rgba(225,235,255,.55) 0,rgba(110,150,210,.22) 14%,transparent 42%);animation:kickfade 1.4s ease-out}
 .kickfx canvas{display:block;width:100%;height:100%;pointer-events:none!important;transform-origin:50% 52%;animation:kickrush 1.4s cubic-bezier(.2,.7,.3,1)}
 @keyframes kickfade{0%{opacity:0}12%{opacity:1}55%{opacity:.8}100%{opacity:0}}
 @keyframes kickrush{0%{transform:scale(.55)}100%{transform:scale(1.7)}}
-/* what a switch does: on its card, and on a phone also under its label */
-.rig small{display:none}
 .rigst{margin:2px 0 8px;font-size:.9em;color:rgba(160,215,225,.75)}.rigst.on{color:#7dff9a}.rigst.warn{color:#ffb630}
 .rigcost{margin:8px 0 10px;font-size:.86em;color:rgba(255,207,122,.9)}.rigcost b{font-weight:400;color:#ff9f86}.rigfoot{margin:0 0 10px;font-size:.8em;color:rgba(160,215,225,.75)}
-/* on is green, and says so */
-#rigs .rig.tog i{width:40px}#rigs .rig.tog i::before{content:"OFF";position:absolute;right:3px;top:0;font:10px/20px 'Share Tech Mono',monospace;font-style:normal;color:#8b8069}
-#rigs .rig.tog.lit i,#rigs .rig.guard.lit i{background:#0d4a22;box-shadow:inset 0 0 6px #46e37a,0 0 0 2px #46e37a,0 0 12px rgba(70,227,122,.55)}#rigs .rig.tog.lit i::after{left:24px}#rigs .rig.tog.lit i::before{content:"ON";right:auto;left:5px;color:#b6ffc9}
-#rigs .rig.guard i{left:calc(50% - 7px)}#rigs .rig.guard .heat,#rigs.two .rig.guard .heat{right:4px}
-#rigs .rig.tog.lit span{color:#8dffab}
-#rigs .rig span,#rigs.two .rig span{white-space:nowrap;letter-spacing:0}#rigs.two .rig span{font-size:11.5px}
-.pk #rigs,.pk #rigs.many{max-width:none;height:auto;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));grid-auto-rows:minmax(60px,auto);gap:8px}
-.pk #rigs .blank,.pk #rigs .tube{display:none}
-.pk #rigs .rig,.pk #rigs.two .rig,.pk #rigs.many .rig{display:grid;grid-template-columns:52px 1fr;align-content:center;text-align:left;padding:8px 14px 8px 6px;min-height:60px}
-.pk #rigs .rig i,.pk #rigs.two .rig i,.pk #rigs.two .rig.btn i{position:relative;left:auto;top:auto;transform:none;grid-row:1/3;place-self:center}
-.pk #rigs .rig span,.pk #rigs.two .rig span{position:static;text-align:left;font-size:16px;line-height:1.2}
-.pk #rigs .rig small{display:block;font:13px/1.25 'Share Tech Mono',monospace;color:#b5aa90}
-.pk #rigs .rig .heat,.pk #rigs .rig .pipz{top:8px;right:8px}
+
+/* tonic: real bottles, on the switch and on its card */
+.btls{display:flex;gap:4px;text-decoration:none}.btls s{display:block;width:12px;height:22px;text-decoration:none}.btls svg{display:block;width:100%;height:100%;overflow:visible}
+.btls .gl{fill:rgba(255,235,200,.06);stroke:rgba(230,215,180,.45);stroke-width:1}.btls .lb,.btls .cp{fill:rgba(230,215,180,.16)}
+.btls .on .gl{fill:#d98a24;stroke:#ffd48a}.btls .on .lb{fill:#fff1cf}.btls .on .cp{fill:#8a5a2a}.btls .on svg{filter:drop-shadow(0 0 4px rgba(255,176,60,.65))}
+/* on a phone, an option with a face and three facts puts the facts on a line of their own */
+.pk #deck .card .opt:has(>.face):has(>.cost):has(>.odds){flex-wrap:wrap}.pk #deck .opt:has(>.face):has(>.cost):has(>.odds)>.ic{display:none}.pk #deck .opt:has(>.face):has(>.cost):has(>.odds)>.lb{flex:1 1 calc(100% - 70px)}.pk #deck .opt:has(>.face):has(>.cost):has(>.odds)>.reacts{margin-left:auto}

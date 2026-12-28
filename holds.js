@@ -132,7 +132,7 @@ window.RimHolds = api => {
   // back: a shop's card. Without it Tobiah builds it from spares.
   function item(k, back) {
     const w = W[k], s = S(), no = back ? (s.credits < w.cr ? 'You don\'t have enough money' : '') : why(k), h = back ? w.h : w.h * 2, end = back || api.shut;
-    api.card({ close: true, ...(back ? {} : { who: ['T'], name: 'Tobiah', sub: 'Engine room' }), html: `<h3 class="shop">${w.n}</h3><p class="q">${w.d}</p><p class="sline">${size(k)}</p>`, opts: [
+    api.card({ close: true, ship: { gads: ['h_' + k] }, ...(back ? {} : { who: ['T'], name: 'Tobiah', sub: 'Engine room' }), html: `<h3 class="shop">${w.n}</h3><p class="q">${w.d}</p><p class="sline">${size(k)}</p>`, opts: [
       { t: back ? 'Build it' : 'Tobiah builds it', sub: no || span(h), icon: 'wrench', cost: back ? `${w.cr} cr` : `${w.self} spares`, dis: !!no, re: { T: 1 }, fn: () => {
         if (back) api.money(-w.cr); else { s.crates -= w.self; api.note(`−${w.self} spares`, 'n'); }
         api.hours(h); build(k); api.mood('T', back ? 3 : 6); api.travel(`${w.n} ${back ? `fitted at ${api.placeName()}` : 'built by Tobiah'}. The holds take ${m3(CAP)} now`);

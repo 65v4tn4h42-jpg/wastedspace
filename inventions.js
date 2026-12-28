@@ -1,7 +1,7 @@
 // Crew ingenuity: things the crew think up, build or drag home, and what each one then does.
 // game.js calls RimInv(api) once and keeps the result as INV. Everything here lives in S.inv.
 //   ideas come from what the ship has been through (felt), are pitched in quiet moments, cost something to build,
-//   take real hours, and come out right or flawed. Built controls appear in #rigs on the bridge.
+//   take real hours, and come out right or flawed. Built controls appear in #rigs on the bridge, the painted switch panel.
 // Most ideas need two or three named scrap parts (PARTS, kept in S.inv.scrap). Nobody has the idea until the right
 //   parts are aboard, the maker is good enough (min), and the ship has been through something that calls for it (why).
 //   Scrap comes from searches, wrecks, drifting junk (event `scrap`) and yards. sift(theme) hands it out.
@@ -75,19 +75,24 @@ window.RimInv = api => {
       does: 'Air runs down half as fast in a breach, and comes back sooner. Fresh greens lift everyone a little at each new world.', flaw: 'No greens worth eating yet' },
     still: { n: 'Tonic still', who: ['I'], skill: 'Medicine', h: 5, parts: ['glass', 'plate'], crates: 0, min: 3, why: [() => ['S', 'J', 'T'].some(i => S().crew[i].c < 40) || S().seen.helped || days() > 4, 'Everyone is sleeping well enough'], cr: 150, when: () => ['S', 'J', 'T'].some(i => S().crew[i].c < 40) ? 5 : S().seen.helped || days() > 4 ? 2 : 0,
       q: '"Nobody on this ship is sleeping. <em>My grandmother used to make a tonic for the harvest crews.</em> It\'s bark, seed husk and a little salt. I have the glass now, and a plate to heat it on. I just need Jory to leave it alone."',
-      ok: 'She makes one small bottle for each world we reach. It tastes of hay. <em>Everyone sleeps for nine hours.</em>',
+      ok: 'She makes one small bottle for each world we reach. It tastes of hay. Tobiah mends an old cleaning robot to carry them round. <em>Everyone sleeps for nine hours.</em>',
       bad: 'It tastes of hay and metal. It helps a bit.',
-      does: 'Brews one bottle at each new world, three at most. Opening one lifts the whole crew.', flaw: 'A weaker brew' },
-    hush: { n: 'The hush', who: ['I', 'T'], skill: 'Medicine', h: 8, parts: ['coil', 'battery', 'chip'], crates: 1, min: 4, why: [() => api.deep() >= 2 && (S().seen.metHeld || api.knows('nerve') || api.knows('reins')), 'They don\'t know enough about the Driftless yet'], when: () => api.deep() >= 2 && (S().seen.metHeld || api.knows('nerve') || api.knows('reins')) ? 8 : 0,
-      q: '"He controls people with a signal," Ines says. "So we drown it out with noise," says Tobiah. <em>They\'ve planned this together.</em> "We put a ring of copper round the hull, and the chip plays static through it, as loud as it goes."',
+      does: 'Fills one bottle at each new world, three at most. A small robot takes some to everyone, and it lifts the whole crew.', flaw: 'A weaker brew' },
+    hush: { n: 'The hush', who: ['I', 'T'], skill: 'Medicine', h: 8, parts: ['coil', 'battery', 'chip'], crates: 1, min: 4, why: [() => api.deep() >= 2 && (S().seen.metHeld || api.knows('nerve') || api.knows('reins')), 'They don\'t know how those people are being controlled. Clues about the Driftless would help'], when: () => api.deep() >= 2 && (S().seen.metHeld || api.knows('nerve') || api.knows('reins')) ? 8 : 0,
+      q: '"The people who are controlled don\'t look for us with their own eyes," says Ines. "There are tiny machines in their nerves, and a signal tells them where to go." "So we drown it out," says Tobiah. <em>They\'ve planned this together.</em> "We put a ring of copper round the hull and play static through it, on the same signal. They could be right beside us, and nothing would tell them we\'re here."',
       ok: 'The lights dip for a moment. Then it goes quiet, <em>quieter than it has been in weeks.</em>',
       bad: 'It doesn\'t work perfectly. Some of the signal still gets through.',
-      does: 'Hides the ship from the people he controls. Uses extra fuel while it runs.', flaw: 'Only half hides you' },
+      does: 'A copper ring round the hull plays static over the signal that controls people, so the signal can\'t lead them to us. Uses extra fuel while it runs. Radar and the Core still see us.', flaw: 'Only half hides you' },
     gun: { n: 'Clamp gun', who: ['J'], skill: 'Grit', h: 5, parts: ['relay', 'battery'], crates: 1, min: 3, why: [() => went('ambush') || S().cargo.arms || days() > 5, 'Nobody has attacked us yet'], when: () => went('ambush') ? 8 : S().cargo.arms ? 3 : days() > 5 ? 1 : 0,
       q: '"It\'s only a cargo clamp. If you put a big relay and a tractor battery on it, it throws a two-tonne crate across the hold. <em>So I\'d like to do that.</em> Point it out of the belly door, fill it with scrap, and nobody will board us again."',
       ok: '"I tested it on a moon. It went right through. It was a small moon." He pats the switch. <em>"Keep it switched off around the Core."</em>',
       bad: '"It pulls to the left a bit. I\'ll allow for it."',
       does: 'When it\'s switched on, it can break up a scav attack, and you can strip their wreck. If the Core boards you while it\'s on, they flag the ship.', flaw: 'Misses more' },
+    hood: { n: 'Gun hood', who: ['T'], skill: 'Mechanics', h: 8, parts: ['plate', 'pump'], crates: 1, min: 3, why: [() => has('gun') && (went('gunseen') > 0 || went('gunclose') > 1 || (S().travel || []).some(e => /clamp gun loaded/.test(e.x))), 'There\'s nothing outside the ship that needs hiding yet'], when: () => 9,
+      q: '"The Core keeps looking at Jory\'s gun, captain, and I\'m tired of holding my breath. My uncle had a little car with a roof that folded back. I helped him mend it every spring. <em>I could build a hood like that for the gun.</em> When it\'s closed, it looks like a cover on a cargo winch. When Jory wants to shoot, it folds away in two seconds."',
+      ok: 'He opens it and closes it eleven times, to show everybody. Jory has painted "WINCH 2" on the side. <em>"There is no winch one," says Tobiah. "Let them wonder."</em>',
+      bad: '"It opens fine. When it\'s shut there\'s a gap at the back, and if you look in with a lamp you can see the barrel."',
+      does: 'Folds over the clamp gun, so inspectors usually think it\'s a cargo winch, even when it\'s loaded.', flaw: 'Doesn\'t close all the way, so they find the gun more often' },
     mule: { n: 'The Mule', who: ['J'], skill: 'Grit', h: 4, parts: ['battery'], crates: 0, why: [() => false, 'He needs something with wheels to put it in. Look for one when you search on the ground'], find: 1, when: () => 0,
       q: '', fq: '"Captain, <em>there\'s an old crawler under this tarp.</em> It\'s got six wheels, no battery, and something\'s been nesting in the seat. But we\'ve got a battery! I don\'t think the owner\'s coming back for it. Can we keep it?"',
       ok: 'It starts on the ninth try, and it won\'t go backwards. <em>Jory has painted eyes on it.</em>',
@@ -267,7 +272,7 @@ window.RimInv = api => {
   const PRICE = { reserve: 640, kick: 560 };
   function fits(then) {
     const o = [], where = api.placeName();
-    for (const k of ['reserve', 'kick']) if (!has(k) && !(st().job && st().job.k === k)) o.push({ t: k === 'reserve' ? 'Fit a reserve fuel tank' : 'Fit kick bottles', sub: k === 'reserve' ? 'Slow fuel that lasts. Comes with 10 of 40 m³' : 'A burst of speed. First bottle filled', icon: k === 'reserve' ? 'fuel' : 'wrench', cost: `${PRICE[k]} cr`, dis: S().credits < PRICE[k], re: { T: 1 }, fn: () => { api.money(-PRICE[k]); finish(k, false, where); mood('T', 2); outcome({ ship: { gads: [k] }, txt: `${k === 'reserve' ? `It\'s four bolts, two hoses and a valve that sticks until you hit it. The fuel in it is pressed with ${metal()}.` : 'You get three steel bottles, with warnings on them in four languages.'}<br><span class="invdo">${ITEMS[k].does}</span>`, then }); } });
+    for (const k of ['reserve', 'kick']) if (!has(k) && !(st().job && st().job.k === k)) o.push({ t: k === 'reserve' ? 'Fit a reserve fuel tank' : 'Fit kick bottles', sub: k === 'reserve' ? 'Slow fuel that lasts. Comes with 10 of 40 m³' : 'A burst of speed. First bottle filled', icon: k === 'reserve' ? 'fuel' : 'wrench', cost: `${PRICE[k]} cr`, look: { k, act: 'Fit it', q: ITEMS[k].does, no: S().credits < PRICE[k] ? 'You don\'t have enough money' : '', back: then }, re: { T: 1 }, fn: () => { api.money(-PRICE[k]); finish(k, false, where); mood('T', 2); outcome({ ship: { gads: [k] }, txt: `${k === 'reserve' ? `It\'s four bolts, two hoses and a valve that sticks until you hit it. The fuel in it is pressed with ${metal()}.` : 'You get three steel bottles, with warnings on them in four languages.'}<br><span class="invdo">${ITEMS[k].does}</span>`, then }); } });
     o.push(...yardParts(then));
     if (has('reserve') && room() >= 1) { const n = Math.min(10, Math.floor(room())), c = n * RES_CR; o.push({ t: 'Buy reserve fuel', gad: 'reserve', sub: `+${n} m³ · you have ${Math.round(resNow())} of ${resMax()}`, icon: 'fuel', cost: `${c} cr`, dis: S().credits < c, fn: () => { api.money(-c); st().res = resNow() + n; note(`Reserve +${n} m³`, 'p'); outcome({ ship: { gads: ['reserve'] }, txt: 'It comes in grey blocks, and two of them have to carry each one.', then }); } }); }
     if (has('kick') && bottles() < 3) o.push({ t: 'Fill a kick bottle', sub: `${bottles()} of 3 full`, icon: 'fuel', cost: '90 cr', dis: S().credits < 90, fn: () => { api.money(-90); st().bottles = bottles() + 1; note('+1 kick bottle', 'p'); outcome({ txt: 'They fill it very carefully, with the door open.', then }); } });
@@ -310,7 +315,7 @@ window.RimInv = api => {
     S().fire = false; st().foamT = S().t + 3 * D; if (!good('foam')) api.part('reactor', -8); mood('T', 5); travel('Foam line put out an engine fire'); outcome({ who: ['T'], name: 'Tobiah', txt: 'He comes out covered in foam up to his shoulders. "It was only a crop sprayer," he says. <em>"Best forty credits I ever spent."</em>', then }); } }]; };
   function patrolOpts(board) {
     felt('patrol'); const o = [], s = S(), p = sk('S', 'Piloting');
-    if (armed()) { const od = chance(50, 11, sk('J', 'Grit')); o.push({ t: 'Unload the clamp gun before they board', gad: 'gun', sub: 'So that they only find a cargo clamp', need: ['J'], odds: od, fn: () => { const r = check(['J'], od, 'unload the gun'); if (!r.ok) return board(); st().on.gun = 0; mood('J', 2); travel('Unloaded the clamp gun before an inspection'); outcome({ who: ['J'], name: api.name('J'), roll: r.txt, txt: 'He gets the last piece of scrap out just as they knock on the airlock.', then: board }); } }); }
+    if (armed()) { felt('gunclose'); const od = chance(50, 11, sk('J', 'Grit')); o.push({ t: 'Unload the clamp gun before they board', gad: 'gun', sub: has('hood') ? `The hood fools them about ${good('hood') ? 9 : 6} times in ten` : 'So that they only find a cargo clamp', need: ['J'], odds: od, fn: () => { const r = check(['J'], od, 'unload the gun'); if (!r.ok) return board(); st().on.gun = 0; mood('J', 2); travel('Unloaded the clamp gun before an inspection'); outcome({ who: ['J'], name: api.name('J'), roll: r.txt, txt: 'He gets the last piece of scrap out just as they knock on the airlock.', then: board }); } }); }
     o.push(...dash('Use a kick bottle', 'Throws us clear before they can lock on', () => { travel('Kicked clear of a Core cutter'); outcome({ who: ['S'], name: api.name('S'), txt: 'You\'re thrown back in your seats. When you can read the screen again, <em>the cutter is gone.</em>' }); }));
     if (has('wake')) { const od = chance(good('wake') ? 38 : 24, 11, p); o.push({ t: 'Throw a false wake', gad: 'wake', sub: wakeLeft() ? `Thrusters cooling · ${wakeLeft()} d` : 'Makes it look like two ships, going different ways', need: ['S'], odds: od, dis: !!wakeLeft(), fn: () => {
       st().wakeT = s.t + 2 * D; const r = check(['S'], od, 'false wake'); if (r.ok) { mood('S', 4); travel('Fooled a Core cutter with a false wake'); return outcome({ who: ['S'], name: 'Sol', roll: r.txt, txt: 'The cutter slows, turns, and goes after nothing at all. Sol waves at it.' }); }
@@ -321,7 +326,13 @@ window.RimInv = api => {
     return o;
   }
   const armed = () => on('gun');
-  function caught() { S().shipDesig = 'Flagged for review'; api.money(-Math.min(S().credits, 250)); st().on.gun = 0; mood('J', -4); travel('Core inspectors found the clamp gun loaded. Fined'); outcome({ who: ['J'], name: 'Core inspection', txt: '"It\'s just a cargo clamp," says Jory. The officer looks at the scrap loaded in it, and doesn\'t believe a word. <em>We get a fine, and a note in our file.</em>' }); }
+  // The hood: Tobiah's folding roof over the gun. It fools most inspectors, and the first time it does gets a scene of its own.
+  const slips = () => has('hood') && roll(good('hood') ? 90 : 65);
+  function hidden(then) {
+    travel('Inspectors took the gun hood for a winch cover'); if (went('hooded')) return then(); felt('hooded'); mood('J', 4); mood('T', 5);
+    outcome({ ship: { gads: ['hood'] }, who: ['J', 'T'], name: 'Core inspection', txt: 'They send a camera round the outside of the ship. It stops at the belly door and looks at the hood for a long time. Jory stares at the floor. <em>"Your winch cover needs oil," says the officer,</em> and writes it down.<br>When they\'ve gone, Tobiah gets the oil.', then });
+  }
+  function caught() { felt('gunseen'); const hd = has('hood'); if (hd) st().built.hood.flaw = 1; S().shipDesig = 'Flagged for review'; api.money(-Math.min(S().credits, 250)); st().on.gun = 0; mood('J', -4); travel('Core inspectors found the clamp gun loaded. Fined'); outcome({ who: ['J'], name: 'Core inspection', txt: (hd ? '"What\'s winch two for?" asks the officer, and pulls the hood open. It bends, and there\'s the gun, with scrap loaded in it.' : '"It\'s just a cargo clamp," says Jory. The officer looks at the scrap loaded in it, and doesn\'t believe a word.') + ` <em>We get a fine, and a note in our file.</em>${hd ? ' The hood doesn\'t close properly now. A spare would fix it.' : ''}` }); }
   function ambushOpts() {
     felt('ambush'); const kick = dash('Use a kick bottle', 'Throws us forward and snaps the cables', () => { api.part('clamps', -8); travel('Kicked free of scav grapples'); outcome({ who: ['T'], name: api.name('T'), txt: 'The cables snap one after another. <em>One of the scav ships gets dragged along for a while.</em>' }); }); if (!has('gun')) return kick; const od = Math.max(5, chance(good('gun') ? 52 : 36, 11, sk('J', 'Shooting')) - (armed() ? 0 : 20));
     return [...kick, { t: armed() ? 'Fire the clamp gun' : 'Load the clamp gun and fire it', gad: 'gun', sub: armed() ? 'It\'s loaded' : 'It isn\'t loaded, so he has to hurry', need: ['J'], odds: od, re: { J: 1 }, fn: () => { const r = check(['J'], od, 'clamp gun');
@@ -366,10 +377,15 @@ window.RimInv = api => {
     if (bottles() && st().heat < 60) o.push({ t: 'Use a kick bottle to get past them', gad: 'kick', sub: 'They never get close to us', icon: 'fuel', cost: `${bottles()} bottle${bottles() > 1 ? 's' : ''}`, fn: () => act('kick') });
     if (!o.length) return; card({ ship: { gads: ['ear', ...o.filter(x => x.gad).map(x => x.gad)] }, who: ['S'], name: api.name('S'), sub: 'Bridge · the Core handset', q: `"I can hear a Core patrol on the handset. <em>They're about ${good('ear') ? 'two hours' : 'an hour'} away.</em>"`, opts: [...o, { t: 'Carry on as we are', fn: () => {} }] });
   }
+  // One bottle is enough for everybody. The little robot takes them round, and the 3D ship shows it going from door to door.
+  function pourTonic() {
+    const s = st(); if (!s.tonic) return; s.tonic--; for (const i of ['S', 'I', 'J', 'T']) mood(i, good('still') ? 7 : 4); travel('Opened a bottle of tonic'); snd.click(); markNew('SHIP');
+    const who = api.people(); outcome({ ship: { gads: ['tonic'], names: who }, name: 'Tonic round', txt: `The little robot rolls along the gangway with ${who.length > 1 ? `${who.length} small tonics` : 'one small tonic'} on its tray, and stops at every door. <em>Everyone sleeps for nine hours.</em><br><span class="invdo">${s.tonic ? `${s.tonic} of 3 bottles left.` : 'That was the last bottle. The next one is ready when we reach a new world.'}</span>` });
+  }
   function weary() { // the crew are low and there is tonic in the galley
     const s = st(), l = ['S', 'I', 'J', 'T'].filter(i => S().crew[i] && !S().crew[i].gone); if (!s.tonic || S().t < (s.askT || 0) || !l.length || l.reduce((a, i) => a + S().crew[i].c, 0) / l.length >= 42) return false; s.askT = S().t + 4 * D;
     card({ who: ['I'], name: api.name('I'), sub: 'Galley', q: '"Everybody\'s worn out, captain. <em>Shall I open a bottle of the tonic?</em>"', opts: [
-      { t: 'Open a bottle', gad: 'still', sub: 'The whole crew feels better', cost: `1 of ${s.tonic}`, re: { S: 1, I: 1, J: 1, T: 1 }, fn: () => { act('still'); outcome({ who: ['I'], name: api.name('I'), txt: 'Everyone has a small glass with supper, and then they sleep for nine hours.' }); } },
+      { t: 'Open a bottle', gad: 'still', sub: 'The whole crew feels better', cost: `1 of ${s.tonic}`, re: { S: 1, I: 1, J: 1, T: 1 }, fn: pourTonic },
       { t: 'Save it for later', fn: () => {} }] }); return true;
   }
   const airLoss = () => has('green') ? (good('green') ? 3 : 4) : 6, airGain = () => has('green') ? 10 : 5;
@@ -383,7 +399,8 @@ window.RimInv = api => {
   const KIND = { bypass: 'tog guard', coast: 'tog', gun: 'tog', hush: 'tog', foam: 'btn', burner: 'btn', still: 'btn', ear: 'lmp', reserve: 'tog', kick: 'btn' };
   const say = k => { const it = ITEMS[k], s = st(); return { bypass: on(k) ? `Governor off. Heat ${Math.round(s.heat)}%` : `Governor on${s.heat > 1 ? `. Heat ${Math.round(s.heat)}%` : ''}`, coast: on(k) ? 'Coasting: slow, saves fuel' : 'Coast: off', gun: on(k) ? 'Clamp gun: loaded' : 'Clamp gun: stowed', hush: on(k) ? 'The hush: running' : 'The hush: off', foam: foamLeft() ? `Foam line: full in ${foamLeft()} d` : 'Foam line: full. For engine fires', burner: `Burn a spare for ${good('burner') ? 12 : 7} m³ of fuel · ${S().crates} left`, still: `Tonic: ${s.tonic} bottle${s.tonic === 1 ? '' : 's'}`, ear: earLit() ? 'Core patrol close' : 'Listening for Core patrols', reserve: `${on(k) ? 'Flying on the reserve' : 'Reserve: off'}. ${Math.round(resNow())} of ${resMax()} m³`, kick: bottles() ? `Kick: ${bottles()} of 3 bottles${s.heat > 1 ? `. Heat ${Math.round(s.heat)}%` : ''}` : 'Kick: no bottles' }[k] || it.n; };
   // What is written on each switch, and the few words under it on a phone. The labels say what it does, not what it is called.
-  const LABEL = { bypass: ['Speed', 'Twice as fast, but hot'], kick: ['Boost', '3 hours ahead at once'], coast: ['Saver', 'Slower, on less fuel'], gun: ['Gun', 'Ready for scavs'], hush: ['Hide', 'Hides us from controlled people'], reserve: ['Reserve', 'Half speed, lasts longer'], burner: ['Refuel', 'Burns a crate of spares'], foam: ['Foam', 'Puts out engine fires'], still: ['Morale', 'Tonic for the crew'], ear: ['Patrols', 'Warns us of the Core'] };
+  const BOTTLE = '<svg viewBox="0 0 14 26"><path class="gl" d="M5 1.500h4v6.500c0 1.500 3 2.500 3 5.500v9.500a1.500 1.500 0 0 1-1.500 1.500h-7A1.500 1.500 0 0 1 2 23v-9.500C2 10.500 5 9.500 5 8z"/><path class="lb" d="M2.600 15h8.800v5H2.600z"/><path class="cp" d="M4.500.800h5v2.400h-5z"/></svg>', bottleRow = () => [0, 1, 2].map(n => `<s class="${n < st().tonic ? 'on' : ''}">${BOTTLE}</s>`).join('');
+  const LABEL = { bypass: ['Speed', 'Twice as fast, but hot'], kick: ['Boost', '3 hours ahead at once'], coast: ['Saver', 'Slower, on less fuel'], gun: ['Gun', 'Ready for scavs'], hush: ['Hide', 'Hides us from controlled people'], reserve: ['Reserve', 'Half speed, lasts longer'], burner: ['Refuel', 'Burns a crate of spares'], foam: ['Foam', 'Puts out engine fires'], still: ['Tonic', 'Cheers up the crew'], ear: ['Patrols', 'Warns us of the Core'] };
   // The same again in full, for the card a tap brings up. does, cost (price or risk), state, act (the button; none if it works by itself), no (why it can't be used now).
   const SPEED = ['bypass', 'coast', 'reserve'];
   function about(k) {
@@ -391,12 +408,12 @@ window.RimInv = api => {
     const kh = good('kick') ? 40 : 60, L = {
       bypass: () => ({ does: 'Turns off the governor, so the ship flies twice as fast.', cost: `Uses about a third more fuel for the same trip, wears the engine, and heats it up. At 100% heat the engine room catches fire.${warm}` }),
       coast: () => ({ does: `Burns for five hours, then drifts for one. A trip takes about ${good(k) ? 'a fifth' : 'a tenth'} less fuel.`, cost: `Trips take a fifth longer.${tripSay(k)}` }),
-      gun: () => ({ does: 'Loads the clamp gun. If scavs attack, Jory can fire it.', cost: 'If the Core boards us while it\'s on, they fine us and flag the ship.' }),
-      hush: () => ({ does: `Hides the ship from people who are being controlled.${good(k) ? '' : ' It only half works.'}`, cost: 'Uses a fifth more fuel while it\'s on. It doesn\'t hide us from the Core.' }),
+      gun: () => ({ does: 'Loads the clamp gun. If scavs attack, Jory can fire it.', cost: has('hood') ? `The hood hides it from inspectors about ${good('hood') ? 9 : 6} times in ten. If they do find it loaded, they fine us and flag the ship.` : 'If the Core boards us while it\'s on, they fine us and flag the ship.' }),
+      hush: () => ({ does: `Hides the ship from people who are being controlled.${good(k) ? '' : ' It only half works.'}`, cost: 'Uses a fifth more fuel while it\'s on. It doesn\'t hide us from radar, scavs or the Core.', foot: 'A signal tells controlled people where to go. The copper ring plays static over it, so for them we aren\'t there. Ines and Tobiah worked it out from what we learned about the Driftless.' }),
       kick: () => ({ does: `Throws the ship ${f && f.jump ? 'forward' : 'three hours ahead'} at once, past any patrol or scavs on the way.`, cost: `Uses one bottle, wears the engine, and adds ${kh}% heat.${warm}${heat + kh >= HOT ? ' <b>Using it now would start a fire.</b>' : ''}`, state: `${bottles()} of 3 bottles`, act: 'Use a bottle', no: !bottles() ? 'No bottles left. Repair yards fill them' : !f ? 'Only works while we\'re flying' : f.hold ? 'The burn is on hold' : f.kick ? 'Already lit' : '' }),
       reserve: () => ({ does: 'Runs the engine on fuel pressed with quickiron. It lasts four times as long as normal fuel, and nothing is used from the main tank.', cost: `It burns slowly, so we fly at half speed.${tripSay(k)}`, foot: 'Repair yards sell more, or Tobiah can press it from normal fuel and quickiron. It\'s sealed with kessit, so the glitter and the Core can\'t find it.', state: `${on(k) ? 'On' : 'Off'} · ${Math.round(resNow())} of ${resMax()} m³`, no: !on(k) && resNow() < .5 ? 'The reserve is empty' : '' }),
       burner: () => ({ does: `Turns one crate of spares into ${good(k) ? 12 : 7} m³ of fuel.`, cost: 'The crate is used up, so keep a few for repairs.', state: `${S1.crates} spare${S1.crates === 1 ? '' : 's'}`, act: 'Burn one crate', no: !S1.crates ? 'No spares to burn' : S1.fuel >= 100 ? 'The main tank is full' : '' }),
-      still: () => ({ does: 'Opens a bottle of tonic. Everyone sleeps well, and the whole crew feels better.', cost: 'Uses one bottle. A new one is ready each time we reach a new world, up to three.', state: `${s.tonic} of 3 bottles`, act: 'Open a bottle', no: s.tonic ? '' : 'No bottles left' }),
+      still: () => ({ does: 'Opens a bottle of tonic. A small robot takes a tonic to every cabin, and the whole crew feels better.', show: `<p class="btls">${bottleRow()}</p>`, cost: 'Uses one bottle. A new one is ready each time we reach a new world, up to three.', state: `${s.tonic} of 3 bottles`, act: 'Open a bottle', no: s.tonic ? '' : 'No bottles left' }),
       foam: () => ({ does: `Puts out an engine fire at once.${good(k) ? '' : ' The reactor gets a bit scorched.'}`, cost: 'You don\'t press it here. When there\'s a fire, it\'s one of the choices. Then it takes three days to refill.', state: foamLeft() ? `Full in ${foamLeft()} days` : 'Ready' }),
       ear: () => ({ does: `Blinks when a Core patrol is about ${good(k) ? 'two hours' : 'an hour'} away, even with our ID off.`, cost: 'It works by itself, and it costs nothing.', state: earLit() ? 'Patrol close' : 'Listening' }),
     }[k]();
@@ -410,7 +427,7 @@ window.RimInv = api => {
     if (was && was.k === k) { shown = null; was.el.querySelector('.x').click(); return; }
     if (api.busy()) return alert('Answer the message first', 2500);
     const L = about(k), live = on(k) || L.state === 'Ready' || k === 'ear'; tip();
-    const el = card({ close: true, call: null, ship: { gads: [k] }, html: `<h3 class="shop">${LABEL[k][0]}<small>${ITEMS[k].n}</small></h3><p class="rigst ${on(k) ? 'on' : ''} ${k === 'ear' && earLit() ? 'warn' : live ? 'on' : ''}">${L.state}</p><p class="q">${L.does}</p><p class="rigcost">${L.cost}</p>${L.foot ? `<p class="rigfoot">${L.foot}</p>` : ''}`,
+    const el = card({ close: true, call: null, ship: { gads: [k] }, html: `<h3 class="shop">${LABEL[k][0]}<small>${ITEMS[k].n}</small></h3><p class="rigst ${on(k) ? 'on' : ''} ${k === 'ear' && earLit() ? 'warn' : live ? 'on' : ''}">${L.state}</p>${L.show || ''}<p class="q">${L.does}</p><p class="rigcost">${L.cost}</p>${L.foot ? `<p class="rigfoot">${L.foot}</p>` : ''}`,
       opts: [...(L.act ? [{ t: L.act, sub: L.no || L.sub || '', dis: !!L.no, fn: () => act(k) }] : []), ...(k === 'reserve' && S().cargo.quick >= .1 ? [{ t: 'Press more reserve fuel', sub: cantPress() || `+${PRESS} m³. Takes 3 hours`, icon: 'fuel', cost: `${PRESS} m³ fuel, 1 m³ quickiron`, dis: !!cantPress(), fn: pressFuel }] : [])] });
     shown = { k, el };
   }
@@ -418,7 +435,7 @@ window.RimInv = api => {
     const s = st(), S1 = S();
     if (KIND[k].startsWith('tog')) { if (SPEED.includes(k)) { if (!on(k) && k === 'reserve' && resNow() <= 0) return alert('The reserve is empty', 2500); drive(on(k) ? '' : k); } else s.on[k] = on(k) ? 0 : 1; alert(`${LABEL[k][0]} ${on(k) ? 'on' : 'off'}`, 2500); }
     else if (k === 'burner') { if (!S1.crates) alert('No spares to burn', 2500); else if (S1.fuel >= 100) alert('Tank is full', 2500); else { const g = good(k) ? 12 : 7; S1.crates--; S1.fuel = cl(S1.fuel + g, 0, 100); travel('Fed a crate of spares to the scrap burner'); alert(`Fuel +${g} m³`, 2500); } }
-    else if (k === 'still') { if (!s.tonic) alert('No tonic. One brews at each new world', 3000); else { s.tonic--; for (const i of ['S', 'I', 'J', 'T']) mood(i, good(k) ? 7 : 4); travel('Opened a bottle of tonic'); alert('Everyone sleeps well', 2500); } }
+    else if (k === 'still') { if (!s.tonic) alert('No tonic. One is ready at each new world', 3000); else pourTonic(); }
     else if (k === 'kick') { const f = S1.flight;
       if (!bottles()) alert('No kick bottles. Yards fill them', 3000); else if (!f || f.hold || api.busy()) alert('Kick only works under way', 2500); else if (f.kick) return;
       else { f.kick = 1; f.acc = 1e9; burnHot(40); travel('Hit the kick'); if (st().heat >= HOT) { st().heat = 60; f.queue.push('overheat'); } else alert(`Kick! Heat ${Math.round(st().heat)}%`, 2500); } }
@@ -431,15 +448,33 @@ window.RimInv = api => {
     if (!b.firstChild) { b.innerHTML = `${LEVER}<span><b>RESERVE</b><small></small><i></i></span>`; b.onclick = () => { if (on('reserve') && !api.busy()) { snd.click(); act('reserve'); } else press('reserve'); }; }
     b.classList.toggle('on', lit); b.setAttribute('aria-pressed', lit); b.setAttribute('aria-label', say('reserve')); b.querySelector('small').textContent = `${Math.round(resNow())} m³`;
   }
+  // Where everything is in the panel picture, which counts as 2000 x 800. Columns by their middle, two rows. The fifth place at the top is free for a new switch.
+  const COL = [240, 640, 1025, 1412, 1790], SPOT = { bypass: [0, 0], coast: [1, 0], gun: [2, 0], hush: [3, 0], kick: [0, 1], burner: [1, 1], still: [2, 1], foam: [3, 1], ear: [4, 1] };
+  const PIPS = { kick: [146, 208, 270], burner: [539, 600, 662], still: [920, 983, 1046] };
+  const cell = k => { const [c, w] = SPOT[k]; return [COL[c] - 188, w ? 380 : 28, 376, w ? 362 : 352]; };
+  const at = ([x, y, w, h], [X, Y, W, H]) => `left:${(x - X) / W * 100}%;top:${(y - Y) / H * 100}%;width:${w / W * 100}%;height:${h / H * 100}%;`;
+  const pane = (r, c, cls, more = '') => `<b class="pw ${cls}" style="${at(r, c)}background-size:${2000 / r[2] * 100}% ${800 / r[3] * 100}%;background-position:${r[0] / (2000 - r[2]) * 100}% ${r[1] / (800 - r[3]) * 100}%;${more}"></b>`;
+  function part(k) {
+    const c = cell(k), [x, y] = c, tog = KIND[k].startsWith('tog');
+    return pane(c, c, '') + (k === 'bypass' ? pane([x, y, 246, 258], c, 'on sw') + pane([298, y, 130, 258], c, 'on y heat') : tog ? pane([x, y, 376, 258], c, 'on sw') : KIND[k] === 'btn' && k !== 'foam' ? pane([x, 440, 376, 198], c, 'on cap') + PIPS[k].map(p => pane([p - 31, 380, 62, 60], c, 'on pip')).join('') : pane([x, 425, 376, 212], c, 'on dial'))
+      + `<span style="${at([x + 28, y < 100 ? 290 : 641, 320, 80], c)}">${LABEL[k][0]}</span>`;
+  }
+  let fitted = null;
   function render() {
     lever();
     let el = $('#rigs'); cool();
     if (st().resNote) { st().resNote = 0; setTimeout(() => { api.msg('Tobiah', 'I\'ve changed what we keep in the reserve tank. It\'s fuel pressed with quickiron now, and I\'ve filled it to the top. It burns so slowly that we only do half speed on it, but it lasts four times as long. You switch to it with the Reserve switch when you want it. It doesn\'t mix with the main tank.'); refresh(); }, 1200); }
     if (!el) { el = document.createElement('div'); el.id = 'rigs'; el.style.cssText = 'position:absolute;left:1262px;top:985px;width:420px;height:120px'; $('#ui').appendChild(el); } // until the bridge layout places it
-    const list = PANEL.filter(has), h = st().heat; el.classList.toggle('bare', !list.length && !has('green')); el.classList.toggle('many', list.length > 8); el.classList.toggle('two', list.length > 5); el.classList.toggle('tubed', !!has('green'));
-    el.innerHTML = list.map((k, i) => { const lit = k === 'ear' ? earLit() : k === 'foam' ? !foamLeft() : k === 'still' ? st().tonic > 0 : k === 'burner' ? S().crates > 0 : k === 'kick' ? bottles() > 0 : on(k);
-      return `<button class="rig ${KIND[k]} ${lit ? 'lit' : ''}" data-rig="${k}" style="--r:${[-2, 1.5, -1, 2, 1, -1.5, .5, -2.5, 1.5, -1][i]}deg" aria-label="${LABEL[k][0]}. ${say(k)}" ${KIND[k].startsWith('tog') ? `aria-pressed="${on(k)}"` : ''}>${k === 'bypass' ? `<u class="heat ${h >= 70 ? 'r' : h >= 35 ? 'a' : ''}"><s style="height:${h}%"></s></u>` : k === 'reserve' ? `<u class="heat lvl"><s style="height:${resNow() / resMax() * 100}%"></s></u>` : k === 'kick' ? `<u class="pipz">${[0, 1, 2].map(n => `<s class="${n < bottles() ? 'on' : ''}"></s>`).join('')}</u>` : ''}<i></i><span>${LABEL[k][0]}</span><small>${LABEL[k][1]}</small></button>`; }).join('') + '<div class="blank"></div>'.repeat((list.length > 5 ? 10 : 5) - list.length) + (has('green') ? '<div class="tube" title="Green tank"></div>' : '');
-    el.querySelectorAll('.rig').forEach(b => { const k = b.dataset.rig; b.onclick = () => press(k); const show = () => tip(LABEL[k][1], Math.min(1525, el.offsetLeft + b.offsetLeft + b.offsetWidth / 2), el.offsetTop + b.offsetTop); b.onmouseenter = b.onfocus = show; b.onmouseleave = b.onblur = () => tip(); });
+    const list = PANEL.filter(has), h = Math.round(st().heat), kicking = S().flight && S().flight.kick; el.classList.toggle('bare', !list.length);
+    const key = list.join(); if (el.dataset.key !== key) { el.dataset.key = key;
+      el.innerHTML = list.map(k => `<button class="rig ${KIND[k]} ${fitted && !fitted.includes(k) ? 'fresh' : ''}" data-rig="${k}" style="${at(cell(k), [0, 0, 2000, 800])}">${part(k)}</button>`).join('');
+      el.querySelectorAll('.rig').forEach(b => { const k = b.dataset.rig; b.onclick = () => press(k); const show = () => tip(LABEL[k][1], Math.min(1525, el.offsetLeft + b.offsetLeft + b.offsetWidth / 2), el.offsetTop + b.offsetTop); b.onmouseenter = b.onfocus = show; b.onmouseleave = b.onblur = () => tip(); }); }
+    fitted = list;
+    el.querySelectorAll('.rig').forEach(b => { const k = b.dataset.rig, tog = KIND[k].startsWith('tog'), n = { kick: bottles(), burner: S().crates, still: st().tonic }[k] || 0;
+      b.setAttribute('aria-label', `${LABEL[k][0]}. ${say(k)}`); if (tog) { b.setAttribute('aria-pressed', !!on(k)); b.classList.toggle('lit', !!on(k)); }
+      b.classList.toggle('in', k === 'kick' && !!kicking); b.querySelectorAll('.pip').forEach((p, i) => p.classList.toggle('y', i < n));
+      const d = b.querySelector('.dial'); if (d) d.classList.toggle('y', k === 'ear' ? !!earLit() : !foamLeft());
+      const g = b.querySelector('.heat'); if (g) { g.classList.toggle('r', h >= 70); g.classList.toggle('y', h > 0); g.style.clipPath = h >= 98 ? '' : `inset(${(228 - 90 * h / 100 - 28) / 258 * 100}% 0 0 0)`; } }); // the glass fills from the bottom
   }
 
   /* ---------------------------------------------------- log and cards */
@@ -459,7 +494,7 @@ window.RimInv = api => {
   function detail(k) {
     const j = st().job, it = ITEMS[k], bench = j ? `<p class="mute">On the bench: ${low(ITEMS[j.k].n)}, ${Math.max(0, j.until - S().t)} h left.</p>` : '';
     if (k === 'bin') return binDetail(bench);
-    if (it && has(k)) return sec(it.n) + `<p class="mute">${lead(k) === 'C' ? 'Yours' : st().built[k].by ? 'Fitted at ' + st().built[k].by : 'Made by ' + names(k)}</p><p>${it.does}</p>` + (k === 'reserve' ? `<p>Holding ${Math.round(resNow())} of ${resMax()} m³. Repair yards sell more.</p>` : k === 'kick' ? `<p>${bottles()} of 3 bottles full.</p>${bottles() < 3 && S().cargo.gas >= 1 ? `<p>${A('rework:fill', 'Fill from brightgas, 10 m³ ▸')}</p>` : ''}` : '') + (st().built[k].flaw ? `<p class="warn">Flaw: ${low(it.flaw)}. ${S().crates ? '' : 'A spare would fix it.'}</p>${S().crates ? `<p>${A('rework:' + k, 'Put it right, 1 spare ▸')}</p>` : ''}` : '') + `<p>${A('rig:', 'All built aboard ▸')}</p>`;
+    if (it && has(k)) return sec(it.n) + `<p class="mute">${lead(k) === 'C' ? 'Yours' : st().built[k].by ? 'Fitted at ' + st().built[k].by : 'Made by ' + names(k)}</p><p>${it.does}</p>` + (k === 'reserve' ? `<p>Holding ${Math.round(resNow())} of ${resMax()} m³. Repair yards sell more.</p>` : k === 'kick' ? `<p>${bottles()} of 3 bottles full.</p>${bottles() < 3 && S().cargo.gas >= 1 ? `<p>${A('rework:fill', 'Fill from brightgas, 10 m³ ▸')}</p>` : ''}` : '') + (window.RimShip && RimShip.has(k) ? `<p>${A('see:' + k, 'See it on the ship ▸')}</p>` : '') + (st().built[k].flaw ? `<p class="warn">Flaw: ${low(it.flaw)}. ${S().crates ? '' : 'A spare would fix it.'}</p>${S().crates ? `<p>${A('rework:' + k, 'Put it right, 1 spare ▸')}</p>` : ''}` : '') + `<p>${A('rig:', 'All built aboard ▸')}</p>`;
     return sec('Built aboard') + Object.keys(ITEMS).filter(has).map(q => `<p>▸ ${A('rig:' + q, ITEMS[q].n)}${st().built[q].flaw ? ' <span class="warn">flawed</span>' : ''} <span class="mute">${st().built[q].by || names(q)}</span></p>`).join('') + bench + `<p>${A('rig:bin', 'Scrap parts ▸')}</p>`;
   }
   const ripeNow = k => ITEMS[k] && !has(k) && !st().job && !lacks(k).length && !wait(k); // also one they turned down a while ago
@@ -473,5 +508,5 @@ window.RimInv = api => {
   const chip = () => has('mule') ? '<span class="mule" title="The Mule: faster searches, better odds"><svg viewBox="0 0 40 26"><path d="M3 15l4-8h14l3 5h11l2 6H3z" fill="none" stroke="#ffc65a" stroke-width="2"/><g fill="#1a120c" stroke="#ffc65a" stroke-width="2"><circle cx="9" cy="20" r="4"/><circle cx="20" cy="20" r="4"/><circle cx="31" cy="20" r="4"/></g><circle cx="29" cy="14.500" r="1.200" fill="#ffc65a"/><circle cx="33" cy="14.500" r="1.200" fill="#ffc65a"/></svg></span>' : '';
 
   const events = { scrap: evScrap, dry, heard, idea: () => moment(), overheat: () => { S().parts.coolant = Math.min(S().parts.coolant, 20); snd.alarm(); travel('Ran the bypass too hot'); api.evFire(); } };
-  return { ITEMS, PARTS, sift, plan, gain, scrap, ripe, st, felt, moment, found, step, ticked, arrived, events, fireOpts, patrolOpts, ambushOpts, lureOpts, airOpts, heldOpts, helps, short, late, has, armed, caught, airLoss, airGain, heldMul, skill, siteOdds, siteHours, sawCheck, render, rows, making, detail, rework, crewTags, crewOpts, chip, pitch, press, reserve, full, pace, hourly, drain, drive, fits, outrun, bottles, useBottle };
+  return { ITEMS, PARTS, sift, plan, gain, scrap, ripe, st, felt, moment, found, step, ticked, arrived, events, fireOpts, patrolOpts, ambushOpts, lureOpts, airOpts, heldOpts, helps, short, late, has, armed, slips, hidden, caught, airLoss, airGain, heldMul, skill, siteOdds, siteHours, sawCheck, render, rows, making, detail, rework, crewTags, crewOpts, chip, pitch, press, reserve, full, pace, hourly, drain, drive, fits, outrun, bottles, useBottle };
 };

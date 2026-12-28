@@ -1,0 +1,91 @@
+// market.js: what kind of thing a good is, what every town pays for it right now, and how a price compares with the rest.
+//
+// NEW GOOD? Give it a class in CLASS below (or, for a rich world's good, in its own line in bounty.js). A class is one of the keys of
+// KIND: it has a name, a color and an icon, used everywhere the good is shown. A good with no class shows a plain crate.
+// Special cargo (S.cargo) has a class here too, and the towns that pay well for it are listed in CARGO in game.js.
+//
+// Prices are not set here. quote() reads the same numbers the stores pay: the town's own price, booms, Core orders, and how much of it
+// the town has bought lately. Loads after bounty.js and before game.js.
+(function (root) {
+  const B = root.RimBounty, G = root.RimGen, ECO = root.RimEco;
+  const KIND = Object.assign(B.KIND, {
+    food:  { n: 'Food and seed', c: '#d9e36a', p: 'M16 29V11M16 11c-3-3-3-6 0-8 3 2 3 5 0 8zM16 18c-4 0-7-2-7-6 4 0 7 2 7 6zM16 18c4 0 7-2 7-6-4 0-7 2-7 6zM16 26c-4 0-7-2-7-6 4 0 7 2 7 6zM16 26c4 0 7-2 7-6-4 0-7 2-7 6z' },
+    water: { n: 'Water and air', c: '#6fb8ff', p: 'M16 3c3 4 4 6 4 8a4 4 0 0 1-8 0c0-2 1-4 4-8zM4 21c3-3 5-3 8 0s5 3 8 0 5-3 8 0M4 27c3-3 5-3 8 0s5 3 8 0 5-3 8 0' },
+    cloth: { n: 'Cloth and fiber', c: '#f3e3c8', p: 'M8 5h16M8 27h16M11 5v22M21 5v22M11 9l10 4M11 14l10 4M11 19l10 4' },
+    build: { n: 'Building material', c: '#e09a6a', p: 'M4 7h24v18H4zM4 13h24M4 19h24M13 7v6M21 13v6M10 13v6M16 19v6' },
+    metal: { n: 'Metal', c: '#b9c7d6', p: 'M10 6h12l3 8H7zM6 17h9l2 9H3zM18 17h8l3 9H19z' },
+    power: { n: 'Heat, light and power', c: '#ffe45c', p: 'M18 3L7 18h8l-2 11 12-16h-8z' },
+    tool:  { n: 'Tools and instruments', c: '#ff9a5c', p: 'M16 9.500a6.500 6.500 0 1 0 .1 0zM16 3v5M16 24v5M3 16h5M24 16h5M6.800 6.800l3.600 3.600M21.600 21.600l3.600 3.600M25.200 6.800l-3.600 3.600M10.400 21.600l-3.600 3.600' },
+    med:   { n: 'Medicine', c: '#ff8f9c', p: 'M12 5h8v7h7v8h-7v7h-8v-7H5v-8h7z' },
+    arms:  { n: 'Weapons', c: '#ff6a4a', p: 'M16 8a8 8 0 1 0 .1 0zM16 3v8M16 21v8M3 16h8M21 16h8' },
+  });
+  KIND.gem.n = 'Crystal and mineral'; KIND.tar.n = 'Oil and fuel';
+  const CLASS = {};
+  const put = (k, s) => s.split(' ').forEach(g => CLASS[g] = k);
+  put('food', 'grain salt spice nightwheat patseed tellhoney winterfruit keepbread glowsugar redcorn seed stores');
+  put('water', 'water lungkelp rainseed dewbead cores ice');
+  put('cloth', 'hides cloth memcloth hushfelt darkcloth cliffhemp ghostbark nightwool');
+  put('build', 'timber glass holdfast rootbrick featherstone clearsheet burnlac');
+  put('metal', 'ore coldweld cinderfoam bootmetal slowsteel quick');
+  put('power', 'nightglass windcell splicevine sunsalt emberstone heavyice coldwire heliumdust firework');
+  put('tool', 'tools signink stormglass parts');
+  put('med', 'meds frostblood bathculture sleepsalt kessit serum');
+  put('leaf', 'mendleaf tellmoss lulltea');
+  put('gem', 'clockstone bitterspar echostone tallystone crystal pearl');
+  put('tar', 'calmoil gas oil');
+  put('arms', 'arms');
+
+  const bare = k => k.slice(0, 2) === 'g-' ? k.slice(2) : k; // 'g-grain' (holds.js) or 'grain'
+  const kind = k => { const g = bare(k); return B.GOODS[g] ? B.GOODS[g][1] : CLASS[g] || ''; };
+  const CRATE = '<svg class="gk" style="color:#a99f8c" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 9l12-5 12 5v14l-12 5-12-5zM4 9l12 5 12-5M16 14v14"/></svg>';
+  const svgOf = k => KIND[k] ? `<svg class="gk" style="color:${KIND[k].c}" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${KIND[k].p}"/></svg>` : CRATE;
+  for (const k in KIND) B.icons['b_' + k] = svgOf(k); B.icons.b_ = CRATE; // the names used for an option's icon in card()
+  const icon = k => 'b_' + kind(k), mini = k => `<span class="gki" title="${(KIND[kind(k)] || { n: 'Goods' }).n}">${svgOf(kind(k))}</span>`;
+
+  const PLANET = '<svg class="mki" viewBox="0 0 20 16" role="img" aria-label="Planet" fill="none" stroke="currentColor" stroke-width="1.500"><circle cx="10" cy="8" r="4.600" fill="currentColor" fill-opacity=".35"/><ellipse cx="10" cy="8" rx="9" ry="2.600" transform="rotate(-18 10 8)"/></svg>';
+  const CLUSTER = '<svg class="mki" viewBox="0 0 20 16" role="img" aria-label="Star cluster" fill="currentColor"><path d="M8 2.200l1.300 4 4 1.300-4 1.300-1.300 4-1.300-4-4-1.300 4-1.300z"/><circle cx="15.500" cy="3.500" r="1.700"/><circle cx="16.500" cy="10" r="1.300"/><circle cx="13.300" cy="13.500" r="1.500"/><circle cx="3" cy="2.800" r="1.200"/><circle cx="3.600" cy="13" r="1.200"/></svg>';
+
+  // a: what game.js hands over
+  function play(a) {
+    const S = () => a.S, r1 = n => +n.toFixed(1), per = v => `${r1(v / 10)} cr`; // v is for 10 m³, like every price in the code
+    const home = () => S().world || 'reach', secOf = w => a.sec(w), secName = w => a.secName(w).replace(' Sector', '');
+    let memo = {}, stamp = '';
+    // every town that wants it, and what the next 10 m³ would fetch there today. Best first
+    function buyers(k) {
+      const now = `${S().t}|${home()}|${S().place}|${JSON.stringify(S().sat || {})}`; if (now !== stamp) { memo = {}; stamp = now; }
+      if (memo[k]) return memo[k]; const g = k.slice(0, 2) === 'g-' ? k.slice(2) : '', out = [];
+      const add = (id, v) => { const w = a.worldOf(id); out.push({ id, w, v, sec: secOf(w), d: a.away(w) }); };
+      if (g) { for (const id of a.towns()) { const v = a.price(id, g); if (v) add(id, v); } }
+      else for (const [id, v] of a.special(k)) add(id, v);
+      return memo[k] = out.sort((x, y) => y.v - x.v || x.d - y.d);
+    }
+    const mean = l => l.length ? l.reduce((n, x) => n + x.v, 0) / l.length : 0;
+    // the average of the towns that want it, in this cluster if there are any
+    function average(k) { const l = buyers(k), me = l.filter(x => x.sec === secOf(home())); return { v: mean(me.length ? me : l), near: !!me.length }; }
+    const sign = (v, avg) => !avg ? '' : v > avg * 1.03 ? 'up' : v < avg * .97 ? 'dn' : 'eq';
+    const tag = (v, avg) => { const s = sign(v, avg); return `<b class="mk ${s}">${{ up: '▲ ', dn: '▼ ', eq: '= ' }[s] || ''}${per(v)}</b>`; };
+    const dist = x => x.id === S().place && S().phase === 'planet' ? 'here' : x.w === home() ? 'this planet' : x.d < 1 ? 'this star' : `${x.d} day${x.d > 1 ? 's' : ''}`;
+    const L = t => `<span class="mkl">${t}</span>`;
+    const avgTxt = A => `average ${per(A.v)}${A.near ? '' : ' elsewhere'}`;
+    const bestTxt = x => `Best ${per(x.v)}, ${a.PLACES[x.id].name}${x.d >= 1 ? `, ${x.d} d` : ''}`;
+    // the two short lines under a good you could sell here for v
+    function sellLine(k, v) { const l = buyers(k), A = average(k); if (!l.length) return L(`${per(v)} a m³. Nobody is looking for it`); return L(`${tag(v, A.v)} a m³, ${avgTxt(A)}`) + L(v >= l[0].v - .5 ? 'Best price today' : bestTxt(l[0])); }
+    // and under a good you could buy here for v: green when towns pay more for it than it costs
+    function buyLine(k, v) { const l = buyers(k), A = average(k); return l.length ? L(`${per(v)} a m³. Sells for about <b class="mk ${A.v > v ? 'up' : 'dn'}">${per(A.v)}</b>${A.near ? '' : ' elsewhere'}`) + L(bestTxt(l[0])) : L(`${per(v)} a m³. Nobody is looking for it`); }
+    // the whole picture, one block for each cluster: the average, and the town that pays the most
+    function table(k) {
+      const l = buyers(k), me = secOf(home()), secs = [...new Set([me, ...l.map(x => x.sec)])]; if (!l.length) return '<p class="mute">No town is looking for this. Any market will take it, but they won\'t pay much.</p>';
+      return `<div class="mkt">${secs.map(s => { const q = l.filter(x => x.sec === s), x = q[0], n = x ? secName(x.w) : secName(home()), boom = x && a.boomEnd(x.w);
+        return `<div class="${x && x === l[0] ? 'top' : ''}"><p class="mkh"><span>${CLUSTER}${n}</span><em>${x ? `average ${per(mean(q))}` : 'nobody wants it'}</em></p>` + (x ? `<p class="mkb"><span><b>${a.PLACES[x.id].name}</b><i>${PLANET}${a.worldName(x.w)}</i></span><em>${per(x.v)}<small>${dist(x)}</small></em></p>${x === l[0] || boom ? `<p class="mkn">${[x === l[0] ? 'Highest price today' : '', boom ? `booming until day ${boom}` : ''].filter(Boolean).join(', ')}</p>` : ''}` : '') + '</div>'; }).join('')}</div>`;
+    }
+    const title = (k, name) => `<h3 class="shop mkt1">${mini(k)}<span>${name[0].toUpperCase() + name.slice(1)}<small>${(KIND[kind(k)] || { n: 'Goods' }).n}</small></span></h3>`;
+    const what = k => ECO.HOW[bare(k)] ? `<p class="q">${ECO.HOW[bare(k)]}</p>` : '';
+    // an ordinary good on a market shelf. Rich worlds' goods have their own card (goodCard in bounty.js), with the same table on it
+    function goodCard(g, cost, back) {
+      const s = S(), n = s.hold[g] || 0, buy = m => ({ t: `Buy ${m * 10} m³`, vol: m, icon: icon(g), cost: `${cost * m} cr`, dis: s.credits < cost * m || !a.fits(m), fn: () => { a.money(-cost * m); s.hold[g] = (s.hold[g] || 0) + m; a.sync(); goodCard(g, cost, back); } });
+      return a.card({ close: true, html: title(g, a.gName(g)) + what(g) + `<p class="sline">${n ? `You hold ${a.vol(n)}. ` : ''}It costs ${per(cost)} a m³ here.</p><h5 class="mkc">What towns pay for a m³</h5>` + table('g-' + g), opts: [buy(1), buy(3), { t: 'Back', fn: back }] });
+    }
+    return { buyers, average, sellLine, buyLine, table, title, what, goodCard, mini, icon, kind, tag };
+  }
+  root.RimMarket = { KIND, CLASS, kind, icon, mini, svg: svgOf, play };
+})(window);

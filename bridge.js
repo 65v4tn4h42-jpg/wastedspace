@@ -18,7 +18,7 @@ window.RimBridge = api => {
     let g = 0; for (const x of idl().gaps) g += x.n * cl(1 - (s.t - x.t) / FADE, 0, 1); g = Math.min(25, Math.round(g)); if (g) F('Hours with no ID signal', g);
     for (const [n, x] of api.holds().risk()) H(x, n);
     if (s.pass) H('A stowaway', 20);
-    if (s.gear.reins) H('Reins', 12); if (s.gear.spoof) H('A transponder spoofer', 6); if (api.banned()) H('A banned cabin liner', api.banned()); if (api.armed()) H('A loaded clamp gun', 12); if (api.illegal && api.illegal()) H('A rail gun', 15); if (s.seen.badPapers && !s.seen.papersCaught) H('New papers that may not pass a close check', 15);
+    if (s.gear.reins) H('Reins', 12); if (s.gear.spoof) H('A transponder spoofer', 6); if (api.banned()) H('A banned cabin liner', api.banned()); if (api.armed()) api.hood && api.hood() ? H('A loaded clamp gun, under its hood', 3) : H('A loaded clamp gun', 12); if (api.illegal && api.illegal()) H('A rail gun', 15); if (s.seen.badPapers && !s.seen.papersCaught) H('New papers that may not pass a close check', 15);
     const sum = l => l.reduce((a, x) => a + x.n, 0), f = cl(sum(file), 0, 100), b = cl(sum(hold), 0, 100 - f);
     return { file, hold, f, b, word: f >= 70 ? 'Wanted' : f >= 40 ? 'Flagged' : f >= 15 ? 'Watched' : 'Clear', cls: f >= 40 ? 'r' : f >= 15 ? 'a' : 'g' };
   }

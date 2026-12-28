@@ -1,6 +1,6 @@
 /* The phone layout (pocket.js). Everything here is under body.pk, except the button that switches layouts. */
 #deck,#pkTop{display:none}
-#pkSwap{position:fixed;right:8px;bottom:8px;z-index:70;width:44px;height:44px;border-radius:50%;font-size:22px;line-height:1;color:#d8ccb4;background:rgba(0,0,0,.6);border:1px solid rgba(255,230,190,.25)}#pkSwap[hidden]{display:none}
+#pkSwap{position:fixed;right:8px;top:8px;z-index:70;width:44px;height:44px;border-radius:50%;font-size:22px;line-height:1;color:#d8ccb4;background:rgba(0,0,0,.6);border:1px solid rgba(255,230,190,.25)}#pkSwap[hidden]{display:none}
 .pk #pkSwap{top:6px;right:8px;bottom:auto;width:40px;height:40px;font-size:18px;z-index:12}
 .pk.wide #pkSwap{right:auto;left:104px}
 .pk #stage{left:0;top:0;transform-origin:0 0}
@@ -43,7 +43,7 @@
 .pk #range{padding-bottom:6px}.pk .rs{min-height:40px}.pk .lfoot button{height:44px;min-width:40px}.pk .lfoot .grow,.pk .lfoot .ftxt{display:none}
 .pk #pkShip{flex-wrap:wrap;align-content:flex-start;gap:14px 12px;padding:12px 12px 24px}
 .pk #hold{position:relative;left:0;top:0;width:454px;height:204px;zoom:.8;flex:none;margin:0 auto}
-.pk #coreBox,.pk #rigs,.pk #rigs.many{position:relative;left:0;top:0;width:100%;max-width:420px;flex:none}
+.pk #coreBox,.pk #rigs{position:relative;left:0;top:0;width:100%;max-width:420px;flex:none}.pk #rigs{height:auto;aspect-ratio:5/2;max-width:460px}
 .pk #lights,.pk #life,.pk #warnLamp{position:relative;left:0;top:0;height:66px;flex:none}.pk #lights{width:300px}.pk #life{width:104px}
 .pk #warnLamp{width:52px;background:linear-gradient(170deg,#4b4336,#2a251d 60%,#1a1712)}.pk #warnLamp.bad{background:#8a5a10;animation:blink 1s infinite}
 .pk #rigs:not(:has(.rig)){display:none}

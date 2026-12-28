@@ -4,7 +4,7 @@
 (function (root) {
   const G = root.RimGen, ECO = root.RimEco, SEC = G.sector;
 
-  // Five kinds of wealth. Each has one symbol, used everywhere.
+  // Five kinds of wealth. Each has one symbol, used everywhere. market.js adds the classes of all the other goods.
   const KIND = {
     leaf: { n: 'Plant medicine', c: '#8ef59a', p: 'M6 26C6 12 14 6 27 5c0 13-6 21-21 21zM6 26C11 19 15 15 21 11' },
     tar:  { n: 'Hydrocarbon', c: '#e8a860', p: 'M16 4c6 8 9 12 9 16a9 9 0 0 1-18 0c0-4 3-8 9-16zM12 21a4 4 0 0 0 4 4' },
@@ -12,7 +12,7 @@
     hoof: { n: 'Livestock', c: '#ffc65a', p: 'M5 8c0 5 3 6 6 6M27 8c0 5-3 6-6 6M10 13c0-3 3-5 6-5s6 2 6 5v5c0 5-2 9-6 9s-6-4-6-9zM13 22h1M18 22h1' },
     paw:  { n: 'Working animal', c: '#ffb0a0', p: 'M16 16c4 0 7 4 7 7s-3 4-7 4-7-1-7-4 3-7 7-7zM7 13v2M12 7v3M20 7v3M25 13v2' },
   };
-  const svg = k => `<svg viewBox="0 0 32 32" fill="none" stroke="${KIND[k].c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${KIND[k].p}"/></svg>`;
+  const svg = k => root.RimMarket ? root.RimMarket.svg(k) : `<svg viewBox="0 0 32 32" fill="none" stroke="${KIND[k].c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${KIND[k].p}"/></svg>`;
 
   // key: [name, kind, base price a tonne, what it is, what it does for the ship, { who buys it: why }]
   // aboard: use = spend a tonne. buff = lasts d days for everybody who has the skill (after = what it costs them when it wears off). pet = one working animal lives with the crew and takes no hold space. Livestock feeds the crew each day it is aboard.
@@ -141,7 +141,6 @@
     const adopt = (g, then) => { const old = S().pet; drop(g, 1); if (old) S().hold[old] = (S().hold[old] || 0) + 1; S().pet = g; a.travel(`A ${GOODS[g][0].replace(/s$/, '')} joined the crew`); a.note(effect(g), 'p');
       a.outcome({ txt: `${GOODS[g][4].pet}.${old ? ` The ${GOODS[old][0]} goes back in the hold.` : ''}`, then }); };
     // one good, on one card: what it is, what it does for you, who wants it, and the button that matters
-    const where = g => buyersOf(g).map(([w, y]) => `<b>${worldName(w)}</b><span style="opacity:.65">, ${starName(w)}</span> · ${y}`).join('<br>');
     function goodCard(g, o) {
       const id = S().place, n = held(g), price = o.shop ? askAt(id, g) : 0, bulk = Math.round(price * 3 * .92 / 5) * 5, room = k => a.cargoT() + k <= CAP, e = ab(g), again = () => goodCard(g, o), opts = [];
       const buy = (k, c) => () => { a.money(-c); S().hold[g] = (S().hold[g] || 0) + k; a.sync(); again(); };
@@ -149,10 +148,10 @@
       if (n && e.use) opts.push({ t: e.use, sub: `−10 m³ · ${effect(g)}`, icon: 'b_' + kind(g), fn: () => use(g, o.back) });
       if (n && e.pet) opts.push({ t: S().pet ? 'Swap it for the one aboard' : 'Keep it with the crew', sub: `Takes no hold space · ${effect(g)}`, icon: 'b_paw', fn: () => adopt(g, o.back) });
       opts.push({ t: 'Back', fn: o.back });
-      a.card({ html: `<p class="q" style="display:flex;gap:12px;align-items:center;margin-bottom:6px"><span style="width:30px;height:30px;flex:none">${svg(kind(g))}</span><b>${cap(GOODS[g][0])}</b></p><p class="q">${GOODS[g][3]}</p><p style="margin:0 0 10px;font-size:16px;line-height:1.5"><span style="opacity:.65">Who pays for it</span><br>${where(g)}</p>`, opts });
+      a.card({ close: true, html: `${a.market().title(g, GOODS[g][0])}<p class="q">${GOODS[g][3]}</p>${effect(g) ? `<p class="sline">Use it aboard: ${effect(g)}</p>` : ''}${price ? `<p class="sline">It costs ${price / 10} cr a m³ here.</p>` : ''}<h5 class="mkc">What towns pay for a m³</h5>${a.market().table('g-' + g)}`, opts });
     }
     // what a rich world sells at its markets, and whether there is anything new to go out for
-    const wares = (id, w, back) => RICH[w].goods.map(g => ({ t: cap(GOODS[g][0]), sub: (held(g) ? `You hold ${M3(held(g))} m³ · ` : '') + (effect(g) || KIND[kind(g)].n.toLowerCase()), vol: 1, icon: 'b_' + kind(g), cost: `${askAt(id, g)} cr`, fn: () => goodCard(g, { shop: 1, back }) }));
+    const wares = (id, w, back) => RICH[w].goods.map(g => ({ t: cap(GOODS[g][0]), sub: (held(g) ? `You hold ${M3(held(g))} m³` : '') + a.market().buyLine('g-' + g, askAt(id, g)), vol: 1, icon: 'b_' + kind(g), cost: `${askAt(id, g)} cr`, fn: () => goodCard(g, { shop: 1, back }) }));
     const canGo = w => !!RICH[w].go && !(S().seen['wild_' + w] && S().t - S().seen['wild_' + w] < 8 * 24);
     function outing(id, w) {
       const [q, who, win, lose] = RICH[w].go, R = RICH[w], h = G.hash(w + Math.floor(S().t / 24));
@@ -169,7 +168,7 @@
       a.card({ close: true, html: `<p class="q">${M3(a.cargoT())} of ${M3(CAP)} m³ aboard.</p>`, opts: [
         ...(p ? [{ t: cap(GOODS[p][0]), sub: `With the crew · ${effect(p)}`, icon: 'b_paw', vol: 1, dis: a.cargoT() + 1 > CAP, cost: 'To the hold', fn: () => { S().hold[p] = (S().hold[p] || 0) + 1; S().pet = null; hold(); } }] : []),
         ...rich.map(g => ({ t: cap(GOODS[g][0]), sub: effect(g) || KIND[kind(g)].n, icon: 'b_' + kind(g), cost: `${M3(held(g))} m³`, fn: () => goodCard(g, { back: hold }) })),
-        ...plain.map(g => ({ t: cap(G.GOODS[g][0]), sub: ECO.HOW[g] && ECO.WHERE[g] ? 'Wanted at ' + Object.keys(SEC.worlds).filter(w => ECO.wants(w).some(([k]) => k === g)).slice(0, 2).map(worldName).join(' and ') : 'Common freight', icon: 'crate', cost: `${M3(S().hold[g])} m³`, dis: true })),
+        ...plain.map(g => ({ t: cap(G.GOODS[g][0]), sub: KIND[a.market().kind(g)] ? KIND[a.market().kind(g)].n : '', icon: a.market().icon(g), cost: `${M3(S().hold[g])} m³`, fn: () => a.card({ close: true, html: a.market().title(g, G.GOODS[g][0]) + a.market().what(g) + '<h5 class="mkc">What towns pay for a m³</h5>' + a.market().table('g-' + g), opts: [{ t: 'Back', fn: hold }] }) })),
       ] });
     }
     // once a day: fresh food, good company, and news of the latest strike

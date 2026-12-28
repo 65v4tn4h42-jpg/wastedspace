@@ -32,19 +32,20 @@
     const key = (id, k) => k.slice(0, 2) === 'g-' ? id + k.slice(2) : id + '~' + k; // S.sat. products.js reads the goods in it, so special cargo is kept apart
     function sellRows(o, x, again, own) {
       const id = S().place, town = a.PLACES[id].name, N = a.needs(), T = [], kinds = []; // kinds: what is promised to a job
-      const row = (name, k, n, p, sub, take) => {
+      const M = a.market(), now = (k, p) => p * a.sum1(key(id, k)); // what the next 10 m³ fetches, after what they have bought lately
+      const row = (name, k, n, p, sub, take, why) => {
         const pay = m => a.sum(key(id, k), m, p), go = m => () => { const v = pay(m); S().sat = S().sat || {}; S().sat[key(id, k)] = { n: a.sat(key(id, k)) + m, t: S().t }; take(m); a.money(v); a.note(`−${N.m3(m)} ${name}`, 'n'); a.markNew('SHIP'); a.travel(`Sold ${N.m3(m)} of ${name} at ${town}`); again(); };
-        // more than one load: choose how much. All of it comes first, because that is the quick way to make room
-        const pick = () => a.card({ close: true, html: head(cap(name), 'Sell') + `<p class="q">How much?</p><p class="sline">You have ${N.m3(n)} to sell. Free in the hold: ${N.free()}</p>`, opts: [...new Set([n, r1(n / 2) >= 1 ? Math.round(n / 2) : 0, 1])].filter(m => m > 0 && m <= n).map(m => ({ t: m === n ? `All of it, ${N.m3(m)}` : N.m3(m), icon: 'coin', cost: `+${pay(m)} cr`, fn: go(m) })).concat({ t: 'Back', fn: again }) });
-        T.push({ t: `${cap(name)}, ${N.m3(n)}`, sub, icon: 'coin', cost: `+${pay(n)} cr`, fn: n > 1.05 ? pick : go(n) });
+        // the good on its own card: who pays what, and how much to sell. All of it comes first, because that is the quick way to make room
+        const pick = () => a.card({ close: true, html: k === 'stores' ? head(cap(name), 'Sell') + `<p class="sline">You have ${N.m3(n)} to spare. Free in the hold: ${N.free()}</p>` : M.title(k, name) + `<p class="sline">${why ? (/^(They|Mae) /.test(why) ? `${why}. ` : `Wanted here: ${why[0].toLowerCase() + why.slice(1)}. `) : ''}They pay ${M.tag(now(k, p), M.average(k).v)} a m³ here.</p><h5 class="mkc">What towns pay for a m³</h5>` + M.table(k), opts: [...new Set([n, r1(n / 2) >= 1 ? Math.round(n / 2) : 0, 1])].filter(m => m > 0 && m <= n).map(m => ({ t: m === n ? `Sell all of it, ${N.m3(m)}` : `Sell ${N.m3(m)}`, icon: 'coin', cost: `+${pay(m)} cr`, fn: go(m) })).concat({ t: 'Back', fn: again }) });
+        T.push({ t: `${cap(name)}, ${N.m3(n)}`, sub, icon: M.icon(k), cost: `+${pay(n)} cr`, fn: pick });
       };
       for (const l of a.lots()) {
         if (l.own || l.k.slice(0, 2) === 'j-' || own.includes(l.k)) continue;
         const kept = l.parts.filter(p => p.job.id !== 'cores'), n = r1(l.t - kept.reduce((t, p) => t + p.t, 0)), name = a.nameOf(l.k);
         if (kept.length) kinds.push(`${name}, ${N.m3(kept.reduce((t, p) => t + p.t, 0))}`);
-        if (n < .05 || l.hot && o.core) continue; const f = offer(o, l.k, x), best = f.why ? null : a.best(l.k, f.p); if (!f.p) continue;
-        if (l.k === 'cores') { T.push({ t: `Water purifiers, ${N.m3(n)}`, sub: `Not needed here, so they pay less${best}`, icon: 'coin', cost: `+${Math.round(n * f.p)} cr`, fn: () => a.sellCores(f.p, town) }); continue; }
-        row(name, l.k, n, f.p, f.why || (f.here ? 'They make it here, so they pay less' : 'Not needed here, so they pay less') + best, m => a.drop(l.k, m));
+        if (n < .05 || l.hot && o.core) continue; const f = offer(o, l.k, x); if (!f.p) continue;
+        if (l.k === 'cores') { T.push({ t: `Water purifiers, ${N.m3(n)}`, sub: M.sellLine('cores', f.p), icon: M.icon('cores'), cost: `+${Math.round(n * f.p)} cr`, fn: () => a.sellCores(f.p, town) }); continue; }
+        row(name, l.k, n, f.p, M.sellLine(l.k, now(l.k, f.p)), m => a.drop(l.k, m), f.why || (f.here ? 'They make it here, so they pay less' : 'They don\'t need it here, so they pay less'));
       }
       const spare = Math.floor((S().cargo.stores - N.weigh(KEEP)) * 10) / 10; // food can go too, but never the last five days
       if (spare >= .3 && !o.quiet) row('food', 'stores', spare, r5(FOOD / x), `Leaves you ${N.vol(KEEP)}, ${KEEP} days for the crew`, m => a.galley().eat(m));
@@ -57,7 +58,7 @@
       const id = S().place, town = a.PLACES[id].name, key = id + (o.core ? 'c' : 'm'), f = o.core ? file() : null, d = o.core ? null : deal(id), x = f ? f.x : (d && d.ok ? OFF : 1) * (a.deal ? a.deal() : 1);
       if (tab) last[key] = tab;
       const again = () => o.again ? o.again() : open(o), T = { food: [], sell: [], fresh: [], goods: [], ship: [], under: [], desk: [] }, N = a.needs(), P = n => r5(n * x);
-      const buy = (tb, t, sub, price, icon, get, txt, off, vol) => { const p = tb === 'ship' ? P(price) : price; T[tb].push({ t, sub, vol, icon, cost: `${p} cr`, dis: S().credits < p || off, fn: () => { a.money(-p); get(); a.outcome({ txt, then: again }); } }); };
+      const buy = (tb, t, sub, price, icon, get, txt, off, vol, k) => { const p = tb === 'ship' ? P(price) : price; T[tb].push({ t, sub, vol, icon, cost: `${p} cr`, dis: k ? off : S().credits < p || off, look: k && { k, no: S().credits < p ? 'You don\'t have enough money' : '', back: again }, fn: () => { a.money(-p); get(); a.outcome({ txt, then: again }); } }); };
       if (f && f.no) return a.card({ close: true, html: head('Core store', town) + '<p class="q"><span class="bad">Your ship is on the wanted list. They won\'t sell you anything.</span></p>', opts: [...(o.extra || []).filter(e => e.tab === 'desk' || e.k), { t: 'Leave', fn: a.leave }] });
       const eat = !o.quiet && N.sells(id);
       if (eat) T.food.push(...N.foodOpts({ core: !!o.core, basic: !!o.core || !hasCore(id), x, back: again }));
@@ -65,8 +66,8 @@
       if (o.crate) buy('ship', 'Spare parts crate', `You have ${S().crates} · takes no hold space`, o.crate, 'crate', () => { S().crates++; a.note('+1 crate', 'p'); a.markNew('SHIP'); }, 'You get one crate of mixed spares.');
       if (o.svc !== false && eat) T.ship.push(...N.service(x, again));
       if (o.fits) T.ship.push(...a.inv().fits(again), ...a.yard().fits(again), ...a.bays(again, 'yard')); else if (o.svc !== false && eat) T.ship.push(...a.bays(again, 'any'));
-      if (o.decoy) buy('under', 'Decoy beacon', 'Looks like a ship on radar, so you can get away', o.decoy, undefined, () => { S().gear.decoy++; a.note('+1 decoy', 'p'); }, 'You get a decoy beacon, wrapped in newspaper.');
-      if (o.spoof) buy('under', 'Transponder spoofer', S().gear.spoof ? 'Already fitted' : 'Pass a patrol check as someone else', o.spoof, undefined, () => { S().gear.spoof = 1; a.note('Spoofer fitted', 'p'); }, 'They fit it round the back. Cash only.', !!S().gear.spoof);
+      if (o.decoy) buy('under', 'Decoy beacon', 'Looks like a ship on radar, so you can get away', o.decoy, undefined, () => { S().gear.decoy++; a.note('+1 decoy', 'p'); }, 'You get a decoy beacon, wrapped in newspaper.', false, undefined, 'decoy');
+      if (o.spoof) buy('under', 'Transponder spoofer', S().gear.spoof ? 'Already fitted' : 'Pass a patrol check as someone else', o.spoof, undefined, () => { S().gear.spoof = 1; a.note('Spoofer fitted', 'p'); }, 'They fit it round the back. Cash only.', !!S().gear.spoof, undefined, 'spoof');
       if (o.decoy || o.spoof || o.arms) T.under.push(...a.bays(again, 'under'));
       if (o.arms && S().cargo.arms) T.sell.push({ k: 'arms', t: 'Sell the rifles', sub: N.m3(S().cargo.arms), icon: 'coin', cost: `+${S().cargo.arms * o.arms} cr`, re: { I: 1 }, fn: () => { a.money(S().cargo.arms * o.arms); S().cargo.arms = 0; a.travel(`Sold rifles at ${town}`); a.outcome({ txt: 'They don\'t ask your name, and they don\'t give you a receipt.', then: again }); } });
       if (o.seedBuy) buy('goods', 'Seed stock', 'Nothing grows on the ice, so Hollin pays well', o.seedBuy, 'crate', () => { S().cargo.seed++; a.note('+10 m³ seed stock', 'p'); }, 'You get sacks stamped Brannock Agricultural.', !a.fits(1), 1);
@@ -74,6 +75,7 @@
       if (root.PROD_LIVE && eat) T[o.core ? 'fresh' : 'under'].push(...(o.core ? root.PROD_LIVE.shelf(again) : root.PROD_LIVE.gray(again))); // products.js: what the Core has announced
       if (!o.core) T.sell.push(...a.yard().waterOpts(again));
       (o.extra || []).forEach(e => T[e.tab || 'goods'].push(e));
+      for (const e of T.sell) if (e.k) { const v = (a.special(e.k).find(b => b[0] === id) || [])[1]; e.icon = a.market().icon(e.k); if (v) e.sub = (e.sub || '') + a.market().sellLine(e.k, v); } // sold with a scene of their own
       T.sell.push(...sellRows(o, x < 1 ? 1 : x, again, T.sell.map(e => e.k).filter(Boolean)));
 
       const tabs = Object.keys(TABS).filter(k => T[k].length); if (!tabs.includes(last[key])) last[key] = tabs[0];
