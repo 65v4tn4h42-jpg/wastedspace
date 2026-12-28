@@ -995,14 +995,14 @@ function onLogClick(e) {
   else if (type === 'use') { if (bigLog) toggleBig(); if (canLeave()) BT.goodCard(id, { back: closeCard }); return; }
   else if (type === 'map') { if (bigLog) toggleBig(); return openMap('planet', id || S.world); }
   else if (type === 'aim') { // from a job's hologram: point the ship there and show where to press next
-    const [ok, why] = courseState(id); snd.click(); if (!ok && !INV.helps(id)) return alert(why, 3500); S.course = aimed = id; refresh(); if (!ok) INV.short(id); const p = $('.pkv[data-for=bridge]'); if (RimPocket.on && p) p.scrollTo({ top: 0, behavior: 'smooth' }); return;
+    const [ok, why] = courseState(id); snd.click(); if (!ok && !INV.helps(id)) return alert(why, 3500); S.course = aimed = id; if (RimPocket.on && ok && !bigLog) S.detail = null; refresh(); if (!ok) INV.short(id); const p = $('.pkv[data-for=bridge]'); if (RimPocket.on && p) p.scrollTo({ top: 0, behavior: 'smooth' }); return;
   }
   else if (type === 'mapat') { if (bigLog) toggleBig(); const w = worldOf(id), here = w === S.world; // another planet: show where it is in its own star system, with its panel open
     openMap(here ? 'planet' : sysOf(w), w); if (here) mapTown = id; else mapSel = w; return renderMap(); }
   else if (type === 'fix') { if (bigLog) toggleBig(); if (!onPlanet()) partCard(id); return; }
   else { if (type === 'world') S.newTabs = S.newTabs.filter(x => x !== 'WORLD'); S.detail = S.detail && !bigLog && ['world', 'kit', 'truth', 'arc', 'rig', 'yard'].includes(type) && S.detail.type === type && (S.detail.id || '') === (id || '') && a.closest('.lfoot') ? null : { type, id }; if (type === 'job') BOARD.read(id); }
   renderLog(); save();
-  document.querySelectorAll('.logbig .body, #side .body').forEach(b => b.scrollTop = 0);
+  document.querySelectorAll(type === 'job' || type === 'back' ? '.logbig .body' : '.logbig .body, #side .body').forEach(b => b.scrollTop = 0); // the list of jobs stays where it was
 }
 // Left screen: comms feed by default, or the full record of whatever you picked on the right, with a picture.
 function sideVisual(d) {
@@ -1020,23 +1020,25 @@ function sideVisual(d) {
   if (d.type === 'planet') return `<div class="vis planet">${planetImg(WORLDS[d.id || 'reach'].art)}</div>`;
   return '';
 }
-// An open job throws up its planet as a hologram: over the console on the bridge, inside the page in the large log and in towns.
+// An open job on the bridge is all on the hologram, and the list stays on the left screen. In the large log and in towns it is a page with its planet in it.
 const jobPic = () => S.detail && S.detail.type === 'job' ? (h => h && `<div class="jholo in">${h}</div>`)(BOARD.holo(BOARD.find(S.detail.id))) : '';
 const withPic = h => { const p = jobPic(); return !p ? h : /^<p class="back">.*?<\/p>/.test(h) ? h.replace(/^<p class="back">.*?<\/p>/, m => m + p) : p + h; }; // under the way back
 let holoWas = '';
 function renderJobHolo() {
-  const el = $('#jobHolo'), h = !bigLog && S.detail && S.detail.type === 'job' ? BOARD.holo(BOARD.find(S.detail.id)) : '', k = h && S.detail.id;
-  if (el.dataset.h === h) return; el.dataset.h = h; el.innerHTML = h ? h + '<i class="hbeam"></i>' : ''; el.classList.toggle('on', !!h);
-  if (h && k !== holoWas) { el.classList.remove('rise'); void el.offsetWidth; el.classList.add('rise'); } holoWas = k;
+  const el = $('#jobHolo'), h = !bigLog && !onPlanet() && S.detail && S.detail.type === 'job' ? money$(BOARD.panel(BOARD.find(S.detail.id))) : '', k = h && S.detail.id;
+  if (el.dataset.h === h) return; const at = k === holoWas && h ? [el.scrollTop, el.querySelector('.gjx').scrollTop] : [0, 0]; el.dataset.h = h; el.innerHTML = h ? h + '<i class="hbeam"></i>' : ''; el.classList.toggle('on', !!h);
+  if (h) { el.scrollTop = at[0]; el.querySelector('.gjx').scrollTop = at[1]; } if (h && !holoWas) { el.classList.remove('rise'); void el.offsetWidth; el.classList.add('rise'); } holoWas = k; // from one job to the next it only changes
 }
 function renderSide() {
   const el = $('#side'); if (!el) return;
-  const tabs = `<div class="tabs side2">${SIDE_TABS.slice(0, 2).map(t => `<button data-side="${t}" class="${S.side === t && !S.detail ? 'on' : ''}">${t}${t === 'JOBS' ? ' ' + BOARD.count() : ''}</button>`).join('')}</div>`;
+  if (S.detail && S.detail.type === 'job') { if (!BOARD.find(S.detail.id)) S.detail = null; else S.side = 'JOBS'; }
+  const page = S.detail && S.detail.type !== 'job' ? S.detail : null, key = page ? page.type + ':' + page.id : S.side, old = el.querySelector('.body'), top = old && el.dataset.k === key ? old.scrollTop : 0; el.dataset.k = key;
+  const tabs = `<div class="tabs side2">${SIDE_TABS.slice(0, 2).map(t => `<button data-side="${t}" class="${S.side === t && !page ? 'on' : ''}">${t}${t === 'JOBS' ? ' ' + BOARD.count() : ''}</button>`).join('')}</div>`;
   let body;
-  if (S.detail) body = `<p class="back">${A('back:', '◂ Back')}</p>` + sideVisual(S.detail) + logDetail(S.detail).replace(/^<p class="back">.*?<\/p>/, '');
+  if (page) body = `<p class="back">${A('back:', '◂ Back')}</p>` + sideVisual(page) + logDetail(page).replace(/^<p class="back">.*?<\/p>/, '');
   else if (S.side === 'CONTACTS') body = CONTACTS.list();
   else body = S.side === 'JOBS' ? BOARD.list() : BOARD.feed();
-  el.innerHTML = money$(tabs + `<div class="body">${body}</div>`); RimPocket.side(S.detail, S.side); renderJobHolo();
+  el.innerHTML = money$(tabs + `<div class="body">${body}</div>`); el.querySelector('.body').scrollTop = top; renderJobHolo(); RimPocket.side(S.detail, S.side);
 }
 /* ------------------------------------------------------ console glass */
 // The three panes under the windshield, placed by console.css. Writing stands upright; what follows the

@@ -7,7 +7,7 @@
   const CROP = { bridge: [392, 200, 908, 545], scene: [0, 0, W, H], map: [0, 0, W, H], planet: [110, 230, 780, 640] };
   // where each piece goes when the deck is out
   const PLAN = { '#pkTop': ['#menuBtn', '#sndBtn'], '#pkStat': ['#banner', '#comLamp'], '#pkRun': ['#needs', '#helm'], '#pkSide': ['#side'], '#pkCrew': ['#log'],
-    '#pkShip': ['#coreBox', '#yardBar', '#hold', '#lights', '#life', '#warnLamp', '#rigs'], '#pkPlate': ['#sPlate'], '#pkGo': ['#sTools'], '#pkTown': ['#places', '#party'], '#pkCrumb': ['#crumbs', '#mapClose'], '#pkMap': ['#mapPanel'], '#deck': ['#cards', '#later'], 'body': ['#intro'] };
+    '#pkShip': ['#coreBox', '#yardBar', '#hold', '#lights', '#life', '#warnLamp', '#rigs'], '#pkPlate': ['#sPlate'], '#pkGo': ['#sTools'], '#pkTown': ['#places', '#party'], '#pkCrumb': ['#crumbs', '#mapClose'], '#pkMap': ['#mapPanel'], '#deck': ['#cards', '#later'], 'body': ['#intro', '#jobHolo'] };
   const NAV = [['JOBS', 'Jobs'], ['FEED', 'Feed'], ['CONTACTS', 'Contacts'], ['CREW', 'Crew'], ['SHIP', 'Ship']];
   let on = false, s = 1, v = 'bridge', level = null, tab = 'JOBS', was = 'JOBS', detail = '', deck = null, picked = null; const marks = new Map();
   const whole = () => Math.min(innerWidth / W, innerHeight / H);
@@ -39,6 +39,12 @@
   }
   // a new page starts at its top, just under the tabs
   function rise() { const p = deck.querySelector('[data-for=bridge]'), n = $('#pkNav'); if (n) p.scrollTop = Math.min(p.scrollTop, $('#pkStat').offsetHeight + $('#pkRun').offsetHeight); }
+  // A job is open above its list: the deck is shorter then and the console rows are away, so the list is moved to keep the same rows in view.
+  let rows = 0; // how tall the console rows are when they show
+  function follow(open, moved) {
+    const p = deck.querySelector('[data-for=bridge]'); if (moved && !document.body.classList.contains('wide')) p.scrollTop = Math.max(0, p.scrollTop + (open ? -rows : rows));
+    const b = open && $('#side .jb.sel'); if (b) b.scrollIntoView({ block: 'nearest' });
+  }
   function carry(out) {
     for (const [to, ids] of Object.entries(PLAN)) for (const id of ids) {
       const e = $(id); if (!e) continue;
@@ -79,7 +85,7 @@
     side(d, k) {
       const key = d ? d.type + ':' + (d.id === undefined ? '' : d.id) : '';
       if (key && key !== detail) { if (!detail) was = tab; tab = k; } else if (!key && detail) tab = ['CREW', 'SHIP'].includes(was) ? was : k; else if (!['CREW', 'SHIP'].includes(tab)) tab = k;
-      const fresh = key !== detail; detail = key; if (on) { paint(); if (fresh) rise(); const b = deck.querySelector('[data-nav=JOBS]'), n = $('#side [data-side=JOBS]'); if (n) b.innerHTML = n.innerHTML.replace('JOBS', 'Jobs'); deck.querySelector('[data-nav=CONTACTS]').classList.toggle('warn', !!$('#log .lfoot .ftxt.warn')); const cr = deck.querySelector('[data-nav=CREW]'); if (cr) cr.classList.toggle('warn', !!$('#log .crewrow .want')); }
+      const fresh = key !== detail, job = /^job:/.test(key), from = /^job:/.test(detail); detail = key; if (on) { rows = $('#pkStat').offsetHeight + $('#pkRun').offsetHeight || rows; paint(); if (fresh) job || (from && !key) ? follow(job, job !== from) : rise(); const b = deck.querySelector('[data-nav=JOBS]'), n = $('#side [data-side=JOBS]'); if (n) b.innerHTML = n.innerHTML.replace('JOBS', 'Jobs'); deck.querySelector('[data-nav=CONTACTS]').classList.toggle('warn', !!$('#log .lfoot .ftxt.warn')); const cr = deck.querySelector('[data-nav=CREW]'); if (cr) cr.classList.toggle('warn', !!$('#log .crewrow .want')); }
     },
     map(l, pick) { // a new level starts at the top; a new pick is brought into view
       const moved = l !== level, fresh = pick !== picked; level = l; picked = pick; if (!on) return; if (moved) fit(); pins();

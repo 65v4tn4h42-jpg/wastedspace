@@ -347,14 +347,22 @@ window.RimJobs = api => {
   }
   const MAPICO = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.400" aria-hidden="true"><path d="M6 3H2.500v10.500H13V10M9 2.500h4.500V7M13.500 2.500L7.500 8.500"/></svg>';
   const pin = p => { const w = WORLDS[worldOf(p)], c = (w.pins && w.pins[p]) || { saltmere: [400, 520], ferrow: [560, 650], kettle: [300, 760], flats: [260, 470] }[p] || [470, 600]; return [50 + (c[0] - 470) / 6.72, 50 + (c[1] - 600) / 6.72]; }; // the planet map draws its globe at 470,600 and 672 across
-  function holo(j) {
-    const L = j && state(j) !== 'done' ? j.r ? j.r.stops : j.place ? [{ p: j.place }] : [] : []; if (!L.length) return '';
+  function view(j) {
+    const L = j && state(j) !== 'done' ? j.r ? j.r.stops : j.place ? [{ p: j.place }] : [] : []; if (!L.length) return null;
     let i = see && see.id === j.id && L[see.i] ? see.i : L.findIndex(x => !x.done); if (i < 0) i = 0;
     const x = L[i], w = worldOf(x.p), W = WORLDS[w], [px, py] = pin(x.p), s = S(), also = [...new Set(L.map(y => y.p))].filter(p => p !== x.p && worldOf(p) === w);
     const h = w !== base() && ['orbit', 'planet'].includes(s.phase) && !s.flight ? `${CLOCK}${dur(leg(base(), w, cargoT()).h)} away` : '', here = (s.flight && s.flight.leg === 'hop') || s.phase === 'space' ? 'On our way there' : s.phase === 'planet' && s.place === x.p ? 'You\'re here' : 'You\'re at this planet', open = s.phase !== 'planet';
     const g = `${api.planetImg(W.art)}<svg class="grid" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width=".4"><circle cx="50" cy="50" r="49.500"/><ellipse cx="50" cy="50" rx="20" ry="49.500"/><ellipse cx="50" cy="50" rx="39" ry="49.500"/><path d="M50 .5v99M.5 50h99M7 25h86M7 75h86"/></g></svg>` +
       also.map(p => (([a, b]) => `<i class="gjd" style="left:${a}%;top:${b}%"></i>`)(pin(p))).join('') + `<i class="gjp" style="left:${px}%;top:${py}%"></i><span class="gjn ${py > 72 ? 'up' : ''}" style="left:${clampX(px, PLACES[x.p].name.length)}%;top:${py}%">${PLACES[x.p].name}</span>`;
-    return `<div class="hglobe" ${open ? `data-go="mapat:${x.p}" tabindex="0" title="Show ${W.name} on the star map"` : ''}>${g}</div><div class="gjr"><div class="gjt">${open ? `<button class="gjw" data-go="mapat:${x.p}" aria-label="Show ${W.name} on the star map">${PLANET}${W.name}${MAPICO}</button>` : `<b class="gjw">${PLANET}${W.name}</b>`}<span class="gjs">${CLUSTER}${cluster(x.p)}</span><span class="gjs">${api.sysName(w)} system</span><span class="gjs gjh">${h || (w === base() ? here : '')}${aim(w)}</span>` +
+    return { L, i, x, w, W,
+      globe: `<div class="hglobe" ${open ? `data-go="mapat:${x.p}" tabindex="0" title="Show ${W.name} on the star map"` : ''}>${g}</div>`,
+      name: open ? `<button class="gjw" data-go="mapat:${x.p}" aria-label="Show ${W.name} on the star map">${PLANET}${W.name}${MAPICO}</button>` : `<b class="gjw">${PLANET}${W.name}</b>`,
+      away: h || (w === base() ? here : ''), aim: aim(w) };
+  }
+  // The same planet as a picture inside the page, in towns and in the large log.
+  function holo(j) {
+    const V = view(j); if (!V) return ''; const { L, i, x, w } = V;
+    return `${V.globe}<div class="gjr"><div class="gjt">${V.name}<span class="gjs">${CLUSTER}${cluster(x.p)}</span><span class="gjs">${api.sysName(w)} system</span><span class="gjs gjh">${V.away}${V.aim}</span>` +
       (L.length > 1 ? `<div class="gjb">${L.map((y, n) => `<button data-go="jb_see:${j.id}|${n}" class="${n === i ? 'on' : ''} ${y.done ? 'f' : ''}" aria-label="Stop ${n + 1}: ${PLACES[y.p].name}">${y.done ? '✓' : n + 1}</button>`).join('')}</div><span class="gja">${x.a || ''}</span>` : '') + '</div>' + clientBox(j) + '</div>';
   }
   /* ------------------------------------------------------------ the client */
@@ -373,9 +381,9 @@ window.RimJobs = api => {
     const d = DESK[j.by]; return d ? { name: d[0], role: d[1], place: home, img: window.RimPortrait.uri(d[3] ? d[3] + '_0' : j.by, d[2]), ship: d[3] } : null;
   }
   const lag = p => !p || sysOf(worldOf(p)) === sysOf(base()) ? 0 : 4 + 4 * jumpDays(worldOf(p), base()); // the same wait as any other call between stars
-  function clientBox(j) {
+  function clientBox(j, name, bars = '', cls = '') {
     const c = clientOf(j); if (!c) return ''; const far = lag(c.place), sh = c.ship && api.ship(c.ship), can = !j.gone && (questions(j).length || (c.id && api.isContact(c.id)));
-    return `<div class="gjc"><i class="gjf" style="${c.img ? `background-image:url('${c.img}')` : ''}">${c.img ? '' : c.name[0]}</i><span class="gjo"><b>${c.name}</b><small>${sh ? `${sh.svg}${sh.n}` : c.role}</small></span>` + (can ? `<span class="gja2">${far ? '' : `<button data-go="jcall:${j.id}" aria-label="Call ${c.name}">${ICONS.call}Call</button>`}<button data-go="jmail:${j.id}" aria-label="Message ${c.name}">${ICONS.mail}Message</button></span>` : '') + '</div>';
+    return `<div class="gjc"><i class="gjf" style="${c.img ? `background-image:url('${c.img}')` : ''}">${c.img ? '' : c.name[0]}</i><span class="gjo ${cls}">${name && c.name !== client(j) ? name + bars + `<small>${c.name}</small>` : name ? name + bars : `<b>${c.name}</b>`}<small>${sh ? `${sh.svg}${sh.n}` : c.role}</small></span>` + (can ? `<span class="gja2">${far ? '' : `<button data-go="jcall:${j.id}" aria-label="Call ${c.name}">${ICONS.call}Call</button>`}<button data-go="jmail:${j.id}" aria-label="Message ${c.name}">${ICONS.mail}Message</button></span>` : '') + '</div>';
   }
   // What you can ask, and what they say. A client who lies about pay says the job is safe and doesn't like the money question.
   const CARGO = { mail: 'Letters, mostly, and a few small parcels. It\'s all legal.', relief: 'Fever medicine. It\'s all legal, and both towns need it badly.', engine: 'Engine parts. They\'re heavy, so tie them down well.', wedding: 'Two passengers and a cake. Please be careful with the cake.', debts: 'There\'s no cargo. You collect the money and bring back the ledger.', survey: 'There\'s no cargo. You read three instruments and write down the numbers.', witness: 'Two passengers. Please don\'t say their names on the radio.', relay: 'I can\'t tell you that. Please don\'t open it.' };
@@ -416,17 +424,19 @@ window.RimJobs = api => {
   }
   function item(j) {
     const s = state(j), n = threat(j).n, e = s === 'done' ? null : cost(j);
-    return `<div class="jb ${s}" style="--j:${hue(j)}" data-go="job:${j.id}" tabindex="0" title="${WORD[s]}"><i class="jm">${MARK[s]}</i><span class="jt">${chip(j)}${j.short}</span><span class="jp">${payT(j)}</span>${s === 'done' ? '' : `<span class="jl2">${locate(j)}${dueLine(j)}</span>`}<span class="jc t${n}">${client(j)}${meter(n)}</span>` +
+    return `<div class="jb ${s} ${openId() === j.id ? 'sel' : ''}" style="--j:${hue(j)}" data-go="job:${j.id}" tabindex="0" title="${WORD[s]}"><i class="jm">${MARK[s]}</i><span class="jt">${chip(j)}${j.short}</span><span class="jp">${payT(j)}</span>${s === 'done' ? '' : `<span class="jl2">${locate(j)}${dueLine(j)}</span>`}<span class="jc t${n}">${client(j)}${meter(n)}</span>` +
       (e ? `<span class="je"><span title="Total travel time">${CLOCK}${dur(e.h)}</span><span title="Total fuel" class="${e.f > S().fuel ? 'lo' : ''}">${ICO.fuel}${e.f} m³</span>${api.volChip(need(j))}${pips(j)}</span>` : '') + '</div>';
   }
   // In a town, whatever starts, stops or ends there comes first. Refused work stays at the very bottom.
   const local = (j, p) => state(j) !== 'no' && (at(j, p) || (j.r && j.st && j.r.home === p));
+  // While a job is open the list keeps the order it had, so nothing moves under your finger as jobs are read, accepted or refused.
+  let order = []; const openId = () => { const d = S().detail; return d && d.type === 'job' ? d.id : ''; }, kept = j => { const i = order.indexOf(j.id); return i < 0 ? 1e6 : i; };
   function list(p) {
-    const L = all().filter(j => state(j) !== 'done').map((j, i) => [j, i]).sort((a, b) => RANK[state(a[0])] - RANK[state(b[0])] || (b[0].t || 0) - (a[0].t || 0) || a[1] - b[1]).map(x => x[0]), old = S().jobs.filter(j => j.done);
-    return (S().dark ? '<p class="mute">ID off. No new work can reach you.</p>' : '') + (p ? (N => `<h4 class="jsec">${PLACES[p].name}</h4>${N.map(item).join('') || '<p class="mute">Nothing posted here today.</p>'}` + (L.length > N.length ? `<h4 class="jsec">Elsewhere</h4>${L.filter(j => !N.includes(j)).map(item).join('')}` : ''))(L.filter(j => local(j, p))) : L.map(item).join('')) + (old.length ? `<div class="jold" data-go="jb_past:x" tabindex="0">${st().past ? '▾' : '▸'} ${old.length} finished</div>` + (st().past ? [...old].reverse().map(j => `<div class="jb done" data-go="job:${j.id}" tabindex="0"><i class="jm">✓</i><span class="jt">${j.short}</span><span class="je">${j.status}</span></div>`).join('') : '') : '');
+    const still = !p && !!openId() && order.length, L = all().filter(j => state(j) !== 'done').map((j, i) => [j, i]).sort((a, b) => still ? kept(a[0]) - kept(b[0]) || a[1] - b[1] : RANK[state(a[0])] - RANK[state(b[0])] || (b[0].t || 0) - (a[0].t || 0) || a[1] - b[1]).map(x => x[0]), old = S().jobs.filter(j => j.done); if (!p) order = L.map(j => j.id);
+    return (S().dark ? '<p class="mute">ID off. No new work can reach you.</p>' : '') + (p ? (N => `<h4 class="jsec">${PLACES[p].name}</h4>${N.map(item).join('') || '<p class="mute">Nothing posted here today.</p>'}` + (L.length > N.length ? `<h4 class="jsec">Elsewhere</h4>${L.filter(j => !N.includes(j)).map(item).join('')}` : ''))(L.filter(j => local(j, p))) : L.map(item).join('')) + (old.length ? `<div class="jold" data-go="jb_past:x" tabindex="0">${st().past ? '▾' : '▸'} ${old.length} finished</div>` + (st().past ? [...old].reverse().map(j => `<div class="jb done ${openId() === j.id ? 'sel' : ''}" data-go="job:${j.id}" tabindex="0"><i class="jm">✓</i><span class="jt">${j.short}</span><span class="je">${j.status}</span></div>`).join('') : '') : '');
   }
   // Every stop in order: the town, planet and cluster, what you do there, and the time and fuel to get to it.
-  const stopsList = (L, e, link = A) => { let i = 0; return `<ol class="jr">${L.map(x => { const l = x.done ? null : e.legs[i++]; return `<li class="${x.done ? 'f' : ''}"><i>${x.done ? '✓' : ''}</i><span>${link('place:' + x.p, PLACES[x.p].name)}${x.done ? `<span class="ldone">Done${x.on ? `, day ${day(x.on)}` : ''}</span>` : `<span class="lo1">${tag(x.p)}</span>`}<em>${x.a}${x.t && !x.done ? ` <span class="jvol">${x.t > 0 ? '+' : '−'}${M3(Math.abs(x.t))} m³</span>` : ''}</em></span><small class="jl">${l && (l.h || l.f) ? `${dur(l.h)}<br>${l.f} m³` : ''}</small></li>`; }).join('')}</ol>`; };
+  const stopsList = (L, e, link = A, on) => { let i = 0; return `<ol class="jr">${L.map((x, n) => { const l = x.done ? null : e.legs[i++]; return `<li ${((a, f) => /class="/.test(a) ? a.replace('class="', `class="${f} `) : `${a} class="${f}"`)(on ? on(n) : '', x.done ? 'f' : '')}><i>${x.done ? '✓' : ''}</i><span>${link('place:' + x.p, PLACES[x.p].name)}${x.done ? `<span class="ldone">Done${x.on ? `, day ${day(x.on)}` : ''}</span>` : `<span class="lo1">${tag(x.p)}</span>`}<em>${x.a}${x.t && !x.done ? ` <span class="jvol">${x.t > 0 ? '+' : '−'}${M3(Math.abs(x.t))} m³</span>` : ''}</em></span><small class="jl">${l && (l.h || l.f) ? `${dur(l.h)}<br>${l.f} m³` : ''}</small></li>`; }).join('')}</ol>`; };
   // What a job is, on the card of whoever offers it, before you answer: card({ job: draft }) in game.js puts it under what they say.
   // A draft is a job that isn't on the list yet: id, from, pay (null: none), place or legs [{ p, a, t }], days, g.k 'sealed', on.
   function offer(d) {
@@ -436,19 +446,31 @@ window.RimJobs = api => {
       (e && !here && e.f > S().fuel ? `<p class="jn">You have ${Math.round(S().fuel)} m³ of fuel. Refuel on the way.</p>` : '') + `<div class="jor t${T.n}">${meter(T.n)}<span>${T.why.join('. ')}</span></div></div>`;
   }
   const btn = (k, j, t, c = '') => `<button class="jbtn ${c}" data-go="jb_${k}:${j.id}">${t}</button>`;
+  // The pieces of a job's page. detail() puts them in one column, panel() on the hologram.
+  const statusLine = j => { const s = state(j), R = j.r; return `<p class="jw ${s}">${MARK[s]} ${WORD[s]}${R && !j.gone && s !== 'done' && s !== 'on' ? ` · open until day ${day(j.exp)}` : ''}</p>${s === 'on' && R && R.stops.some(x => x.done) ? `<p class="jprog">${steps(j)}${tally(j)} done</p>` : ''}`; };
+  const words = j => { const s = state(j); return (j.q ? `<p class="jq">"${j.q}"</p>` : '') + (s === 'done' ? '' : asked(j)) + (!j.r || s === 'done' ? (t => t ? `<p>${t}${/[.?!]$/.test(t) ? '' : '.'}</p>` : '')(s === 'on' && dueOf(j) ? plain(j.status).replace(/( · )?due day \d+( of Y\d+)?\.?\s*/i, '') : plain(j.status)) : ''); };
+  const payLine = j => { const n = j.r && state(j) !== 'done' ? j.r.stops.reduce((a, x) => a + (x.done ? 0 : x.cut || 0), 0) : 0; return `<div class="jpay"><b>${payT(j)}</b>${n ? `<span>${n} cr of it along the way</span>` : ''}</div>`; };
+  const tripLine = (j, e) => (e ? `<div class="jtot"><span title="Total travel time">${CLOCK}${dur(e.h)}</span><span title="Total fuel" class="${e.f > S().fuel ? 'lo' : ''}">${ICO.fuel}${e.f} m³<small>about ${r10(e.f * FUEL_CR)} cr</small></span></div>${e.f > S().fuel ? `<p class="jn">You have ${Math.round(S().fuel)} m³. Refuel on the way.</p>` : ''}` : '') + api.volRow(need(j));
+  const actions = j => { const s = state(j), R = j.r; return s === 'new' || s === 'read' ? (j.st && mute(j) ? `<p class="jn">${mute(j)}.</p>` : `<div class="jbs">${btn('take', j, 'Accept terms', 'yes')}${btn('refuse', j, 'Refuse', 'no')}${j.st && !j.asked ? btn('more', j, `Ask for more · ${haggle()}%`, 'ask') : ''}</div>`)
+    : s === 'no' && !j.gone ? `<div class="jbs">${btn('again', j, 'Reconsider', 'ask')}</div>` : s === 'on' && R && !R.stops.some(x => x.done) ? `<div class="jbs">${btn('quit', j, 'Back out', 'no')}</div>` : ''; };
   function detail(j) {
     const s = state(j), T = threat(j), e = s === 'done' ? null : cost(j), q = todo(j), R = j.r, who = j.from && S().res[j.from];
-    const when = s === 'done' ? '' : R && s === 'on' ? '' : R && !j.gone ? ` · open until day ${day(j.exp)}` : '', cutT = R ? R.stops.reduce((a, x) => a + (x.done ? 0 : x.cut || 0), 0) : 0;
-    return `<h4 class="jh ${s}" style="--j:${hue(j)}">${chip(j)}${j.short}</h4>${s === 'done' ? '' : `<div class="jl2">${locate(j)}${dueLine(j)}</div>`}<p class="jw ${s}">${MARK[s]} ${WORD[s]}${when}</p>${s === 'on' && R && R.stops.some(x => x.done) ? `<p class="jprog">${steps(j)}${tally(j)} done</p>` : ''}<p class="jf t${T.n}">${who && who.known ? A('person:' + j.from, client(j)) : client(j)}${meter(T.n)}</p>${s === 'done' ? '' : T.why.map(x => `<p class="jy t${T.n}">${x}</p>`).join('')}` +
-      (j.q ? `<p class="jq">"${j.q}"</p>` : '') + (s === 'done' ? '' : asked(j)) + (!R || s === 'done' ? (t => t ? `<p>${t}${/[.?!]$/.test(t) ? '' : '.'}</p>` : '')(s === 'on' && dueOf(j) ? plain(j.status).replace(/( · )?due day \d+( of Y\d+)?\.?\s*/i, '') : plain(j.status)) : '') +
-      `<div class="jpay"><b>${payT(j)}</b>${cutT ? `<span>${cutT} cr of it along the way</span>` : ''}</div>` +
-      (e ? `<div class="jtot"><span title="Total travel time">${CLOCK}${dur(e.h)}</span><span title="Total fuel" class="${e.f > S().fuel ? 'lo' : ''}">${ICO.fuel}${e.f} m³<small>about ${r10(e.f * FUEL_CR)} cr</small></span></div>${e.f > S().fuel ? `<p class="jn">You have ${Math.round(S().fuel)} m³. Refuel on the way.</p>` : ''}` : '') +
-      api.volRow(need(j)) +
+    return `<h4 class="jh ${s}" style="--j:${hue(j)}">${chip(j)}${j.short}</h4>${s === 'done' ? '' : `<div class="jl2">${locate(j)}${dueLine(j)}</div>`}${statusLine(j)}<p class="jf t${T.n}">${who && who.known ? A('person:' + j.from, client(j)) : client(j)}${meter(T.n)}</p>${s === 'done' ? '' : T.why.map(x => `<p class="jy t${T.n}">${x}</p>`).join('')}` + words(j) + payLine(j) + tripLine(j, e) +
       (s === 'on' && api.stowed(j) ? `<p class="jstow">${api.stowed(j)}</p>` : '') +
       (s !== 'done' && (R || q.length > 1) ? stopsList(R ? R.stops : q, e) : j.place && s !== 'done' ? `<p>${A('place:' + j.place, PLACES[j.place].name)} <span class="mute">${WORLDS[worldOf(j.place)].name}</span></p>` : '') +
-      (j.said ? `<p class="mute">${j.said}</p>` : '') +
-      (s === 'new' || s === 'read' ? (j.st && mute(j) ? `<p class="jn">${mute(j)}.</p>` : `<div class="jbs">${btn('take', j, 'Accept terms', 'yes')}${btn('refuse', j, 'Refuse', 'no')}${j.st && !j.asked ? btn('more', j, `Ask for more · ${haggle()}%`, 'ask') : ''}</div>`)
-        : s === 'no' && !j.gone ? `<div class="jbs">${btn('again', j, 'Reconsider', 'ask')}</div>` : s === 'on' && R && !R.stops.some(x => x.done) ? `<div class="jbs">${btn('quit', j, 'Back out', 'no')}</div>` : '');
+      (j.said ? `<p class="mute">${j.said}</p>` : '') + actions(j);
+  }
+  // The whole job on the hologram over the console, while the list stays on the left screen (game.js, renderJobHolo). The planet and
+  // everything to press on one side, everything to read on the other. A tap on a stop shows that stop's planet.
+  function panel(j) {
+    const s = state(j), T = threat(j), e = s === 'done' ? null : cost(j), q = todo(j), V = view(j), L = V ? V.L : [], many = s !== 'done' && (L.length > 1 || q.length > 1), c = clientBox(j, `<b>${client(j)}</b>`, meter(T.n), `t${T.n}`);
+    const stow = s === 'on' && api.stowed(j) ? api.stowed(j).replace(/<\/?a\b[^>]*>/g, '') : '', pickStop = n => L.length > 1 ? `data-go="jb_see:${j.id}|${n}" tabindex="0" class="${n === V.i ? 'see' : ''}"` : '';
+    return `<button class="jx" data-go="back:" aria-label="Close this job">×</button>` +
+      `<div class="gjl">${V ? `${V.globe}<div class="gjn2">${V.name}<span class="gjs gjh">${V.away}</span>${V.aim}</div>` : ''}</div>` +
+      `<div class="gjx"><h4 class="jh ${s}" style="--j:${hue(j)}">${chip(j)}${j.short}</h4>${s === 'done' ? '' : `<div class="jl2">${many ? '' : locate(j)}${dueLine(j)}</div>`}${statusLine(j)}` +
+      `<div class="gjm">${payLine(j)}${tripLine(j, e)}</div>` + (many ? stopsList(j.r ? L : q, e, (_, n) => `<b>${n}</b>`, pickStop) : '') + words(j) +
+      (c || `<p class="jf t${T.n}">${client(j)}${meter(T.n)}</p>`) + (s === 'done' ? '' : T.why.map(x => `<p class="jy t${T.n}">${x}</p>`).join('')) + (stow ? `<p class="jstow">${stow}</p>` : '') + (j.said ? `<p class="mute">${j.said}</p>` : '') + '</div>' +
+      `<div class="gjz">${actions(j)}</div>`;
   }
 
   /* ------------------------------------------------------------ the feed */
@@ -457,6 +479,6 @@ window.RimJobs = api => {
     const L = [...S().msgs.map((m, i) => ({ t: m.t, m, i })), ...S().travel.map((e, i) => ({ t: e.t, e, i }))].sort((a, b) => b.t - a.t || (a.m && b.m || a.e && b.e ? b.i - a.i : a.m ? -1 : 1)).slice(0, 140); let d = null;
     return L.map(x => { const n = day(x.t), h = n !== d ? `<p class="fd">Day ${d = n}</p>` : ''; return h + (x.m ? `<div class="fm ${x.m.prod ? 'fcore ' : ''}${x.m.read ? '' : 'unread'}" data-go="msg:${x.i}" tabindex="0"><span class="fh">${hh(x.t)}</span><span><b>${x.m.from}</b><span class="fx">${x.m.txt}</span></span></div>` : `<div class="fv"><span class="fh">${hh(x.t)}</span><span>${x.e.x}</span></div>`); }).join('');
   }
-  return { offer, dueLine, fly, item1: item, holo, locate, contact, clientOf, questions, count, hue, chip, tick, list, detail, feed, find, state, threat, cost, read, act, unread, active, here, at, run, plan, tail, add, complex, simple, take, st, TPL, COMPLEX, RUN, sync, route,
+  return { panel, offer, dueLine, fly, item1: item, holo, locate, contact, clientOf, questions, count, hue, chip, tick, list, detail, feed, find, state, threat, cost, read, act, unread, active, here, at, run, plan, tail, add, complex, simple, take, st, TPL, COMPLEX, RUN, sync, route,
     label: p => { const x = here(p); return x ? x[1].a : 'Job'; }, badge: p => S().jobs.filter(j => at(j, p)).map(j => `<span class="badge job">${chip(j)}Job: ${j.short}</span>`).join('') };
 };
