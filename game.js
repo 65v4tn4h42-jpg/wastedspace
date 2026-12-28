@@ -302,18 +302,51 @@ const day = t => { const [y, d] = ymd(Math.floor(t / 24) + DAY0); return !S || y
 const stamp = t => `D${day(t)} ${hh(t)}`;
 const cargoT = () => +(S.cargo.parts + S.cargo.cores + S.cargo.stores + S.cargo.serum + (S.cargo.seed || 0) + (S.cargo.arms || 0) + (S.cargo.crystal || 0) + (S.cargo.kessit || 0) + (S.cargo.quick || 0) + (S.cargo.gas || 0) + (S.cargo.ice || 0) + (S.cargo.oil || 0) + holdT()).toFixed(1);
 const has = id => S.party.includes(id);
+/* Extra hands and the hired cook go down in the shuttle under their own key, so S.party can hold them beside C S I J T.
+   In a town, a job that needs somebody who stayed on the ship is done by a hired hand who came along and knows that work.
+   acting is that swap ({ T: 'renn' }) while the job is being done: names, faces, moods and rolls are the hired hand's.
+   self: 1 on an option means only that very person can do it. */
+let acting = {};
+const onAct = (m, fn) => { const was = acting; acting = m; try { return fn(); } finally { acting = was; } };
+const hiredAs = id => { if (!MATES || !S.hands || !onPlanet() || !CREW[id] || id === 'C' || has(id)) return ''; return S.party.filter(k => !CREW[k] && MATES.grade(k, id) > 0).sort((x, y) => MATES.grade(y, id) - MATES.grade(x, id))[0] || ''; };
+const actOdds = (id, k) => 10 * (MATES.grade(k, id) - (DANGER && DANGER.lv(k) ? 1 : 0) - sk(id, Object.keys(CREW[id].skills)[0]));
+const actName = (h, m) => { for (const [id, k] of Object.entries(m)) h = h.replace(new RegExp(`\\b${CREW[id].name}\\b(?!'s father)`, 'g'), hiredName(k)); return h; };
+const hiredName = k => MATES.is(k) ? MATES.first(k) : S.res[k].name.split(' ')[0];
+// Results are written for one person ("He comes back up grinning"). A hired hand may be a woman where that was a man, or the other way round.
+// Only outside quotes, and only when the text calls somebody he or she at all.
+const sexOf = id => CREW[id] ? id === 'I' ? 'f' : 'm' : ((MATES.HANDS[id] || GALLEY.CHEF[id] || {}).look || 'm')[0];
+function actPro(h, m, who) {
+  for (const [id, k] of Object.entries(m)) {
+    const f = sexOf(id), W = f === 'm' ? { he: 'she', him: 'her', his: 'her', himself: 'herself' } : { she: 'he', herself: 'himself' }; if (f === sexOf(k)) continue;
+    const swap = x => { if (f === 'f') x = x.replace(/\bher\b(?= [a-z])(?! (to|up|down|out|in|for|and|what|that|the|a|on|with|at|off|back)\b)/g, 'his').replace(/\bHer\b(?= [a-z])/g, 'His').replace(/\bher\b/g, 'him'); return x.replace(/\b(he|him|his|himself|she|herself)\b/gi, w => { const n = W[w.toLowerCase()]; return !n ? w : w[0] < 'a' ? cap(n) : n; }); };
+    // From the first sentence that is about them: it has their name in it, or it starts with He or She and the card is theirs.
+    const mine = new RegExp(`\\b${CREW[id].name}\\b`), starts = f === 'm' ? /^\s*(He|His)\b/ : /^\s*(She|Her)\b/; let on = false;
+    h = h.split(/("[^"]*"|<[^>]*>|(?<=[.!?]) )/).map((x, i) => { if (i % 2 || !x) return x; on = on || mine.test(x) || who && who.includes(id) && starts.test(x); return on ? swap(x) : x; }).join('');
+  }
+  return h;
+}
+function actOpt(p) {
+  if (p.self || p.odds == null || !p.need || p.need.length !== 1) return p;
+  const id = p.need[0], k = hiredAs(id); if (!k) return p;
+  const m = { [id]: k }, re = p.re && Object.fromEntries(Object.entries(p.re).filter(([i]) => i !== id));
+  return { ...p, need: [k], t: actName(actPro(p.t, m, [id]), m), sub: p.sub && actName(actPro(p.sub, m, [id]), m), re, odds: clamp(p.odds + actOdds(id, k), 5, 95), fn: () => onAct(m, p.fn) };
+}
+// Whoever has left the ship is not in the landing party, and an extra hand who was given a post counts as that post.
+function fitParty() { if (S.party.every(i => CREW[i])) return; S.party = [...new Set(S.party.map(i => { const o = !CREW[i] && S.hands && S.hands.on[i]; return o && o.post || i; }))].filter(i => CREW[i] || hired(i)); }
 const onPlanet = () => S.phase === 'planet';
 const sk = (id, k) => Math.max(0, (CREW[id].skills[k] || 0) + (INV ? INV.skill(id, k) : 0) + (PROD ? PROD.skill(id, k) : 0) + BT.skillUp(id, k) + (NEEDS ? NEEDS.skill(id, k) : 0) + (LIFE ? LIFE.skill(id, k) : 0) + (MATES ? MATES.skill(id, k) : 0) + (DANGER ? DANGER.skill(id) : 0) + (ARC && id === 'I' && k === 'Medicine' && ARC.healer() ? 1 : 0));
 const chance = (base, per, lvl) => clamp(Math.round(base + per * lvl), 5, 95);
 const roll = p => Math.random() * 100 < p;
-function moodCol(id) { if (id === 'C') return '#ffc65a'; const c = S.crew[id].c; return c >= 60 ? '#7fe6f0' : c >= 35 ? '#ffc65a' : '#ff6a4a'; }
+function moodCol(id) { if (id === 'C') return '#ffc65a'; const c = S.crew[id] ? S.crew[id].c : hired(id) ? hired(id).mood(id) : 60; return c >= 60 ? '#7fe6f0' : c >= 35 ? '#ffc65a' : '#ff6a4a'; }
 function moodWord(c) { return c >= 75 ? 'Content' : c >= 60 ? 'Settled' : c >= 45 ? 'Uneasy' : c >= 30 ? 'Restless' : c >= 15 ? 'Fed up' : 'Ready to leave'; }
 function attWord(a) { return ['Hostile', 'Hostile', 'Wary', 'Neutral', 'Warm', 'Friendly', 'Trusted'][clamp(a + 3, 0, 6)]; }
 
 let ledger = [];
 function note(txt, cls) { ledger.push({ txt, cls }); }
 function mood(id, d) {
-  if (id === 'C' || !d) return; if (S.life && S.life.out && (S.life.out[id] || {}).dead && !(MATES && MATES.at(id))) return; // nobody left to feel it
+  if (id === 'C' || !d) return; id = acting[id] || id;
+  if (!S.crew[id]) { const h = hired(id); if (!h) return; if (d < 0) d = -Math.ceil(-d * BT.calm()); h.setMood(id, d); note(`${hiredName(id)} ${d > 0 ? '+' : ''}${d}`, d > 0 ? 'p' : 'n'); floatAt(id, d > 0 ? '♥' : '−', d > 0 ? '#7ff0a8' : '#ff7d63'); return; }
+  if (S.life && S.life.out && (S.life.out[id] || {}).dead && !(MATES && MATES.at(id))) return; // nobody left to feel it
   if (d < 0) d = -Math.ceil(-d * BT.calm()); // a plough tortoise aboard takes the edge off
   const c = S.crew[id]; c.c = clamp(c.c + d, 0, 100);
   note(`${crewName(id)} ${d > 0 ? '+' : ''}${d}`, d > 0 ? 'p' : 'n'); if (LIFE) LIFE.sensed(id, d);
@@ -324,7 +357,7 @@ function money(d) { if (!d) return; S.credits += d; showPurse(); note(`${d > 0 ?
 function fuel(d) { d = Math.round(d); if (!d) return; const over = S.fuel + d - 100; if (over > 0) d -= over; if (!d) return; S.fuel = clamp(S.fuel + d, 0, 100); note(`Fuel ${d > 0 ? '+' : ''}${d} m³`, d > 0 ? 'p' : 'n'); markNew('SHIP'); }
 function part(k, d) { if (d < 0 && S.seen.plated) d = -Math.ceil(-d / 2); if (d < 0 && YARD && YARD.tough()) d = -Math.ceil(-d / 2); if (d < 0) d = -Math.ceil(-d * BT.wear()); if (d < 0 && MATES) d = -Math.max(1, Math.round(-d * MATES.wear())); S.parts[k] = clamp(S.parts[k] + d, 0, 100); note(`${PARTS[k].name} ${d > 0 ? '+' : ''}${d}`, d > 0 ? 'p' : 'n'); markNew('SHIP'); }
 function good(p, d) { S.good[p] = (S.good[p] || 0) + d; note(`${PLACES[p].name} goodwill ${d > 0 ? '+' : ''}${d}`, d > 0 ? 'p' : 'n'); markNew('WORLD'); }
-function travel(x) { S.travel.push({ t: S.t, x }); markNew('FEED'); }
+function travel(x) { x = actName(x, acting); S.travel.push({ t: S.t, x }); markNew('FEED'); }
 function addCond(k, txt, cls = '', w) { S.cond = S.cond.filter(c => c.k !== k); S.cond.unshift({ k, txt, cls, ...(w ? { w } : {}) }); markNew('WORLD'); if (COND_TRUTH[k]) learn(k); }
 function meet(k, n) { const r = S.res[k]; if (!r.known) { r.known = true; markNew('PEOPLE'); } if (n && !r.notes.includes(n)) { r.notes.push(n); markNew('PEOPLE'); } }
 function att(k, d) { S.res[k].att = clamp(S.res[k].att + d, -3, 3); markNew('PEOPLE'); }
@@ -1221,7 +1254,7 @@ function doing(id) {
   return S.crew.J.c < 40 ? 'Pacing the hold' : S.cargo.arms > 0 ? 'Counting the rifles' : 'Checking the straps';
 }
 // The crew as four quiet icons. The ring is their mood; bridge.js adds a small sign: a call, a message, a skill to choose, an empty post.
-const crewName = id => YARD && YARD.off(id) ? CREW[id].name : LIFEOK() && LIFE.name ? LIFE.name(id) : CREW[id].name;
+const crewName = id => acting[id] ? hiredName(acting[id]) : !CREW[id] && hired(id) ? hiredName(id) : YARD && YARD.off(id) ? CREW[id].name : LIFEOK() && LIFE.name ? LIFE.name(id) : CREW[id].name;
 const LIFEOK = () => typeof LIFE !== 'undefined' && LIFE, CONTACTSOK = () => typeof CONTACTS !== 'undefined' && CONTACTS;
 const crewBoard = () => `<div class="crewrow">${NEEDS.posts().filter(i => !S.crew[i].gone).map(i => { const fl = BR.sign(i)[1], t = `${crewName(i)}, ${CREW[i].role.toLowerCase()}. ${doing(i)}. ${fl || moodWord(S.crew[i].c)}`; return `<button data-go="crew:${i}" data-crew="${i}" class="${YARD && YARD.off(i) ? 'gone' : ''}" title="${t}" aria-label="${t}">${face(i)}<span ${S.crew[i].c < 45 ? `style="color:${moodCol(i)}"` : ''}>${crewName(i).split(' ')[0]}</span></button>`; }).join('')}${GALLEY ? GALLEY.crewIcon() : ''}${MATES ? MATES.icons() : ''}</div>`;
 function renderLights() {
@@ -1584,7 +1617,7 @@ function drawMap() {
     panel.className = 'mapPanel'; panel.innerHTML = mapWorld === 'reach' ? planetPanel() : worldPanel(mapWorld);
     panel.querySelectorAll('[data-town]').forEach(b => b.onclick = () => { mapTown = mapTown === b.dataset.town ? null : b.dataset.town; renderMap(); });
     panel.querySelectorAll('[data-c]').forEach(b => b.onclick = e => { e.stopPropagation(); const id = b.dataset.c; mapPick = mapPick.includes(id) ? mapPick.filter(x => x !== id) : [...mapPick, id].slice(-2); renderMap(); });
-    panel.querySelector('[data-land]')?.addEventListener('click', e => { e.stopPropagation(); const d = mapTown, pk = mapPick; mapLevel = null; $('#mapPanel').innerHTML = ''; $('#mapPins').innerHTML = ''; descend(d, pk); });
+    panel.querySelector('[data-land]')?.addEventListener('click', e => { e.stopPropagation(); const d = mapTown, ok = landers(), pk = mapPick.filter(i => ok.includes(i)); mapLevel = null; $('#mapPanel').innerHTML = ''; $('#mapPins').innerHTML = ''; descend(d, pk); });
     panel.querySelector('[data-log]')?.addEventListener('click', () => { closeMap(); openLog('SHIP', { type: 'planet', id: mapWorld }); });
     panel.querySelector('[data-course]')?.addEventListener('click', () => setCourse(mapWorld));
     return;
@@ -1609,9 +1642,10 @@ function landButton(w, p) {
   if (!orbit) { const [ok, lab] = courseState(w); return S.world === w && S.phase === 'space' ? `<button class="go" disabled>In orbit in ${S.eta} h. Burn from the bridge</button>` : `<button class="go" data-course ${ok || INV.helps(w) ? '' : 'disabled'}>${!ok && INV.helps(w) ? 'Short of fuel · see what helps' : lab}</button>`; }
   return `<button class="go" data-land ${mapPick.length || !landers().length ? '' : 'disabled'}>${mapPick.length || !landers().length ? `Land at ${p.name}` : 'Pick who goes down'}</button>`;
 }
-const landers = () => ['S', 'I', 'J', 'T'].filter(id => !S.crew[id].gone && !YARD.off(id) && !DANGER.down(id));
+const landers = () => [...['S', 'I', 'J', 'T'].filter(id => !S.crew[id].gone && !YARD.off(id)), ...MATES.extra(), ...(GALLEY.chef() ? [GALLEY.chef()] : [])].filter(id => !DANGER.down(id));
+const trade = id => GALLEY.isChef(id) ? 'Cook' : MATES.is(id) ? MATES.title(id) : MATES.at(id) ? MATES.title(MATES.at(id)) : MATES.TRADE[id][2];
 function picker(note) {
-  return `<p class="sub">${note || 'Shuttle seats two beside you'}</p><div class="picker">${landers().map(id => `<button data-c="${id}" class="${mapPick.includes(id) ? 'on' : ''}" aria-pressed="${mapPick.includes(id)}">${face(id)}${crewName(id)}</button>`).join('')}</div>`;
+  return `<p class="sub">${note || 'Shuttle seats two beside you'}</p><div class="picker">${landers().map(id => `<button data-c="${id}" class="${mapPick.includes(id) ? 'on' : ''}" aria-pressed="${mapPick.includes(id)}">${face(id)}<span>${crewName(id)}<small>${trade(id)}</small></span></button>`).join('')}</div>`;
 }
 function planetPanel() {
   const towns = [
@@ -1664,6 +1698,8 @@ const facePath = (id, full) => id === 'C' ? `art/faces/${CAPT.face()}${full ? '-
 const pic = id => PORTRAIT.has(id) ? `background-image:url(${facePath(id)});background-size:cover;background-position:center;` : '';
 function face(id, o = {}) {
   if (inCard && CREW[id] && YARD && YARD.off(id)) id = LIFE && LIFE.stand(id) || 'C'; // out with the shuttle: whoever does their work
+  if (acting[id]) id = acting[id];
+  if (S && !CREW[id] && hired(id)) { if (MATES.is(id)) MATES.person(id); return hired(id).faceOf(id, o); }
   if (LIFE && S && S.life && CREW[id] && LIFE.away(id)) return LIFE.face(id, o); // a hired hand, or nobody
   if (PODS && PODS.is(id)) return PODS.face(id, o);
   if (SELV && SELV.isFace(id)) return SELV.face(id, o);
@@ -1738,6 +1774,7 @@ const gone = id => id !== 'C' && !!(S.crew[id] || {}).gone;
 const SHIP_SCENE = { patrol: 'cutter', skiffs: 'scavs', fire: 'fire', leak: 'leak', thinair: 'leak' };
 function card(o) {
   closeCard();
+  if (o.opts && S && S.party.some(k => !CREW[k])) o = { ...o, opts: o.opts.map(actOpt) };
   if (o.opts && S && o.opts.some(nobody)) { const l = o.opts.filter(p => !nobody(p)); o = { ...o, opts: l, close: o.close || !l.length }; }
   if (o.opts && S && DANGER) o = DANGER.fit(o); // somebody badly hurt can't be sent
   const call = o.call === undefined ? callNow : o.call;
@@ -1767,6 +1804,7 @@ function card(o) {
         <span class="lb">${p.t}${p.sub ? `<small>${p.sub}</small>` : ''}</span>${reacts(p.re)}${p.cost && !(o.job && o.job.pay && p.cost === `+${o.job.pay} cr`) ? `<span class="cost">${p.cost}</span>` : ''}${p.odds != null ? `<span class="odds ${oddsCls}">${p.odds}%</span>` : ''}${p.risk != null ? `<span class="odds r">${p.risk}% fire</span>` : ''}</button>`, chip = p.vol ? volChip(p.vol) : ''; return chip ? `<div class="optw">${btn}${chip}</div>` : btn; // beside the option, not in it: it works when the option doesn't
     }).join('') + (call || hang ? `<div class="cfoot">${back ? '<button type="button" class="cback">Back</button>' : ''}<button type="button" class="cend">End call${hang ? reacts(hang.re) : ''}</button></div>` : ''));
   inCard = false;
+  if (Object.keys(acting).length) { const was = el.innerHTML, h = actName(was, acting); if (h !== was) el.innerHTML = h; }
   if (LIFE && !o.raw) { const was = el.innerHTML, h = LIFE.say(was, o.her ? 'I' : ''); if (h !== was) el.innerHTML = h; } // someone has left: name whoever covers for them
   el.addEventListener('click', e => {
     if (e.target.closest('.x')) return dismiss(el);
@@ -1798,6 +1836,7 @@ function seeCard(k) {
 }
 function closeCard() { hidePeek(); $('#cards').innerHTML = ''; cardOpen = null; if (BR && S) { BR.sync(); paintAside(); } }
 function outcome(o) {
+  if (o.txt && Object.keys(acting).length) o = { ...o, txt: actPro(o.txt, acting, o.who) };
   const deltas = ledger.length ? `<div class="deltas">${ledger.map(l => `<span class="dl ${l.cls || ''}">${l.txt}</span>`).join('')}</div>` : '';
   // an answer in a call goes back to the call. nav: then() is only the step before, not more story
   const call = o.call === undefined ? callNow : o.call, step = call && (!o.then || o.nav || o.then === refresh);
@@ -1805,7 +1844,7 @@ function outcome(o) {
   if (!step) el.querySelector('.go').addEventListener('click', () => { ledger = []; closeCard(); inCall(call, () => within(el.flow || null, () => (o.then || (() => {}))())); refresh(); });
   ledger = []; save();
 }
-function check(who, p, label) { INV.sawCheck(who, label); if (MATES) MATES.used(who); const ok = roll(p); return { ok, txt: `${who.map(i => CREW[i].name).join(' + ')} · ${label} · ${p}% · ${ok ? 'success' : 'failed'}` }; }
+function check(who, p, label) { const by = acting[who[0]]; if (by) { p = clamp(p + actOdds(who[0], by), 5, 95); who = [by]; } INV.sawCheck(who, label); if (MATES) MATES.used(who); const ok = roll(p); return { ok, txt: `${who.map(i => CREW[i] ? CREW[i].name : hiredName(i)).join(' + ')} · ${label} · ${p}% · ${ok ? 'success' : 'failed'}` }; }
 
 function crewCard(id) {
   if (hired(id)) return hired(id).profile(id);
@@ -1832,6 +1871,7 @@ function partCard(k) {
 
 /* ------------------------------------------------------------- flow */
 function refresh() {
+  fitParty();
   CONTACTS.tick(); BOARD.tick();
   LIFE.daily(); ARC.daily(); BT.daily(); NEEDS.daily(); MATES.daily(); PODS.daily(); SELV.daily(); WINF.daily(); SOLVE.daily(); PROD.daily(); TRADE.daily(); YARD.tick();
   renderHelm();
@@ -2154,7 +2194,7 @@ function descend(dest, pick) {
   S.party = ['C', ...pick]; S.place = dest; S.phase = 'planet'; hours(2); fuel(-2);
   if (S.seen.promiseJ && !S.seen.promiseChecked) { S.seen.promiseChecked = 1; if (!pick.includes('J')) mood('J', -15); }
   if (pick.includes('J') && !S.seen.jDown) { S.seen.jDown = 1; mood('J', 6); }
-  travel(`${isGen(worldOf(dest)) ? 'Set the ship down at' : 'Shuttle down to'} ${PLACES[dest].name} with ${pick.map(crewName).join(' and ')}`); LIFE.landed(dest, S.party);
+  travel(`${isGen(worldOf(dest)) ? 'Set the ship down at' : 'Shuttle down to'} ${PLACES[dest].name} with ${pick.map(crewName).join(' and ')}`); LIFE.landed(dest, S.party.filter(i => CREW[i]));
   ledger = [];
   fadeTo(async () => { await showScene(dest); setView('scene'); closeCard(); refresh(); touchDown(dest); });
 }
@@ -2251,7 +2291,7 @@ function ashbyGate() {
     outcome({ who: [{ id: 'corwin' }], name: 'Agent Sela Corwin', roll: c.txt, txt: 'You get a fine, and another note in your file.', then: hub });
   };
   card({ who: [{ id: 'corwin' }], name: 'Agent Sela Corwin', sub: 'Core Agents · port desk', q: flagged ? 'Your ship\'s file is flagged. <em>Explain.</em>' : 'I just got a warning about your pilot. <em>He\'s a deserter.</em>', prob: { k: 'desk', once: 1, win: () => { travel('Got past the Core Agents at Port Ashby'); }, lose: () => { S.shipDesig = 'Flagged for review'; if (sol) { S.desig.S = 'Person of interest'; mood('S', -6); } money(-150); return 'You get a fine, and another note in your file.'; } }, opts: [
-    { t: 'Ines speaks for the crew', sub: 'Her file says Loyal citizen', need: ['I'], odds: vouch, fn: () => res(check(['I'], vouch, 'vouch')) },
+    { t: 'Ines speaks for the crew', sub: 'Her file says Loyal citizen', self: 1, need: ['I'], odds: vouch, fn: () => res(check(['I'], vouch, 'vouch')) },
     ...(sol ? [{ t: 'Sol keeps his nerve', need: ['S'], odds: nerve, fn: () => res(check(['S'], nerve, 'nerve')) }] : []),
     { t: 'Pay the "port surcharge"', icon: 'coin', cost: '250 cr', dis: S.credits < 250, re: { I: -1 }, fn: () => { money(-250); mood('I', -2); meet('corwin', 'Took 250 cr to look away'); travel('Paid off a Core Agent at Port Ashby'); outcome({ who: [{ id: 'corwin' }], name: 'Agent Sela Corwin', txt: '"Thank you, captain." She turns off her screen.', then: hub }); } },
   ] });
@@ -2503,7 +2543,7 @@ function scoop() {
 }
 const lowerDeck = () => S.seen.deck ? seenCard('They\'ve welded the lower deck shut.') : search({ q: 'There\'s a sealed lower deck with Core locks on it. <em>Tankers come at night and leave full.</em>', hours: 2, then: () => { S.seen.deck = 1; hub(); }, finds: [
   { id: 'T', t: 'Tobiah follows the gas lines', odds: chance(35, 10, sk('T', 'Mechanics')), ok: () => { learn('tankers'); uncover('aster'); return 'The pipes lead to rows of Core canisters. One has a label: <em>"Gleaner wake charge. Brightgas only."</em>'; }, bad: () => 'The pipes go into a wall, and he can\'t follow them.' },
-  { id: 'S', t: 'Sol talks to a tanker pilot', odds: chance(30, 10, sk('S', 'Read')), ok: () => { learn('tankers'); uncover('aster'); return '"We fill the canisters with gas, fly them past Veil and drop them. <em>You never open one.</em> You used to do the same thing, Sol."'; }, bad: () => 'The pilot won\'t talk.' },
+  { id: 'S', t: 'Sol talks to a tanker pilot', odds: chance(30, 10, sk('S', 'Read')), ok: () => { learn('tankers'); uncover('aster'); return '"We fill the canisters with gas, fly them past Veil and drop them. <em>You never open one.</em>' + (acting.S ? '"' : ' You used to do the same thing, Sol."'); }, bad: () => 'The pilot won\'t talk.' },
   { id: 'C', t: 'Pick the hatch lock', odds: chance(20, 10, sk('C', 'Nerve')), ok: () => { money(400); uncover('aster'); return 'It\'s full of canisters, and there\'s a cash box. You take the cash.'; }, bad: () => { S.shipDesig = 'Flagged for review'; return 'You set off an alarm. Hale covers for you, but it goes in your file.'; } },
 ] });
 // Callow: Ringhold
@@ -2760,7 +2800,7 @@ function solvePins(spots) {
 function renderScene() {
   const p = PLACES[S.place];
   $('#sPlate').innerHTML = `${p.name}<small>${coreDate(S.t)} · ${hh(S.t)} · ${p.short}</small><small>You have <b class="cash">${money$(creds())}</b></small>`;
-  $('#party').innerHTML = S.party.map(id => `<button data-c="${id}" aria-label="${CREW[id].name}">${face(id)}</button>`).join('') + INV.chip();
+  $('#party').innerHTML = S.party.map(id => `<button data-c="${id}" aria-label="${id === 'C' ? CREW.C.name : crewName(id)}">${face(id)}</button>`).join('') + INV.chip();
   $('#party').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { if (canLeave()) crewCard(b.dataset.c); });
   $('#sTools').innerHTML = (S.job.stage === 3 ? '<button class="tool amb" id="sSerum">Serum crate: decide</button>' : '') +
     `<button class="tool amb" id="sJobs">${jobsLabel()}</button><button class="tool amb" id="sLift">Lift off ▲</button>`;
@@ -2845,7 +2885,7 @@ function evCustoms() {
   card({ who: [{ id: 'varga' }, 'S'], name: 'Lt. Imre Varga', sub: 'Core customs', q: 'Papers, please. All of them. <em>It says here that your pilot is a deserter.</em>',
     prob: { k: 'desk', once: 1, win: () => { mood('S', 4); travel('Cleared Ferrow customs'); }, lose: () => { S.desig.S = 'Person of interest'; S.shipDesig = 'Flagged for review'; note('Ship: Flagged', 'n'); mood('S', -6); travel('Varga flagged the ship and Sol'); return 'He stamps something in your file.'; } },
     opts: [
-      { t: 'Ines vouches for him', sub: 'Her file says Loyal citizen', need: ['I'], odds: vouch, re: { S: 1 }, fn: () => customsResult(check(['I'], vouch, 'vouch'), 'I') },
+      { t: 'Ines vouches for him', sub: 'Her file says Loyal citizen', self: 1, need: ['I'], odds: vouch, re: { S: 1 }, fn: () => customsResult(check(['I'], vouch, 'vouch'), 'I') },
       { t: 'Talk your way through', need: ['C'], odds: bluff, fn: () => customsResult(check(['C'], bluff, 'bluff'), 'C') },
       { t: 'Offer him money', icon: 'coin', cost: '100 cr', dis: S.credits < 100, re: { S: 1, I: -1 }, fn: () => { money(-100); mood('I', -3); meet('varga', 'Took 100 cr to forget a file'); travel('Paid Varga to forget Sol\'s file'); outcome({ who: [{ id: 'varga' }], name: 'Lt. Imre Varga', txt: 'He closes the file and puts the money away.', then: hub }); } },
     ] });
@@ -2921,7 +2961,7 @@ function decide() {
   card({ html: `<p class="q">The serum crate. Who gets it?</p>`, opts: [
     { t: 'Deliver it to Pike', icon: 'coin', cost: `+${S.job.pay} cr`, re: { J: 1, I: -1, T: -1 }, fn: () => endJob('pike') },
     { t: 'Give it to Nell\'s clinic', icon: 'cross', cost: '+150 cr', re: { I: 1, T: 1, J: -1 }, fn: () => endJob('clinic') },
-    { t: 'Ines makes it go further: half each', sub: 'Then lie to Pike about the rest', need: ['I'], odds: Math.round(stretch * bluff / 100), re: { I: 1, T: 1 }, fn: () => endJob(roll(stretch) ? (roll(bluff) ? 'split' : 'splitfail') : 'spoiled', { stretch, bluff }) },
+    { t: 'Ines makes it go further: half each', sub: 'Then lie to Pike about the rest', self: 1, need: ['I'], odds: Math.round(stretch * bluff / 100), re: { I: 1, T: 1 }, fn: () => endJob(roll(stretch) ? (roll(bluff) ? 'split' : 'splitfail') : 'spoiled', { stretch, bluff }) },
     { t: 'Hand it to Core customs', sub: 'Recovery fee. Cleans your file', icon: 'badge', cost: '+400 cr', re: { S: -1, T: -1, J: 1 }, fn: () => endJob('concord') },
   ] });
 }
@@ -3562,7 +3602,7 @@ YARD = window.RimYard({ danger: () => DANGER, get S() { return S; }, inv: () => 
   towns: townsHere, dark: id => !!(SEC.places[id] && GK(id).dark), biome: id => { const p = SEC.places[id]; return p ? SEC.worlds[p.world].biome : ''; }, corePost: id => !!(SEC.places[id] && GK(id).core), yard: id => SEC.places[id] ? !!GK(id).crate : ['ferrow', 'orrin', 'ringhold', 'glasslight', 'haddon', 'ashby'].includes(id),
   firstOf: y => Object.keys(WORLDS).find(w => sysOf(w) === y), feed: (d, w) => NEEDS.feed(d, w), stock: (k, t) => GALLEY.stock(k, t), life: () => LIFE, board: () => BOARD, clear: () => { ledger = []; }, idle: () => !cardOpen && !mapLevel && !bigLog && !asideHere().length && $('#intro').style.display === 'none' });
 Object.assign(ICON, YARD.icons); SOLVE.addSource(() => YARD.source()); EVENTS.yard = () => YARD.moment();
-MATES = window.RimMates({ danger: () => DANGER, get S() { return S; }, snd, CREW, PLACES, card, outcome, mood, money, fuel, travel, alert, msg, hours, markNew, good, roll, row, sec, A, moodWord, hub, name: crewName, needs: () => NEEDS, life: () => LIFEOK(), galley: () => GALLEY, talk: () => CONTACTS.TALK, words: () => CONTACTS.WORDS, mark: () => RANGE.mark(), jot: (id, x, d) => LIFE.jot(id, x, d), busy: () => !canLeave(),
+MATES = window.RimMates({ near: k => !onPlanet() || has(k), danger: () => DANGER, get S() { return S; }, snd, CREW, PLACES, card, outcome, mood, money, fuel, travel, alert, msg, hours, markNew, good, roll, row, sec, A, moodWord, hub, name: crewName, needs: () => NEEDS, life: () => LIFEOK(), galley: () => GALLEY, talk: () => CONTACTS.TALK, words: () => CONTACTS.WORDS, mark: () => RANGE.mark(), jot: (id, x, d) => LIFE.jot(id, x, d), busy: () => !canLeave(),
   towns: townsHere, jump: w => !S.world || !w || sysOf(w) === sysOf(S.world) ? 0 : jumpDays(S.world, w), worldName: w => (WORLDS[w] || {}).name || '', next: () => { const w = S.flight && S.flight.to || S.world, l = w ? w === 'reach' ? ['ferrow', 'saltmere'] : WORLDS[w].towns : []; return l.find(t => NEEDS.sells(t)) || ''; } });
 ICON.star = MATES.icon; SOLVE.addSource(() => MATES.source()); EVENTS.mate = k => MATES.event(k);
 PODS = window.RimPods({ get S() { return S; }, snd, PLACES, card, outcome, mood, money, fuel, part, note, travel, msg, hours, markNew, good, roll, chance, check, sk, addCond, knows, hub, name: crewName, needs: () => NEEDS, life: () => LIFEOK(), mates: () => MATES, biome: id => { const p = SEC.places[id]; return p ? SEC.worlds[p.world].biome : ''; },
@@ -3574,7 +3614,7 @@ SELV = window.RimSelvageStory(SECTOR);
 EVENTS.selvage = () => SELV.event(); for (const id in SELV.FIRST) DEEP_IN[id] = SELV.arrive; CONTACTS.WORDS.extra.push(id => SELV.chat(id));
 WINF = window.RimWindfallStory(SECTOR);
 EVENTS.windfall = () => WINF.event(); for (const id in WINF.FIRST) DEEP_IN[id] = WINF.arrive; CONTACTS.WORDS.extra.push(id => WINF.chat(id));
-DANGER = window.RimDanger({ get S() { return S; }, CREW, PLACES, WORLDS, PARTS, card, outcome, mood, money, fuel, part, note, travel, alert, msg, hours, markNew, good, roll, chance, check, sk, snd, day, hub, refresh, partCard, name: crewName, goods: k => STORES_NAME(k), lots: () => HOLDS.lots(), drop: dropGoods,
+DANGER = window.RimDanger({ acting: id => acting[id], get S() { return S; }, CREW, PLACES, WORLDS, PARTS, card, outcome, mood, money, fuel, part, note, travel, alert, msg, hours, markNew, good, roll, chance, check, sk, snd, day, hub, refresh, partCard, name: crewName, goods: k => STORES_NAME(k), lots: () => HOLDS.lots(), drop: dropGoods,
   life: () => LIFE, mates: () => MATES, arc: () => ARC, sells: id => NEEDS.sells(id), foam: then => INV.fireOpts(then), airLoss: () => INV.airLoss(), airGain: () => INV.airGain(), breach: breachCard, profile: id => crewCard(id), portrait: id => PORTRAIT.has(id) ? `<img class="fig" src="${facePath(id)}" alt="">` : '', belt: inBelt,
   keep: n => SAVES.keep('safe', n), saves: () => SAVES.list().filter(e => e.kind !== 'bad'), load: id => SAVES.load(id), loadCard: () => SAVES.loadCard(), clear: () => { ledger = []; }, idle: () => !cardOpen && !mapLevel && !bigLog && !asideHere().length && $('#intro').style.display === 'none' });
 Object.assign(EVENTS, DANGER.events); for (const k in PARTS) PARTS[k].fails = DANGER.FAILS[k];

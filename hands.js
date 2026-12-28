@@ -124,7 +124,7 @@
       if (h.xp[id] < need(id)) return; h.xp[id] = 0; h.up[id] = 1; a.markNew('SHIP'); a.alert(id === 'C' ? 'You learned a skill · tap Quarters to choose' : `${first(id)} learned a skill · choose which`);
     }
     // Every roll of the dice that somebody works on teaches them something. Called by check() in game.js.
-    function used(who) { if (S()) for (const id of who || []) if (CREW[id]) { const k = aboard(id) ? id : at(id); if (k) learn(k, 1); } }
+    function used(who) { if (S()) for (const id of who || []) if (is(id) || cook() && id === cook()) learn(id, 1); else if (CREW[id]) { const k = aboard(id) ? id : at(id); if (k) learn(k, 1); } }
     const up = id => { if (!S()) return false; const h = st(), k = IDS.includes(id) && !aboard(id) ? at(id) : id; return !!k && !!h.up[k] && (aboard(k) || is(k)); };
     const learnOpt = id => up(id) ? [{ t: 'Choose a skill to improve', sub: 'Learned on the job', icon: 'star', fn: () => choose(IDS.includes(id) && !aboard(id) ? at(id) : id) }] : [];
     const who = id => HANDS[id] ? { who: [{ id }], name: HANDS[id].n } : { who: [id], name: CREW[id].name };
@@ -275,10 +275,10 @@
       if (k.slice(0, 7) === 'need_up') { if (!a.busy()) choose(k.slice(7)); return true; } return false;
     }
     const PROPS = { S: { fly: 2, find: 1 }, I: { heal: 2, calm: 1 }, J: { threat: 2, lift: 2 }, T: { fix: 2, build: 1 }, M: { talk: 2, truth: 1 } };
-    const source = () => all().map(k => ({ id: 'h:' + k, n: HANDS[k].n, c: first(k), sub: title(k), props: Object.assign({}, ...trades(k).filter(t => grade(k, t) >= 2).map(t => PROPS[t])), cost: '', take: () => learn(k, 1) })).filter(x => Object.keys(x.props).length);
+    const source = () => all().filter(k => !a.near || a.near(st().on[k].post || k)).map(k => ({ id: 'h:' + k, n: HANDS[k].n, c: first(k), sub: title(k), props: Object.assign({}, ...trades(k).filter(t => grade(k, t) >= 2).map(t => PROPS[t])), cost: '', take: () => learn(k, 1) })).filter(x => Object.keys(x.props).length);
 
     for (const k in HANDS) { const W = a.words(); if (W) { W.ABOARD['m_' + k] = HANDS[k].say.map(x => [x]); W.WHO[k] = [`"I'm still looking for work, if you need ${an(TRADE[Object.keys(HANDS[k].sk)[0]][2].toLowerCase())}. <em>You know where I am.</em>"`]; } }
-    return { HANDS, TRADE, CRAFT, st, is, isChef: is, all, extra, at, first, title, mood, grade, craft, helper, skill, relief, used, up, learnOpt, choose, work, bunks, hire, fill, back, died, pins, lead: () => { const k = lead(); return k ? tell(k) : null; }, canLead: () => !!lead(), an, event, moment, daily, paid, wages: () => extra().reduce((n, k) => n + HANDS[k].wage, 0), mouths: () => extra().length, pays: () => extra().map(k => [first(k), HANDS[k].wage]), pic, figure, faceOf, icons, residents, profile, about, call, brief, page, learned, click, source, doing, gone, sign, spot, person,
+    return { HANDS, TRADE, CRAFT, st, is, isChef: is, all, extra, at, first, title, mood, setMood, grade, craft, helper, skill, relief, used, up, learnOpt, choose, work, bunks, hire, fill, back, died, pins, lead: () => { const k = lead(); return k ? tell(k) : null; }, canLead: () => !!lead(), an, event, moment, daily, paid, wages: () => extra().reduce((n, k) => n + HANDS[k].wage, 0), mouths: () => extra().length, pays: () => extra().map(k => [first(k), HANDS[k].wage]), pic, figure, faceOf, icons, residents, profile, about, call, brief, page, learned, click, source, doing, gone, sign, spot, person,
       fuel: () => 1 - .03 * craft('fuel'), quick: () => 1 - .04 * craft('route'), wear: () => 1 - .08 * craft('wear'), deal: () => 1 - .02 * craft('deal') - .01 * craft('M'), sell: () => 1 + .03 * craft('sell'), salv: () => 4 * craft('salv'),
       icon: '<svg viewBox="0 0 32 32" fill="none" stroke="#ffe6b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 26V7M8 14l8-8 8 8"/></svg>' };
   };

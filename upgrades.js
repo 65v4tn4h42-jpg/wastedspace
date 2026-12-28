@@ -137,13 +137,13 @@ window.RimYard = a => {
   function leadCard(o) {
     const w = WORK[o.k], ok = !w || !w.stake || S().credits >= w.stake;
     a.card({ raw: 1, name: o.t || w.t, close: true, html: `<h3 class="shop">${o.k === 'job' ? o.t : w.t}<small>${where(o.p)} · back in about ${span(hoursOf(o))}</small></h3><p class="q">${about(o)} <em>Who should lead?</em></p>`, opts: [
-      ...free().map(i => { const no = stay(i) || (ok ? '' : `It costs ${w && w.stake} cr, and you don\'t have it`), k = w ? w.sk : 'Piloting'; return { t: CREW[i].name, sub: no || (v => v > 0 ? `${k} ${a.GRADE[Math.min(v, a.GRADE.length - 1)]}` : `Not trained in ${k.toLowerCase()}`)(a.sk(i, k)), need: [i], dis: !!no, odds: no ? null : odds(o, i), fn: () => mateCard(o, i) }; }), { t: 'Back', fn: jobsCard }] });
+      ...free().map(i => { const no = stay(i) || (ok ? '' : `It costs ${w && w.stake} cr, and you don\'t have it`), k = w ? w.sk : 'Piloting'; return { t: CREW[i].name, sub: no || (v => v > 0 ? `${k} ${a.GRADE[Math.min(v, a.GRADE.length - 1)]}` : `Not trained in ${k.toLowerCase()}`)(a.sk(i, k)), self: 1, need: [i], dis: !!no, odds: no ? null : odds(o, i), fn: () => mateCard(o, i) }; }), { t: 'Back', fn: jobsCard }] });
   }
   function mateCard(o, lead) {
     const l = free().filter(i => i !== lead && !stay(i)), two = free().length > 2;
     a.card({ raw: 1, who: [lead], name: CREW[lead].name, sub: 'Leading', close: true, q: 'Should anybody else go?', opts: [
-      { t: `${CREW[lead].name} goes alone`, need: [lead], odds: odds(o, lead), fn: () => launch(o, [lead]) },
-      ...(two ? l.map(i => ({ t: `Take ${CREW[i].name}`, need: [i], odds: odds(o, lead, i), fn: () => launch(o, [lead, i]) })) : []), { t: 'Back', fn: () => leadCard(o) }] });
+      { t: `${CREW[lead].name} goes alone`, self: 1, need: [lead], odds: odds(o, lead), fn: () => launch(o, [lead]) },
+      ...(two ? l.map(i => ({ t: `Take ${CREW[i].name}`, self: 1, need: [i], odds: odds(o, lead, i), fn: () => launch(o, [lead, i]) })) : []), { t: 'Back', fn: () => leadCard(o) }] });
   }
   function launch(o, who) {
     const s = sh(), w = WORK[o.k], h = hoursOf(o), p = odds(o, ...who); a.fuel(-FUEL); if (w && w.stake) a.money(-w.stake);
@@ -156,8 +156,8 @@ window.RimYard = a => {
   function restCard() {
     const no = noGo(); if (no) return a.alert(no, 3000); const go = who => { const s = sh(); a.fuel(-FUEL); s.trip = { k: 'rest', p: null, who, t0: S().t, until: S().t + 24, ask: 0, to: a.sysOf(S().world), wear: 0, t: 'A day off' }; a.travel(`${both(who)} took the ${s.name} for a day off`); a.outcome({ raw: 1, who, name: both(who), txt: tell('{They} left before you could change your mind. {They} will be back tomorrow.', who) }); };
     const tired = i => S().up.sh['r' + i] && S().t - S().up.sh['r' + i] < 6 * D, F = free();
-    const second = i => F.length < 3 ? go([i]) : a.card({ raw: 1, who: [i], name: CREW[i].name, close: true, q: 'Should anybody go too?', opts: [{ t: `${CREW[i].name} goes alone`, need: [i], fn: () => go([i]) }, ...F.filter(x => x !== i && !stay(x) && !tired(x)).map(x => ({ t: `With ${CREW[x].name}`, need: [x], fn: () => go([i, x]) })), { t: 'Back', fn: restCard }] });
-    a.card({ raw: 1, name: 'A day off', close: true, html: `<h3 class="shop">A day off<small>24 h with the ${sh().name}</small></h3><p class="q">Who should have a day away from the ship?</p>`, opts: [...F.map(i => { const x = stay(i) || (tired(i) ? 'Had a day off this week' : ''); return { t: CREW[i].name, sub: x || a.moodWord(S().crew[i].c), need: [i], dis: !!x, re: { [i]: 1 }, fn: () => second(i) }; }), { t: 'Back', fn: () => {} }] });
+    const second = i => F.length < 3 ? go([i]) : a.card({ raw: 1, who: [i], name: CREW[i].name, close: true, q: 'Should anybody go too?', opts: [{ t: `${CREW[i].name} goes alone`, self: 1, need: [i], fn: () => go([i]) }, ...F.filter(x => x !== i && !stay(x) && !tired(x)).map(x => ({ t: `With ${CREW[x].name}`, self: 1, need: [x], fn: () => go([i, x]) })), { t: 'Back', fn: restCard }] });
+    a.card({ raw: 1, name: 'A day off', close: true, html: `<h3 class="shop">A day off<small>24 h with the ${sh().name}</small></h3><p class="q">Who should have a day away from the ship?</p>`, opts: [...F.map(i => { const x = stay(i) || (tired(i) ? 'Had a day off this week' : ''); return { t: CREW[i].name, sub: x || a.moodWord(S().crew[i].c), self: 1, need: [i], dis: !!x, re: { [i]: 1 }, fn: () => second(i) }; }), { t: 'Back', fn: () => {} }] });
   }
 
   /* ------------------------------------------------------------ renting it out */

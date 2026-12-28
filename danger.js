@@ -289,7 +289,7 @@
 
     /* ---------------------------------------------------------------- what others show */
     const trouble = () => { const s = S(), k = s.fire && F() ? front() : ''; return s.fire ? `Fire in ${k ? the(k) : 'the engine room'}` : s.dng && s.dng.power ? 'No power' : s.stranded ? 'Engine dead' : ''; };
-    const hit = (id, why) => { const k = holder(id); return k ? hurt(k, why) : 0; }; // whoever holds that post
+    const hit = (id, why) => { const k = a.acting && a.acting(id) || holder(id); return k ? hurt(k, why) : 0; }; // whoever holds that post
     // Somebody badly hurt can't be sent, as long as another choice is left.
     function fit(o) { if (!S().life || !(S().dng || {}).hurt) return o; const bad = p => (p.need || []).find(i => i !== 'C' && down(i)), l = o.opts; if (!l.some(p => bad(p)) || !l.some(p => !p.dis && !bad(p))) return o; return { ...o, opts: l.map(p => bad(p) ? { ...p, dis: true, sub: `${a.name(bad(p))} is badly hurt` } : p) }; }
     const doing = id => { const k = holder(id) || (here(id) ? id : ''), n = lv(k); return n >= 2 ? `In the infirmary, ${n === 3 ? 'dying' : 'badly hurt'}` : ''; };
