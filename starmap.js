@@ -33,7 +33,7 @@
 
   // g: what the chart needs from the game. See the call in game.js.
   function init(g) {
-    const { W, H, MAPS, $, glow } = g, CX = W / 2, CY = 560, D = 2500, CAM = {}, HOME = { yaw: -.42, pitch: .5, zoom: 1 };
+    const { W, H, MAPS, $, glow } = g, CX = W / 2, CY = 560, D = 2500, CAM = {}, HOME = { yaw: -.7, pitch: .66, zoom: 1 };
     const still = root.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
     let cur = null, hover = null;                              // cur: the chart on screen
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), pins = l => MAPS[l].pins;
@@ -84,7 +84,7 @@
         if (p.red) glow(0, 0, 0xff3a20, 3.4, .16, box); // a star gone quiet
         n.stars[p.id] = box;
       }
-      for (let i = 1; i <= 3; i++) { const t = new PIXI.Text(`${i} d`, { fontFamily: '"IBM Plex Mono", monospace', fontSize: 15, fill: 0x9fdfe8 }); t.anchor.set(.5); t.resolution = 2; ct.addChild(t); n.rings.push(t); }
+      for (let i = 1; i <= 3; i++) { const t = new PIXI.Text(`${i} d`, { fontFamily: '"Share Tech Mono", monospace', fontSize: 15, fill: 0x9fdfe8 }); t.anchor.set(.5); t.resolution = 2; ct.addChild(t); n.rings.push(t); }
       c.seen = 1; cur = n; return ct;
     }
     const path = (gr, c, a, b, dash, off = 0) => { // a straight line in space, solid or dashed
@@ -129,27 +129,47 @@
     }
 
     /* ---------------------------------------------- names over it */
+    // w, h: the name and the distance. fw, fh: with the planets under them
+    function size(e) {
+      if (e._z) return e._z; const s = e.lastElementChild, l = s.querySelector('.wl'); e.classList.remove('full'); const w = s.offsetWidth, h = s.offsetHeight; if (!l || !w) return e._z = { w, h };
+      e.classList.add('full'); const z = { w, h, fw: s.offsetWidth, fh: s.offsetHeight }; if (!z.fh || z.fh === h) z.fw = 0; e.classList.remove('full'); return e._z = z;
+    }
     function names(n) {
       const box = $('#mapPins'), c = n.c, ship = shipAt();
-      const els = [...box.querySelectorAll('.star')], items = els.map(e => { const p = project(c, at(e.dataset.p)); return { e, p, id: e.dataset.p, w: e._w || (e._w = e.lastElementChild.offsetWidth), h: e._h || (e._h = e.lastElementChild.offsetHeight) }; });
+      const els = [...box.querySelectorAll('.star')], items = els.map(e => { const p = project(c, at(e.dataset.p)); return { e, p, id: e.dataset.p, ...size(e) }; });
       const rank = i => (i.id === g.sel ? 1e6 : 0) + (i.id === ship.star ? 1e5 : 0) + i.p.near; items.sort((a, b) => rank(b) - rank(a));
-      const pn = $('#mapPanel'), sp = project(c, ship.p), taken = [{ x: pn.offsetLeft, y: pn.offsetTop, w: pn.offsetWidth, h: pn.offsetHeight }, { x: sp.x - 44, y: sp.y - 68, w: 88, h: 44 }, ...items.map(i => ({ x: i.p.x - 10, y: i.p.y - 10, w: 20, h: 20, id: i.id }))], hit = (r, id) => taken.some(t => t.id !== id && r.x < t.x + t.w && t.x < r.x + r.w && r.y < t.y + t.h && t.y < r.y + r.h);
+      const pn = $('#mapPanel'), sp = project(c, ship.p), hit = (r, id) => taken.some(t => t.id !== id && r.x < t.x + t.w && t.x < r.x + r.w && r.y < t.y + t.h && t.y < r.y + r.h); let taken = [{ x: pn.offsetLeft - 16, y: pn.offsetTop - 16, w: pn.offsetWidth + 32, h: pn.offsetHeight + 32 }, { x: sp.x - 44, y: sp.y - 68, w: 88, h: 44 }, ...items.map(i => ({ x: i.p.x - 10, y: i.p.y - 10, w: 20, h: 20, id: i.id }))];
+      const O = i => 20 * clamp(i.p.s, .7, 1.5), fits = (i, [x, y], w, h) => { const r = { x: i.p.x + x, y: i.p.y + y, w, h }; return r.x > 8 && r.x + w < W - 8 && r.y > 90 && r.y + h < H - 8 && !hit(r, i.id); };
+      const take = (i, [x, y], w, h) => { taken = taken.filter(t => !(t.name && t.id === i.id)); taken.push({ x: i.p.x + x, y: i.p.y + y, w, h, id: i.id, name: 1 }); };
+      const around = (i, w, h) => { const o = O(i); return { r: [o, -i.h / 2], l: [-o - w, -i.h / 2], br: [o * .7, o * .5], tr: [o * .7, -o * .5 - h], bl: [-o * .7 - w, o * .5], tl: [-o * .7 - w, -o * .5 - h], b: [-w / 2, o], t: [-w / 2, -o - h] }; };
+      const SIDE = [1, 2, 3, 4, 5, 6, 7].flatMap(v => ['r' + v, 'l' + v]);
+      // the name with its planets, if there is room
+      const whole = i => {
+        if (!i.fw) return; const F = around(i, i.fw, i.fh), y0 = -i.h / 2; for (let v = 1; v < 8; v++) { const y = y0 + (i.h - i.fh) * v / 7; F['r' + v] = [F.r[0], y]; F['l' + v] = [F.l[0], y]; } // beside the star, slid up a little at a time
+        const q = [i.e._full, i.k, 'r', 'l', 'br', 'bl', ...SIDE, 'tr', 'tl', 'b', 't'].find(q => q && fits(i, F[q], i.fw, i.fh)); i.e._full = q || null; if (q) { i.k = q; i.at = F[q]; i.full = 1; take(i, i.at, i.fw, i.fh); }
+      };
       for (const i of items) {
-        const o = 20 * clamp(i.p.s, .7, 1.5), spots = { r: [o, -i.h / 2], l: [-o - i.w, -i.h / 2], b: [-i.w / 2, o], t: [-i.w / 2, -o - i.h], br: [o * .7, o * .5], tr: [o * .7, -o * .5 - i.h], bl: [-o * .7 - i.w, o * .5], tl: [-o * .7 - i.w, -o * .5 - i.h] };
-        const order = [i.e._at, 'r', 'l', 'br', 'tr', 'bl', 'tl', 'b', 't'].filter(Boolean); let k = order.find(q => { const r = { x: i.p.x + spots[q][0], y: i.p.y + spots[q][1], w: i.w, h: i.h }; return r.x > 8 && r.x + r.w < W - 8 && !hit(r, i.id); });
-        const shy = !k; k = k || 'r'; i.e._at = shy ? null : k;
-        if (!shy) taken.push({ x: i.p.x + spots[k][0], y: i.p.y + spots[k][1], w: i.w, h: i.h, id: i.id });
-        i.e.classList.toggle('shy', shy && i.id !== hover); i.e.style.transform = `translate(${i.p.x}px,${i.p.y}px)`; i.e.style.zIndex = Math.round(1000 + i.p.near);
-        i.e.lastElementChild.style.transform = `translate(${spots[k][0]}px,${spots[k][1]}px)`; i.e.lastElementChild.style.opacity = i.id === g.sel ? 1 : clamp(.88 + i.p.near / 2600, .72, 1);
+        if (i.id === ship.star || i.id === g.sel) { whole(i); if (i.full) continue; }
+        const F = around(i, i.w, i.h), k = [i.e._at, 'r', 'l', 'br', 'tr', 'bl', 'tl', 'b', 't'].find(q => q && fits(i, F[q], i.w, i.h)); i.shy = !k; i.k = k || 'r'; i.e._at = k || null; i.at = F[i.k]; if (k) take(i, i.at, i.w, i.h);
+      }
+      // every name has its place: now add the planets wherever there is room for them
+      for (const i of items) {
+        if (!i.full && !i.shy) whole(i); const cl = i.e.classList; cl.toggle('full', !!i.full); cl.toggle('lf', /l/.test(i.k)); cl.toggle('shy', !!i.shy && i.id !== hover);
+        i.e.style.transform = `translate(${i.p.x}px,${i.p.y}px)`; i.e.style.zIndex = Math.round(1000 + i.p.near);
+        i.e.lastElementChild.style.transform = `translate(${i.at[0]}px,${i.at[1]}px)`; i.e.lastElementChild.style.opacity = i.id === g.sel ? 1 : clamp(.88 + i.p.near / 2600, .72, 1);
       }
       for (const t of n.rings) t.visible = !hit({ x: t.x - 20, y: t.y - 11, w: 40, h: 22 });
       const sh = box.querySelector('.ship'); if (sh) { sh.style.transform = `translate(${sp.x}px,${sp.y - 46}px) translate(-50%,-50%)`; }
     }
+    // John, 2026-12-28: under each star, the planets people live on and one dot for each settlement. The number is the one the planet's own page shows.
+    // Worlds in Wick and Sallow can't be landed on: their pages give no number, except Tinder's, so the others have no dots.
+    const HOMES = { wick: [['Harrow', 0], ['Tinder', 2], ['Moss', 0], ['Lark', 0]], sallow: [['Lowmoor', 0], ['Fallow', 0], ['Reed', 0]] };
+    const homes = id => { const l = HOMES[id] || g.settled(id); return l.length ? `<small class="wl ${l.length > 4 ? 'two' : ''}">${l.map(([t, k]) => `<span>${t}${k ? `<i aria-label="${k} settlement${k > 1 ? 's' : ''}">${'<u></u>'.repeat(k)}</i>` : ''}</span>`).join('')}</small>` : ''; };
     const rowTime = a => a.here ? 'You are here' : `${a.days} d<em>${lyT(a.ly)} ly</em>`;
     function render(level) {
       const box = $('#mapPins'), n = cur, sel = g.sel;
       box.innerHTML = `<div id="chartHit"></div>` + pins(level).map(p => { const a = away(p.id), gate = !!p.gate || p.id === 'tamber' || p.id === 'wayfarer' || p.id === 'driftless';
-        return `<button class="star ${p.red ? 'red' : ''} ${gate ? 'gate' : ''} ${sel === p.id ? 'sel' : ''} ${a.here ? 'here' : ''}" data-p="${p.id}" aria-label="${p.t.replace(/[◂▸]/g, '').trim()}"><i></i><span><b>${p.t}</b><small>${p.id === 'driftless' ? p.s : gate && p.go === g.secAt() ? 'You are here' : rowTime(a)}</small></span></button>`; }).join('') +
+        return `<button class="star ${p.red ? 'red' : ''} ${gate ? 'gate' : ''} ${sel === p.id ? 'sel' : ''} ${a.here ? 'here' : ''}" data-p="${p.id}" aria-label="${p.t.replace(/[◂▸]/g, '').trim()}"><i></i><span><b>${p.t}</b><small>${p.id === 'driftless' ? p.s : gate && p.go === g.secAt() ? 'You are here' : rowTime(a)}</small>${gate ? '' : homes(p.id)}</span></button>`; }).join('') +
         `<div class="ship" style="left:0;top:0"><img src="${MYSHIP.id === 'hauler' ? 'art/ship-mini.png' : shipPic(MYSHIP.id)}" alt="Your ship"></div><b class="ax" id="axX">X</b><b class="ax" id="axY">Y</b><b class="ax" id="axZ">Z</b>
         <div id="chartBtns"><button data-v="top" title="Look straight down" aria-label="Look straight down"><svg viewBox="0 0 32 32"><rect x="7" y="7" width="18" height="18"/><path d="M7 16h18M16 7v18"/></svg></button><button data-v="home" title="Reset the view" aria-label="Reset the view"><svg viewBox="0 0 32 32"><path d="M5 20l11-7 11 7-11 7zM16 13V5"/></svg></button></div>`;
       box.querySelectorAll('.star').forEach(b => {

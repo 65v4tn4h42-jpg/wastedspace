@@ -1435,7 +1435,7 @@ const MAPS = {
   calder: { title: 'Calder system', star: ['Calder', 'Orange star', 'An old, steady star. It gives Calder\'s Reach its amber skies.', '255,170,90'], belt: [670, 715], pins: [
     BODY('cinder', 'Cinder', 'Scorched rock', 'lava', 200, -.9, .09, 'Too close to the star. Nobody lives on Cinder.'),
     BODY('brannock', 'Brannock', '7 towns · Core garden world', 'r-brannock@2x', 340, .62, .24, '', { world: 1 }),
-    BODY('reach', "Calder's Reach", '4 settlements · rim world', 'r-reach@2x', 470, -.42, .24, '', { world: 1 }),
+    BODY('reach', "Calder's Reach", 'Rim world', 'r-reach@2x', 470, -.42, .24, '', { world: 1 }),
     BODY('pell', 'Pell', '4 settlements · refineries', 'r-pell@2x', 600, .2, .17, '', { world: 1 }),
     BODY('aster', 'Aster', 'Gas giant · sky platform', 'ringed-teal', 800, .42, .42, '', { world: 1 }),
     BODY('ichor', 'Ichor', 'Moon of Aster · kessit port', 'n2-10', 800, .62, .11, '', { world: 1 }),
@@ -1494,13 +1494,13 @@ SEC.systems.forEach((y, i) => {
 const knows = k => (S.truth || []).includes(k), beltOpen = () => knows('tenders') || deep() >= 5;
 // Once the new planet has been seen, it is what you see where the laboratory was.
 const labWide = () => 88 + 187 * SPHERE.size(); // how wide it is drawn. Its name goes next to it, and a tap on the world itself works too
-const labPin = p => { const n = SPHERE && SPHERE.pin(); return n ? { ...p, ...(beltOpen() ? {} : { x: 950, y: 330 }), ox: labWide() / 2 + 16, hit: labWide(), t: n.t, s: n.s, info: n.info + (knows('question') ? '' : ' There\'s a square corner on it in one photograph. <em>The Core asked for that photograph back.</em>') } : p; };
+const labPin = p => { const n = SPHERE && SPHERE.pin(); return n ? { ...p, ...(beltOpen() ? {} : { x: 950, y: 330 }), ox: labWide() / 2 + 16, hit: labWide(), t: n.t, s: n.s, info: n.info + (knows('question') ? '' : ' There\'s a square corner on it in one photograph. <em>The Core asked for that photograph back.</em>'), left: 0 } : p; };
 MAPS.driftless = { title: 'The Driftless', belt: 1, pic: () => beltOpen() ? 'belt-open' : 'belt', get pins() { const o = beltOpen(); return [
   { id: 'edge', x: o ? 1430 : 270, y: o ? 330 : 190, t: 'The near edge', s: 'Eleven crews went in', red: 1, site: 'edge', info: 'The Core had towns past here once. This is as far in as the cameras can see now. Everywhere else, rocks tumble and slide. <em>In here they don\'t move at all.</em> Nine of the eleven ships came home. They all flew perfectly straight, and nobody on board was steering.' },
   { id: 'lit', x: o ? 760 : 520, y: o ? 480 : 600, t: o ? 'The opened world' : 'A lit world', s: o ? 'Eaten from the inside' : 'Nobody lives there', red: 1, site: 'lit', info: o
     ? 'There\'s a crust on the outside, and glowing branches on the inside. The glitter eats a world from the middle, and leaves the shell for last. ' + (knows('lattice') ? '<em>Whatever it eats turns into more glitter, and all of it points the same way.</em>' : '<em>The branches look like the drawings of nerves in Ines\'s medical books.</em>')
     : 'The charts call it dead rock, but there\'s a bright light inside. It gets brighter and dimmer, slowly and steadily, <em>and every other light in the belt does it at the same time.</em>' },
-  labPin({ id: 'lab', x: o ? 508 : 1095, y: o ? 622 : 585, t: knows('question') ? 'The laboratory' : 'Something square', s: (S.belt || {}).end === 'burned' ? 'It burned' : knows('first') ? 'Ines\'s father is in it' : knows('question') ? 'Where the Core made the reins' : 'Seen in only one photograph', red: 1, site: 'lab', info: knows('question')
+  labPin({ id: 'lab', left: o ? 0 : 1, ox: o ? 0 : 1, x: o ? 508 : 1095, y: o ? 622 : 585, t: knows('question') ? 'The laboratory' : 'Something square', s: (S.belt || {}).end === 'burned' ? 'It burned' : knows('first') ? 'Ines\'s father is in it' : knows('question') ? 'Where the Core made the reins' : 'Seen in only one photograph', red: 1, site: 'lab', info: knows('question')
     ? 'The Core built it here, inside the rock, where no inspector would look. <em>The glitter ate the walls, the notes and the machines, but it left the beds.</em>'
     : 'Everything in the belt is round or broken. But in one photograph, on one small rock, there\'s a square corner. <em>The Core asked for that photograph back.</em>' }),
 ]; } };
@@ -1602,7 +1602,7 @@ function shipOnMap(level) {
 let chartObj = null;
 const chart = () => chartObj || (chartObj = CH.init({ sphere: () => SPHERE ? SPHERE.size() : 0, sky: () => !!FALL && FALL.sky(), W, H, MAPS, $, glow, sysOf, isGen, planetImg, get S() { return S; }, get level() { return mapLevel; }, get sel() { return mapSel; },
   backdrop: l => mapCache[l] || (mapCache[l] = paintMap(l)), legDone: () => (S.flight.h + S.flight.acc / HOUR_MS) / S.flight.total,
-  pick: id => { mapSel = mapSel === id ? null : id; mapTown = null; renderMap(); }, go: (l, x, y, w) => mapGo(l, x, y, false, w), known: w => cap(gName(ECO.sig(w))), secAt: () => secOf(sysOf(S.world || 'reach')),
+  pick: id => { mapSel = mapSel === id ? null : id; mapTown = null; renderMap(); }, go: (l, x, y, w) => mapGo(l, x, y, false, w), known: w => cap(gName(ECO.sig(w))), settled: y => ((MAPS[y] || {}).pins || []).filter(b => WORLDS[b.id]).map(b => [b.t, WORLDS[b.id].towns.length + (b.id === 'reach' && S.job.stage === 2 ? 1 : 0)]), secAt: () => secOf(sysOf(S.world || 'reach')),
   jumpFuel: w => jumpFuel(w), pace: n => INV.pace(n), warp: () => (YARD ? YARD.warp() : 1) * MYSHIP.fast }));
 const jumpFuel = w => Math.round(hopLong(w) * burnRate() * 2 * (YARD ? YARD.warp() : 1)) + 3;
 function openMap(level, w) {
@@ -1681,7 +1681,7 @@ function drawMap() {
   const sel = mapSel === 'sun' && isSys(mapLevel) ? { t: M.star[0], s: M.star[1], info: M.star[2] } : M.pins.find(p => p.id === mapSel);
   $('#mapClose').style.display = inBelt() ? 'none' : '';
   if (mapLevel === 'driftless') return beltPanel(panel, sel);
-  if (!sel) { panel.className = 'mapPanel hint'; panel.innerHTML = `<p>${{ galaxy: 'You are in <b>Tamber Sector</b>. Select it to zoom in.', outer: `Open space. Each light is a star with its own worlds.`, selvage: 'The Core closed the lane here when the war ended.', windfall: 'Everybody here came to get rich. Some of them did.', cluster: `Each light is a star. Select one to see its planets.`, calder: 'Ten planets and a moon. The <b>gold rings</b> are the nine worlds you can land on.', marrow: 'Six planets under a red dwarf. Passed through on day 267. Out of range this run.', wick: 'Home: nine planets. Out of range this run.', sallow: 'Five quiet planets. Out of range this run.' }[mapLevel] || 'The <b>gold rings</b> are the worlds you can land on.'}</p>`; return; }
+  if (!sel) { panel.className = 'mapPanel hint'; panel.innerHTML = `<p>${{ galaxy: 'Select a sector to zoom in.', outer: `Open space. Each light is a star with its own worlds.`, selvage: 'The Core closed the lane here when the war ended.', windfall: 'Everybody here came to get rich. Some of them did.', cluster: `Each light is a star. Select one to see its planets.`, calder: 'Ten planets and a moon. The <b>gold rings</b> are the nine worlds you can land on.', marrow: 'Six planets under a red dwarf. Passed through on day 267. Out of range this run.', wick: 'Home: nine planets. Out of range this run.', sallow: 'Five quiet planets. Out of range this run.' }[mapLevel] || 'The <b>gold rings</b> are the worlds you can land on.'}</p>`; return; }
   if (sel.world) {
     const [ok, lab] = courseState(sel.id), W2 = WORLDS[sel.id];
     panel.className = 'mapPanel small';

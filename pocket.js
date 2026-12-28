@@ -71,12 +71,12 @@
     return true;
   }
   // A list that presses the marks on the picture, for fingers. The numbers come from counters in pocket.css.
-  function list(box, from) { box.replaceChildren(...from.map(([src, name, note, cls]) => { const b = document.createElement('button'); b.className = cls || ''; b.append(document.createElement('i')); const t = document.createElement('span'); t.textContent = name; if (note) { const n = document.createElement('small'); n.textContent = note; t.append(n); } b.append(t); b.onclick = () => src.click(); return b; })); }
+  function list(box, from) { box.replaceChildren(...from.map(([src, name, note, cls]) => { const b = document.createElement('button'); b.className = cls || ''; b.append(document.createElement('i')); const t = document.createElement('span'); t.textContent = name; if (note) { const n = document.createElement('small'); n.textContent = note; t.append(n); } const wl = src.querySelector('.wl'); if (wl) t.append(wl.cloneNode(true)); b.append(t); b.onclick = () => src.click(); return b; })); }
   function split(b) { const n = b.querySelector('small'), note = n ? [...n.childNodes].map(x => x.textContent.trim()).filter(Boolean).join(' · ') : '', c = b.cloneNode(true); c.querySelectorAll('small').forEach(x => x.remove()); return [b, c.textContent.trim(), note]; }
   function spots() { if (on) list($('#pkSpots'), [...document.querySelectorAll('#spots .spot')].map(b => [...split(b), b.classList.contains('hot2') ? 'pkhot' : ''])); }
   function pins() {
     if (!on) return; const all = level === 'planet' ? [] : [...document.querySelectorAll('#mapPins .pin[data-p]:not(.sun), #mapPins .star')];
-    list($('#pkPins'), all.map(b => [...split(b), (b.classList.contains('sel') ? 'sel ' : '') + (b.classList.contains('dim') ? 'dim' : '')]).filter(x => x[1]).sort((a, b) => a[3].includes('dim') - b[3].includes('dim')));
+    list($('#pkPins'), all.map(b => [...split(b), (b.classList.contains('sel') ? 'sel ' : '') + (b.classList.contains('dim') ? 'dim' : '')]).filter(x => x[1]).sort((a, b) => a[3].includes('dim') - b[3].includes('dim') || a[0].matches('.star.gate') - b[0].matches('.star.gate') || b[0].matches('.star.here') - a[0].matches('.star.here')));
   }
   root.RimPocket = {
     fit, host, spots, scale: () => on ? s : whole(), get on() { return on; },
