@@ -3,8 +3,8 @@
 //   material that is a creature and many creatures at the same time, evergrowing. this is ines fathers form now, the voice."
 //   Nobody tells the player. First a new planet turns up on the charts. Then five more things, in five places, and then the crew talk it over
 //   and the player says what it is. A wrong guess is only a wrong guess. Standing on it (beltLab in game.js) settles it as well.
-//   It is where the settler ships go (beyond.js). It grows until Ines's father is freed, woken, talked round or killed.
-//   Whether the people in it are still awake is John's decision, asked 2026-12-28. Until then their voices are heard and nobody can say.
+//   It is where the settler ships go (beyond.js). It grows until the glitter is stopped (fall.js). After that it lives on: John, same day: "The biological mass will cease
+//   signaling other than biological persistence mechanisms. The replicators manufactured a protective atmosphere around" it first. Nobody in it comes back.
 // State is S.sph, made when first needed, so older saves open. game.js keeps the result as SPHERE. No scene needs Ines or anybody else.
 (function (root) {
   root.RimSphere = function (a) {
@@ -17,7 +17,7 @@
     /* --------------------------------------------------------------- how big it is */
     // About as wide as a small moon when somebody first notices it. It gets two percent wider every day.
     const kmAt = t => Math.round(310 * 1.018 ** Math.max(0, (t - 14 * D) / D) / 10) * 10, km = () => { const p = st(); if (over() && !p.stop) p.stop = S().t; return kmAt(p.stop || S().t); };
-    const gone = () => (S().belt || {}).end === 'burned', size = () => !S() || !S().sph || !seen() || gone() ? 0 : Math.max(.3, Math.min(1, km() / 1400)); // 0 to 1, for the pictures on the maps
+    const gone = () => false, size = () => !S() || !S().sph || !seen() || gone() ? 0 : Math.max(.3, Math.min(1, km() / 1400)); // 0 to 1, for the pictures on the maps
 
     /* ------------------------------------------------------------------ people */
     const NPC = { sool: ['Dr. Priyanka Sool', 'f bun glasses brown black'], pilot: ['Gil Harker', 'm young stubble cap tan brown'], adler: ['Marguerite Adler', 'f old short peak brown'] };
@@ -99,7 +99,7 @@
       ['voices', () => seen() && !got('voices') && a.knows('first') && wait('chartT', 5) && !S().dark, voices],
       ['guess', guessOK, guess],
       ['pics', () => f().gil === 'went' && !f().picsIn && wait('pics', 8), then => { f().picsIn = 1; md({ I: -6, S: -6, J: -6, T: -6 }); a.outcome({ her: 1, name: 'Gil Harker', who: [{ id: 'sp:pilot' }], pic: 'sphere-skin-strip', txt: `Gil has sent you a picture. It's of the ground, with the ship's lights on it. Three hundred and ninety people are walking away from the ramp with no shoes on, holding hands. ${known() ? 'They\'re already in it up to their knees.' : 'It looks as if they\'re wading.'} Some of them are smiling. <em>There's only one line with it. "I don't want to work for you."</em>`, then }); }],
-      ['stop', () => over() && known() && !f().ended, then => { f().ended = 1; const g = gone(); a.outcome({ her: 1, ...anyone('T', 'S', 'J', 'I'), pic: g ? 'belt-strip' : 'sphere-strip', txt: g ? `Dr. Sool calls to say that the new planet isn't there any more. "It's a cloud now," she says. "It's snowing, sort of, all the way along the Driftless." <em>She has turned off all of her machines, and she doesn't want to look at it tonight.</em>` : end() === 'calm' ? `Dr. Sool has measured the living world again. It's ${km().toLocaleString()} kilometres across, the same as yesterday, and the same as the day before. "It's stopped," she says. "It's just lying there. It's still warm." <em>Fen has listened to it. She says that it's humming.</em>` : `Dr. Sool has measured the living world again. It's ${km().toLocaleString()} kilometres across. It has stopped growing, and it's getting colder, about one degree a day. <em>Nobody knows what you do with something like that. Widow Marn says that you start with the names.</em>`, then }); }],
+      ['stop', () => over() && known() && !f().ended && S().fall && S().fall.f.quietT, then => { f().ended = 1; const g = 0; a.outcome({ her: 1, ...anyone('T', 'S', 'J', 'I'), pic: g ? 'belt-strip' : 'sphere-strip', txt: `Dr. Sool has measured the living world again. It's ${km().toLocaleString()} kilometres across, the same as yesterday, and the same as the day before. It's stopped growing. Fen has pointed her dish at it. There's the thump, every four seconds, and there isn't anything else. Nobody is talking. Nobody asks if this is where we change. <em>"It's asleep," says Fen. Then she says, "No. It isn't that either."</em>`, then }); }],
     ];
     const due = () => S() && S().phase !== 'ended' && S().sph && TALK.find(x => x[1]());
     function moment() { const x = due(); if (!x) return false; x[2](() => {}); return true; }
@@ -113,6 +113,7 @@
     const NEWS = [
       () => ['Rim news relay', `The new planet in the Driftless is ${km().toLocaleString()} kilometres across. Two weeks ago it was ${kmAt(S().t - 14 * D).toLocaleString()}. <em>The chart makers have asked everybody to stop calling them about it.</em>`],
       () => ['Core Office of Settlement', `Some people ask us where paradise is. Now you can see it on the chart! It is getting bigger every day, <em>so there will always be room for you.</em>`],
+      () => ['Survey ship Deep Interest', `Captain, it's Dr. Sool. This is going to sound silly. <em>The living planet has got clouds.</em> It hasn't got any air for them to be in. Or it hadn't, last week. The glitter is flying round and round it, very high up, and I think that it's building something.`],
       () => ['Rim news relay', `Three rocks in the Driftless have stopped being on the chart. They were next to the new planet, and it has grown over them. It is ${km().toLocaleString()} kilometres across.`],
       () => ['Open band', `"...I flew past it. I had the lights off. I'm telling you, <em>it moved over to make room for me..."</em>`],
       () => ['Rim news relay', `The new planet is ${km().toLocaleString()} kilometres across. <em>It is now the biggest thing in the Driftless.</em>`],
@@ -120,8 +121,8 @@
 
     /* ================================ what other files ask: maps, pages, his voice */
     const pin = () => !seen() || gone() ? null : { t: known() ? 'The living world' : 'A new planet', s: over() ? `${km().toLocaleString()} km across` : `${km().toLocaleString()} km across, and growing`,
-      info: (known() ? `Everybody it ever took is in it, and so are their animals. It's one body, and Ines's father ${over() && end() !== 'calm' ? 'was' : 'is'} its voice. <em>The settler ships ${over() ? 'used to land' : 'land'} on him.</em>` : `It wasn't on any chart last year. There's no sun near it, but it's warm.${got('ground') ? ' The settler ships go there. <em>The ground is soft.</em>' : ' <em>It\'s bigger than it was last week.</em>'}`) + (a.knows('question') ? ' The Core\'s laboratory was here, before.' : '') };
-    const page = () => !S() || !S().sph || !seen() ? '' : `<h4>${known() ? 'The living world' : 'The new planet'}</h4><button class="beltpic" data-go="belt:" aria-label="See it on the map"><img src="art/${gone() ? 'belt-strip' : 'sphere-strip'}.jpg" alt=""></button><p>${known() ? `It's everybody it ever took, in one body${gone() ? '. It burned' : `, ${km().toLocaleString()} kilometres across`}. Ines's father ${over() && end() !== 'calm' ? 'was' : 'is'} its voice.` : `It's ${km().toLocaleString()} kilometres across today. You don't know what it is yet.`}</p>` + ORDER.filter(got).map(k => `<p>◇ ${CLUES[k]()}.</p>`).join('');
+      info: (known() ? `Everybody it ever took is in it, and so are their animals. It's one body, and Ines's father ${over() ? 'was' : 'is'} its voice. <em>The settler ships ${over() ? 'used to land' : 'land'} on him.</em>` : `It wasn't on any chart last year. There's no sun near it, but it's warm.${got('ground') ? ' The settler ships go there. <em>The ground is soft.</em>' : ' <em>It\'s bigger than it was last week.</em>'}`) + (a.knows('question') ? ' The Core\'s laboratory was here, before.' : '') };
+    const page = () => !S() || !S().sph || !seen() ? '' : `<h4>${known() ? 'The living world' : 'The new planet'}</h4><button class="beltpic" data-go="belt:" aria-label="See it on the map"><img src="art/${gone() ? 'belt-strip' : 'sphere-strip'}.jpg" alt=""></button><p>${known() ? `It's everybody it ever took, in one body${gone() ? '. It burned' : `, ${km().toLocaleString()} kilometres across`}. Ines's father ${over() ? 'was' : 'is'} its voice.` : `It's ${km().toLocaleString()} kilometres across today. You don't know what it is yet.`}</p>` + ORDER.filter(got).map(k => `<p>◇ ${CLUES[k]()}.</p>`).join('');
     // What he says when he is called. Before you know, he lets things slip. Afterwards he doesn't bother to hide it.
     const chat = id => { if (id !== 'father' || !S() || over() || !seen()) return [];
       return known() ? [['sf1', '"There were three ships today. I felt them land. <em>It\'s a bit like rain."</em>', 6], ['sf2', '"You\'re wondering what it\'s like. It\'s warm, and there\'s always somebody talking. I\'ve nearly learned everybody\'s name."', 8], ['sf3', `"I'm ${km().toLocaleString()} kilometres across now. Don't tell Ines. She'll say I need more exercise."`, 6], ['sf4', '"My mother sang to me," says a girl\'s voice. "Mine too," says an old man. "Mine too," says somebody else. "Hush," says Ines\'s father. "I\'m on the phone."', 9]]

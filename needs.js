@@ -134,7 +134,7 @@ root.RimNeeds = function (a) {
         (s.owed && G.credits >= s.owed ? `<p>${a.A('need_pay:', 'Pay what is late ▸')}</p>` : ''); }
     if (id === 'crew') { const r = ready();
       const l = residents(), free = MYSHIP.bunks - l.length;
-      return sec('Living quarters') + (a.danger() ? a.danger().rows() : '') + (mt() ? mt().learned() : '') + r.empty.map(p => `<p class="bad">No ${p} aboard.</p>`).join('') + (starving() ? '<p class="bad">Everyone is hungry. All skills are a grade worse.</p>' : '') +
+      return sec('Living quarters') + (a.danger() ? a.danger().rows() : '') + (a.lab ? a.lab() : '') + (mt() ? mt().learned() : '') + r.empty.map(p => `<p class="bad">No ${p} aboard.</p>`).join('') + (starving() ? '<p class="bad">Everyone is hungry. All skills are a grade worse.</p>' : '') +
         l.map(x => `<div class="res">${bunk(x)}<span>${x.go ? a.A(x.go, x.n) : x.n}<small>${x.role}</small></span></div>`).join('') +
         `<p class="mute">${free > 0 ? `${free} of ${MYSHIP.bunks} bunks free.` : free ? 'More people than bunks. Some of them sleep in the hold.' : 'Every bunk is taken.'}</p><p>${a.A('see:cabins', 'See who sleeps where ▸')}</p>` + (mt() ? mt().page() : ''); }
     return '';
