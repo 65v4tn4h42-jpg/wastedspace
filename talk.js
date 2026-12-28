@@ -138,7 +138,7 @@ window.RimTalk = api => {
   const extra = []; // other modules can push id => 'a line this character should know today', or ''
 
   /* ------------------------------------------------------------ the brief */
-  const WORLD = `The setting is a gritty space western, about four years after a war. The Core Republic won and governs from the rich core worlds with Core Agents, customs cutters, a labour levy and files on everyone. The rim is poor, stubborn and badly supplied. Ships are old. Towns live on one trade each. There is no Earth, no real-world religion, brand or country here. Outposts past the fringe have been going silent, and people are uneasy about it. Nobody understands why.`;
+  const WORLD = `The setting is a gritty space western, about four years after a war. The Core Republic won and governs from the rich core worlds with Core Agents, customs cutters, a labour levy and files on everyone. The rim is poor, stubborn and badly supplied. Ships are old. Towns live on one trade each. There is no Earth, no real-world religion, brand or country here. Outposts past the fringe have been going silent, and people are uneasy about it. Nobody understands why. The Core is advertising free land and riches "beyond the rim", and thousands of families are selling everything and going.`;
   function brief(id) {
     const s = S(), r = s.res[id], c = api.C(id), sh = sheet(id), P = api.PLACES[r.place], W = api.WORLDS[api.worldOf(r.place)], pal = api.pal(id), trust = r.att >= 2 && !c.told, crew = ['S', 'I', 'J', 'T'].filter(api.aboard).map(i => `${api.CREW[i].name} (${api.CREW[i].role.toLowerCase()})`).join(', ');
     const gift = api.gift(id), able = !!gift && !c.moved && api.rested(id) && r.att >= 0; let arc = ''; try { arc = api.arc(id); } catch (e) {}

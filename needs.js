@@ -47,6 +47,7 @@ root.RimNeeds = function (a) {
     if (ck) l.push({ n: g.nameOf(ck), role: g.out() ? 'Away with the shuttle' : 'Ship\'s cook', out: g.out(), face: g.faceOf ? g.faceOf(ck) : a.face(ck), go: (g.faceOf ? 'crew:' : 'person:') + ck });
     if (mt()) l.push(...mt().residents());
     if (pd()) l.push(...pd().residents());
+    if (a.riders) l.push(...a.riders());
     if (G.life && G.life.bee) l.push({ n: 'Bee', role: 'Ines\'s daughter', guest: 1 });
     if (G.pass) l.push({ n: a.fullName(G.pass), role: 'Passenger', face: a.face(G.pass), go: 'person:' + G.pass, guest: 1 });
     for (const j of G.jobs) if (j.g && !j.done && j.g.k === 'rider') l.push({ n: j.short.replace(/^Passenger to/, 'Passenger for'), role: '', go: 'job:' + j.id, guest: 1 });

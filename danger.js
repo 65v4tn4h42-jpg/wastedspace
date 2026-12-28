@@ -60,7 +60,7 @@
     const onShip = k => k === 'C' || (IDS.includes(k) ? !L().away(k) : M().is(k));
     const P = k => CREW[k] ? { who: [k], name: CREW[k].name } : { who: [{ id: k }], name: M().HANDS[k].n };
     const nm = k => k === 'C' ? 'you' : M().first(k), Nm = k => k === 'C' ? 'You' : M().first(k), is = k => k === 'C' ? 'are' : 'is';
-    const lv = k => k && st().hurt[k] && here(k) ? st().hurt[k].lv : 0, lvAt = id => S() && S().life && M() ? lv(holder(id)) : 0;
+    const lv = k => k && st().hurt[k] && here(k) ? st().hurt[k].lv : 0, ill = k => !!k && !!a.blood && !!a.blood() && a.blood().bed(k), BL = () => a.blood && a.blood(), lvAt = id => S() && S().life && M() ? Math.max(lv(holder(id)), ill(holder(id) || (here(id) ? id : '')) ? 2 : 0) : 0; // ill: quickiron in the blood, see blood.js
     const down = id => lvAt(id) >= 2, able = id => !!holder(id) && !down(id);
     const skill = id => !S() || !L() || !M() || !S().life ? 0 : -Math.min(2, lvAt(id));
     const cap = k => k === 'C' ? 2 : 3;
@@ -107,15 +107,15 @@
     }
     // From a profile: treat somebody who isn't dying.
     function careOpts(id) {
-      const k = holder(id) || (here(id) ? id : ''), h = k && st().hurt[k]; if (!h || !lv(k)) return []; const doc = doctor(), od = opOdds(k), wait = h.op && S().t - h.op < D;
-      if (h.lv === 3) return [{ t: `Save ${nm(k)}`, sub: LINE(h), icon: 'cross', fn: () => dying(k) }];
-      return [{ t: doc === k ? 'Rest and change the bandages' : `${doc === 'C' ? 'Treat' : a.name(doc) + ' treats'} ${doc === 'C' ? nm(k) : 'the injury'}`, sub: wait ? 'Already treated today' : '2 h · if it works, they get better faster', icon: 'cross', odds: od, dis: !!wait, fn: () => { a.hours(2); h.op = S().t; const r = a.check([doc], od, 'medicine'); if (r.ok) better(k, h.lv - 1); a.outcome({ ...P(k), roll: r.txt, txt: r.ok ? `${Nm(k)} ${k === 'C' ? 'feel' : 'looks'} a lot better.` : 'It isn\'t worse, but it isn\'t any better. Try again tomorrow.' }); } }];
+      const k = holder(id) || (here(id) ? id : ''), h = k && st().hurt[k], bl = BL() ? BL().opts(k) : []; if (!h || !lv(k)) return bl; const doc = doctor(), od = opOdds(k), wait = h.op && S().t - h.op < D;
+      if (h.lv === 3) return [{ t: `Save ${nm(k)}`, sub: LINE(h), icon: 'cross', fn: () => dying(k) }, ...bl];
+      return [...bl, { t: doc === k ? 'Rest and change the bandages' : `${doc === 'C' ? 'Treat' : a.name(doc) + ' treats'} ${doc === 'C' ? nm(k) : 'the injury'}`, sub: wait ? 'Already treated today' : '2 h · if it works, they get better faster', icon: 'cross', odds: od, dis: !!wait, fn: () => { a.hours(2); h.op = S().t; const r = a.check([doc], od, 'medicine'); if (r.ok) better(k, h.lv - 1); a.outcome({ ...P(k), roll: r.txt, txt: r.ok ? `${Nm(k)} ${k === 'C' ? 'feel' : 'looks'} a lot better.` : 'It isn\'t worse, but it isn\'t any better. Try again tomorrow.' }); } }];
     }
     // A pin in every open town while somebody aboard is hurt.
-    const pin = p => S() && S().dng && a.sells(p) && list().length > 0;
+    const pin = p => S() && S().dng && a.sells(p) && (list().length > 0 || !!BL() && BL().clinicNeed());
     function clinic(p) {
-      const l = list(); if (!l.length) return a.hub(); const fee = k => ({ 1: 60, 2: 140, 3: 200 })[lv(k)];
-      a.card({ close: true, html: `<h3 class="shop">Doctor</h3><p class="q">"Who's first?" says the doctor.</p>`, opts: [...l.map(k => { const c = fee(k), free = lv(k) === 3 && S().credits < c, pay = free ? S().credits : c; return { t: `${Nm(k)}: ${low(LV[lv(k)])}`, sub: `${st().hurt[k].why}. ${lv(k) === 1 ? 'Well again today' : 'Back on their feet, light work for three days'}${free ? '. They won\'t turn you away' : ''}`, icon: 'cross', cost: pay ? `${pay} cr` : 'free', dis: !free && S().credits < c, re: IDS.includes(k) ? { [k]: 1 } : null, fn: () => { a.money(-pay); a.hours(2); better(k, lv(k) > 1 ? 1 : 0); if (IDS.includes(k)) a.mood(k, 4); a.travel(`A doctor at ${PL[p].name} treated ${nm(k)}`); a.outcome({ ...P(k), txt: `It takes two hours. "Try not to do that again," says the doctor.`, then: () => list().length ? clinic(p) : a.hub() }); } }; }), { t: 'Back', fn: a.hub }] });
+      const l = list(), bl = BL() ? BL().clinic(p, () => pin(p) ? clinic(p) : a.hub()) : []; if (!l.length && !bl.length) return a.hub(); const fee = k => ({ 1: 60, 2: 140, 3: 200 })[lv(k)];
+      a.card({ close: true, html: `<h3 class="shop">Doctor</h3><p class="q">"Who's first?" says the doctor.</p>`, opts: [...l.map(k => { const c = fee(k), free = lv(k) === 3 && S().credits < c, pay = free ? S().credits : c; return { t: `${Nm(k)}: ${low(LV[lv(k)])}`, sub: `${st().hurt[k].why}. ${lv(k) === 1 ? 'Well again today' : 'Back on their feet, light work for three days'}${free ? '. They won\'t turn you away' : ''}`, icon: 'cross', cost: pay ? `${pay} cr` : 'free', dis: !free && S().credits < c, re: IDS.includes(k) ? { [k]: 1 } : null, fn: () => { a.money(-pay); a.hours(2); better(k, lv(k) > 1 ? 1 : 0); if (IDS.includes(k)) a.mood(k, 4); a.travel(`A doctor at ${PL[p].name} treated ${nm(k)}`); a.outcome({ ...P(k), txt: `It takes two hours. "Try not to do that again," says the doctor.`, then: () => pin(p) ? clinic(p) : a.hub() }); } }; }), ...bl, { t: 'Back', fn: a.hub }] });
     }
 
     /* ----------------------------------------------------------------- a death */
@@ -236,36 +236,39 @@
       air: ['There\'s air in the shuttle for everybody except one. You wait until they\'re all inside, and then you close the hatch from this side. You can hear somebody hitting it. <em>You sit down on the bridge and watch their lights until they\'re gone. You\'re not cold, only very tired.</em>', 'The air ran out.'],
       cold: ['There\'s no power left to open the shuttle doors. Somebody has to turn the handle by hand, from inside the ship, and hold it. You\'re the captain. You hold it. <em>When the shuttle has gone, you sit down by the window. Frost grows over the glass, from the edges to the middle.</em>', 'The batteries ran out.'],
     };
+    LOST.taken = ['You wake up, and nothing hurts. You get dressed, you say good morning to everybody, and you set a course for the Driftless. None of it was your idea. <em>Somewhere behind your eyes you\'re shouting, and nobody on the bridge can hear you.</em>', 'More than half of your blood was quickiron.'];
+    LOST.blood = ['You fight it until nearly five in the morning. Then your heart stops, and this time it doesn\'t start again. <em>They fly the ship home without you, and nobody sits in your chair.</em>', 'The quickiron in your blood killed you.'];
+    const PERSON = { taken: 'You are lost', blood: 'You are dead' }; // the ship is fine, the captain isn't
     const ALONE = { fire: 'There\'s nobody else aboard to save. You stay on the bridge, because it\'s the last room that isn\'t burning. <em>From a long way off the ship looks like a new star, for about a minute.</em>', air: 'There\'s nobody else aboard. You lie down for a moment, because it feels like a good idea to rest. <em>The ship flies on, with all of its lights on.</em>', cold: 'There\'s nobody else aboard. The last light goes out. <em>Frost grows over the windows, from the edges to the middle.</em>' };
     const saved = () => everyone().filter(k => k !== 'C').map(nm);
     const d3 = () => !!(S().dng && S().dng.lost);
-    function lose(k) { const d = st(); d.lost = { k, t: S().t }; { const w = saved(); a.travel(w.length ? `The ship was lost. ${w.length > 1 ? w.slice(0, -1).join(', ') + ' and ' + w[w.length - 1] : w[0]} got away. The captain went down with it` : 'The ship was lost, and the captain with it'); } a.snd.burn(false); lostCard(); }
+    function lose(k) { const d = st(); d.lost = { k, t: S().t }; if (PERSON[k]) a.travel(k === 'taken' ? 'The captain is being controlled' : 'The captain died'); else { const w = saved(); a.travel(w.length ? `The ship was lost. ${w.length > 1 ? w.slice(0, -1).join(', ') + ' and ' + w[w.length - 1] : w[0]} got away. The captain went down with it` : 'The ship was lost, and the captain with it'); } a.snd.burn(false); lostCard(); }
     function lostCard() {
       const k = st().lost.k, w = LOST[k] || LOST.fire, away = saved(), who = away.length > 1 ? away.slice(0, -1).join(', ') + ' and ' + away[away.length - 1] : away[0], l = a.saves(), safe = l.filter(e => e.kind === 'safe'), start = safe.find(e => /^When/.test(e.name)), before = safe.find(e => /^Before/.test(e.name)), rest = !start && !before && l.find(e => e.kind !== 'bad'), row = e => e.sum ? `Day ${e.sum.d} · ${e.sum.w}` : '';
-      a.clear(); a.card({ must: 1, raw: 1, ship: { scene: k === 'fire' ? 'lost' : 'dark', names: who ? ['away'] : [] }, html: `<p class="dlost">The ship is lost</p>`, q: `${who ? w[0] : ALONE[k] || ALONE.fire}</p><p class="dsafe">${who ? `<b>${who}</b> got away. ` : ''}You went down with the ship.`, opts: [
+      a.clear(); a.card({ must: 1, raw: 1, ship: PERSON[k] ? undefined : { scene: k === 'fire' ? 'lost' : 'dark', names: who ? ['away'] : [] }, html: `<p class="dlost">${PERSON[k] || 'The ship is lost'}</p>`, q: PERSON[k] ? w[0] : `${who ? w[0] : ALONE[k] || ALONE.fire}</p><p class="dsafe">${who ? `<b>${who}</b> got away. ` : ''}You went down with the ship.`, opts: [
         ...(start ? [{ t: `Go back to ${low(start.name)}`, sub: `${w[1]} Try it another way`, fn: () => a.load(start.id) }] : []),
         ...(before ? [{ t: `Go back to ${low(before.name)}`, sub: `${row(before)}. You can fix the ship first`, fn: () => a.load(before.id) }] : []),
         ...(rest ? [{ t: `Go back to ${rest.kind === 'named' ? `"${rest.name}"` : 'the last save'}`, sub: row(rest), fn: () => a.load(rest.id) }] : []),
-        ...(l.length ? [{ t: 'Choose another save', fn: () => a.loadCard() }] : [{ t: 'The crew come back for you in time', sub: 'There is no save to go back to. The rescue takes all your money', fn: () => { const s = S(); rescue(); a.money(-s.credits); a.outcome({ txt: 'They found a ship that would turn round. You wake up under a blanket, with all of them looking at you. <em>Your own ship is on a rope behind.</em>' }); } }]),
+        ...(l.length ? [{ t: 'Choose another save', fn: () => a.loadCard() }] : [{ t: 'The crew come back for you in time', sub: 'There is no save to go back to. The rescue takes all your money', fn: () => { const s = S(); rescue(); if (s.blood && s.blood.p) delete s.blood.p.C; a.money(-s.credits); a.outcome({ txt: 'They found a ship that would turn round. You wake up under a blanket, with all of them looking at you. <em>Your own ship is on a rope behind.</em>' }); } }]),
       ] });
     }
     function rescue() { const s = S(), d = st(); d.lost = null; d.fire = null; d.power = null; d.hurt = {}; s.fire = false; s.stranded = false; s.press = 100; s.o2 = 60; for (const k in s.parts) s.parts[k] = Math.max(40, s.parts[k]); }
 
     /* ------------------------------------------------------- before a burn, and the ship check */
-    const troubles = () => { const s = S(), o = []; if (s.press < 100) o.push(['leak', 'The hull is leaking', 'Air runs out while we fly']); for (const k in s.parts) if (broken(k)) o.push([k, `${a.PARTS[k].name} is broken`, FAILS[k]]); for (const k of list()) if (lv(k) >= 2) o.push(['p:' + k, `${Nm(k)} ${is(k)} ${low(LV[lv(k)])}`, LINE(st().hurt[k])]); return o; };
-    const go = k => k === 'leak' ? a.breach(1) : k.startsWith('p:') ? (lv(k.slice(2)) === 3 ? dying(k.slice(2)) : a.profile(k.slice(2))) : a.partCard(k);
+    const troubles = () => { const s = S(), o = []; if (s.press < 100) o.push(['leak', 'The hull is leaking', 'Air runs out while we fly']); for (const k in s.parts) if (broken(k)) o.push([k, `${a.PARTS[k].name} is broken`, FAILS[k]]); for (const k of list()) if (lv(k) >= 2) o.push(['p:' + k, `${Nm(k)} ${is(k)} ${low(LV[lv(k)])}`, LINE(st().hurt[k])]); if (BL() && s.blood) for (const k of [...BL().locked(), ...BL().ill()]) o.push(['b:' + k, `${Nm(k)} ${is(k)} ${low(BL().NAME[BL().stage(k)])}`, BL().LINE(k)]); return o; };
+    const go = k => k.startsWith('b:') ? BL().infirmary() : k === 'leak' ? a.breach(1) : k.startsWith('p:') ? (lv(k.slice(2)) === 3 ? dying(k.slice(2)) : a.profile(k.slice(2))) : a.partCard(k);
     // Something would go wrong on the next flight: say so once. burn: what to do if they fly anyway.
     function notReady(burn) {
       const l = troubles(), key = l.map(x => x[0]).join() + S().world; if (!l.length || st().okd === key) return false; const bad = l.map(x => x[0]).find(k => a.PARTS[k]);
       a.card({ close: true, name: 'Before you go', ship: { gads: bad ? [bad] : [], hot: 1, scene: S().press < 100 ? 'leak' : '' }, html: `<h3 class="shop">Before you go</h3><ul class="dlist">${l.map(([, t, x]) => `<li><b>${t}</b>${x}</li>`).join('')}</ul>`, opts: [
-        ...l.slice(0, 3).map(([k, t]) => ({ t: k === 'leak' ? 'Patch the hull' : k.startsWith('p:') ? `Look after ${nm(k.slice(2))}` : `Fix the ${low(a.PARTS[k].name)}`, icon: k.startsWith('p:') ? 'cross' : 'wrench', fn: () => go(k) })),
+        ...l.slice(0, 3).map(([k, t]) => ({ t: k === 'leak' ? 'Patch the hull' : k[1] === ':' ? `Look after ${nm(k.slice(2))}` : `Fix the ${low(a.PARTS[k].name)}`, icon: k[1] === ':' ? 'cross' : 'wrench', fn: () => go(k) })),
         { t: 'Burn anyway', sub: 'You\'ve been warned', icon: 'fuel', fn: () => { st().okd = key; burn(); } }] });
       return true;
     }
     function check() { // the warning light
       const s = S(), t = troubles(), worn = Object.keys(s.parts).filter(k => !broken(k) && s.parts[k] < 66).sort((x, y) => s.parts[x] - s.parts[y]).slice(0, 3), light = list().filter(k => lv(k) === 1), hot = t.map(x => x[0]).find(k => a.PARTS[k]) || worn[0];
       a.card({ close: true, name: 'Ship check', ship: { gads: hot ? [hot] : [], hot: hot && s.parts[hot] < 40 ? 1 : 0, scene: s.press < 100 ? 'leak' : '' }, html: `<h3 class="shop">Ship check</h3><p class="dclock">Hull <b>${s.press}%</b> · Air <b>${s.o2}%</b>${s.press < 100 ? ` · ${airLine()}` : ''}</p>${t.length || worn.length || light.length ? '' : '<p class="q">Everything is in good shape, and nobody is hurt.</p>'}`, opts: [
-        ...t.map(([k, n, x]) => ({ t: n, sub: x, icon: k.startsWith('p:') ? 'cross' : 'wrench', fn: () => go(k) })), ...light.map(k => ({ t: `${Nm(k)} ${is(k)} hurt`, sub: LINE(st().hurt[k]), icon: 'cross', fn: () => a.profile(k) })), ...worn.map(k => ({ t: a.PARTS[k].name, sub: `If it breaks: ${low(FAILS[k])}`, cost: `${s.parts[k]}%`, fn: () => a.partCard(k) }))] });
+        ...t.map(([k, n, x]) => ({ t: n, sub: x, icon: k[1] === ':' ? 'cross' : 'wrench', fn: () => go(k) })), ...light.map(k => ({ t: `${Nm(k)} ${is(k)} hurt`, sub: LINE(st().hurt[k]), icon: 'cross', fn: () => a.profile(k) })), ...worn.map(k => ({ t: a.PARTS[k].name, sub: `If it breaks: ${low(FAILS[k])}`, cost: `${s.parts[k]}%`, fn: () => a.partCard(k) }))] });
     }
 
     /* ------------------------------------------------------------------ the clock */
@@ -291,15 +294,16 @@
     const trouble = () => { const s = S(), k = s.fire && F() ? front() : ''; return s.fire ? `Fire in ${k ? the(k) : 'the engine room'}` : s.dng && s.dng.power ? 'No power' : s.stranded ? 'Engine dead' : ''; };
     const hit = (id, why) => { const k = a.acting && a.acting(id) || holder(id); return k ? hurt(k, why) : 0; }; // whoever holds that post
     // Somebody badly hurt can't be sent, as long as another choice is left.
-    function fit(o) { if (!S().life || !(S().dng || {}).hurt) return o; const bad = p => (p.need || []).find(i => i !== 'C' && down(i)), l = o.opts; if (!l.some(p => bad(p)) || !l.some(p => !p.dis && !bad(p))) return o; return { ...o, opts: l.map(p => bad(p) ? { ...p, dis: true, sub: `${a.name(bad(p))} is badly hurt` } : p) }; }
-    const doing = id => { const k = holder(id) || (here(id) ? id : ''), n = lv(k); return n >= 2 ? `In the infirmary, ${n === 3 ? 'dying' : 'badly hurt'}` : ''; };
-    const flag = id => { const k = holder(id) || (here(id) ? id : ''), n = lv(k); return n ? [LV[n], LINE(st().hurt[k]), n] : null; };
-    const card1 = id => { const k = holder(id) || (here(id) ? id : ''), h = lv(k) && st().hurt[k]; return h ? `<section class="dhurt l${h.lv}"><h5>${LV[h.lv]}</h5><p>${h.why}, on day ${a.day(h.t)}. ${LINE(h)}.</p></section>` : ''; };
+    function fit(o) { if (!S().life || !(S().dng || {}).hurt && !S().blood) return o; const bad = p => (p.need || []).find(i => i !== 'C' && down(i)), l = o.opts; if (!l.some(p => bad(p)) || !l.some(p => !p.dis && !bad(p))) return o; return { ...o, opts: l.map(p => bad(p) ? { ...p, dis: true, sub: ill(holder(bad(p))) ? `${a.name(bad(p))} can't work now` : `${a.name(bad(p))} is badly hurt` } : p) }; }
+    const doing = id => { const k = holder(id) || (here(id) ? id : ''), n = lv(k), b = n < 2 && ill(k) ? BL().stage(k) : 0; return b ? b === 3 ? 'Locked in the cabin' : `In the infirmary, ${b === 2 ? 'fighting for life' : 'ill'}` : n >= 2 ? `In the infirmary, ${n === 3 ? 'dying' : 'badly hurt'}` : ''; };
+    const flag = id => { const k = holder(id) || (here(id) ? id : ''), n = lv(k), b = n < 3 && ill(k) ? BL().stage(k) : 0; return b ? [BL().NAME[b], BL().LINE(k), b > 1 ? 3 : 2] : n ? [LV[n], LINE(st().hurt[k]), n] : null; };
+    const card1 = id => { const k = holder(id) || (here(id) ? id : ''), h = lv(k) && st().hurt[k]; return (BL() ? BL().card1(k) : '') + (h ? `<section class="dhurt l${h.lv}"><h5>${LV[h.lv]}</h5><p>${h.why}, on day ${a.day(h.t)}. ${LINE(h)}.</p></section>` : ''); };
     const dead = k => ((S().dng || {}).dead || []).find(x => x.k === k), deadNames = () => ((S().dng || {}).dead || []).map(x => x.n.split(' ')[0]);
     const grief = id => { const k = { cassian: 'I', nell: 'I', dessa: 'S', cade: 'J', delphine: 'J', ruth: 'T', posy: 'T', tull: 'T' }[id]; return k && dead(k) ? GRIEF[id].map((x, i) => ['dead' + id + i, x, 30]) : []; };
     const brief = () => { const l = (S().dng || {}).dead || []; return l.length ? `These people from the captain's ship have died, and you know it: ${l.map(x => `${x.n} (day ${a.day(x.t)})`).join(', ')}. Never speak of them as if they were alive.` : ''; };
-    const rows = () => list().map(k => `<p class="${lv(k) > 1 ? 'bad' : 'warn'}">${Nm(k)} ${is(k)} ${low(LV[lv(k)])}. ${LINE(st().hurt[k])}.</p>`).join('');
-    const worst = () => { const k = list()[0]; return k && lv(k) === 3 ? `${Nm(k)} is dying` : ''; };
-    return { trouble, hit, fit, lost: d3, ROOM, FAILS, LV, st, lv, lvAt, down, able, skill, hurt, better, holder, list, team, dying, careOpts, clinic, pin, death, homePin, takeHome, fire, fireCard, out, burn, air, breathe, airLine, airWords, power, loose, lose, lostCard, notReady, check, troubles, plan, tick, resume, events, doing, flag, card1, dead, deadNames, grief, brief, rows, worst, nav: () => S() && S().parts && broken('nav') ? 1.33 : 1, broken };
+    const rows = () => list().map(k => `<p class="${lv(k) > 1 ? 'bad' : 'warn'}">${Nm(k)} ${is(k)} ${low(LV[lv(k)])}. ${LINE(st().hurt[k])}.</p>`).join('') + (BL() ? BL().rows() : '');
+    const worst = () => { const k = list()[0], b = BL() && S().blood && BL().ill().find(x => BL().stage(x) === 2); return k && lv(k) === 3 ? `${Nm(k)} is dying` : b ? `${Nm(b)} may die` : ''; };
+    const perish = (k, why) => { st().hurt[k] = { lv: 3, why, t: S().t }; death(k); };
+    return { perish, everyone, here, onShip, nm, Nm, P, doctor, trouble, hit, fit, lost: d3, ROOM, FAILS, LV, st, lv, lvAt, down, able, skill, hurt, better, holder, list, team, dying, careOpts, clinic, pin, death, homePin, takeHome, fire, fireCard, out, burn, air, breathe, airLine, airWords, power, loose, lose, lostCard, notReady, check, troubles, plan, tick, resume, events, doing, flag, card1, dead, deadNames, grief, brief, rows, worst, nav: () => S() && S().parts && broken('nav') ? 1.33 : 1, broken };
   };
 })(typeof window !== 'undefined' ? window : globalThis);
