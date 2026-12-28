@@ -249,7 +249,7 @@ window.RimContacts = api => {
   function join(id) {
     card({ who: [{ id }], name: nm(id), sub: 'Who should they meet?', close: true, opts: links(id).map(l => ({ t: nm(other(l, id)), sub: l.why, icon: 'talk', fn: () => {
       st()['l_' + lk(l)] = 1; st().out.push({ id: other(l, id), k: 'link', x: lk(l), due: S().t + l.h }); travel(`Put ${nm(l.a)} in touch with ${nm(l.b)}`);
-      say(id, `"Why would I want to talk to ${/^[AEIOU]/.test(R(other(l, id)).role) ? 'an' : 'a'} ${R(other(l, id)).role.toLowerCase()}?" You explain. <em>They think about it.</em> "All right. Give me the number."`); } })) });
+      say(id, `"Why would I want to talk to ${/^([AEIO]|U(?!ni))/.test(R(other(l, id)).role) ? 'an' : 'a'} ${R(other(l, id)).role.toLowerCase()}?" You explain. <em>They think about it.</em> "All right. Give me the number."`); } })) });
   }
 
   /* --------------------------------------------------- selling people out */
