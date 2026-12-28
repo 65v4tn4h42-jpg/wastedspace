@@ -5,6 +5,7 @@
 .dclock{margin:0 0 10px;font:19px/1.35 'Share Tech Mono',monospace;color:#ffd9b0}.dclock b{font-weight:400;color:#ff9a6a;font-size:1.25em}
 .dlist{list-style:none;margin:0 0 12px;padding:0;font-size:18px;line-height:1.35}.dlist li{padding:7px 0;border-top:1px solid rgba(255,150,104,.3)}.dlist b{display:block;color:#ff9a6a;font-weight:500}
 .dlost{margin:0 0 10px;font:30px/1.2 'Share Tech Mono',monospace;color:#ff9a6a}
+.dsafe{margin:0 0 14px;font-size:20px;line-height:1.4;color:#cfeaf0}.dsafe b{font-weight:600;color:#9fe8f2}
 .dhurt h5{color:#ff9a6a!important}.dhurt p{color:#ffd9c8!important}
 .dgone .fig{display:block;width:120px;height:136px;object-fit:cover;object-position:50% 14%;margin:0 0 12px;filter:grayscale(1) brightness(.8)}
 .crewrow em.hurt{color:#ff8a6a;border-color:#ff8a6a}.crewrow em.bad{background:#ff6a3c;color:#1c0a04;border-color:#ff6a3c}

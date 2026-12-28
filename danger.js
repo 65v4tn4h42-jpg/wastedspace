@@ -5,7 +5,9 @@
 //   One hit makes somebody one step worse: hurt, badly hurt, dying. Nobody dies outside the card that asks what to do for them.
 //   Every danger has a way out that always works and costs something. The ship is only lost when that way out is turned down.
 //   Losing the ship goes back to a save: one is kept before each burn and one when the trouble starts.
-//   cap() says how far somebody can be hurt. Ines and the captain stop at "badly hurt": the story and the game need them.
+//   John: "Captain is the only one who dies with the ship. Ines can die and others can discover the truth." So anybody aboard can die of
+//   their injuries except the captain, who stops at "badly hurt" (cap). When the ship is lost the crew get away in the shuttle and the
+//   captain goes down with it. after.js carries Ines's story on without her.
 (function (root) {
   const D = 24, IDS = ['S', 'I', 'J', 'T'], cl = (v, a, b) => Math.max(a, Math.min(b, v)), pick = l => l[Math.floor(Math.random() * l.length)];
   const ROOMS = ['engine', 'aft', 'hold', 'cabins', 'bridge'], ROOM = { engine: 'Engine room', aft: 'Aft hold', hold: 'Main hold', cabins: 'Cabins', bridge: 'Bridge' }, the = r => r === 'cabins' ? 'the cabins' : 'the ' + ROOM[r].toLowerCase();
@@ -13,18 +15,21 @@
   // what a broken part does, in the words the player sees everywhere
   const FAILS = { reactor: 'The power goes out, and the batteries last a day', coolant: 'The engine room will probably catch fire', injector: 'The engine stops, and the ship is stranded', nav: 'Every trip uses a third more fuel', clamps: 'Cargo comes loose, and somebody can get hurt' };
   // where somebody is taken home to, and who is waiting there
-  const HOME = { S: ['g7p5t3', 'dessa'], J: ['g3p6t0', 'cade'], T: ['ferrow', 'ruth'] };
+  const HOME = { S: ['g7p5t3', 'dessa'], I: ['ashby', 'cassian'], J: ['g3p6t0', 'cade'], T: ['ferrow', 'ruth'] };
   const LAST = {
     S: '"Who\'s flying?" says Sol. You tell him that the ship is flying herself. "She drifts left," he says. "Tell them she drifts left." <em>He holds on to your sleeve for a while, and then he lets go.</em>',
     J: '"Is it bad?" says Jory. "Don\'t lie. You\'re no good at it." He tries to laugh. "I was going to have a bar," he says. "It had nine stools." <em>He\'s still counting them when he stops.</em>',
     T: '"Can you hear that?" says Tobiah. "The engine. It sounds all right." It does. "Tell my mum I was eating properly," he says. <em>After a while you\'re the only one listening to the engine.</em>',
   };
   const REACT = {
+    I: { S: 'Sol makes two coffees at four in the morning, and stands there holding both of them.', J: 'Jory tidies the infirmary. He puts every bottle back with the label facing out, the way she liked it.', T: 'Tobiah mends the squeak in the infirmary door. She had been asking him to do it for months.' },
     S: { S: '', I: 'Ines washes his coffee cup and puts it back on its hook. Nobody else uses it.', J: 'Jory sits in the pilot\'s seat for an hour with all the lights off. He doesn\'t touch anything.', T: 'Tobiah checks the engine four times that night. There\'s nothing wrong with it.' },
     J: { S: 'Sol deals out the cards for two, looks at them, and puts them away.', I: 'Ines finds his tea in the galley. She pours it down the sink, and then she cries.', T: 'Tobiah says Jory owed him sixty credits. "I\'d have given it to him," he says. "He only had to ask."' },
     T: { S: 'Sol goes down to the engine room and stands there. He says it sounds wrong with nobody talking to it.', I: 'Ines writes the letter to his mother. It takes her all night.', J: 'Jory puts all the tools back in the right places. He knew where every one of them went.' },
   };
   const GRIEF = {
+    cassian: ['"I keep starting letters to Ines. I\'ve got nine of them now."', '"She was right to leave here. I never told her that."'],
+    nell: ['"I wanted to ask Ines about a patient yesterday. I had the radio in my hand before I remembered."', '"She taught my girls to stitch. They were better at it by the evening. I\'ll always be grateful for that."'],
     dessa: ['"I heard about Sol. I keep thinking he\'s going to walk in and say something stupid about the coffee."', '"I was angry with him for eleven years. I\'d like some of that time back."'],
     cade: ['"I\'ve put Jory on the list, with the rest of the Ring. I wrote his name myself."', '"He didn\'t owe me anything, in the end. I should have told him that."'],
     delphine: ['"Nobody sits on Jory\'s stool. I told them it\'s broken."', '"I put his tab in the stove. He\'d have laughed at that."'],
@@ -33,6 +38,7 @@
     tull: ['"Tobiah learned to walk in this yard. He held on to that old crane."'],
   };
   const MAIL = {
+    I: [['Cassian Wray', 'They\'ve sent me a form about Ines, because I\'m still down as her family. It asks what she did. I wrote that she looked after people. If there\'s anything of hers you don\'t know what to do with, I\'d like to have it.'], ['Nell Barrow', 'I heard about Ines. The whole ward stopped for a minute. If any of you are hurt, come here first, and you won\'t pay for it.']],
     S: [['Dessa Kway', 'They told me about Sol. Thank you for letting me know yourselves, and not leaving it to the Core. Was he flying when it happened? I hope he was flying.']],
     J: [['Cade Lorrimer', 'I heard about Jory. There were nine of us from the Ring, and now there are eight. I\'ve torn up what he owed me.'], ['Delphine Achard', 'Somebody just told me about Jory. I closed the bar for the night. I\'ve never done that before.']],
     T: [['Ruth', 'I got the letter about Tobiah. I\'ve read it a lot of times. He wrote to me every week and he always said he was happy with you. I wanted you to know that.'], ['Ma Tull', 'I heard about my nephew. There\'s work for you at my yard whenever you want it, and no charge. He\'d have wanted that.']],
@@ -57,22 +63,22 @@
     const lv = k => k && st().hurt[k] && here(k) ? st().hurt[k].lv : 0, lvAt = id => S() && S().life && M() ? lv(holder(id)) : 0;
     const down = id => lvAt(id) >= 2, able = id => !!holder(id) && !down(id);
     const skill = id => !S() || !L() || !M() || !S().life ? 0 : -Math.min(2, lvAt(id));
-    const cap = k => k === 'C' || k === 'I' ? 2 : 3, spared = k => k === 'I' && a.arc().carrying();
+    const cap = k => k === 'C' ? 2 : 3;
     const doctor = () => able('I') ? 'I' : ['S', 'T', 'J', 'C'].find(able) || 'C', isDoc = () => able('I') || M().craft('clinic') > 0 && !down('I');
-    const team = (n, not) => ['T', 'J', 'S', 'C', 'I'].filter(i => i !== not && able(i) && !(i === 'I' && spared('I'))).slice(0, n);
+    const team = (n, not) => ['T', 'J', 'S', 'C', 'I'].filter(i => i !== not && able(i)).slice(0, n);
     const both = l => l.map(i => i === 'C' ? 'you' : a.name(i)).join(' and '), Both = l => { const t = both(l); return t[0].toUpperCase() + t.slice(1); };
     const jot = (k, x) => { if (IDS.includes(k)) L().jot(k, x, -1); };
     const list = () => Object.keys(st().hurt).filter(here).sort((x, y) => lv(y) - lv(x));
 
-    // Somebody takes a hit. why: 'Burned in the engine room'. Returns their new level, or 0 if they were spared.
+    // Somebody takes a hit. why: 'Burned in the engine room'. Returns their new level.
     function hurt(k, why) {
-      if (!here(k) || spared(k)) return 0; const d = st(), h = d.hurt[k] || { lv: 0 }, was = h.lv; h.lv = Math.min(cap(k), was + 1); h.why = why; h.t = S().t; d.hurt[k] = h;
+      if (!here(k)) return 0; const d = st(), h = d.hurt[k] || { lv: 0 }, was = h.lv; h.lv = Math.min(cap(k), was + 1); h.why = why; h.t = S().t; d.hurt[k] = h;
       if (h.lv === 3 && was < 3) { h.end = S().t + D; h.tries = 0; h.ask = 1; } else if (was === 3) h.end = Math.min(h.end, S().t + 12);
       a.note(`${Nm(k)}: ${low(LV[h.lv])}`, 'n'); if (h.lv !== was) { a.travel(`${k === 'C' ? 'You were' : `${nm(k)} was`} ${h.lv === 1 ? 'hurt' : 'badly hurt'}: ${low(why)}`); jot(k, why); } a.markNew('SHIP'); return h.lv;
     }
-    const victims = () => everyone().filter(k => !spared(k) && lv(k) < cap(k) && !(lv(k) === 2 && st().fire)); // in a fire, the badly hurt are carried out of the smoke
+    const victims = () => everyone().filter(k => lv(k) < cap(k) && !(lv(k) === 2 && st().fire)); // in a fire, the badly hurt are carried out of the smoke
     function better(k, to) { const h = st().hurt[k]; if (!h) return; if (to <= 0) delete st().hurt[k]; else { h.lv = to; h.t = S().t; delete h.end; delete h.ask; h.tries = 0; } a.note(`${Nm(k)}: ${to <= 0 ? 'well again' : low(LV[to])}`, 'p'); }
-    const LINE = h => h.lv === 1 ? 'Works a grade worse until it heals' : h.lv === 2 ? 'Can\'t work, and has to stay in bed' : `Needs a doctor in the next ${left(h.end - S().t)}`;
+    const LINE = h => h.lv === 1 ? 'Works a grade worse until it heals' : h.lv === 2 ? isDoc() || h === st().hurt.C ? 'Can\'t work, and has to stay in bed' : `Can\'t work. With no doctor aboard, they\'ll be dying in ${left(Math.max(1, h.t + 2 * D - S().t))}` : `Needs a doctor in the next ${left(h.end - S().t)}`;
 
     // The clock for everybody who is hurt. It never kills: it only asks.
     function heal() {
@@ -118,11 +124,11 @@
       if (cap(k) < 3) { st().hurt[k] = { lv: 2, why, t: S().t }; return; }
       (st().dead = st().dead || []).push({ k, n: p.name, t: S().t, why });
       a.travel(`${p.name} died. ${why}`);
-      a.outcome({ ...p, raw: 1, txt: main ? LAST[k] : `${who} asks what time it is. You tell them. "That's all right, then," says ${who}. <em>A few minutes later you notice how quiet it is.</em>`, go: 'Stay a while', then: () => {
-        if (main) L().die(k, why); else M().died(k, why);
+      a.outcome({ ...p, raw: 1, txt: k === 'I' ? a.arc().last() : main ? LAST[k] : `${who} asks what time it is. You tell them. "That's all right, then," says ${who}. <em>A few minutes later you notice how quiet it is.</em>`, go: 'Stay a while', then: () => {
+        if (main) { L().die(k, why); if (k === 'I') a.arc().died(); } else M().died(k, why);
         const rest = IDS.filter(i => i !== k && L().aboard(i)); for (const i of rest) { a.mood(i, main ? -16 : -9); L().jot(i, main ? `Isn't sleeping since ${who} died` : `Went to say goodbye to ${who}`, -1); }
-        if (main && S().life.pair) { const T = S().life.pair; if (k === 'S' && T.SI > 0 && L().aboard('I')) a.mood('I', -14); if ((k === 'J' || k === 'T') && L().aboard(k === 'J' ? 'T' : 'J')) a.mood(k === 'J' ? 'T' : 'J', -6); }
-        if (main) st().mail = [...(st().mail || []), { k, t: S().t + 20 }]; const r = rest.map(i => (REACT[k] || {})[i]).filter(Boolean), home = HOME[k]; a.clear();
+        if (main && S().life.pair) { const T = S().life.pair; if ((k === 'S' || k === 'I') && T.SI > 0) { const o = k === 'S' ? 'I' : 'S'; if (L().aboard(o)) a.mood(o, -14); } if ((k === 'J' || k === 'T') && L().aboard(k === 'J' ? 'T' : 'J')) a.mood(k === 'J' ? 'T' : 'J', -6); }
+        if (main) st().mail = [...(st().mail || []), { k, t: S().t + 20 }]; const r = [...(k === 'I' && L().bee() ? [`Bee sits outside the infirmary door with her blanket. She won't go to bed, so ${rest[0] ? CREW[rest[0]].name + ' brings his own blanket and sits' : 'you bring your own blanket and sit'} down next to her.`] : []), ...rest.map(i => (REACT[k] || {})[i]).filter(Boolean)], home = HOME[k]; a.clear();
         const bye = (t, m, x) => { for (const i of rest) a.mood(i, m); if (x) st().home[k] = 1; a.outcome({ raw: 1, name: who, txt: t, then: () => post && M().extra().some(e => M().grade(e, post)) ? M().fill(post, () => {}, S().phase !== 'planet') : 0 }); };
         a.card({ raw: 1, who: [], name: `${p.name}`, sub: `Died on day ${a.day(S().t)}`, html: main ? `<div class="dgone">${a.portrait(k)}</div>` : '', q: `${r.length ? r.slice(0, 2).join(' ') : 'Nobody eats much that evening.'} <em>In the morning everybody is waiting for you to say what happens now.</em>`, opts: [
           { t: `Say goodbye here`, sub: 'Everybody says a few words, and then you let them go', fn: () => bye(`You stop the engines, so it's quiet. Everybody says something, even if it's only thank you. <em>Then you open the lock, and ${who} goes out among the stars.</em>`, 5) },
@@ -133,7 +139,7 @@
     const homePin = p => S() && S().dng && Object.keys(st().home).find(k => HOME[k][0] === p) || '';
     function takeHome(p) {
       const k = homePin(p); if (!k) return a.hub(); const id = HOME[k][1], n = CREW[k].name, r = S().res[id]; delete st().home[k]; if (r) r.known = true;
-      const T = { S: 'Dessa reads the name on the blanket, and sits down on the ramp beside him. She stays there until it\'s dark. "He came back, then," she says. <em>"He took his time."</em>', J: 'Cade has the list with him. All two thousand names are on it. There\'s a gap near the end, and he has kept it open for a long time. <em>"He asked me to," says Cade. "He said, just in case."</em>', T: 'Ruth is at the gate before the shuttle has stopped. Nobody has to tell her. They dig the grave next to his brother\'s, and half the town comes to help. <em>The stone says TOBIAH. HE FIXED IT.</em>' }[k];
+      const T = { I: 'Cassian is waiting on the landing pad without a coat. He has been there since you called. "She always said she\'d never come back here," he says. He has found a place for her up on the hill, where you can see the ships go out. <em>He asks each of you to tell him one thing about her, and he writes them all down.</em>', S: 'Dessa reads the name on the blanket, and sits down on the ramp beside him. She stays there until it\'s dark. "He came back, then," she says. <em>"He took his time."</em>', J: 'Cade has the list with him. All two thousand names are on it. There\'s a gap near the end, and he has kept it open for a long time. <em>"He asked me to," says Cade. "He said, just in case."</em>', T: 'Ruth is at the gate before the shuttle has stopped. Nobody has to tell her. They dig the grave next to his brother\'s, and half the town comes to help. <em>The stone says TOBIAH. HE FIXED IT.</em>' }[k];
       for (const i of IDS) if (L().aboard(i)) a.mood(i, 10); a.good(p, 1); a.travel(`Took ${n} home to ${PL[p].name}`); a.outcome({ raw: 1, who: r ? [{ id }] : [], name: r ? r.name : n, txt: T, then: a.hub });
     }
 
@@ -168,12 +174,12 @@
       const turn = (o, t0) => { const was = burn(); if (d3()) return; a.outcome({ ...o, txt: `${o.txt}${was ? ' ' + was : ''}`, go: 'What now?', then: () => fireCard() }); };
       a.card({ who: ['T'], name: a.name('T'), sub: `${ROOM[at]} · on fire`, ship: { scene: big ? 'blaze' : 'fire', rooms: { ...f.h } },
         html: strip() + clock(`${x.min} minutes`, x.to ? `until it reaches ${the(x.to)}` : 'until we lose the ship'),
-        q: said || (x.to ? L1.length > 1 ? `The fire's in ${the(at)} now. <em>We have to stop it before it reaches ${the(x.to)}.</em>` : f.n ? 'The engine room\'s still burning.' : 'The coolant\'s gone. <em>The engine room\'s on fire!</em>' : '<em>The bridge is burning.</em> If we don\'t put it out now, we\'ll lose the ship.'),
+        q: said || (x.to ? L1.length > 1 ? `The fire's in ${the(at)} now. <em>We have to stop it before it reaches ${the(x.to)}.</em>` : f.n ? 'The engine room\'s still burning.' : 'The coolant\'s gone. <em>The engine room\'s on fire!</em>' : '<em>The bridge is burning.</em> If we don\'t put it out now, we\'ll lose the ship, and you\'ll go down with it.'),
         prob: { k: 'fire', tried: f.tried = f.tried || [], back: () => fireCard(), win: r => { out(`Fire out: ${r.title.toLowerCase()}`); return { txt: '', then: done }; }, lose: r => { if (r.hazard) f.h[at] = Math.min(3, f.h[at] + 1); const t = burn(); return { txt: `Ten minutes have gone. ${t}`, then: () => fireCard() }; } },
         opts: [
           ...a.foam(done),
           ...(w.length ? [{ t: `${Both(w)} ${w.length > 1 || w[0] === 'C' ? 'fight' : 'fights'} it`, sub: `10 minutes · if it fails, somebody gets burned`, need: w, odds: od, fn: () => { const r = a.check(w, od, 'fight the fire');
-            if (!r.ok) { const v = w.map(holder).filter(k => k && !spared(k)), k = v.length ? pick(v) : ''; if (k) hurt(k, `Burned in ${the(at)}`); a.mood('T', -2); return turn({ who: w, name: Both(w), roll: r.txt, txt: `The flames are too hot, and they have to come back out. ${k ? `<em>${Nm(k)} ${is(k)} burned.</em>` : ''}` }); }
+            if (!r.ok) { const v = w.map(holder).filter(k => k), k = v.length ? pick(v) : ''; if (k) hurt(k, `Burned in ${the(at)}`); a.mood('T', -2); return turn({ who: w, name: Both(w), roll: r.txt, txt: `The flames are too hot, and they have to come back out. ${k ? `<em>${Nm(k)} ${is(k)} burned.</em>` : ''}` }); }
             f.h[at] -= 2; f.n++; if (f.h[at] <= 0) delete f.h[at]; a.mood('T', 2); if (!lit().length) { out('Fire out. The crew fought it by hand'); return a.outcome({ who: w, name: Both(w), roll: r.txt, txt: 'The fire\'s out. <em>The coolant pump is ruined, though.</em>', then: done }); }
             a.outcome({ who: w, name: Both(w), roll: r.txt, txt: f.h[at] ? `They\'ve beaten it back. <em>It's a lot smaller now.</em>` : `${ROOM[at]} ${at === 'cabins' ? 'are' : 'is'} out. <em>It's still burning behind them, in ${the(front())}.</em>`, go: 'Keep going', then: () => fireCard() }); } }] : []),
           ...(L1.length === 1 && at === 'engine' ? [{ t: 'Vent the engine room', sub: 'Open it to space. Always works', icon: 'fuel', cost: '−8 m³ fuel', dis: s.fuel < 8, fn: () => { a.fuel(-8); out('Vented the engine room to kill a fire'); a.outcome({ who: ['T'], name: a.name('T'), txt: 'Opening it to space put the fire out. We lost a lot of fuel too.', then: done }); } }] : []),
@@ -195,10 +201,11 @@
       else if (d.gate <= 20) { const v2 = victims().filter(k => lv(k) < 2), k = v2.length ? pick(v2) : ''; if (k && d.tick % 2) { hurt(k, 'Passed out from the bad air'); a.alert(`${Nm(k)} passed out`); if (st().hurt[k].ask) f.queue.push('hurt'); } }
       s.o2 = v;
     }
-    const airWords = () => { const v = S().o2; return v <= 12 ? ['<em>There\'s almost no air left.</em> If we don\'t stop the leak now, nobody on this ship will wake up tomorrow.', 'We lose the ship'] : v <= 24 ? ['Two people have fainted, and nobody can think clearly. <em>If we go on like this, somebody is going to get hurt.</em>', 'People will start to pass out'] : ['Everyone has a headache and is moving slowly. <em>The air is running out.</em>', 'The air keeps running out']; };
+    const airWords = () => { const v = S().o2; return v <= 12 ? ['<em>There\'s almost no air left.</em> If we don\'t stop the leak now, the others will have to leave in the shuttle, <em>and there won\'t be room for you.</em>', 'We lose the ship, and you with it'] : v <= 24 ? ['Two people have fainted, and nobody can think clearly. <em>If we go on like this, somebody is going to get hurt.</em>', 'People will start to pass out'] : ['Everyone has a headache and is moving slowly. <em>The air is running out.</em>', 'The air keeps running out']; };
 
     /* ------------------------------------------------------------------ power */
     function power(then) {
+      if (!st().power && !broken('reactor')) return then ? then() : undefined; // mended before it could stop
       if (then) after = then; const s = S(), d = st(); if (!d.power) { d.power = { h: BATT }; s.stranded = true; a.travel('The reactor stopped. The ship is running on batteries'); a.refresh(); a.keep('When the power went out'); }
       const w = d.power, last = w.h <= 4, od = a.chance(30, 12, a.sk('T', 'Jury-rig')), t = team(1)[0] || 'C', who = able('T') ? 'T' : t, pay = Math.min(400, s.credits); a.snd.alarm();
       const on = (v, how) => { d.power = null; d.gate = 101; s.stranded = false; if (s.parts.reactor < v) a.part('reactor', v - s.parts.reactor); a.travel(how); };
@@ -206,7 +213,7 @@
         prob: { tried: w.tried = w.tried || [], def: { see: 'The reactor coupling has cracked. It needs a part, or something else has to make the power.', levers: [{ n: 'Mend the coupling', need: { fix: .85, glue: .75, seal: .6, cool: .5 }, ok: 'It holds. The lights come back on, one room at a time.' }, { n: 'Get power from something else', need: { power: 1 }, ok: 'It isn\'t much, but it\'s enough to start the reactor again.' }], bad: { blast: 'It\'s a reactor' } }, back: () => power(), win: () => { on(45, 'Got the reactor running again'); return { txt: '', then: done }; }, lose: () => spend(4) },
         opts: [
           { t: 'Fit a spare', sub: '2 h · always works', icon: 'crate', cost: `1 of ${s.crates}`, dis: !s.crates, fn: () => { s.crates--; a.hours(2); on(70, 'Rebuilt the reactor coupling from a spare'); a.outcome({ who: [who], name: a.name(who), txt: 'The lights come back on. You hadn\'t noticed how quiet it was until the fans started again.', then: done }); } },
-          { t: who === 'C' ? 'You try to patch it' : `${a.name(who)} patches it by hand`, sub: `4 h${last ? ' · <b>if it fails, we lose the ship</b>' : ' · if it fails, somebody could get burned'}`, need: [who], odds: od, fn: () => { a.hours(4); const r = a.check([who], od, 'jury-rig'); if (r.ok) { on(35, 'Patched the reactor by hand'); return a.outcome({ who: [who], name: a.name(who), roll: r.txt, txt: 'It\'s held together with wire and a belt. <em>But the lights are on.</em>', then: done }); } const k = holder(who), hit = !last && a.roll(40) && hurt(k, 'Burned on the reactor'), x = spend(4); if (d3()) return; a.outcome({ who: [who], name: a.name(who), roll: r.txt, txt: `The spark goes the wrong way.${hit ? ` <em>${Nm(k)} ${is(k)} burned.</em>` : ''} ${x.txt}`, go: 'What now?', then: x.then }); } },
+          { t: who === 'C' ? 'You try to patch it' : `${a.name(who)} patches it by hand`, sub: `4 h${last ? ' · <b>if it fails, we lose the ship, and you with it</b>' : ' · if it fails, somebody could get burned'}`, need: [who], odds: od, fn: () => { a.hours(4); const r = a.check([who], od, 'jury-rig'); if (r.ok) { on(35, 'Patched the reactor by hand'); return a.outcome({ who: [who], name: a.name(who), roll: r.txt, txt: 'It\'s held together with wire and a belt. <em>But the lights are on.</em>', then: done }); } const k = holder(who), hit = !last && a.roll(40) && hurt(k, 'Burned on the reactor'), x = spend(4); if (d3()) return; a.outcome({ who: [who], name: a.name(who), roll: r.txt, txt: `The spark goes the wrong way.${hit ? ` <em>${Nm(k)} ${is(k)} burned.</em>` : ''} ${x.txt}`, go: 'What now?', then: x.then }); } },
           { t: 'Send a distress call', sub: `14 h · always works. They take what you have, up to 400 cr${w.h < 14 ? '. <b>Somebody will get frostbite before they come</b>' : ''}`, icon: 'coin', cost: pay ? `${pay} cr` : 'free', fn: () => { a.hours(14); a.money(-pay); const v = w.h < 14 ? victims() : [], k = v.length ? pick(v) : ''; if (k) hurt(k, 'Frostbite, waiting for help'); on(50, 'A passing ship answered our distress call and fixed the reactor'); a.outcome({ txt: `Everybody moves into the galley and shares the blankets. After fourteen hours there's a knock on the airlock. <em>They have a spare coupling, and a pot of soup.</em>${k ? ` ${Nm(k)} can't feel ${k === 'C' ? 'your' : 'their'} fingers.` : ''}`, then: done }); } },
         ] });
     }
@@ -223,20 +230,23 @@
     }
 
     /* ------------------------------------------------------------- the ship is lost */
+    // The crew always get away. The captain stays behind, because somebody has to.
     const LOST = {
-      fire: ['The bridge goes dark one screen at a time. There\'s nothing left to hold on to and nowhere left to go. <em>From a long way off it only looks like a new star, for about a minute.</em>', 'The fire reached the bridge.'],
-      air: ['Everybody lies down in the galley, because it feels like a good idea to rest. The ship flies on, with all its lights on. <em>Nobody on board wakes up.</em>', 'The air ran out.'],
-      cold: ['The last light goes out. For a while you can hear each other breathing. Frost grows over the windows, from the edges to the middle. <em>The ship is still out there, dark and whole, and very cold.</em>', 'The batteries ran out.'],
+      fire: ['Everybody runs for the shuttle. The clamps have melted, so somebody has to stay on the bridge and shake it loose. You\'re the captain. You tell them that you\'re right behind them, and you shut the door. <em>From the shuttle, the ship looks like a new star, for about a minute.</em>', 'The fire reached the bridge.'],
+      air: ['There\'s air in the shuttle for everybody except one. You wait until they\'re all inside, and then you close the hatch from this side. You can hear somebody hitting it. <em>You sit down on the bridge and watch their lights until they\'re gone. You\'re not cold, only very tired.</em>', 'The air ran out.'],
+      cold: ['There\'s no power left to open the shuttle doors. Somebody has to turn the handle by hand, from inside the ship, and hold it. You\'re the captain. You hold it. <em>When the shuttle has gone, you sit down by the window. Frost grows over the glass, from the edges to the middle.</em>', 'The batteries ran out.'],
     };
+    const ALONE = { fire: 'There\'s nobody else aboard to save. You stay on the bridge, because it\'s the last room that isn\'t burning. <em>From a long way off the ship looks like a new star, for about a minute.</em>', air: 'There\'s nobody else aboard. You lie down for a moment, because it feels like a good idea to rest. <em>The ship flies on, with all of its lights on.</em>', cold: 'There\'s nobody else aboard. The last light goes out. <em>Frost grows over the windows, from the edges to the middle.</em>' };
+    const saved = () => everyone().filter(k => k !== 'C').map(nm);
     const d3 = () => !!(S().dng && S().dng.lost);
-    function lose(k) { const d = st(); d.lost = { k, t: S().t }; a.travel('The ship was lost'); a.snd.burn(false); lostCard(); }
+    function lose(k) { const d = st(); d.lost = { k, t: S().t }; { const w = saved(); a.travel(w.length ? `The ship was lost. ${w.length > 1 ? w.slice(0, -1).join(', ') + ' and ' + w[w.length - 1] : w[0]} got away. The captain went down with it` : 'The ship was lost, and the captain with it'); } a.snd.burn(false); lostCard(); }
     function lostCard() {
-      const k = st().lost.k, w = LOST[k] || LOST.fire, l = a.saves(), safe = l.filter(e => e.kind === 'safe'), start = safe.find(e => /^When/.test(e.name)), before = safe.find(e => /^Before/.test(e.name)), rest = !start && !before && l.find(e => e.kind !== 'bad'), row = e => e.sum ? `Day ${e.sum.d} · ${e.sum.w}` : '';
-      a.clear(); a.card({ must: 1, raw: 1, ship: { scene: k === 'fire' ? 'lost' : 'dark' }, html: `<p class="dlost">The ship is lost</p>`, q: `${w[0]}`, opts: [
+      const k = st().lost.k, w = LOST[k] || LOST.fire, away = saved(), who = away.length > 1 ? away.slice(0, -1).join(', ') + ' and ' + away[away.length - 1] : away[0], l = a.saves(), safe = l.filter(e => e.kind === 'safe'), start = safe.find(e => /^When/.test(e.name)), before = safe.find(e => /^Before/.test(e.name)), rest = !start && !before && l.find(e => e.kind !== 'bad'), row = e => e.sum ? `Day ${e.sum.d} · ${e.sum.w}` : '';
+      a.clear(); a.card({ must: 1, raw: 1, ship: { scene: k === 'fire' ? 'lost' : 'dark', names: who ? ['away'] : [] }, html: `<p class="dlost">The ship is lost</p>`, q: `${who ? w[0] : ALONE[k] || ALONE.fire}</p><p class="dsafe">${who ? `<b>${who}</b> got away. ` : ''}You went down with the ship.`, opts: [
         ...(start ? [{ t: `Go back to ${low(start.name)}`, sub: `${w[1]} Try it another way`, fn: () => a.load(start.id) }] : []),
         ...(before ? [{ t: `Go back to ${low(before.name)}`, sub: `${row(before)}. You can fix the ship first`, fn: () => a.load(before.id) }] : []),
         ...(rest ? [{ t: `Go back to ${rest.kind === 'named' ? `"${rest.name}"` : 'the last save'}`, sub: row(rest), fn: () => a.load(rest.id) }] : []),
-        ...(l.length ? [{ t: 'Choose another save', fn: () => a.loadCard() }] : [{ t: 'Somebody finds you in time', sub: 'There is no save to go back to. A rescue ship takes all your money', fn: () => { const s = S(); rescue(); a.money(-s.credits); a.outcome({ txt: 'You wake up under a blanket, on somebody else\'s ship. Yours is on a rope behind it.' }); } }]),
+        ...(l.length ? [{ t: 'Choose another save', fn: () => a.loadCard() }] : [{ t: 'The crew come back for you in time', sub: 'There is no save to go back to. The rescue takes all your money', fn: () => { const s = S(); rescue(); a.money(-s.credits); a.outcome({ txt: 'They found a ship that would turn round. You wake up under a blanket, with all of them looking at you. <em>Your own ship is on a rope behind.</em>' }); } }]),
       ] });
     }
     function rescue() { const s = S(), d = st(); d.lost = null; d.fire = null; d.power = null; d.hurt = {}; s.fire = false; s.stranded = false; s.press = 100; s.o2 = 60; for (const k in s.parts) s.parts[k] = Math.max(40, s.parts[k]); }
@@ -286,7 +296,7 @@
     const flag = id => { const k = holder(id) || (here(id) ? id : ''), n = lv(k); return n ? [LV[n], LINE(st().hurt[k]), n] : null; };
     const card1 = id => { const k = holder(id) || (here(id) ? id : ''), h = lv(k) && st().hurt[k]; return h ? `<section class="dhurt l${h.lv}"><h5>${LV[h.lv]}</h5><p>${h.why}, on day ${a.day(h.t)}. ${LINE(h)}.</p></section>` : ''; };
     const dead = k => ((S().dng || {}).dead || []).find(x => x.k === k), deadNames = () => ((S().dng || {}).dead || []).map(x => x.n.split(' ')[0]);
-    const grief = id => { const k = { dessa: 'S', cade: 'J', delphine: 'J', ruth: 'T', posy: 'T', tull: 'T' }[id]; return k && dead(k) ? GRIEF[id].map((x, i) => ['dead' + id + i, x, 30]) : []; };
+    const grief = id => { const k = { cassian: 'I', nell: 'I', dessa: 'S', cade: 'J', delphine: 'J', ruth: 'T', posy: 'T', tull: 'T' }[id]; return k && dead(k) ? GRIEF[id].map((x, i) => ['dead' + id + i, x, 30]) : []; };
     const brief = () => { const l = (S().dng || {}).dead || []; return l.length ? `These people from the captain's ship have died, and you know it: ${l.map(x => `${x.n} (day ${a.day(x.t)})`).join(', ')}. Never speak of them as if they were alive.` : ''; };
     const rows = () => list().map(k => `<p class="${lv(k) > 1 ? 'bad' : 'warn'}">${Nm(k)} ${is(k)} ${low(LV[lv(k)])}. ${LINE(st().hurt[k])}.</p>`).join('');
     const worst = () => { const k = list()[0]; return k && lv(k) === 3 ? `${Nm(k)} is dying` : ''; };

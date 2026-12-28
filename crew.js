@@ -69,9 +69,9 @@ window.RimCrew = api => {
   const loyal = id => { const v = stays(id); return v >= 85 ? ['Would follow you anywhere', 'g'] : v >= 62 ? ['Staying', 'g'] : v >= 42 ? ['Staying for now', 'a'] : ['Would leave for a better offer', 'r']; };
 
   // Swaps a missing crew member's name on any card for whoever is doing the job.
-  function say(h) {
+  function say(h, keep) { // keep: a name this card means, though they are gone
     if (!S() || !S().life) return h;
-    for (const id of IDS) if (!aboard(id)) { const n = name(id); h = h.replace(new RegExp(`\\b${CREW[id].name}\\b(?!'s father)`, 'g'), n).replace(new RegExp(`\\b${n} and ${n}\\b`, 'g'), n); }
+    for (const id of IDS) if (!aboard(id) && id !== keep) { const n = name(id); h = h.replace(new RegExp(`\\b${CREW[id].name}\\b(?!'s father)`, 'g'), n).replace(new RegExp(`\\b${n} and ${n}\\b`, 'g'), n); }
     return h;
   }
   const MT = () => api.mates && api.mates(), held = id => MT() ? MT().at(id) : ''; // hands.js: whoever was hired into this post
@@ -450,6 +450,7 @@ window.RimCrew = api => {
     if (id === 'I') { add('S', s.pair.SI > 0 ? 'More than friends' : s.pair.SI < 0 ? 'Very polite to each other' : 'Borrows his coat', s.pair.SI < 0 ? 'a' : 'g'); add('J', seen('wean') ? 'Counts his cups' : 'Worries about him', seen('wean') ? 'g' : 'a'); if (s.bee) o.push('<li><i class="dot g"></i><b>Bee</b><span>Seven years old. Ines looks after her like a daughter</span></li>'); if (api.arc && api.arc()) o.push(api.arc().line()); }
     if (id === 'J') { add('T', s.pair.JT < 0 ? 'Owes him money, and it\'s awkward' : s.pair.JT > 0 ? 'They\'re even' : 'Borrows money from him', s.pair.JT < 0 ? 'r' : s.pair.JT > 0 ? 'g' : 'a'); add('I', 'Lies to her about the tea', seen('wean') ? 'g' : 'a'); }
     if (id === 'T') { add('J', s.pair.JT < 0 ? 'Has stopped lending him money' : 'Can\'t say no to him', s.pair.JT < 0 ? 'r' : 'a'); add('S', seen('lessons') ? 'Learning to fly from him' : 'Wouldn\'t fly with anybody else', 'g'); }
+    if (away('I') && s.out.I.dead && api.arc && api.arc() && api.arc().keeper() === id) { if (s.bee) o.push('<li><i class="dot g"></i><b>Bee</b><span>Has looked after her since Ines died</span></li>'); if (api.arc().born()) o.push('<li><i class="dot g"></i><b>' + (S().arc.name || 'Wren') + '</b><span>Ines\'s daughter. Is bringing her up</span></li>'); }
     return o.join('');
   }
   function ledger(id) {
@@ -464,7 +465,7 @@ window.RimCrew = api => {
     if (held(id)) return MT().profile(held(id));
     settle(); const s = st(), cr = CREW[id], left = (img, extra) => `<aside>${img}<div class="pn"><b>${name(id)}</b><span>${cr.role}</span></div>${extra}</aside>`, open = (l, r, opts) => { const el = card({ raw: 1, talk: id, close: true, html: `<div class="dos">${l}<main>${r}</main></div>`, opts }); el.classList.add('dossier'); el.scrollTop = 0; return el; };
     const sk5 = who => `<div class="dsk">${Object.keys(cr.skills).map(k => pips(who, k, Math.min(5, sk(who, k)))).join('')}</div>`, file = `<p class="dfile">File: ${S().desig[id] || cr.desig}</p>`;
-    if (id === 'C') { const g = GOALS[s.goal]; return open(left(api.portrait('C'), sk5('C')), (api.danger() ? api.danger().card1('C') : '') + (MT() && MT().work('C') ? SEC('Skills', MT().work('C')) : '') + SEC('Wants', g ? `<p>${g[0]}</p><p class="dim">${g[2]() ? 'Has what they want, for now' : g[1]}</p>` : '<p class="dim">Nobody has asked you yet.</p>') + SEC('Would they stay with you?', `<ul class="who2">${IDS.map(i => aboard(i) ? `<li><i class="dot ${loyal(i)[1]}"></i><b>${CREW[i].name}</b><span>${loyal(i)[0]}</span></li>` : `<li><i class="dot r"></i><b>${CREW[i].name}</b><span>${s.out[i].dead ? `Died on day ${day(s.out[i].t)}` : `At ${PLACES[s.out[i].at].name}: ${s.out[i].why}`}</span></li>`).join('')}</ul>`) + SEC('File', `<p>${S().desig.C || cr.desig}. The ship: ${low(S().shipDesig)}.</p>`), [...(api.danger() ? api.danger().careOpts('C') : []), ...(api.learnOpt ? api.learnOpt('C') : []), ...(g ? [] : [{ t: 'Decide what you are out here for', fn: () => goalCard() }])]); }
+    if (id === 'C') { const g = GOALS[s.goal]; return open(left(api.portrait('C'), sk5('C')), (api.danger() ? api.danger().card1('C') : '') + (MT() && MT().work('C') ? SEC('Skills', MT().work('C')) : '') + SEC('Wants', g ? `<p>${g[0]}</p><p class="dim">${g[2]() ? 'Has what they want, for now' : g[1]}</p>` : '<p class="dim">Nobody has asked you yet.</p>') + SEC('Would they stay with you?', `<ul class="who2">${IDS.map(i => aboard(i) ? `<li><i class="dot ${loyal(i)[1]}"></i><b>${CREW[i].name}</b><span>${loyal(i)[0]}</span></li>` : `<li><i class="dot r"></i><b>${CREW[i].name}</b><span>${s.out[i].dead ? `Died on day ${day(s.out[i].t)}` : `At ${PLACES[s.out[i].at].name}: ${s.out[i].why}`}</span></li>`).join('')}</ul>`) + SEC('File', `<p>${S().desig.C || cr.desig}. The ship: ${low(S().shipDesig)}.</p>`), [...(api.danger() ? api.danger().careOpts('C') : []), ...(api.learnOpt ? api.learnOpt('C') : []), ...(api.arc && api.arc() && api.arc().after() ? api.arc().opts('C') : []), ...(g ? [] : [{ t: 'Decide what you are out here for', fn: () => goalCard() }])]); }
     if (away(id) && s.out[id].dead) { const o = s.out[id]; return open(left(faceOf(id), ''), SEC('Empty post', `<p>${name(id)} is doing the job, but not very well. Any town may have somebody looking for work.</p>`) + SEC(cr.name, `<p>Died on day ${day(o.t)}. ${o.why}.</p><p class="dim">${b0(id)}</p>`), []); }
     if (away(id)) { const o = s.out[id], n = s.sub[id]; return open(left(faceOf(id), n ? sk5(id) : ''), SEC('Empty post', `<p>${name(id)} is doing the job, but not very well.</p>`) + SEC(cr.name, `<p>${o.why === 'retired' ? 'Retired' : `Left for ${o.why}`}, on day ${day(o.t)}. ${PLACES[o.at].name}, ${api.worldName(PLACES[o.at].world)}.</p><p class="dim">${o.wrote ? 'Wrote to say that everything is fine there. It didn\'t sound true.' : 'You could go and ask.'}</p>`), []); }
     const c = s[id], b = BIO[id], [lw, lc] = loyal(id), m = S().crew[id].c;
@@ -479,7 +480,7 @@ window.RimCrew = api => {
 
   /* -------------------------------------------------------- the last page */
   function epilogue() {
-    const s = st(), L = id => { if (away(id)) return s.out[id].dead ? `Died on day ${day(s.out[id].t)}` : s.out[id].why === 'retired' ? 'Retired. Living at the bar in Low Bluff' : `Left for ${s.out[id].why}`; const c = s[id];
+    const s = st(), L = id => { if (away(id)) return s.out[id].dead ? `Died on day ${day(s.out[id].t)}${id === 'I' && api.arc && api.arc() ? api.arc().epilogue() : ''}` : s.out[id].why === 'retired' ? 'Retired. Living at the bar in Low Bluff' : `Left for ${s.out[id].why}`; const c = s[id];
       return { S: c.step >= 3 ? 'Owns a fifth of the ship' : c.step >= 2 ? 'Steady hands' : 'Still flying, but the hand is getting worse', I: api.arc && api.arc() && api.arc().epilogue() || (s.bee ? 'Is teaching Bee to stitch wounds, on oranges' : 'Still wants a child'), J: s.bar ? 'Owns half a bar' : s.owe ? `Owes Cade ${s.owe} cr` : s.tea <= 0 ? 'Remembers everyone from the Ring' : 'Still drinks the tea', T: s.farm.crops ? 'The farm is growing' : s.farm.t ? 'Wants to start planting' : 'Still wants to start a farm' }[id]; }, g = GOALS[s.goal];
     return `<ul class="who2 end">${IDS.map(i => `<li><b>${CREW[i].name}</b><span>${L(i)}</span></li>`).join('')}${g ? `<li><b>You</b><span>${g[0]}: ${g[2]() ? 'done' : 'not this time'}</span></li>` : ''}</ul>`;
   }

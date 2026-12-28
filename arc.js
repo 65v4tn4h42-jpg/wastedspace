@@ -17,6 +17,7 @@ window.RimArc = api => {
   const fatherEnd = () => S().belt && S().belt.end, father = () => !['freed', 'burned'].includes(fatherEnd());
   const week = () => { const a = st(); return a.con ? cl(Math.round(40 * Math.pow(Math.max(0, S().t - a.con) / (a.due ? a.due - a.con : TERM * D), .72)), 1, 40) : 0; };
   const gap = d => S().t - st().last >= d * D && st().tick >= 2, mark = () => { const a = st(); a.last = S().t; a.tick = 0; };
+  const after = () => AF.on(); // Ines has died: after.js carries her story on
   const I1 = (sub, o) => ({ who: ['I'], name: 'Ines', ...(sub ? { sub } : {}), ...o });
 
   /* ------------------------------------------------- the evening, and who with */
@@ -89,8 +90,8 @@ window.RimArc = api => {
 
   /* ---------------------------------------------------------- the pieces */
   const PIECE = {
-    coat: () => `Ines's father stayed one night at ${PLACES[st().coatAt] ? PLACES[st().coatAt].name : 'an outpost by the Driftless'}. He signed the visitors' book on the night of day ${day(st().con)}. ${st().man === 'none' ? 'That was the night she dreamed about oranges' : `That was the night she was with ${man().n}`}`,
-    man: () => ({ sol: 'It isn\'t Sol\'s. She ran his blood three times', none: 'There was never any man. She made him up because she didn\'t want to scare you' })[st().man] || `${man().n} can't have children. It isn't his`,
+    coat: () => `Ines's father stayed one night at ${PLACES[st().coatAt] ? PLACES[st().coatAt].name : 'an outpost by the Driftless'}. He signed the visitors' book on the night of day ${day(st().con)}. ${(st().after || {}).late ? 'That was the night something began to grow in the infirmary' : st().man === 'none' ? 'That was the night she dreamed about oranges' : `That was the night she was with ${man().n}`}`,
+    man: () => (st().after || {}).late ? 'There was no man. It grew from the blood she left behind, after she had died' : ({ sol: 'It isn\'t Sol\'s. She ran his blood three times', none: 'There was never any man. She made him up because she didn\'t want to scare you' })[st().man] || `${man().n} can't have children. It isn't his`,
     blood: () => 'The child has no father. All of it comes from Ines, and half of it has been rewritten by hand, one letter at a time. Whoever did it left notes. He crosses his sevens, the way her father does',
     held: () => 'The people her father holds make way for her. They\'re looking at the child, not at her',
     mouth: () => 'The glitter is a swarm of many machines. The child is only one thing. It takes everything in, and nothing inside it stays separate',
@@ -132,8 +133,8 @@ window.RimArc = api => {
       { t: 'Read the farmer\'s notebook', re: {}, fn: () => { hours(1); fin(); get('mouth'); outcome({ txt: '"Heifer 12 is in calf. We had no bull this year. The vet laughed." Two weeks later: "She is very big. The other cows kneel to her." On the last page he has only written, <em>"There\'s just ONE calf and it\'s so HUNGRY."</em>', then: hub }); } } ] });
   }
   function archive() { // a Core outpost keeps its own secrets badly
-    const o = chance(35, 11, sk('J', 'Charm')), o2 = chance(30, 12, sk('C', 'Read')), fin = r => { once('file'); mark(); get('file'); outcome({ name: 'Personnel, sealed', roll: r, txt: 'It\'s an old memo from her father, sent from the laboratory to Aurel. "You ask if a rein could be grown inside a body from the start. It couldn\'t. You would need to be a close relative, and to love them very much." <em>Under it he has written in pencil, much later: "I was wrong. It can be done."</em>', then: hub }); }, bad = () => { once('fileT'); };
-    card({ name: 'Core records', sub: PLACES[S().place].name, close: true, q: 'There\'s a clerk at a desk, and forty years of files behind them. <em>One box has her father\'s name on it. Somebody has crossed out where it was supposed to be sent.</em>', opts: [
+    const o = chance(35, 11, sk('J', 'Charm')), o2 = chance(30, 12, sk('C', 'Read')), fin = r => { once('file'); mark(); get('file'); outcome({ name: 'Personnel, sealed', roll: r, txt: 'It\'s an old memo from Ines\'s father, sent from the laboratory to Aurel. "You ask if a rein could be grown inside a body from the start. It couldn\'t. You would need to be a close relative, and to love them very much." <em>Under it he has written in pencil, much later: "I was wrong. It can be done."</em>', then: hub }); }, bad = () => { once('fileT'); };
+    card({ name: 'Core records', sub: PLACES[S().place].name, close: true, q: 'There\'s a clerk at a desk, and forty years of files behind them. <em>One box has Ines\'s father\'s name on it. Somebody has crossed out where it was supposed to be sent.</em>', opts: [
       { t: 'Let Jory talk to the clerk', need: ['J'], odds: o, fn: () => { const c = check(['J'], o, 'charm'); if (c.ok) return fin(c.txt); bad(); mood('J', -2); outcome({ who: ['J'], name: 'Jory', roll: c.txt, txt: '"She asked for my name," says Jory. "I gave her yours." The clerk won\'t show him the box.', then: hub }); } },
       { t: 'Try to read the file on the desk', need: ['C'], odds: o2, fn: () => { const c = check(['C'], o2, 'read'); if (c.ok) return fin(c.txt); bad(); outcome({ roll: c.txt, txt: 'You learn a lot about somebody\'s parking fines, and nothing else.', then: hub }); } },
       { t: 'Buy the box', icon: 'coin', cost: '450 cr', dis: S().credits < 450, fn: () => { money(-450); fin(''); } } ] });
@@ -310,20 +311,20 @@ window.RimArc = api => {
   function ask2(what) { // what she can do: every four days
     const a = st(), n = NAME(), back = () => {}; a.power = S().t;
     if (what === 'ship') { const k = Object.keys(S().parts).sort((x, y) => S().parts[x] - S().parts[y])[0]; part(k, 100 - S().parts[k]); mood('T', 4); return outcome({ who: ['T'], name: n, txt: 'She puts both hands on it and frowns. It turns to moss, then to glass, and then back into the part, as good as new. <em>"She\'s put a little face on it," says Tobiah. "I\'m leaving that."</em>' }); }
-    const from = Object.keys(S().hold).find(g => S().hold[g] >= 1 && g !== 'mendleaf'); card({ who: ['I'], name: n, sub: `She is sitting on 10 m³ of ${gn(from)}`, q: '"What should it be, sweetheart?" says Ines. The baby looks at you. <em>She wants to know what somebody needs.</em>', opts: [...WANT.filter(g => g !== from).slice(0, 5).map(g => ({ t: gn(g)[0].toUpperCase() + gn(g).slice(1), sub: { mendleaf: 'Tools, for somebody\'s hands', grain: 'Food, for somebody\'s supper', meds: 'Medicine, for somebody\'s ward', tools: 'Supplies, for somebody\'s work', water: 'Water, for somebody\'s well', timber: 'Materials, for somebody\'s roof' }[g], fn: () => { drop(from); S().hold[g] = (S().hold[g] || 0) + 1; note(`+10 m³ ${gn(g)}`, 'p'); outcome({ who: ['J'], name: 'Jory', txt: 'You blink, the baby laughs, and it has turned into something else. "I\'m never playing cards with her," says Jory.' }); } })), { t: 'Let her sleep', fn: () => { a.power = 0; back(); } }] });
+    const from = Object.keys(S().hold).find(g => S().hold[g] >= 1 && g !== 'mendleaf'); card({ who: [after() ? AF.keeper() : 'I'], name: n, sub: `She is sitting on 10 m³ of ${gn(from)}`, q: (after() ? '' : '"What should it be, sweetheart?" says Ines. ') + 'The baby looks at you. <em>She wants to know what somebody needs.</em>', opts: [...WANT.filter(g => g !== from).slice(0, 5).map(g => ({ t: gn(g)[0].toUpperCase() + gn(g).slice(1), sub: { mendleaf: 'Tools, for somebody\'s hands', grain: 'Food, for somebody\'s supper', meds: 'Medicine, for somebody\'s ward', tools: 'Supplies, for somebody\'s work', water: 'Water, for somebody\'s well', timber: 'Materials, for somebody\'s roof' }[g], fn: () => { drop(from); S().hold[g] = (S().hold[g] || 0) + 1; note(`+10 m³ ${gn(g)}`, 'p'); outcome({ who: ['J'], name: 'Jory', txt: 'You blink, the baby laughs, and it has turned into something else. "I\'m never playing cards with her," says Jory.' }); } })), { t: 'Let her sleep', fn: () => { a.power = 0; back(); } }] });
   }
   // The dead towns. One kind of life is not enough to start a world from. She needs two.
   function mend() {
     const a = st(), p = S().place, n = NAME(), g = live(), win = (x, y) => { a.mended.push(p); good(p, 5); for (const i of ['S', 'I', 'J', 'T']) mood(i, 10); S().cond = S().cond.filter(c => c.k !== 'q' + p && !(p === 'kettle' && c.k === 'kettle')); api.addCond('m' + p, `${PLACES[p].name}: plants are growing there again`, '', PLACES[p].world); travel(`${n} brought the ground back to life at ${PLACES[p].name}`); news(`Somebody has reported birds at ${PLACES[p].name}. The news station asked them to check again. There really are birds`); };
-    const say = (x, y) => `Ines puts her down on the bright dust. She pats it. It turns brown, then dark, and then it smells of rain. ${x && y ? `On one side of her, plants come up from the ${gn(x)}. On the other side, different ones come up from the ${gn(y)}. <em>Where they meet, a third kind is growing that nobody brought.</em>` : '<em>By evening something is growing that nobody planted.</em>'}`;
-    card({ who: has('I') ? ['I'] : [], name: n, sub: PLACES[p].name, close: true, q: has('I') ? 'The baby has gone very still. She holds out her arms to the dust. "She wants to help," says Ines. "The trouble is that it\'s all the same stuff now, so nothing can grow. <em>She needs two different living things to start it off.</em>"' : 'Everything here is dead. Ines\'s baby could change that, if Ines brought her here.', opts: has('I') ? [
-      { t: 'Give her two living things', sub: g.length >= 2 ? `10 m³ ${gn(g[0])}, 10 m³ ${gn(g[1])}` : g.length ? `You have ${gn(g[0])}. She needs a second, different one` : 'Seed, livestock, leaf or yeast. Any two, as long as they\'re different', dis: g.length < 2, re: { I: 1, T: 1 }, fn: () => { const [x, y] = g; drop(x); drop(y); hours(6); win(x, y); outcome({ who: ['I'], name: n, txt: say(x, y), then: hub }); } }, { t: 'Another day', fn: hub } ] : [],
-      ...(has('I') ? { prob: { def: { see: 'This dust used to be a town. It\'s all the same stuff now, and nothing can grow in it.', levers: [{ n: 'Give it something that grows', root: 1, need: { grow: 1, food: .5 }, ok: 'It starts to grow.' }, { n: 'Give it water', need: { water: .8, purify: .4 }, ok: 'The dust turns dark where the water lands.' }], bad: { blast: 'There\'s nothing left here to blow up.' } }, win: () => { win(); return { txt: say(), then: hub }; }, lose: () => {} } } : {}) });
+    const say = (x, y) => `${after() ? 'You put' : 'Ines puts'} her down on the bright dust. She pats it. It turns brown, then dark, and then it smells of rain. ${x && y ? `On one side of her, plants come up from the ${gn(x)}. On the other side, different ones come up from the ${gn(y)}. <em>Where they meet, a third kind is growing that nobody brought.</em>` : '<em>By evening something is growing that nobody planted.</em>'}`;
+    const AN = after(), hi = AN || has('I'), sp = AN ? AF.keeper() : 'I'; card({ who: hi ? [sp] : [], her: AN ? 1 : 0, name: n, sub: PLACES[p].name, close: true, q: AN ? `${NAME()} has gone very still. She holds out her arms to the dust. She wants to help. It's all the same stuff now, so nothing can grow. <em>She needs two different living things to start it off.</em>` : has('I') ? 'The baby has gone very still. She holds out her arms to the dust. "She wants to help," says Ines. "The trouble is that it\'s all the same stuff now, so nothing can grow. <em>She needs two different living things to start it off.</em>"' : 'Everything here is dead. Ines\'s baby could change that, if Ines brought her here.', opts: hi ? [
+      { t: 'Give her two living things', sub: g.length >= 2 ? `10 m³ ${gn(g[0])}, 10 m³ ${gn(g[1])}` : g.length ? `You have ${gn(g[0])}. She needs a second, different one` : 'Seed, livestock, leaf or yeast. Any two, as long as they\'re different', dis: g.length < 2, re: { I: 1, T: 1 }, fn: () => { const [x, y] = g; drop(x); drop(y); hours(6); win(x, y); outcome({ who: [sp], her: AN ? 1 : 0, name: n, txt: say(x, y), then: hub }); } }, { t: 'Another day', fn: hub } ] : [],
+      ...(hi ? { prob: { def: { see: 'This dust used to be a town. It\'s all the same stuff now, and nothing can grow in it.', levers: [{ n: 'Give it something that grows', root: 1, need: { grow: 1, food: .5 }, ok: 'It starts to grow.' }, { n: 'Give it water', need: { water: .8, purify: .4 }, ok: 'The dust turns dark where the water lands.' }], bad: { blast: 'There\'s nothing left here to blow up.' } }, win: () => { win(); return { txt: say(), then: hub }; }, lose: () => {} } } : {}) });
   }
 
   /* ------------------------------------------------------------ the clock */
   const cond = () => { // the next scene in orbit, in order of weight
-    const a = st(), life = L().st(); if (!aboard('I') || a.lost || (S().belt && S().belt.in)) return null;
+    const a = st(), life = L().st(); if (after()) return AF.cond(); if (!aboard('I') || a.lost || (S().belt && S().belt.in)) return null;
     if (a.changed && !a.born) return S().t >= a.birth ? birth : null;
     if (a.born) return null;
     if (a.known) {
@@ -351,7 +352,7 @@ window.RimArc = api => {
     if (!S() || S().fire || S().stranded || S().phase === 'ended' || !S().life) return false; st().tick++; const f = cond(); if (!f) return false; f(then || (() => {})); return true;
   }
   function leaving(then) {
-    const a = st(), p = S().place, day1 = since(a.from); if (!aboard('I') || S().fire || a.lost) return then();
+    const a = st(), p = S().place, day1 = since(a.from); if (after() && !S().fire && a.known && !a.changed && !a.born && !a.lost && S().t >= a.due) return AF.lastNight(then); if (!aboard('I') || S().fire || a.lost) return then();
     if (a.known && !a.changed && S().t >= a.due) return lastNight(then);
     const here = has('I') || (PLACES[p] && PLACES[p].gen);
     if (!a.con && father() && here && day1 > 2.5 && a.no < 2 && since(a.asked || -999) > 4 && manHere(p) && L().st().pair.SI <= 0 && a.tick >= 2) return evening(p, then);
@@ -361,7 +362,7 @@ window.RimArc = api => {
   function plan(at, leg, total) { if (leg === 'hop' && total >= 2 && signDue('air') && roll(75)) at(Math.min(2, total), 'arc'); }
   const events = { arc: () => { if (signDue('air')) sign('air'); } };
   function daily() {
-    if (!S() || !S().life || S().phase === 'ended') return; const a = st(); if (!a.con || a.lost || !aboard('I')) return; const t = S().t;
+    if (!S() || !S().life || S().phase === 'ended') return; const a = st(); if (after()) return AF.daily(); if (!a.con || a.lost || !aboard('I')) return; const t = S().t;
     if (a.reply && t > a.reply && !a.replied) { a.replied = t; msg(man().n, `This is for Ines, and for the captain too. ${man().glad}`); jot('I', `Got a letter from ${M()}. Keeps it with her`, 1); mood('I', 6); }
     if (a.coat && a.replied && !got('man') && t > a.coat + 4 * D && MEN[a.man].cant) { get('man'); msg(man().n, `Captain, please read this before you show it to Ines. ${man().cant}`); jot('I', `Read ${M()}'s letter, and said nothing for a long time`, -1); mood('I', -8); }
     if (a.coat && !a.replied && a.man !== 'sol' && a.man !== 'none' && !a.reply) a.reply = t;
@@ -377,17 +378,17 @@ window.RimArc = api => {
   }
   function pins(p) {
     const a = st(), o = [], add = (t, fn, hot = true) => o.push({ t, fn, hotIf: () => hot }); if (!a.con || a.lost) return o; const gen = PLACES[p] && PLACES[p].gen, k = gen && gen.kind;
-    if (a.coatAt === p && !a.coat && !a.known) add('The coat', coat, has('I'));
+    if (after()) AF.pins(p, add); else if (a.coatAt === p && !a.coat && !a.known) add('The coat', coat, has('I'));
     if (a.coat && !a.known && !got('blood') && has('I') && labTown(p) && since(a.bloodT || -99) > 1) add('A better microscope', bloods);
     if (a.coat && !seen('ring') && !a.changed && p === 'g10p4t2') add('The ring', ring);
     if (a.coat && !got('file') && !a.changed && !seen('fileT') && (k === 'post' || p === 'ashby')) add('Core records', archive);
     if (a.known && !a.changed && has('I') && labTown(p) && a.got.length >= 4 && since(a.handT || -99) > 3) add('Ines needs an operating table', hand);
-    if (a.born && ['kettle', 'g2p1t1', 'g10p4t2'].includes(p) && !a.mended.includes(p)) add('The bright dust', mend, has('I') && live().length > 1);
+    if (a.born && ['kettle', 'g2p1t1', 'g10p4t2'].includes(p) && !a.mended.includes(p)) add('The bright dust', mend, (after() || has('I')) && live().length > 1);
     return o;
   }
   // On Ines's profile
   function opts(id) {
-    if (id !== 'I' || !S().arc || !aboard('I')) return []; const a = st(), o = [], t = S().t, air = S().phase !== 'planet' && !S().flight;
+    if (S().arc && after()) return AF.opts(id); if (id !== 'I' || !S().arc || !aboard('I')) return []; const a = st(), o = [], t = S().t, air = S().phase !== 'planet' && !S().flight;
     if (a.born) { const w = 4 - since(a.power || -99), from = Object.keys(S().hold).some(g => S().hold[g] >= 1 && g !== 'mendleaf'); o.push({ t: `Let ${NAME()} mend the ship`, sub: w > 0 ? `She is asleep for ${Math.ceil(w)} more days` : 'She can fix the ship\'s worst part', icon: 'wrench', dis: w > 0, re: { T: 1 }, fn: () => ask2('ship') }, { t: `Give ${NAME()} 10 m³ of something`, sub: w > 0 ? 'She is asleep' : from ? 'She will make it into what is needed' : 'The hold is empty', icon: 'crate', dis: w > 0 || !from, fn: () => ask2('hold') }); return o; }
     if (!a.known || a.changed) return o;
     const f = feedWith(), n = ['leaf', 'knife', 'stone'].filter(k => !a.tried[k]).length;
@@ -400,15 +401,15 @@ window.RimArc = api => {
   }
   // Inside the Driftless, at bed one.
   function labOpt(o) {
-    if (!open() || !aboard('I')) return null; const a = st();
+    if (after()) return AF.labOpt(o); if (!open() || !aboard('I')) return null; const a = st();
     return { t: 'Ask him to change what she carries', sub: a.known ? `He has ${['no', 'one', 'two', 'three'][leftD().length]} reason${leftD().length === 1 ? '' : 's'} left for refusing` : 'He can see that she\'s pregnant', need: ['I'], re: { I: 1 }, fn: () => { const go = () => argue('lab', { ...o, said: {} }); if (a.known) return go(); if (!a.said) a.said = S().t; if (!a.coat) a.coat = S().t; truth(go, 'lab'); } };
   }
 
   /* ------------------------------------------------------- what the log says */
-  function row() { const a = S().arc; if (!a || !a.said || a.lost) return ''; if (a.born) return api.irow('crew', `${api.A('arc:', NAME())} <span class="mute">${Math.max(1, Math.round(since(a.born)))} days old</span>`, 'Ines\'s daughter');
+  function row() { const a = S().arc; if (a && after()) return AF.row(); if (!a || !a.said || a.lost) return ''; if (a.born) return api.irow('crew', `${api.A('arc:', NAME())} <span class="mute">${Math.max(1, Math.round(since(a.born)))} days old</span>`, 'Ines\'s daughter');
     return api.irow('crew', `${api.A('arc:', `Ines · week ${week()}`)}${a.known && !a.changed ? ` <span class="bad">day ${day(a.due)}</span>` : a.coat && !a.known ? ` <span class="warn">◉ ${a.got.length} / ${N}</span>` : ''}`, 'What Ines is carrying'); }
   function detail() {
-    const a = st(), p = [], m = man(); if (a.born) return api.sec(NAME()) + `<p>Born on day ${day(a.born)}. She can turn anything into anything else. She always takes a good look at it first.</p>` + (a.mended.length ? a.mended.map(k => `<p>▸ ${PLACES[k].name} is growing again.</p>`).join('') : '<p class="mute">The glitter turned three towns to dust: Kettle Rock, Drover\'s Gate and Copper Landing. She could bring them back to life, with two different living things to start from.</p>');
+    const a = st(), p = [], m = man(); if (after()) return AF.detail(more => a.got.map(k => `<p>◉ ${PIECE[k]()}.</p>`).join('') + (N > a.got.length ? `<p class="mute">${[!got('coat') && !a.known && more[0], !got('blood') && !a.known && more[1], !got('ring') && more[2], !got('file') && more[3]].filter(Boolean).join('. ') || 'There is more to find'}.</p>` : '')); if (a.born) return api.sec(NAME()) + `<p>Born on day ${day(a.born)}. She can turn anything into anything else. She always takes a good look at it first.</p>` + (a.mended.length ? a.mended.map(k => `<p>▸ ${PLACES[k].name} is growing again.</p>`).join('') : '<p class="mute">The glitter turned three towns to dust: Kettle Rock, Drover\'s Gate and Copper Landing. She could bring them back to life, with two different living things to start from.</p>');
     p.push(api.sec(a.known ? 'What Ines is carrying' : 'Ines is having a baby'));
     if (!a.known) p.push(`<p>${a.man === 'none' ? 'She says the father is a man she met at Harrow.' : a.man === 'sol' ? 'It\'s Sol\'s. He is telling everyone.' : `${m.n}, ${m.w}. ${got('man') ? 'Sol says it can\'t be his.' : m.his || ''}`}</p>`);
     if (a.known && !a.changed) p.push(`<p>Her father started this child inside her from light-years away, using the blood they share. When it's born it will eat everything, and it won't stop. <em>She thinks that will be on day ${day(a.due)}.</em></p>`, `<p>It can still be changed into something else:</p><p>▸ ${father() ? `Her father could rewrite it, if Ines can change his mind. She has answered ${3 - leftD().length} of his 3 reasons.` : 'Her father is gone, so he can\'t help now.'}</p><p>▸ It could decide for itself. It listens when she sings to it, when she feeds it, and when any of you talk to it.</p><p>▸ Ines could rewrite it by hand, on a healer's table, using her father's notes. ${a.got.length < 4 ? 'She doesn\'t understand enough of them yet.' : 'She thinks she understands enough of them now.'}</p>`);
@@ -416,13 +417,13 @@ window.RimArc = api => {
     if (a.coat || a.known) { p.push(a.got.map(k => `<p>◉ ${PIECE[k]()}.</p>`).join('')); if (N > a.got.length && !a.changed) p.push(`<p class="mute">${[!got('coat') && !a.known && 'The coat', !got('blood') && !a.known && 'Her own blood, under a good lens', !got('ring') && 'The ring at Copper Landing', !got('file') && 'What a Core outpost has on file'].filter(Boolean).join('. ') || 'There is more to find'}.</p>`); }
     return p.join('');
   }
-  const line = () => { const a = S().arc; if (!a || !a.said || a.lost) return ''; const d = (c, b, s) => `<li><i class="dot ${c}"></i><b>${b}</b><span>${s}</span></li>`; return (a.born ? d('g', NAME(), 'Her daughter') : d(a.known && !a.changed ? 'r' : 'g', a.known && !a.changed ? 'The child' : 'A baby', a.known && !a.changed ? `Due day ${day(a.due)}` : `Week ${week()}`)) + (MEN[a.man].cant && !a.known ? d(got('man') ? 'a' : 'g', man().n, got('man') ? 'Says it can\'t be his' : 'Writes to her') : ''); };
-  const epilogue = () => { const a = S().arc; if (!a || !a.said) return ''; return a.born ? `Raising ${NAME()}` : a.lost ? 'There is no Ines' : a.known ? 'Counting the days' : 'Having a baby'; };
+  const line = () => { const a = S().arc; if (!a || after() || !a.said || a.lost) return ''; const d = (c, b, s) => `<li><i class="dot ${c}"></i><b>${b}</b><span>${s}</span></li>`; return (a.born ? d('g', NAME(), 'Her daughter') : d(a.known && !a.changed ? 'r' : 'g', a.known && !a.changed ? 'The child' : 'A baby', a.known && !a.changed ? `Due day ${day(a.due)}` : `Week ${week()}`)) + (MEN[a.man].cant && !a.known ? d(got('man') ? 'a' : 'g', man().n, got('man') ? 'Says it can\'t be his' : 'Writes to her') : ''); };
+  const epilogue = () => { const a = S().arc; if (a && after()) return AF.epilogue(); if (!a || !a.said) return ''; return a.born ? `Raising ${NAME()}` : a.lost ? 'There is no Ines' : a.known ? 'Counting the days' : 'Having a baby'; };
   const tags = () => { const a = S().arc; return !a || !a.said ? [] : [a.born && { father: `${NAME()}: her grandfather put it right`, self: `${NAME()} chose for herself what to be`, hand: `${NAME()}: her mother rewrote her by hand` }[a.how], a.mended.length && `${a.mended.length} dead town${a.mended.length > 1 ? 's' : ''} brought back to life`, a.lost && 'It was born, and it was hungry'].filter(Boolean); };
 
   // For the AI voices: what this person believes at this moment. Never let anyone aboard say more than this.
   function brief(id) {
-    if (!S() || !S().life || !S().arc) return ''; const a = st(), n = NAME();
+    if (!S() || !S().life || !S().arc) return ''; const a = st(), n = NAME(); if (after()) return AF.brief(id);
     if (id === 'father') return a.born || a.changed ? `You are Ines's father. You reached into her from light-years away and began a child in her without asking. ${a.how === 'father' ? 'She talked you round, and you rewrote it. You let go of everyone you held in order to do it. You are tired, and you are yourself, and ashamed.' : 'It has changed into something you can\'t read. You are amazed by it.'}` : a.known ? `You are Ines's father, the first person the glitter took, and the hand that moves everything it holds. You began a child in Ines without asking her, by thought alone, through shared blood. It will be one single mouth that takes in the universe. You believe it is a gift: no more hunger, nobody alone, and the child she always wanted. You are gentle, patient and proud, and you hum. You can only be moved by things that you hadn't thought of. Reasons you still hold: ${leftD().join(', ') || 'none'}.` : a.con ? 'You are Ines\'s father. You are gentle and vague. You ask if she is eating, and if she is sleeping. You never say why you ask, and you never admit to having been anywhere near her.' : '';
     if (!a.said) return id === 'I' && a.con ? 'You have been a little tired lately, and you are happy. You suspect nothing.' : '';
     const pub = a.born ? `Ines has a baby daughter, ${n}, who can turn anything into anything and is gentle about it. Everyone adores her.` : a.changed ? 'Ines\'s child was going to be something terrible, and now it isn\'t. Everybody is light-headed with relief.' : a.known ? `Everyone aboard knows: Ines's father started the child in her without asking. It will eat everything unless it can be changed, by about day ${day(a.due)}. Trying to end it makes it hurt the ship. It listens, and it can be taught.` : `Ines is pregnant, about week ${week()}. ${a.man === 'none' ? 'She says that the father is a man from Harrow.' : a.man === 'sol' ? 'Sol is the father, as far as anybody knows.' : `The father is ${man().n}, a ${man().w} she met for one evening${got('man') ? '. He has written to say that he can\'t have children' : ''}.`}`;
@@ -432,8 +433,9 @@ window.RimArc = api => {
   }
 
   // Once she is born she can help with anybody's trouble, when she is rested. See solve.js.
-  const source = () => S() && S().arc && S().arc.born && aboard('I') && since(S().arc.power || -99) >= 4 ? [{ id: 'arc:child', n: NAME(), sub: 'Rested, and curious', who: 'I', props: { grow: 3, purify: 3, water: 2, fix: 3, seal: 2, heal: 2, food: 2, bane: 2, gift: 1 }, take: () => { st().power = S().t; } }] : [];
+  const source = () => S() && S().arc && S().arc.born && (aboard('I') || after()) && since(S().arc.power || -99) >= 4 ? [{ id: 'arc:child', n: NAME(), sub: 'Rested, and curious', who: after() ? AF.keeper() : 'I', props: { grow: 3, purify: 3, water: 2, fix: 3, seal: 2, heal: 2, food: 2, bane: 2, gift: 1 }, take: () => { st().power = S().t; } }] : [];
 
-  return { source, st, moment, leaving, plan, events, daily, pins, opts, labOpt, row, detail, line, epilogue, tags, brief, carrying: () => carrying(), healer: () => !!(S() && S().arc && S().arc.seen.healer && !S().arc.lost), born: () => !!(S() && S().arc && S().arc.born), ended: () => S().arc && S().arc.lost ? 'mouth' : '',
-    test: { SIGN, PIECE, DOUBT, VOICE, MEN, said, write, names, confess, truth, stop, argue, change, ask, hand, coat, bloods, ring, archive, lastNight, mouth, birth, mend, feed, sing, evening, conceive, get, callCoat, cond, sign } };
+  const AF = window.RimArcAfter({ api, val, st, get, got, mark, gap, once, seen, since, father, fatherEnd, week, man, MEN, NAME, NEAR, labTown, enough, conceive, drop, own, first, gn, live, feedWith, LEAF, STONE, STILL, HOLD, LIVING, DOUBT, DK, leftD, TERM, VOICE, N, ask2 });
+  return { after: () => !!(S() && S().arc) && after(), died: () => { st(); AF.f(); const j = S().jobs.find(x => x.id === 'coat' && !x.done); if (j) j.status = 'An old man left it there for Ines. Somebody should go and fetch it'; }, last: AF.last, keeper: AF.keeper, source, st, moment, leaving, plan, events, daily, pins, opts, labOpt, row, detail, line, epilogue, tags, brief, carrying: () => carrying(), healer: () => !!(S() && S().arc && S().arc.seen.healer && !S().arc.lost), born: () => !!(S() && S().arc && S().arc.born), ended: () => S().arc && S().arc.lost ? 'mouth' : '',
+    test: { AF, SIGN, PIECE, DOUBT, VOICE, MEN, said, write, names, confess, truth, stop, argue, change, ask, hand, coat, bloods, ring, archive, lastNight, mouth, birth, mend, feed, sing, evening, conceive, get, callCoat, cond, sign } };
 };
