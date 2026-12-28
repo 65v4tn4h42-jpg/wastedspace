@@ -13,8 +13,8 @@
 
 /* ---- the bridge */
 .pk #pkStat{display:flex;gap:6px;padding:8px 10px 6px;flex:none}
-.pk #banner{position:relative;left:0;top:0;flex:1;width:auto;height:60px;background:#120b04}
-.pk #banner .clock{gap:3px;padding:0 8px}.pk #banner .tick{display:none}
+.pk #banner{position:relative;left:0;top:0;flex:1;width:auto;height:94px;background:#120b04}
+.pk #banner .clock{gap:3px;padding:0 8px}
 .pk #banner .now{display:flex;flex-direction:column;gap:5px}.pk #banner .dt{font-size:14px!important}
 .pk #banner{font-family:'Share Tech Mono',monospace}.pk .trip{grid-template-columns:auto 40px auto;justify-content:space-between;gap:5px;font-size:14px;letter-spacing:-.03em;padding-top:4px}.pk .trip .lt b{font-size:14px}.pk .trip .lt i{width:42px}
 .pk #banner .al{font-size:15px}
@@ -40,7 +40,7 @@
 .pk #side,.pk #log{position:relative;left:0;top:0;width:100%;height:auto;border-radius:0;padding:8px 14px 0;overflow:visible}.pk #side .body,.pk #range{overflow:visible;flex:none}
 .pk #side .side2{display:none}.pk #side .body{font-size:17px;padding-bottom:24px}.pk #side .back{margin:0 0 4px}.pk #side .back a{display:inline-block;padding:8px 12px 8px 0}
 .pk #side .mute,.pk #side .item .mute{font-size:15px}.pk #side .body p:has(>a){padding:3px 0}
-.pk #range{padding-bottom:6px}.pk .rs{min-height:40px}.pk .lfoot button{height:44px;min-width:40px}.pk .lfoot .grow,.pk .lfoot .ftxt{display:none}
+.pk #range{padding-bottom:6px}.pk .rs{min-height:40px}
 .pk #pkShip{flex-wrap:wrap;align-content:flex-start;gap:14px 12px;padding:12px 12px 24px}
 .pk #hold{position:relative;left:0;top:0;width:454px;height:204px;zoom:.8;flex:none;margin:0 auto}
 .pk #coreBox,.pk #rigs{position:relative;left:0;top:0;width:100%;max-width:420px;flex:none}.pk #rigs{height:auto;aspect-ratio:5/2;max-width:460px}
@@ -115,3 +115,5 @@
 .pk .need .bar3{height:5px;margin-top:3px;padding:0}.pk .need .rsv{position:static;font-size:12px;line-height:14px;margin:2px 0 0}.pk .need .rsv small{display:none}
 
 .pk #resSw{position:relative;left:0;top:0;width:132px;height:66px;flex:none;padding:0 10px 0 6px;gap:8px}.pk #ui:has(#resSw:not([hidden])) #lights{left:0}
+
+.pk .plamp b{display:none}.pk #comLamp svg{margin:0}

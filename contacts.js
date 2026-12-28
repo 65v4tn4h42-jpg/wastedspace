@@ -306,7 +306,7 @@ window.RimContacts = api => {
   const HAND = ['trip', 'side', 'road', 'pay', 'amends', 'give', 'ask', 'buyer', 'lanes', 'strange', 'chat', 'move'];
   const asks = id => mate(id) ? [] : Object.keys(ASK).sort((a, b) => (ASK[b].top || 0) - (ASK[a].top || 0)).filter(k => R(id).hand && !HAND.includes(k) ? false : (shut(id) ? false : R(id).att <= -2 ? ['amends', 'pay'].includes(k) && ASK[k].when(id) : ASK[k].when(id)));
   // Back from the first step of a call: the list, or wherever the call was made from.
-  const toList = () => { S().side = 'CONTACTS'; };
+  const toList = () => { if (document.body.classList.contains('pk')) S().side = 'CONTACTS'; else book(); };
   const line = (id, o) => ({ id, from: o.from || toList, back: () => call(id, 0, { again: 1 }), can: () => isContact(id) && !shut(id) && !C2(id).held && !quiet() });
   // again: the same call, one step back, so nobody says hello twice and nothing new can pick up.
   function call(id, more, o = {}) {
@@ -411,8 +411,24 @@ window.RimContacts = api => {
       (c.fav ? row('Favours', c.fav > 0 ? `Owes you ${c.fav}` : `<span class="warn">You owe ${-c.fav}</span>`) : '') + (d ? row('Money', `<span class="warn">You owe ${d} cr</span>`) : '') + (o ? `<p class="mute">Answer in ${dur(o.due - S().t)}</p>` : '') +
       ord.map(j => `<p>▸ ${A('job:' + j.id, j.short)}</p>`).join('') + (t ? `<p>${CREW[t].name}'s, from before.</p>` : '') + (c.how && c.how.trim() ? `<p class="mute">${c.how}.</p>` : '') + r.notes.map(n => `<p class="${/lying|lied|hostile/i.test(n) ? 'warn' : ''}">▸ ${n}</p>`).join('');
   }
+  // The contact list as a hologram: the red light on the bridge opens it (John, 2026-12-28). A row opens the person, the handset calls.
+  const HANDSET = '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.500 2l2.300 3.300-1.300 1.900a9 9 0 0 0 4.300 4.300l1.900-1.300L14 12.500c-.6 1.200-1.600 1.700-3 1.500C6 13.300 2.700 10 2 5c-.2-1.400.3-2.400 1.500-3z"/></svg>';
+  let bookTop = 0;
+  function book(id) {
+    const q = quiet(), one = id && R(id), rows = one ? '' : list().replace(/<div class="item con([^"]*)" data-go="(\w+):(\w+)" tabindex="0">([\s\S]*?)<\/div>(?=<div class="item|$)/g, (m, c, go, k, h) => `<div class="mr bk${c}"><button class="mp" data-go="${go}:${k}">${h}</button><button class="mc ${(q || shut(k)) && go !== 'call' ? 'no' : ''}" data-go="call:${k}" aria-label="Call ${nm(k)}" title="Call">${HANDSET}</button></div>`), at = rows.indexOf('<div class="mr');
+    const el = api.card({ raw: 1, close: true, html: one ? `<p class="back"><a data-go="book:" tabindex="0">◂ Contacts</a></p><div class="bookp">${detail(id)}</div>` : `<h3 class="bookh">Contacts</h3>${at < 0 ? rows + '<p class="mute">Nobody to call yet.</p>' : rows.slice(0, at) + `<div class="mlist">${rows.slice(at)}</div>`}` });
+    el.classList.add('shipm', 'book'); el.dataset.book = 1; const roll = document.body.classList.contains('pk') ? el : el.querySelector('.mlist'); if (roll && !one) { roll.scrollTop = bookTop; roll.addEventListener('scroll', () => { bookTop = roll.scrollTop; }); }
+    el.addEventListener('click', e => { // links on a hologram work like those on the screens
+      const a = e.target.closest('[data-go]'); if (!a || a.disabled) return; const [k, p] = a.dataset.go.split(':'); snd.click();
+      if (k === 'book') return book(); if (k === 'contact') return book(p);
+      if (k === 'call') { const no = !onLine(p) && (quiet() || shut(p)); if (no) return alert(no === true ? 'They can\'t be reached' : no, 3000); closeIt(); if (mate(p)) HOST(p).call(p, 0, () => book()); else api.br().call(p, () => book()); return refresh(); }
+      closeIt(); api.logGo(e);
+    });
+    return el;
+  }
+  const closeIt = () => api.closeCard();
   const waiting = () => !quiet() && st().in.some(x => !stale(x));
-  return { card, say, ring, firstOf: first, att, shutOf: shut, kindOf: kind, toList, TALK, WORDS, GIFT, ASKS, friends, helpers, spend, willing, move, persuade, gift, list, detail, waiting, first: () => st().in.find(x => !stale(x)), debt, open, favour, call, tick, waitFor, pass, plan, handOver, ready, isContact, st, ASK, LINKS, INB, FLY, ids, asks, lag, heldVoice, events: { con: k => FLY[k]() }, icons: {
+  return { card, say, ring, firstOf: first, att, shutOf: shut, kindOf: kind, toList, TALK, WORDS, GIFT, ASKS, friends, helpers, spend, willing, move, persuade, gift, list, detail, book, waiting, first: () => st().in.find(x => !stale(x)), debt, open, favour, call, tick, waitFor, pass, plan, handOver, ready, isContact, st, ASK, LINKS, INB, FLY, ids, asks, lag, heldVoice, events: { con: k => FLY[k]() }, icons: {
     talk: '<svg viewBox="0 0 32 32" fill="none" stroke="#ffc65a" stroke-width="2" stroke-linejoin="round"><path d="M4 6h24v15H15l-7 6v-6H4z"/><path d="M10 12h12M10 16h7"/></svg>',
     eye: '<svg viewBox="0 0 32 32" fill="none" stroke="#c9d4ff" stroke-width="2"><path d="M3 16s5-9 13-9 13 9 13 9-5 9-13 9S3 16 3 16z"/><circle cx="16" cy="16" r="4"/></svg>' } };
 };

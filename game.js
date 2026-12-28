@@ -206,7 +206,7 @@ function newState() {
       { t: 13 * 24 + 3, x: 'News from the fringe: three outposts have gone silent' },
       { t: 14 * 24 + 8, x: "Outbound burn. Calder's Reach in 6 hours" },
     ],
-    hold: {}, sat: {}, gj: {}, seen: {}, tab: 'SHIP', side: 'FEED', detail: null, newTabs: [], score: null,
+    hold: {}, sat: {}, gj: {}, seen: {}, tab: 'SHIP', side: 'JOBS', detail: null, newTabs: [], score: null,
   };
 }
 let S;
@@ -390,7 +390,7 @@ function save() { if (SAVES) SAVES.auto(); }
 function fitSave(s) {
   s = JSON.parse(JSON.stringify(s).replace(/\b([Dd]ay )(1[4-6]\d\d)\b/g, (m, a, n) => a + ymd(+n)[1])); // older saves counted days from the founding
   if (s.truth) s.truth = s.truth.map(k => k === 'murk' ? 'still' : k).filter(k => TRUTH[k]);
-  if (s.detail && s.detail.id === 'murk') s.detail = null;
+  if (s.detail && s.detail.id === 'murk') s.detail = null; if (s.side === 'FEED') s.side = 'JOBS'; // the feed is not a tab any more
   Object.entries({ ...newState(), m3: 0, seen: {} }).forEach(([k, v]) => { if (s[k] === undefined) s[k] = v; });
   Object.entries({ dark: false, flight: null, gear: { decoy: 1, spoof: 0 }, o2: 100, press: 100, world: 'reach', pass: null, deals: {}, hold: {}, sat: {}, gj: {} }).forEach(([k, v]) => { if (s[k] === undefined) s[k] = v; });
   Object.entries(NEW_RES()).forEach(([k, v]) => { if (!s.res[k]) s.res[k] = v; }); s.cargo.seed = s.cargo.seed || 0; s.cargo.crystal = s.cargo.crystal || 0; s.cargo.kessit = s.cargo.kessit || 0; s.cargo.quick = s.cargo.quick || 0; ['gas', 'ice', 'oil', 'pearl'].forEach(k => s.cargo[k] = s.cargo[k] || 0); s.truth = s.truth || []; s.cond.forEach(c => { if (COND_TRUTH[c.k] && !s.truth.includes(c.k)) s.truth.push(c.k); }); s.cargo.arms = s.cargo.arms || 0;
@@ -837,8 +837,8 @@ function fadeTo(fn) {
 
 /* -------------------------------------------------------------- log */
 // The green terminal. NOW is a one-screen overview; every underlined word opens a detail page.
-const TABS = ['SHIP', 'JOBS', 'FEED', 'CONTACTS']; // the enlarged log. On the bridge the right screen is the crew and the ships in range, with no tabs
-const SIDE_TABS = ['JOBS', 'FEED', 'CONTACTS']; // what the left comm screen can show. CONTACTS opens from the foot of the right screen
+const TABS = ['SHIP', 'JOBS', 'TASKS', 'CONTACTS']; // the enlarged log. On the bridge the right screen is the crew and the ships in range, with no tabs
+const SIDE_TABS = ['JOBS', 'TASKS', 'FEED', 'CONTACTS']; // what the left comm screen can show. FEED has no tab: the line of news on the top screen opens it. CONTACTS opens from the foot of the right screen
 const ICO = {
   truth: '<svg viewBox="0 0 16 16"><path d="M8 1.5l6.5 6.5L8 14.5 1.5 8z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2.2" fill="currentColor"/></svg>',
   dest: '<svg viewBox="0 0 16 16"><path d="M2 8h9M8 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
@@ -885,7 +885,7 @@ function logDetail(d) {
   if (d.type === 'contact') return back + CONTACTS.detail(d.id);
   if (d.type === 'core') return back + BR.coreDetail();
   if (d.type === 'cargo') return back + cargoDetail(d.id);
-  if (d.type === 'bay') return back + bagTabs(d.id === 'items') + (d.id === 'items' ? bagRows(belongings()) || '<p class="mute">Nothing but the cargo.</p>' : bayDetail(d.id));
+  if (d.type === 'bay') return back + bagTabs(d.id === 'items') + (d.id === 'items' ? shipRows() + bagRows(belongings()) : bayDetail(d.id));
   if (d.type === 'need') return back + (d.id === 'fuel' ? fuelDetail() : NEEDS.detail(d.id));
   if (d.type === 'part') {
     const p = PARTS[d.id], v = S.parts[d.id];
@@ -941,7 +941,7 @@ function logDetail(d) {
 function logBody(tab) {
   if (S.detail) return logDetail(S.detail);
   if (tab === 'SHIP') return crewBoard() + `<div class="shiptwo"><div>${kitRows()}</div><div>${worldBody()}</div></div>`;
-  if (tab === 'JOBS') return BOARD.list();
+  if (tab === 'JOBS' || tab === 'TASKS') return BOARD.list(0, tab);
   if (tab === 'FEED') return BOARD.feed();
   if (tab === 'CONTACTS') return CONTACTS.list();
   return '';
@@ -953,25 +953,22 @@ function kitRows() {
       (S.press < 100 ? irow('air', `<span class="bad">Hull leaking · ${S.press}%</span>`, 'Pressure') : '') +
       (S.pass ? irow('crew', `${A('person:pim', 'Pim')} <span class="mute">hidden aboard</span>`, 'Passenger') : '') +
       S.jobs.filter(j => j.g && !j.done && j.g.k === 'rider').map(j => irow('crew', `${A('job:' + j.id, j.short)}`, 'Passenger')).join('') +
-      (S.gear.decoy || S.gear.spoof || S.gear.star || S.gear.reins || S.gear.lamp ? irow('sig', [S.gear.decoy ? `${S.gear.decoy} decoy${S.gear.decoy > 1 ? 's' : ''}` : '', S.gear.spoof ? 'spoofer' : '', S.gear.star ? `${S.gear.star} starfall` : '', S.gear.reins ? 'reins' : '', S.gear.lamp ? `${S.gear.lamp} still lamp${S.gear.lamp > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · '), 'Signal gear') : '') +
-      (known() ? irow('truth', A('truth:', `${known()} / ${TRUTH_N}`) + (proven() && !S.seen.told && !(FALL && FALL.fallen()) ? ' <span class="warn">enough to prove it</span>' : ''), 'What the Core hid') : '') +
-      (deep() ? irow('truth', A('truth:driftless', `◇ ${deep()} / ${DRIFT_N}`) + (knows('first') && held() ? ` <span class="bad">${about(held())} held</span>` : ''), 'The Driftless') : '');
+      (S.gear.decoy || S.gear.spoof || S.gear.star || S.gear.reins || S.gear.lamp ? irow('sig', [S.gear.decoy ? `${S.gear.decoy} decoy${S.gear.decoy > 1 ? 's' : ''}` : '', S.gear.spoof ? 'spoofer' : '', S.gear.star ? `${S.gear.star} starfall` : '', S.gear.reins ? 'reins' : '', S.gear.lamp ? `${S.gear.lamp} still lamp${S.gear.lamp > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · '), 'Signal gear') : '') + clueRows();
 }
+const clueRows = () => (known() ? irow('truth', A('truth:', `What the Core hid, ${known()} / ${TRUTH_N} ▸`) + (proven() && !S.seen.told && !(FALL && FALL.fallen()) ? ' <span class="warn">enough to prove it</span>' : ''), 'What the Core hid') : '') +
+      (deep() ? irow('truth', A('truth:driftless', `The Driftless, ${deep()} / ${DRIFT_N} ▸`) + (knows('first') && held() ? ` <span class="bad">${about(held())} held</span>` : ''), 'The Driftless') : '');
 function worldBody() {
   if (S.world && S.world !== 'reach') { const W2 = WORLDS[S.world]; return sec(W2.name) + `<p>${A('planet:' + S.world, W2.sub)}</p>` + sec(W2.towns.length > 1 ? 'Settlements' : 'Settlement') + W2.towns.map(k => `<p>▸ ${A('place:' + k, PLACES[k].name)} <span class="mute">${PLACES[k].short.toLowerCase()}</span></p>`).join('') + (S.cond.some(c => c.w === S.world) ? sec('Conditions') + S.cond.filter(c => c.w === S.world).map(c => `<p class="${c.cls}">▸ ${c.txt}</p>`).join('') : '') + `<p>${A('map:', 'Star map ▸')}</p>`; }
   return sec("Calder's Reach") + `<p>${A('planet:', 'Rim world, terraform half done')}</p>` +
     sec('Settlements') + ['saltmere', 'ferrow', 'kettle'].map(k => `<p>▸ ${A('place:' + k, PLACES[k].name)} <span class="mute">${{ saltmere: 'job board, market', ferrow: 'clinic, yard, Core store, market', kettle: 'no signal' }[k]}</span></p>`).join('') +
     sec('Conditions') + S.cond.map(c => `<p class="${c.cls}">▸ ${c.txt}</p>`).join('') + `<p>${A('map:', 'Star map ▸')}</p>`;
 }
-// The foot of the right screen: a picture and a number each, and a tap opens the rest on the left screen.
-const GLOBE = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6.2"/><path d="M2 8h12M8 1.800c-3.500 3.500-3.500 9 0 12.400M8 1.800c3.500 3.500 3.500 9 0 12.400"/></svg>';
-const BULB2 = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5.500 10.500C4 9.300 3.500 8 3.500 6.500a4.500 4.500 0 0 1 9 0c0 1.500-.5 2.800-2 4zM6 13h4M6.500 15h3"/></svg>';
-function shipFoot() {
-  const b = (go, ic, n, t, cls = '') => `<button data-go="${go}" class="${cls}" title="${t}" aria-label="${t}">${ic}${n === '' ? '' : `<b>${n}</b>`}</button>`, g = S.gear, sig = (g.decoy || 0) + (g.spoof ? 1 : 0) + (g.star || 0) + (g.reins ? 1 : 0) + (g.lamp || 0);
-  const pass = (S.pass ? 1 : 0) + PODS.mouths() + S.jobs.filter(j => j.g && !j.done && j.g.k === 'rider').length, rigs = S.inv && S.inv.built ? Object.keys(S.inv.built).length : 0, a = S.arc && S.arc.said && !S.arc.lost;
-  return `<button data-side="CONTACTS" class="ftxt ${S.side === 'CONTACTS' && !S.detail ? 'sel' : ''} ${CONTACTS.waiting() ? 'warn' : ''}" title="${CONTACTS.waiting() ? 'Call waiting' : 'Who we can call'}">${CONTACTS.waiting() ? '<svg class="ringing" viewBox="0 0 16 16" fill="currentColor"><path d="M3.500 2l2.300 3.300-1.300 1.900a9 9 0 0 0 4.300 4.300l1.900-1.300L14 12.500c-.6 1.200-1.600 1.700-3 1.500C6 13.300 2.700 10 2 5c-.2-1.400.3-2.400 1.500-3z"/></svg> ' : ''}Contacts</button>` + b('world:', GLOBE, '', S.world ? WORLDS[S.world].name : 'The world ahead', S.newTabs.includes('WORLD') ? 'new' : '') + b('kit:', ICO.spare, S.crates, 'Spare parts') + (sig ? b('kit:', ICO.sig, sig, 'Signal gear') : '') + (pass ? b('kit:', ICO.crew, pass, 'Passengers') : '') + (rigs ? b('rig:', BULB2, rigs, 'Built by the crew') : '') +
-    (known() ? b('truth:', ICO.truth, known(), 'What the Core hid', proven() && !S.seen.told && !(FALL && FALL.fallen()) ? 'warn' : '') : '') + (deep() ? b('truth:driftless', '<span>◇</span>', deep(), 'The Driftless') : '') + (a ? b('arc:', '<span>◉</span>', '', ARC.after() ? 'What Ines left behind' : 'Ines') : '') + YARD.foot(b) + '<button data-big class="grow" aria-label="Enlarge the log" title="Enlarge">⤢</button>';
+// The rest of what the right screen's foot used to hold (John, 2026-12-28: no foot there, he looks things up under Cargo). Top of the Items page.
+function shipRows() {
+  const n = S.inv && S.inv.built ? Object.keys(S.inv.built).length : 0;
+  return (n ? irow('truth', A('rig:', `Built by the crew, ${n} ▸`), 'Built by the crew').replace(/<span class="ik">.*?<\/span>/, `<span class="ik">${BULB2}</span>`) : '') + YARD.lines((go, ic, t) => `<div class="irow"><span class="ik">${ic}</span><span class="v">${A(go, t + ' ▸')}</span></div>`) + ARC.row() + clueRows();
 }
+const BULB2 = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5.500 10.500C4 9.300 3.500 8 3.500 6.500a4.500 4.500 0 0 1 9 0c0 1.500-.5 2.800-2 4zM6 13h4M6.500 15h3"/></svg>';
 // Everything you own that takes no hold space, in groups: [title, link, [{ ic, n, c: how many, d, act }]]. Anything new you can own gets a line here.
 function belongings() {
   const g = S.gear, on = id => { const j = job(id); return j && !j.done; }, v = INV.st(), l = S.life || {}, sig = ICO.sig, B = BIN_ICO, one = (has, n, d, ic = BOX_ICO, act) => has ? [{ ic, n, c: +has || 1, d, act }] : [];
@@ -1000,15 +997,14 @@ function statusPlain() {
   return { space: `Orbit in ${S.eta} h`, orbit: `Orbiting ${WORLDS[S.world].name}`, depart: 'Burning out', planet: `Down at ${S.place && PLACES[S.place].name}`, ended: 'Run complete' }[S.phase];
 }
 function renderLog() {
-  if (S.tab === 'FEED' && !S.detail && bigLog) S.msgs.forEach(m => m.read = true);
-  if (!SIDE_TABS.includes(S.side)) S.side = 'FEED'; // older saves
+  if (!SIDE_TABS.includes(S.side)) S.side = 'JOBS'; // older saves
   if (!TABS.includes(S.tab)) S.tab = 'SHIP'; // older saves
   const html = () => jobsOnly && onPlanet() ? `<div class="jtown"><b>Jobs</b><button data-big aria-label="Close jobs">×</button></div><div class="body">${S.detail ? withPic(logDetail(S.detail)) : BOARD.list(S.place)}</div>` : `<div class="tabs">${TABS.map(t => `<button data-tab="${t}" class="${t === S.tab && !S.detail ? 'on' : ''} ${t !== 'FEED' && S.newTabs.includes(t) || (t === 'SHIP' && S.newTabs.includes('WORLD')) ? 'new' : ''}">${t}</button>`).join('')}</div>
     <div class="body">${withPic(logBody(S.tab))}</div><div class="status"><span>${S.stranded || S.fire ? statusPlain() : ''}</span><button data-big aria-label="Close the log">×</button></div>`;
   const keep = sel => { const b = $(sel + ' .body'); return b ? b.scrollTop : 0; };
-  // The right screen is built once. Its ships come and go by themselves (range.js), so only the crew and the foot are redrawn.
-  if (!$('#range')) $('#log').innerHTML = '<div class="lcrew"></div><div id="range" aria-label="Ships in range"></div><div class="lfoot"></div>';
-  $('#log .lcrew').innerHTML = crewBoard(); $('#log .lfoot').innerHTML = shipFoot();
+  // The right screen is built once. Its ships come and go by themselves (range.js), so only the crew are redrawn.
+  if (!$('#range')) $('#log').innerHTML = '<div class="lcrew"></div><div id="range" aria-label="Ships in range"></div>';
+  $('#log .lcrew').innerHTML = crewBoard();
   const dk = S.detail ? S.detail.type + ':' + (S.detail.id || '') : '';
   $('#log').querySelectorAll('[data-go]').forEach(a => a.classList.toggle('sel', a.dataset.go === dk));
   renderSide(); BR.sync(); RANGE.render();
@@ -1016,10 +1012,10 @@ function renderLog() {
   if (jobsOnly && $('#sJobs')) $('#sJobs').innerHTML = jobsLabel();
   renderPlate();
 }
-let lastSide = 'FEED';
+let lastSide = 'JOBS';
 function onLogClick(e) {
   const sd = e.target.closest('[data-side]');
-  if (sd) { const k = sd.dataset.side; if (k !== 'CONTACTS') lastSide = k; S.side = k === 'CONTACTS' && S.side === k && !S.detail ? lastSide : k; // a second tap on Contacts puts back what was there
+  if (sd) { const k = sd.dataset.side; if (S.side === 'FEED' && k !== 'FEED') S.msgs.forEach(m => m.read = true); const tab = k !== 'CONTACTS'; if (tab) lastSide = k; S.side = !tab && S.side === k && !S.detail ? lastSide : k; // a second tap on Contacts puts back what was there
     S.detail = null; renderLog(); save(); return; }
   const t = e.target.closest('[data-tab]');
   if (t) { S.tab = t.dataset.tab; S.detail = null; S.newTabs = S.newTabs.filter(x => x !== S.tab); renderLog(); save(); return; }
@@ -1063,7 +1059,7 @@ function onLogClick(e) {
   else if (type === 'mapat') { if (bigLog) toggleBig(); const w = worldOf(id), here = w === S.world; // another planet: show where it is in its own star system, with its panel open
     openMap(here ? 'planet' : sysOf(w), w); if (here) mapTown = id; else mapSel = w; return renderMap(); }
   else if (type === 'fix') { if (bigLog) toggleBig(); if (!onPlanet()) partCard(id); return; }
-  else { if (type === 'world') S.newTabs = S.newTabs.filter(x => x !== 'WORLD'); S.detail = S.detail && !bigLog && ['world', 'kit', 'truth', 'arc', 'rig', 'yard', 'fleet'].includes(type) && S.detail.type === type && (S.detail.id || '') === (id || '') && a.closest('.lfoot') ? null : { type, id }; if (type === 'job') BOARD.read(id); }
+  else { if (type === 'world') S.newTabs = S.newTabs.filter(x => x !== 'WORLD'); S.detail = S.detail && !bigLog && ['world', 'kit', 'truth', 'arc', 'rig', 'yard', 'fleet'].includes(type) && S.detail.type === type && (S.detail.id || '') === (id || '') && a.closest('#banner') ? null : { type, id }; if (type === 'job') BOARD.read(id); }
   renderLog(); save();
   document.querySelectorAll(type === 'job' || type === 'back' ? '.logbig .body' : '.logbig .body, #side .body').forEach(b => b.scrollTop = 0); // the list of jobs stays where it was
 }
@@ -1092,16 +1088,19 @@ function renderJobHolo() {
   if (el.dataset.h === h) return; const at = k === holoWas && h ? [el.scrollTop, el.querySelector('.gjx').scrollTop] : [0, 0]; el.dataset.h = h; el.innerHTML = h ? h + '<i class="hbeam"></i>' : ''; el.classList.toggle('on', !!h);
   if (h) { el.scrollTop = at[0]; el.querySelector('.gjx').scrollTop = at[1]; } if (h && !holoWas) { el.classList.remove('rise'); void el.offsetWidth; el.classList.add('rise'); } holoWas = k; // from one job to the next it only changes
 }
+// The feed has no tab. The line of news on the top screen opens it, and says how many messages came in since it was last open. A second tap puts back what was there.
+function openFeed() { const open = S.side === 'FEED' && !S.detail; if (open) S.msgs.forEach(m => m.read = true); S.side = open ? lastSide : 'FEED'; S.detail = null; snd.click(); renderLog(); save(); }
+function feedNew() { if (S.side === 'FEED' && !S.detail || S.feedN === undefined || S.feedN > S.msgs.length) S.feedN = S.msgs.length; const n = S.msgs.length - S.feedN; return n > 99 ? '99+' : n || ''; }
 function renderSide() {
   const el = $('#side'); if (!el) return;
-  if (S.detail && S.detail.type === 'job') { if (!BOARD.find(S.detail.id)) S.detail = null; else S.side = 'JOBS'; }
+  if (S.detail && S.detail.type === 'job') { if (!BOARD.find(S.detail.id)) S.detail = null; else S.side = BOARD.tabOf(S.detail.id); }
   const page = S.detail && S.detail.type !== 'job' ? S.detail : null, key = page ? page.type + ':' + page.id : S.side, old = el.querySelector('.body'), top = old && el.dataset.k === key ? old.scrollTop : 0; el.dataset.k = key;
-  const tabs = `<div class="tabs side2">${SIDE_TABS.slice(0, 2).map(t => `<button data-side="${t}" class="${S.side === t && !page ? 'on' : ''}">${t}${t === 'JOBS' ? ' ' + BOARD.count() : ''}</button>`).join('')}</div>`;
+  const tabs = `<div class="tabs side2">${['JOBS', 'TASKS'].map(t => `<button data-side="${t}" class="${S.side === t && !page ? 'on' : ''}">${t} ${t === 'JOBS' ? BOARD.count() : BOARD.tasks()}</button>`).join('')}</div>`;
   let body;
   if (page) body = `<p class="back">${A('back:', '◂ Back')}</p>` + sideVisual(page) + logDetail(page).replace(/^<p class="back">.*?<\/p>/, '');
   else if (S.side === 'CONTACTS') body = CONTACTS.list();
-  else body = S.side === 'JOBS' ? BOARD.list() : BOARD.feed();
-  el.innerHTML = money$(tabs + `<div class="body">${body}</div>`); el.querySelector('.body').scrollTop = top; renderJobHolo(); RimPocket.side(S.detail, S.side);
+  else body = S.side === 'FEED' ? BOARD.feed() : BOARD.list(0, S.side);
+  el.innerHTML = money$(tabs + `<div class="body">${body}</div>`); el.querySelector('.body').scrollTop = top; renderJobHolo(); RimPocket.side(S.detail, S.side, CONTACTS.waiting());
 }
 /* ------------------------------------------------------ console glass */
 // The three panes under the windshield, placed by console.css. Writing stands upright; what follows the
@@ -1176,6 +1175,13 @@ function townPays(id, g) {
 }
 const daysTo = w => sysOf(w) === sysOf(S.world || 'reach') ? 0 : jumpDays(S.world || 'reach', w);
 // [town, price, days away], nearest first
+// [town, what 10 m³ costs there], for every town that sells a good today. The same numbers as the market's shelf, ghall().
+let selling = null;
+function sellersOf(g) {
+  const key = S.t + '|' + JSON.stringify(S.mkt || 0).length; if (!selling || selling.key !== key) { selling = { key, by: {} }; const add = (x, id, v) => (selling.by[x] = selling.by[x] || []).push([id, v]);
+    for (const p of Object.values(SEC.places)) { if (p.kind === 'silent' || GEN.KINDS[p.kind].dark) continue; const tr = GEN.trade(p), rich = BTY.isRich(p.world) ? BTY.goodsOf(p.world) : []; for (const x in tr) if (tr[x].buy && !rich.includes(x)) add(x, p.id, tr[x].buy); for (const x of rich) add(x, p.id, BTY.askAt(p.id, x)); } }
+  return selling.by[g] || [];
+}
 const buyersOf = g => MARKET.buyers('g-' + g).map(x => [x.id, x.v, x.d]).sort((a, b) => a[2] - b[2] || b[1] - a[1]);
 // Everything aboard, promised cargo first, then what is for sale, then our own. parts: how much of it is owed to which job, and that job's colour.
 const FREE_COL = '#93a5a6', OWN_COL = '#5b7075', holdCol = x => x.job && BOARD.hue(x.job) || (x.own ? OWN_COL : FREE_COL);
@@ -1317,12 +1323,13 @@ function tripTime() {
 function renderPlate() {
   const f = S.flight, to = courseTo(), here = onPlanet() && S.place ? PLACES[S.place].name : inBelt() ? 'The Driftless' : f ? f.jump ? 'Between stars' : `${sysName(f.from || f.to || 'reach')} system` : S.phase === 'space' ? 'Calder system' : S.phase === 'ended' ? 'Deep space' : WORLDS[S.world].name;
   const dest = to ? WORLDS[to].name : f || S.phase === 'depart' ? 'Deep space' : '', time = tripTime(), done = f ? Math.round(100 * f.h / f.total) : 0;
-  const c = $('#banner .clock'); if (!c.firstChild) { c.innerHTML = '<div class="now"></div><button class="tick" title="Open the feed"><span class="run"></span></button>'; c.lastChild.onclick = () => { S.side = 'FEED'; S.detail = null; renderLog(); save(); }; }
+  const c = $('#banner .clock'); if (!c.firstChild) { c.innerHTML = '<div class="now"></div><button class="tick" title="Open the feed"><span class="tkl">Feed<b></b></span><span class="tkr"><span class="run"></span></span></button>'; c.lastChild.onclick = openFeed; }
+  const nw = String(feedNew()), tk = c.querySelector('.tkl b'); if (tk.textContent !== nw) tk.textContent = nw; c.lastChild.classList.toggle('on', S.side === 'FEED' && !S.detail);
   // The newest entries of the feed run along the bottom. The line only starts again when there is something new.
   const feed = [...S.msgs.map((m, i) => ({ t: m.t, i: i - S.msgs.length, x: `<b>${m.from}</b> ${m.txt}` })), ...S.travel.map((e, i) => ({ t: e.t, i: i - S.travel.length, x: e.x }))].sort((a, b) => b.t - a.t || b.i - a.i).slice(0, 4), fk = feed.map(e => e.t + e.x).join('|'), run = c.querySelector('.run');
   if (run.dataset.k !== fk) { run.dataset.k = fk; run.innerHTML = feed.map(e => `<i>${hh(e.t)}</i> ${e.x}`).join('<u>◆</u>'); run.style.animation = 'none'; void run.offsetWidth; run.style.animation = ''; run.style.animationDuration = `${Math.max(14, Math.round(run.textContent.length * .17))}s`; }
-  const key = [S.t, here, dest, time, done, f && f.hold].join('|'), n = c.firstChild; if (n.dataset.k === key) return; n.dataset.k = key;
-  n.innerHTML = `<span class="dt">Core Date: <b>${coreDate(S.t)}</b> <i>${hh(S.t)}</i></span><span class="trip ${dest ? '' : 'none'} ${f && !f.hold ? 'fly' : ''}"><span class="lh" title="Where we are">${here}</span><span class="lt" title="${f ? 'Time left' : 'Time to get there'}"><b>${time || '- -'}</b><i><u style="width:${done}%"></u></i></span><span class="ld" title="Destination">${dest || 'No destination'}</span></span>`;
+  const key = [S.newTabs.includes('WORLD'), S.t, here, dest, time, done, f && f.hold].join('|'), n = c.firstChild; if (n.dataset.k === key) return; n.dataset.k = key;
+  n.innerHTML = `<span class="dt">Core Date: <b>${coreDate(S.t)}</b> <i>${hh(S.t)}</i></span><span class="trip ${dest ? '' : 'none'} ${f && !f.hold ? 'fly' : ''}"><button class="lh ${S.newTabs.includes('WORLD') ? 'new' : ''}" data-go="world:" title="About this place">${here}</button><span class="lt" title="${f ? 'Time left' : 'Time to get there'}"><b>${time || '- -'}</b><i><u style="width:${done}%"></u></i></span><span class="ld" title="Destination">${dest || 'No destination'}</span></span>`;
 }
 // The helm: a fingerprint reader starts the burn, and holds it. It is dead until there is somewhere to go.
 const PRINT = `<svg viewBox="0 0 80 100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M40 52v12c0 9-2 16-5 22M33 58v-6a7 7 0 0 1 14 0v11c0 11-2 20-6 27M33 66c0 7-2 13-5 18M26 68V52a14 14 0 0 1 28 0v9M54 68c0 9-2 17-5 23M19 73c1-4 1-8 1-12v-9a20 20 0 0 1 14-19M41 32a20 20 0 0 1 19 20v11c0 8-1 14-3 21M13 66c1-3 1-6 1-14a26 26 0 0 1 9-20M29 28a26 26 0 0 1 37 24v10c0 5 0 9-1 13M9 54c-1-13 5-24 15-31M31 19a32 32 0 0 1 41 32v10M17 21a38 38 0 0 1 46 0"/></svg>`;
@@ -3550,6 +3557,8 @@ $('#log').addEventListener('click', onLogClick);
 $('#side').addEventListener('click', onLogClick);
 $('#hold').addEventListener('click', onLogClick);
 $('#yardBar').addEventListener('click', onLogClick);
+$('#banner').addEventListener('click', e => { if (e.target.closest('[data-go]')) { snd.click(); onLogClick(e); } }); // the place on the top screen opens its page
+RimPocket.open = k => { if (S.side === k && !S.detail) return; S.side = k; S.detail = null; renderLog(); save(); };
 $('#jobHolo').addEventListener('click', onLogClick);
 $('#needs').addEventListener('click', onLogClick);
 for (const ev of ['mouseover', 'mouseout', 'focusin', 'focusout']) $('#hold').addEventListener(ev, e => { const c = /over|in$/.test(ev) && e.target.closest('[data-c]'); $('#hold').querySelectorAll('[data-c]').forEach(x => x.classList.toggle('lit', !!c && x.dataset.c === c.dataset.c)); });
@@ -3600,7 +3609,7 @@ let notice = null;
 function enter(s) {
   try {
     S = s; CAPT.wear(); aside = []; shopBack = null; for (const k of Object.values(s.later || {}).flat()) delete s.seen[k]; delete s.later; // scenes put aside and never finished play again
-    tradeCache = null; ledger = []; lastSide = 'FEED'; if (bigLog) toggleBig(); closeCard(); if (mapLevel) { setView('bridge'); mapLevel = null; $('#mapPanel').innerHTML = ''; $('#mapPins').innerHTML = ''; }
+    tradeCache = null; ledger = []; lastSide = 'JOBS'; if (bigLog) toggleBig(); closeCard(); if (mapLevel) { setView('bridge'); mapLevel = null; $('#mapPanel').innerHTML = ''; $('#mapPins').innerHTML = ''; }
     clearTimeout(alertTimer); $('#banner').classList.remove('on'); snd.burn(false);
     HOLDS.sync();
     if (S.phase === 'planet') { showScene(S.place).catch(e => console.error(e)); setView('scene'); } else setView('bridge');
@@ -3626,12 +3635,12 @@ RANGE = window.RimRange({ voyage: () => VOYAGE, pod: () => PODS ? PODS.card() : 
 Object.assign(EVENTS, BR.events); BR.wire();
 INV = window.RimInv({ vary: (k, l) => VOYAGE.vary(k, l), salv: () => MATES ? MATES.salv() : 0, get S() { return S; }, hours, name: i => CREW[i].name, placeName: () => S.place ? PLACES[S.place].name : 'a yard', placeKind: () => S.phase !== 'planet' ? '' : SEC.places[S.place] ? GT(S.place).kind : S.place, card, outcome, mood, fuel, part, money, travel, note, alert, markNew, chance, roll, check, sk, snd, CREW, tip, refresh, sec, A, deep, knows, evFire, danger: () => DANGER, busy: () => !canLeave(), tripNeed, tripHours, people: () => NEEDS.residents().filter(r => !r.out).slice(0, NEEDS.BUNKS).map(r => r.n), leg: tripLeg, span, msg, worldName: w => WORLDS[w].name, day, burn: w => burnSafe(w), dark: () => BR.toggle(), dueAt: w => BOARD.active().filter(j => j.place && PLACES[j.place] && worldOf(j.place) === w).map(j => ({ j, due: (j.r || j.c || j.g || {}).due })).filter(x => x.due > S.t).sort((a, b) => a.due - b.due) });
 Object.assign(EVENTS, INV.events);
-CONTACTS = window.RimContacts({ trust: () => TRUST, capt: CAPT, get S() { return S; }, inCall, callNow: () => callNow, closeCard, save, arc: () => typeof ARC !== 'undefined' && ARC, card, outcome, mood, money, fuel, part, note, travel, alert, chance, roll, check, sk, snd, CREW, PARTS, PLACES, WORLDS, SEC, GEN, ECO, TRUTH, CUR, sysOf, sysName, jumpDays, worldOf, addCond, news, good, meet, att, day, hours, job, markNew, A, sec, row, face, attWord, refresh, cargoT, learn, knows, known, held, heldRisk, gName, cap, hub, gJob, ambush, inBelt,
+CONTACTS = window.RimContacts({ br: () => BR, logGo: e => onLogClick(e), trust: () => TRUST, capt: CAPT, get S() { return S; }, inCall, callNow: () => callNow, closeCard, save, arc: () => typeof ARC !== 'undefined' && ARC, card, outcome, mood, money, fuel, part, note, travel, alert, chance, roll, check, sk, snd, CREW, PARTS, PLACES, WORLDS, SEC, GEN, ECO, TRUTH, CUR, sysOf, sysName, jumpDays, worldOf, addCond, news, good, meet, att, day, hours, job, markNew, A, sec, row, face, attWord, refresh, cargoT, learn, knows, known, held, heldRisk, gName, cap, hub, gJob, ambush, inBelt,
   busy: () => !canLeave() || !onPlanet() && !!asideHere().length, needs: () => typeof NEEDS !== 'undefined' && NEEDS, life: () => typeof LIFE !== 'undefined' && LIFE, galley: () => GALLEY, host: id => hired(id), mates: () => MATES });
 RANGE.asks();
 Object.assign(EVENTS, CONTACTS.events); Object.assign(ICON, CONTACTS.icons);
 for (const k in PLACES) (GROUND[k] = GROUND[k] || []).push({ t: 'Hand over', x: 820, y: 1000, show: () => !!CONTACTS.ready(k), hotIf: () => true, fn: () => CONTACTS.handOver(k) }); // goods promised to a contact
-BOARD = window.RimJobs({ courseState, pace: (n, used) => INV.pace(n, used), warp: () => YARD ? YARD.warp() : 1, quick: () => MATES ? MATES.quick() : 1, msg, inBelt, facePic: id => PORTRAIT.has(id) ? facePath(id) : CAPT.lent(id) ? CAPT.spare(id) : S.res[id] && S.res[id].hand ? RANGE.face1(id) : '', ship: id => RANGE.card1(id), isContact: id => CONTACTS.isContact(id), callContact: (id, from) => CONTACTS.call(id, 0, { from }), planetImg, sysName, secName: w => MAPS[secOf(sysOf(w))].title, stowed, volChip, volRow, fuelMul, get S() { return S; }, PLACES, WORLDS, SEC, GEN, ECO, CREW, RIDERS, card, outcome, money, mood, fuel, part, note, travel, alert, chance, roll, check, sk, snd, hours, day, hh, good, att, meet, hub, cargoT, sysOf, jumpDays, hopH, worldOf, gJob, gName, cap, A, sec, markNew, CUR, ICO, heldRisk, jobKey: 1, risk: () => BR.risk().f });
+BOARD = window.RimJobs({ sellers: sellersOf, buyers: k => MARKET.buyers(k), trouble: id => SOLVE.asked(id), leads: () => LAB ? LAB.leads() : [], mini: g => GOOD.mini(g), courseState, pace: (n, used) => INV.pace(n, used), warp: () => YARD ? YARD.warp() : 1, quick: () => MATES ? MATES.quick() : 1, msg, inBelt, facePic: id => PORTRAIT.has(id) ? facePath(id) : CAPT.lent(id) ? CAPT.spare(id) : S.res[id] && S.res[id].hand ? RANGE.face1(id) : '', ship: id => RANGE.card1(id), isContact: id => CONTACTS.isContact(id), callContact: (id, from) => CONTACTS.call(id, 0, { from }), planetImg, sysName, secName: w => MAPS[secOf(sysOf(w))].title, stowed, volChip, volRow, fuelMul, get S() { return S; }, PLACES, WORLDS, SEC, GEN, ECO, CREW, RIDERS, card, outcome, money, mood, fuel, part, note, travel, alert, chance, roll, check, sk, snd, hours, day, hh, good, att, meet, hub, cargoT, sysOf, jumpDays, hopH, worldOf, gJob, gName, cap, A, sec, markNew, CUR, ICO, heldRisk, jobKey: 1, risk: () => BR.risk().f });
 EVENTS.tail = id => BOARD.tail(id);
 for (const k in PLACES) GROUND[k].push({ get t() { return BOARD.label(k); }, board: 1, x: 690, y: 930, show: () => !!BOARD.here(k), hotIf: () => true, fn: () => BOARD.run(k) }); // the next stop of a job from the board
 LIFE = window.RimCrew({ trust: () => TRUST, jump: () => JUMP, capt: CAPT, danger: () => DANGER, off: id => !!YARD && YARD.off(id), get S() { return S; }, card, outcome, mood, money, fuel, note, alert, markNew, travel, msg, news, roll, chance, check, sk, good, hours, meet, face, CREW, PLACES, GRADE, moodWord, moodCol, doing, knows, learn, deep, day, snd, hub, has, cargoT, gName,

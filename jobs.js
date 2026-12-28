@@ -87,11 +87,15 @@ window.RimJobs = api => {
     return j.hue;
   }
   const chip = j => (c => c ? `<i class="jcol" style="--j:${c}"></i>` : '')(hue(j));
+  // Two kinds of entry. A job: somebody offers it and pays for it, in money or a favour. A task: a promise, an errand or a question to find an answer to, with no pay.
+  // They have a tab each. Anything pushed to S.jobs is sorted here by itself, so other files don't have to say which it is.
+  const task = j => !(j.st || j.r || j.c || j.pay || j.id === 'cores' || j.id === 'med' || j.id.startsWith('tr-')), ask1 = j => /^(find out|see)\b/i.test(j.short), tabOf = i => { const j = find(i); return j && task(j) ? 'TASKS' : 'JOBS'; };
   const RANK = { on: 0, new: 1, read: 2, no: 3 }, WORD = { on: 'Accepted', new: 'Unread', read: 'Read, not answered', no: 'Refused', done: 'Finished' }, MARK = { on: '✓', new: '●', read: '○', no: '×', done: '✓' };
   const all = () => [...S().jobs, ...st().offers];
   const unread = () => all().filter(j => state(j) === 'new').length, active = () => S().jobs.filter(j => state(j) === 'on');
   // the pair on the Jobs tab and the town button: accepted / open offers. The second is white while any of them is unread.
-  const count = () => { const a = active().length, o = all().filter(j => ['new', 'read'].includes(state(j))).length; return `<span class="jn2" title="${a} active, ${o} open"><b class="jct">${a}</b>/<b class="${unread() ? 'jun' : 'jop'}">${o}</b></span>`; };
+  const count = () => { const a = active().filter(j => !task(j)).length, o = all().filter(j => ['new', 'read'].includes(state(j))).length; return `<span class="jn2" title="${a} active, ${o} open"><b class="jct">${a}</b>/<b class="${unread() ? 'jun' : 'jop'}">${o}</b></span>`; };
+  const tasks = () => (n => n ? `<span class="jn2"><b class="jct">${n}</b></span>` : '')(active().filter(task).length);
   const read = id => { const j = find(id); if (!j) return; see = null; if (j.st === 'new') j.st = 'read'; j.seen = 1; };
 
   /* ------------------------------------------------------------ complex work */
@@ -346,13 +350,48 @@ window.RimJobs = api => {
     if (S().phase !== 'orbit' || S().flight || w === base()) return ''; const [ok, why] = api.courseState(w), set = S().course === w;
     return ok ? `<button class="gjgo ${set ? 'set' : ''}" data-go="aim:${w}" aria-pressed="${set}">${set ? 'Course set' : 'Set course'}</button>` : `<span class="gjno">${why.replace(/^Not enough fuel · needs (.*)$/, 'Needs $1 of fuel')}</span>`;
   }
+  const trip = w => { const l = leg(base(), w, cargoT()), p = api.pace ? api.pace(l.f) : { k: 1, main: l.f, res: 0 }; return { h: Math.round(l.h * p.k), f: Math.round(p.main), r: Math.ceil(p.res) }; };
+
+  /* ------------------------------------------------------------ what a job asks you to bring, and where to get it */
+  // { g: [any one of these goods], n: units of 10 m³, also: [other goods that would do] } or null. Promises and town troubles say it themselves.
+  // Another file can set j.want = { g: ['meds'], n: 1 } on its own job.
+  const FOODS = ['keepbread', 'redcorn', 'nightwheat', 'grain', 'patseed', 'riverox', 'longmilk', 'fattail', 'winterfruit', 'tellhoney'];
+  function wants(j) {
+    if (['done', 'no'].includes(state(j))) return null; if (j.want) return j.want; if (j.c) return { g: [j.c.g], n: j.c.n };
+    if (j.id.startsWith('tr-')) { const x = api.trouble(j.id.slice(3)); return x && { g: [x.g], n: 1, also: x.also }; }
+    if (j.id === 'wv-war') return /mendleaf/i.test(j.status || '') ? { g: ['mendleaf'], n: 1 } : null;
+    return j.id === 'sel-sleep' ? { g: FOODS, n: 2, name: 'food' } : null;
+  }
+  const held = g => (S().hold[g] || 0) + (typeof S().cargo[g] === 'number' ? S().cargo[g] : 0), gn = g => g === 'arms' ? 'rifles' : gName(g), most = W => Math.max(...W.g.map(held));
+  // the nearest worlds that sell any of these, the cheapest town on each: { g, p, w, v (for 10 m³), h, f }
+  function sellers(gs, n) {
+    const by = {}; for (const g of gs) for (const [p, v] of api.sellers(g)) { const w = worldOf(p), o = by[w]; if (!o || v < o.v) by[w] = { g, p, w, v }; }
+    return Object.values(by).map(o => ({ ...o, ...(o.w === base() ? { h: 0, f: 0, r: 0 } : trip(o.w)) })).sort((a, b) => a.h - b.h || a.v - b.v).slice(0, n);
+  }
+  const per = v => `${CUR}${one(v / 10)} a m³`;
+  function srcRow(o, name, price, plain) { // one place to go: what, where, how far, and the way to point the ship there
+    const here = o.w === base(), at0 = here && S().phase === 'planet' && S().place === o.p;
+    return `<li><span class="jsw">${name ? `<span class="jsg">${api.mini(o.g)}${name}</span>` : ''}<span class="lo1"><b>${PLACES[o.p].name}</b>${tag(o.p)}</span><span class="jsn">${price ? `<span>${price}</span>` : ''}${here ? `<span>${at0 ? 'You\'re here' : 'On this planet'}</span>` : `<span>${CLOCK}${dur(o.h)}</span><span class="${o.f > S().fuel ? 'lo' : ''}">${ICO.fuel}${fuels(o)}</span>`}</span></span>${plain ? '' : aim(o.w)}</li>`;
+  }
+  const srcList = (t, L) => L.length ? `<h5 class="jsh">${t}</h5><ul class="jsl">${L.join('')}</ul>` : '';
+  const needTxt = W => `${M3(W.n)} m³ ${W.name || gn(W.g[0])}`;
+  const needChip = j => { const W = wants(j); if (!W) return ''; const ok = most(W) >= W.n; return `<span class="jneed ${ok ? 'ok' : ''}">${api.mini(W.g[0])}${ok ? 'You have the' : 'Needs'} ${needTxt(W)}</span>`; };
+  function sources(j, brief) { // brief: on the card of whoever asks, only the two nearest places and nothing to press
+    if (state(j) === 'done') return '';
+    if (j.id === 'cores') return srcList('Who buys them', api.buyers('cores').map(x => ({ g: 'cores', p: x.id, w: x.w, v: x.v, ...(x.w === base() ? { h: 0, f: 0, r: 0 } : trip(x.w)) })).sort((a, b) => a.h - b.h).slice(0, 3).map(o => srcRow(o, '', per(o.v))));
+    if (j.id === 'lab-cure') return srcList('Where to look', api.leads().map(x => ({ g: x.g, p: x.p, w: worldOf(x.p), n: x.n, cr: x.cr })).map(o => ({ ...o, ...(o.w === base() ? { h: 0, f: 0, r: 0 } : trip(o.w)) })).sort((a, b) => a.h - b.h).slice(0, 4).map(o => srcRow(o, o.n, o.cr ? `about ${CUR}${o.cr}` : '')));
+    const W = wants(j); if (!W) return ''; const got = most(W); if (got >= W.n) return `<p class="jneed ok">${api.mini(W.g[0])}You have the ${needTxt(W)} in the hold</p>`;
+    const L = sellers(W.g, brief ? 2 : 3), top = `<p class="jneed">${api.mini(W.g[0])}Needs ${needTxt(W)}${got ? `. You have ${M3(got)} m³` : ''}</p>`, more = []; // other goods that would do: the nearest place for each of the two easiest to reach
+    if (W.also && !brief) { const mine = W.also.filter(g => held(g) >= W.n); if (mine.length) more.push(`<p class="jneed ok">${api.mini(mine[0])}Your ${gn(mine[0])} would also work</p>`); more.push(srcList(L.length ? 'These would also work' : 'These would work', W.also.filter(g => !mine.includes(g)).map(g => sellers([g], 1)[0]).filter(Boolean).sort((a, b) => a.h - b.h || a.v - b.v).slice(0, 2).map(o => srcRow(o, cap(gn(o.g)), per(o.v))))); }
+    return top + (L.length ? srcList('Where to buy it', L.map(o => srcRow(o, W.g.length > 1 ? cap(gn(o.g)) : '', per(o.v), brief))) : `<p class="mute">No market sells ${W.name || gn(W.g[0])}.</p>`) + more.join('');
+  }
   const MAPICO = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.400" aria-hidden="true"><path d="M6 3H2.500v10.500H13V10M9 2.500h4.500V7M13.500 2.500L7.500 8.500"/></svg>';
   const pin = p => { const w = WORLDS[worldOf(p)], c = (w.pins && w.pins[p]) || { saltmere: [400, 520], ferrow: [560, 650], kettle: [300, 760], flats: [260, 470] }[p] || [470, 600]; return [50 + (c[0] - 470) / 6.72, 50 + (c[1] - 600) / 6.72]; }; // the planet map draws its globe at 470,600 and 672 across
   function view(j) {
     const L = j && state(j) !== 'done' ? j.r ? j.r.stops : j.place ? [{ p: j.place }] : [] : []; if (!L.length) return null;
     let i = see && see.id === j.id && L[see.i] ? see.i : L.findIndex(x => !x.done); if (i < 0) i = 0;
     const x = L[i], w = worldOf(x.p), W = WORLDS[w], [px, py] = pin(x.p), s = S(), also = [...new Set(L.map(y => y.p))].filter(p => p !== x.p && worldOf(p) === w);
-    const h = w !== base() && ['orbit', 'planet'].includes(s.phase) && !s.flight ? `${CLOCK}${dur((l => l.h * (api.pace ? api.pace(l.f).k : 1))(leg(base(), w, cargoT())))} away` : '', here = (s.flight && s.flight.leg === 'hop') || s.phase === 'space' ? 'On our way there' : s.phase === 'planet' && s.place === x.p ? 'You\'re here' : 'You\'re at this planet', open = s.phase !== 'planet';
+    const h = w !== base() && ['orbit', 'planet'].includes(s.phase) && !s.flight ? `${CLOCK}${dur(trip(w).h)} away` : '', here = (s.flight && s.flight.leg === 'hop') || s.phase === 'space' ? 'On our way there' : s.phase === 'planet' && s.place === x.p ? 'You\'re here' : 'You\'re at this planet', open = s.phase !== 'planet';
     const g = `${api.planetImg(W.art)}<svg class="grid" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width=".4"><circle cx="50" cy="50" r="49.500"/><ellipse cx="50" cy="50" rx="20" ry="49.500"/><ellipse cx="50" cy="50" rx="39" ry="49.500"/><path d="M50 .5v99M.5 50h99M7 25h86M7 75h86"/></g></svg>` +
       also.map(p => (([a, b]) => `<i class="gjd" style="left:${a}%;top:${b}%"></i>`)(pin(p))).join('') + `<i class="gjp" style="left:${px}%;top:${py}%"></i><span class="gjn ${py > 72 ? 'up' : ''}" style="left:${clampX(px, PLACES[x.p].name.length)}%;top:${py}%">${PLACES[x.p].name}</span>`;
     return { L, i, x, w, W,
@@ -424,17 +463,23 @@ window.RimJobs = api => {
     let c = 0, t = 0; if (j.r) todo(j).forEach(x => { c += x.t || 0; t = Math.max(t, c); }); return t > .0005 ? { t: one(t), hot: j.r.sealed, whole: j.r.sealed && t <= 1 } : null;
   }
   function item(j) {
+    if (task(j) && state(j) !== 'done') { const w = j.by && j.by !== 'You' ? j.by : j.from ? client(j) : '', e = cost(j); return `<div class="jb task ${openId() === j.id ? 'sel' : ''}" data-go="job:${j.id}" tabindex="0" title="Task"><i class="jm">${ask1(j) ? '?' : '•'}</i><span class="jt">${j.g ? chip(j) : ''}${j.short}</span><span class="jl2">${locate(j)}${dueLine(j)}${needChip(j)}</span>${w && w !== 'Nobody' ? `<span class="jc">${w}</span>` : ''}${e ? `<span class="je"><span title="Total travel time">${CLOCK}${dur(e.h)}</span><span title="Total fuel" class="${e.f > S().fuel ? 'lo' : ''}">${ICO.fuel}${fuels(e)}</span></span>` : ''}</div>`; }
     const s = state(j), n = threat(j).n, e = s === 'done' ? null : cost(j);
-    return `<div class="jb ${s} ${openId() === j.id ? 'sel' : ''}" style="--j:${hue(j)}" data-go="job:${j.id}" tabindex="0" title="${WORD[s]}"><i class="jm">${MARK[s]}</i><span class="jt">${chip(j)}${j.short}</span><span class="jp">${payT(j)}</span>${s === 'done' ? '' : `<span class="jl2">${locate(j)}${dueLine(j)}</span>`}<span class="jc t${n}">${client(j)}${meter(n)}</span>` +
+    return `<div class="jb ${s} ${openId() === j.id ? 'sel' : ''}" style="--j:${hue(j)}" data-go="job:${j.id}" tabindex="0" title="${WORD[s]}"><i class="jm">${MARK[s]}</i><span class="jt">${chip(j)}${j.short}</span><span class="jp">${payT(j)}</span>${s === 'done' ? '' : `<span class="jl2">${locate(j)}${dueLine(j)}${needChip(j)}</span>`}<span class="jc t${n}">${client(j)}${meter(n)}</span>` +
       (e ? `<span class="je"><span title="Total travel time">${CLOCK}${dur(e.h)}</span><span title="Total fuel" class="${e.f > S().fuel ? 'lo' : ''}">${ICO.fuel}${fuels(e)}</span>${api.volChip(need(j))}${pips(j)}</span>` : '') + '</div>';
   }
   // In a town, whatever starts, stops or ends there comes first. Refused work stays at the very bottom.
   const local = (j, p) => state(j) !== 'no' && (at(j, p) || (j.r && j.st && j.r.home === p));
   // While a job is open the list keeps the order it had, so nothing moves under your finger as jobs are read, accepted or refused.
-  let order = []; const openId = () => { const d = S().detail; return d && d.type === 'job' ? d.id : ''; }, kept = j => { const i = order.indexOf(j.id); return i < 0 ? 1e6 : i; };
-  function list(p) {
-    const still = !p && !!openId() && order.length, L = all().filter(j => state(j) !== 'done').map((j, i) => [j, i]).sort((a, b) => still ? kept(a[0]) - kept(b[0]) || a[1] - b[1] : RANK[state(a[0])] - RANK[state(b[0])] || (b[0].t || 0) - (a[0].t || 0) || a[1] - b[1]).map(x => x[0]), old = S().jobs.filter(j => j.done); if (!p) order = L.map(j => j.id);
-    return (S().dark ? '<p class="mute">ID off. No new work can reach you.</p>' : '') + (p ? (N => `<h4 class="jsec">${PLACES[p].name}</h4>${N.map(item).join('') || '<p class="mute">Nothing posted here today.</p>'}` + (L.length > N.length ? `<h4 class="jsec">Elsewhere</h4>${L.filter(j => !N.includes(j)).map(item).join('')}` : ''))(L.filter(j => local(j, p))) : L.map(item).join('')) + (old.length ? `<div class="jold" data-go="jb_past:x" tabindex="0">${st().past ? '▾' : '▸'} ${old.length} finished</div>` + (st().past ? [...old].reverse().map(j => `<div class="jb done ${openId() === j.id ? 'sel' : ''}" data-go="job:${j.id}" tabindex="0"><i class="jm">✓</i><span class="jt">${j.short}</span><span class="je">${j.status}</span></div>`).join('') : '') : '');
+  let order = [], group = {}; const openId = () => { const d = S().detail; return d && d.type === 'job' ? d.id : ''; }, kept = j => { const i = order.indexOf(j.id); return i < 0 ? 1e6 : i; };
+  const secOf = j => task(j) ? ask1(j) ? 'Find out' : 'To do' : state(j) === 'on' ? 'Accepted' : 'Offers';
+  function list(p, kind = 'JOBS') { // p: the board in that town, with everything on it. Otherwise one tab: JOBS or TASKS
+    const mine = j => p || (kind === 'TASKS') === task(j), still = !p && !!openId() && order.length, L = all().filter(j => state(j) !== 'done' && mine(j)).map((j, i) => [j, i]).sort((a, b) => still ? kept(a[0]) - kept(b[0]) || a[1] - b[1] : RANK[state(a[0])] - RANK[state(b[0])] || (b[0].t || 0) - (a[0].t || 0) || a[1] - b[1]).map(x => x[0]), old = S().jobs.filter(j => j.done && mine(j));
+    if (!p) { order = L.map(j => j.id); group = Object.fromEntries(L.map(j => [j.id, still && group[j.id] || secOf(j)])); }
+    const block = (t, l) => l.length ? `<h4 class="jsec">${t}</h4>${l.map(item).join('')}` : '', here = p ? L.filter(j => local(j, p)) : [], away = L.filter(j => !here.includes(j));
+    const body = p ? `<h4 class="jsec">${PLACES[p].name}</h4>${here.map(item).join('') || '<p class="mute">Nothing posted here today.</p>'}` + block('Elsewhere', away.filter(j => !task(j))) + block('Tasks', away.filter(task))
+      : (kind === 'TASKS' ? ['To do', 'Find out'] : ['Accepted', 'Offers']).map(t => block(t, L.filter(j => group[j.id] === t))).join('') || `<p class="mute">${kind === 'TASKS' ? 'Nothing to do right now.' : 'No work right now.'}</p>`;
+    return (S().dark && kind === 'JOBS' ? '<p class="mute">ID off. No new work can reach you.</p>' : '') + body + (old.length ? `<div class="jold" data-go="jb_past:x" tabindex="0">${st().past ? '▾' : '▸'} ${old.length} finished</div>` + (st().past ? [...old].reverse().map(j => `<div class="jb done ${openId() === j.id ? 'sel' : ''}" data-go="job:${j.id}" tabindex="0"><i class="jm">✓</i><span class="jt">${j.short}</span><span class="je">${j.status}</span></div>`).join('') : '') : '');
   }
   // Every stop in order: the town, planet and cluster, what you do there, and the time and fuel to get to it.
   const stopsList = (L, e, link = A, on) => { let i = 0; return `<ol class="jr">${L.map((x, n) => { const l = x.done ? null : e.legs[i++]; return `<li ${((a, f) => /class="/.test(a) ? a.replace('class="', `class="${f} `) : `${a} class="${f}"`)(on ? on(n) : '', x.done ? 'f' : '')}><i>${x.done ? '✓' : ''}</i><span>${link('place:' + x.p, PLACES[x.p].name)}${x.done ? `<span class="ldone">Done${x.on ? `, day ${day(x.on)}` : ''}</span>` : `<span class="lo1">${tag(x.p)}</span>`}<em>${x.a}${x.t && !x.done ? ` <span class="jvol">${x.t > 0 ? '+' : '−'}${M3(Math.abs(x.t))} m³</span>` : ''}</em></span><small class="jl">${l && (l.h || l.f) ? `${dur(l.h)}<br>${fuels(l)}` : ''}</small></li>`; }).join('')}</ol>`; };
@@ -444,33 +489,35 @@ window.RimJobs = api => {
     const j = { st: 'read', ...d }, L = todo(j), e = L.length ? cost(j) : null, T = threat(j), here = L.every(s => S().phase === 'planet' && s.p === S().place);
     return `<div class="jo">${L.length > 1 ? '' : `<div class="jl2">${locate(j)}</div>`}${L.length > 1 ? stopsList(L, e, (_, n) => `<b>${n}</b>`) : ''}` +
       `<div class="jot">${j.pay ? `<b>${payT(j)}</b>` : '<span>No pay</span>'}${!e ? '' : here ? '<span>No travel</span>' : `<span title="Total travel time">${CLOCK}${dur(e.h)}</span><span title="Total fuel" class="${e.f > S().fuel ? 'lo' : ''}">${ICO.fuel}${fuels(e)}</span>`}${dueLine(j)}</div>` +
-      (e && !here && e.f > S().fuel ? `<p class="jn">You have ${Math.round(S().fuel)} m³ of fuel. Refuel on the way.</p>` : '') + `<div class="jor t${T.n}">${meter(T.n)}<span>${T.why.join('. ')}</span></div></div>`;
+      (e && !here && e.f > S().fuel ? `<p class="jn">You have ${Math.round(S().fuel)} m³ of fuel. Refuel on the way.</p>` : '') + (j.legs ? '' : sources(j, 1)) + `<div class="jor t${T.n}">${meter(T.n)}<span>${T.why.join('. ')}</span></div></div>`;
   }
   const btn = (k, j, t, c = '') => `<button class="jbtn ${c}" data-go="jb_${k}:${j.id}">${t}</button>`;
   // The pieces of a job's page. detail() puts them in one column, panel() on the hologram.
-  const statusLine = j => { const s = state(j), R = j.r; return `<p class="jw ${s}">${MARK[s]} ${WORD[s]}${R && !j.gone && s !== 'done' && s !== 'on' ? ` · open until day ${day(j.exp)}` : ''}</p>${s === 'on' && R && R.stops.some(x => x.done) ? `<p class="jprog">${steps(j)}${tally(j)} done</p>` : ''}`; };
-  const words = j => { const s = state(j); return (j.q ? `<p class="jq">"${j.q}"</p>` : '') + (s === 'done' ? '' : asked(j)) + (!j.r || s === 'done' ? (t => t ? `<p>${t}${/[.?!]$/.test(t) ? '' : '.'}</p>` : '')(s === 'on' && dueOf(j) ? plain(j.status).replace(/( · )?due day \d+( of Y\d+)?\.?\s*/i, '') : plain(j.status)) : ''); };
-  const payLine = j => { const n = j.r && state(j) !== 'done' ? j.r.stops.reduce((a, x) => a + (x.done ? 0 : x.cut || 0), 0) : 0; return `<div class="jpay"><b>${payT(j)}</b>${n ? `<span>${n} cr of it along the way</span>` : ''}</div>`; };
+  const statusLine = j => { const s = state(j), R = j.r; return task(j) && s !== 'done' ? `<p class="jw task">${ask1(j) ? '? Something to find out' : '• Task, no pay'}</p>` : `<p class="jw ${s}">${MARK[s]} ${WORD[s]}${R && !j.gone && s !== 'done' && s !== 'on' ? ` · open until day ${day(j.exp)}` : ''}</p>${s === 'on' && R && R.stops.some(x => x.done) ? `<p class="jprog">${steps(j)}${tally(j)} done</p>` : ''}`; };
+  const words = j => { const s = state(j); return (j.q ? `<p class="jq">"${j.q}"</p>` : '') + (s === 'done' ? '' : asked(j)) + ((!j.r && !(j.c && s === 'on')) || s === 'done' ? (t => t ? `<p>${t}${/[.?!]$/.test(t) ? '' : '.'}</p>` : '')(s === 'on' && dueOf(j) ? plain(j.status).replace(/( · )?due day \d+( of Y\d+)?\.?\s*/i, '') : plain(j.status)) : ''); };
+  const payLine = j => { if (task(j)) return ''; const n = j.r && state(j) !== 'done' ? j.r.stops.reduce((a, x) => a + (x.done ? 0 : x.cut || 0), 0) : 0; return `<div class="jpay"><b>${payT(j)}</b>${n ? `<span>${n} cr of it along the way</span>` : ''}</div>`; };
   const tripLine = (j, e) => (e ? `<div class="jtot"><span title="Total travel time">${CLOCK}${dur(e.h)}</span><span title="Total fuel" class="${e.f > S().fuel ? 'lo' : ''}">${ICO.fuel}${fuels(e)}${e.f ? `<small>about ${r10(e.f * FUEL_CR)} cr</small>` : ''}</span></div>${e.f > S().fuel ? `<p class="jn">You have ${Math.round(S().fuel)} m³. Refuel on the way.</p>` : ''}` : '') + api.volRow(need(j));
   const actions = j => { const s = state(j), R = j.r; return s === 'new' || s === 'read' ? (j.st && mute(j) ? `<p class="jn">${mute(j)}.</p>` : `<div class="jbs">${btn('take', j, 'Accept terms', 'yes')}${btn('refuse', j, 'Refuse', 'no')}${j.st && !j.asked ? btn('more', j, `Ask for more · ${haggle()}%`, 'ask') : ''}</div>`)
     : s === 'no' && !j.gone ? `<div class="jbs">${btn('again', j, 'Reconsider', 'ask')}</div>` : s === 'on' && R && !R.stops.some(x => x.done) ? `<div class="jbs">${btn('quit', j, 'Back out', 'no')}</div>` : ''; };
+  const title = j => task(j) && !j.done ? `<h4 class="jh task">${j.g ? chip(j) : ''}${j.short}</h4>` : `<h4 class="jh ${state(j)}" style="--j:${hue(j)}">${chip(j)}${j.short}</h4>`;
+  const by = (j, n, T) => task(j) ? j.by === 'You' || n === 'Nobody' ? '' : `<p class="jf">${n}</p>` : `<p class="jf t${T.n}">${n}${meter(T.n)}</p>`; // who it is for, and on a job how dangerous it looks
   function detail(j) {
     const s = state(j), T = threat(j), e = s === 'done' ? null : cost(j), q = todo(j), R = j.r, who = j.from && S().res[j.from];
-    return `<h4 class="jh ${s}" style="--j:${hue(j)}">${chip(j)}${j.short}</h4>${s === 'done' ? '' : `<div class="jl2">${locate(j)}${dueLine(j)}</div>`}${statusLine(j)}<p class="jf t${T.n}">${who && who.known ? A('person:' + j.from, client(j)) : client(j)}${meter(T.n)}</p>${s === 'done' ? '' : T.why.map(x => `<p class="jy t${T.n}">${x}</p>`).join('')}` + words(j) + payLine(j) + tripLine(j, e) +
+    return `${title(j)}${s === 'done' ? '' : `<div class="jl2">${locate(j)}${dueLine(j)}</div>`}${statusLine(j)}${by(j, who && who.known ? A('person:' + j.from, client(j)) : client(j), T)}${s === 'done' || task(j) ? '' : T.why.map(x => `<p class="jy t${T.n}">${x}</p>`).join('')}` + words(j) + payLine(j) + tripLine(j, e) +
       (s === 'on' && api.stowed(j) ? `<p class="jstow">${api.stowed(j)}</p>` : '') +
-      (s !== 'done' && (R || q.length > 1) ? stopsList(R ? R.stops : q, e) : j.place && s !== 'done' ? `<p>${A('place:' + j.place, PLACES[j.place].name)} <span class="mute">${WORLDS[worldOf(j.place)].name}</span></p>` : '') +
+      sources(j) + (s !== 'done' && (R || q.length > 1 && !wants(j)) ? stopsList(R ? R.stops : q, e) : j.place && s !== 'done' ? `<p>${A('place:' + j.place, PLACES[j.place].name)} <span class="mute">${WORLDS[worldOf(j.place)].name}</span></p>` : '') +
       (j.said ? `<p class="mute">${j.said}</p>` : '') + actions(j);
   }
   // The whole job on the hologram over the console, while the list stays on the left screen (game.js, renderJobHolo). The planet and
   // everything to press on one side, everything to read on the other. A tap on a stop shows that stop's planet.
   function panel(j) {
-    const s = state(j), T = threat(j), e = s === 'done' ? null : cost(j), q = todo(j), V = view(j), L = V ? V.L : [], many = s !== 'done' && (L.length > 1 || q.length > 1), c = clientBox(j, `<b>${client(j)}</b>`, meter(T.n), `t${T.n}`);
+    const s = state(j), T = threat(j), e = s === 'done' ? null : cost(j), q = todo(j), V = view(j), L = V ? V.L : [], many = s !== 'done' && (L.length > 1 || q.length > 1 && !wants(j)), c = clientBox(j, `<b>${client(j)}</b>`, task(j) ? '' : meter(T.n), task(j) ? '' : `t${T.n}`);
     const stow = s === 'on' && api.stowed(j) ? api.stowed(j).replace(/<\/?a\b[^>]*>/g, '') : '', pickStop = n => L.length > 1 ? `data-go="jb_see:${j.id}|${n}" tabindex="0" class="${n === V.i ? 'see' : ''}"` : '';
     return `<button class="jx" data-go="back:" aria-label="Close this job">×</button>` +
       `<div class="gjl">${V ? `${V.globe}<div class="gjn2">${V.name}<span class="gjs gjh">${V.away}</span>${V.aim}</div>` : ''}</div>` +
-      `<div class="gjx"><h4 class="jh ${s}" style="--j:${hue(j)}">${chip(j)}${j.short}</h4>${s === 'done' ? '' : `<div class="jl2">${many ? '' : locate(j)}${dueLine(j)}</div>`}${statusLine(j)}` +
-      `<div class="gjm">${payLine(j)}${tripLine(j, e)}</div>` + (many ? stopsList(j.r ? L : q, e, (_, n) => `<b>${n}</b>`, pickStop) : '') + words(j) +
-      (c || `<p class="jf t${T.n}">${client(j)}${meter(T.n)}</p>`) + (s === 'done' ? '' : T.why.map(x => `<p class="jy t${T.n}">${x}</p>`).join('')) + (stow ? `<p class="jstow">${stow}</p>` : '') + (j.said ? `<p class="mute">${j.said}</p>` : '') + '</div>' +
+      `<div class="gjx">${title(j)}${s === 'done' ? '' : `<div class="jl2">${many ? '' : locate(j)}${dueLine(j)}</div>`}${statusLine(j)}` +
+      `<div class="gjm">${payLine(j)}${tripLine(j, e)}</div>` + (many ? stopsList(j.r ? L : q, e, (_, n) => `<b>${n}</b>`, pickStop) : '') + words(j) + sources(j) +
+      (c || by(j, client(j), T)) + (s === 'done' || task(j) ? '' : T.why.map(x => `<p class="jy t${T.n}">${x}</p>`).join('')) + (stow ? `<p class="jstow">${stow}</p>` : '') + (j.said ? `<p class="mute">${j.said}</p>` : '') + '</div>' +
       `<div class="gjz">${actions(j)}</div>`;
   }
 
@@ -480,6 +527,6 @@ window.RimJobs = api => {
     const L = [...S().msgs.map((m, i) => ({ t: m.t, m, i })), ...S().travel.map((e, i) => ({ t: e.t, e, i }))].sort((a, b) => b.t - a.t || (a.m && b.m || a.e && b.e ? b.i - a.i : a.m ? -1 : 1)).slice(0, 140); let d = null;
     return L.map(x => { const n = day(x.t), h = n !== d ? `<p class="fd">Day ${d = n}</p>` : ''; return h + (x.m ? `<div class="fm ${x.m.prod ? 'fcore ' : ''}${x.m.read ? '' : 'unread'}" data-go="msg:${x.i}" tabindex="0"><span class="fh">${hh(x.t)}</span><span><b>${x.m.from}</b><span class="fx">${x.m.txt}</span></span></div>` : `<div class="fv"><span class="fh">${hh(x.t)}</span><span>${x.e.x}</span></div>`); }).join('');
   }
-  return { panel, offer, dueLine, fly, item1: item, holo, locate, contact, clientOf, questions, count, hue, chip, tick, list, detail, feed, find, state, threat, cost, read, act, unread, active, here, at, run, plan, tail, add, complex, simple, take, st, TPL, COMPLEX, RUN, sync, route,
+  return { task, tabOf, tasks, wants, sources, sellers, panel, offer, dueLine, fly, item1: item, holo, locate, contact, clientOf, questions, count, hue, chip, tick, list, detail, feed, find, state, threat, cost, read, act, unread, active, here, at, run, plan, tail, add, complex, simple, take, st, TPL, COMPLEX, RUN, sync, route,
     label: p => { const x = here(p); return x ? x[1].a : 'Job'; }, badge: p => S().jobs.filter(j => at(j, p)).map(j => `<span class="badge job">${chip(j)}Job: ${j.short}</span>`).join('') };
 };

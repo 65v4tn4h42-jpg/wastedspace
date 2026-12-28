@@ -8,7 +8,7 @@
   // where each piece goes when the deck is out
   const PLAN = { '#pkTop': ['#menuBtn', '#sndBtn'], '#pkStat': ['#banner', '#comLamp'], '#pkRun': ['#needs', '#helm'], '#pkSide': ['#side'], '#pkCrew': ['#log'],
     '#pkShip': ['#coreBox', '#yardBar', '#hold', '#lights', '#life', '#warnLamp', '#resSw', '#rigs'], '#pkPlate': ['#sPlate'], '#pkGo': ['#sTools'], '#pkTown': ['#places', '#party'], '#pkCrumb': ['#crumbs', '#mapClose'], '#pkMap': ['#mapPanel'], '#deck': ['#cards', '#later'], 'body': ['#intro', '#jobHolo'] };
-  const NAV = [['JOBS', 'Jobs'], ['FEED', 'Feed'], ['CONTACTS', 'Contacts'], ['CREW', 'Crew'], ['SHIP', 'Ship']];
+  const NAV = [['JOBS', 'Jobs'], ['TASKS', 'Tasks'], ['CONTACTS', 'Contacts'], ['CREW', 'Crew'], ['SHIP', 'Ship']];
   let on = false, s = 1, v = 'bridge', level = null, tab = 'JOBS', was = 'JOBS', detail = '', deck = null, picked = null; const marks = new Map();
   const whole = () => Math.min(innerWidth / W, innerHeight / H);
   const pick = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
@@ -27,14 +27,14 @@
   }
   // Jobs, feed and contacts are the left screen, so the tab asks that screen to change; crew and ship are elements of their own.
   function show(k, ask) {
-    tab = k; const mine = ['JOBS', 'FEED', 'CONTACTS'].includes(k);
-    if (ask && mine) { let b = document.querySelector(k === 'CONTACTS' ? '#log .lfoot [data-side]' : `#side [data-side="${k}"]`); if (b && !(k === 'CONTACTS' && b.classList.contains('sel'))) b.click(); }
+    tab = k; const mine = ['JOBS', 'TASKS', 'CONTACTS'].includes(k);
+    if (ask && mine) { const b = k !== 'CONTACTS' && document.querySelector(`#side [data-side="${k}"]`); if (b) b.click(); else root.RimPocket.open(k); }
     paint(); rise();
   }
   // While a record is open the tab it belongs to stays lit; food, money and the like belong to none of them.
-  const HOME = { job: 'JOBS', msg: 'FEED', contact: 'CONTACTS', person: 'CONTACTS', crew: 'CREW', part: 'SHIP', core: 'SHIP', cargo: 'SHIP', bay: 'SHIP', rig: 'SHIP', kit: 'SHIP', yard: 'SHIP' };
+  const HOME = { msg: 'FEED', contact: 'CONTACTS', person: 'CONTACTS', crew: 'CREW', part: 'SHIP', core: 'SHIP', cargo: 'SHIP', bay: 'SHIP', rig: 'SHIP', kit: 'SHIP', yard: 'SHIP' };
   function paint() {
-    if (!deck) return; const side = !['CREW', 'SHIP'].includes(tab), lit = side && detail ? HOME[detail.split(':')[0]] : tab;
+    if (!deck) return; const side = !['CREW', 'SHIP'].includes(tab), lit = side && detail ? HOME[detail.split(':')[0]] || (/^job:/.test(detail) ? tab : '') : tab;
     deck.dataset.v = v; deck.dataset.pane = side ? 'SIDE' : tab; deck.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === lit));
   }
   // a new page starts at its top, just under the tabs
@@ -82,10 +82,10 @@
     fit, host, spots, scale: () => on ? s : whole(), get on() { return on; },
     view(x) { v = x; if (on) { fit(); paint(); } },
     // the left screen has been redrawn: follow it, so a tap anywhere that opens a record brings the record up
-    side(d, k) {
+    side(d, k, ringing) {
       const key = d ? d.type + ':' + (d.id === undefined ? '' : d.id) : '';
       if (key && key !== detail) { if (!detail) was = tab; tab = k; } else if (!key && detail) tab = ['CREW', 'SHIP'].includes(was) ? was : k; else if (!['CREW', 'SHIP'].includes(tab)) tab = k;
-      const fresh = key !== detail, job = /^job:/.test(key), from = /^job:/.test(detail); detail = key; if (on) { rows = $('#pkStat').offsetHeight + $('#pkRun').offsetHeight || rows; paint(); if (fresh) job || (from && !key) ? follow(job, job !== from) : rise(); const b = deck.querySelector('[data-nav=JOBS]'), n = $('#side [data-side=JOBS]'); if (n) b.innerHTML = n.innerHTML.replace('JOBS', 'Jobs'); deck.querySelector('[data-nav=CONTACTS]').classList.toggle('warn', !!$('#log .lfoot .ftxt.warn')); const cr = deck.querySelector('[data-nav=CREW]'); if (cr) cr.classList.toggle('warn', !!$('#log .crewrow .want')); }
+      const fresh = key !== detail, job = /^job:/.test(key), from = /^job:/.test(detail); detail = key; if (on) { rows = $('#pkStat').offsetHeight + $('#pkRun').offsetHeight || rows; paint(); if (fresh) job || (from && !key) ? follow(job, job !== from) : rise(); for (const [t, w] of [['JOBS', 'Jobs'], ['TASKS', 'Tasks']]) { const n = $(`#side [data-side=${t}]`); if (n) deck.querySelector(`[data-nav=${t}]`).innerHTML = n.innerHTML.replace(t, w); } deck.querySelector('[data-nav=CONTACTS]').classList.toggle('warn', !!ringing); const cr = deck.querySelector('[data-nav=CREW]'); if (cr) cr.classList.toggle('warn', !!$('#log .crewrow .want')); }
     },
     map(l, pick) { // a new level starts at the top; a new pick is brought into view
       const moved = l !== level, fresh = pick !== picked; level = l; picked = pick; if (!on) return; if (moved) fit(); pins();

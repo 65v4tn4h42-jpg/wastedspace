@@ -34,11 +34,6 @@
 @keyframes rsweep{from{transform:translateY(-100%)}to{transform:translateY(100%)}}
 @keyframes rout{0%{opacity:1;max-height:132px}20%{opacity:.2}35%{opacity:1;filter:brightness(2)}55%{opacity:.6;transform:scaleY(.06);max-height:132px}70%{opacity:0;transform:scaleY(.02)}100%{opacity:0;max-height:0;padding:0}}
 /* the foot: what we have, one picture and one number each */
-.lfoot{display:flex;align-items:center;gap:2px;border-top:1px dashed rgba(142,245,154,.35);margin-top:4px;padding-top:6px;flex:none}
-.lfoot button{display:flex;align-items:center;gap:4px;min-width:30px;height:32px;padding:0 6px;border-radius:4px;color:rgba(142,245,154,.75);font:inherit;font-size:17px;text-shadow:inherit;position:relative}
-.lfoot svg{width:19px;height:19px;flex:none}.lfoot b{font-weight:400;color:#d2ffd6}.lfoot button:hover,.lfoot button:focus-visible,.lfoot .sel{background:rgba(142,245,154,.15);outline:none}
-.lfoot .warn,.lfoot .warn b,.lfoot .ftxt.warn{color:#ffc65a}.lfoot .ringing{animation:blink 1s infinite}@media (prefers-reduced-motion:reduce){.lfoot .ringing{animation:none}}.lfoot .new::after{content:"";position:absolute;right:2px;top:4px;width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green)}
-.lfoot .grow{margin-left:auto;font-size:20px;justify-content:center}
 /* the enlarged log */
 .logbig .tabs{grid-template-columns:repeat(4,1fr)}
 .shiptwo{display:grid;grid-template-columns:1fr 1.2fr;gap:0 40px;margin-top:18px}.logbig .irow{font-size:23px}

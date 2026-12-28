@@ -239,7 +239,8 @@ window.RimYard = a => {
   const icons = { ship2: svg('<path d="M3 19l7-7h11l8 7-3 3H5zM10 12l3-5h5l3 5M8 22v4M22 22v4"/>'), gun2: svg('<path d="M4 20h9l3-5h13M4 20v5h8v-5M16 15v-4h5v4"/>'), leaf2: svg('<path d="M6 27c0-12 6-19 20-20 0 13-7 18-16 17M6 27c3-6 7-10 12-12"/>'), drop2: svg('<path d="M16 4c5 7 8 11 8 15a8 8 0 0 1-16 0c0-4 3-8 8-15z"/>') };
   const state = () => { const s = sh(), x = out(), back = () => S().t >= x.until ? 'coming in' : `back in ${span(x.until - S().t)}`; return !s ? '' : trip() ? a.cap(back()) : rent() ? `Rented, ${back()}` : 'Docked'; };
   // two small buttons under the ships in range
-  function foot(b) { const s = sh(), x = out(); return (s ? b('yard:shuttle', SHUT, x ? S().t >= x.until ? '!' : span(x.until - S().t).replace(/ (h|days)/, (m, u) => u[0]) : '', `The ${s.name}. ${state()}`, s.wear < 40 && !x ? 'warn' : '') : '') + b('yard:', PLUS, '', 'Ship upgrades'); }
+  // for the Items page: the shuttle and the upgrades
+  const lines = L => (sh() ? L('yard:shuttle', SHUT, `${sh().name}, ${state()}`) : '') + L('yard:', PLUS, 'Ship upgrades');
   function bar() { const el = document.querySelector('#yardBar'); if (!el || !S()) return; const s = sh(); el.innerHTML = (s ? `<button data-go="yard:shuttle">${SHUT}<b>${s.name}</b><small>${state()}</small></button>` : '') + `<button data-go="yard:">${PLUS}<b>Ship upgrades</b><small>${KEYS.filter(has).length} of ${KEYS.length} fitted</small></button><button data-go="fleet:">${SHUT}<b>Our ships</b><small>${MYSHIP.id === 'hauler' ? 'Hauler' : MYSHIP.n}${a.fleet() && a.fleet().kept().length ? ` and ${a.fleet().kept().length} more` : ''}</small></button>`; }
   const act = (k, t, no) => `<p>${no ? `<span class="mute">${t}. ${no}</span>` : a.A('up_' + k, t + ' ▸')}</p>`;
   function shuttlePage() {
@@ -262,6 +263,6 @@ window.RimYard = a => {
     if (type === 'up_mend' && s && docked() && S().crates) { S().crates--; s.wear = cl(s.wear + 40, 0, 100); a.snd.click(); a.travel(`${(n => n === 'You' ? 'We' : n)(a.life().name('T'))} repaired the ${s.name}`); a.alert(`The ${s.name} · ${s.wear}%`, 2500); }
     if (type === 'up_jobs') jobsCard(); if (type === 'up_rest') restCard(); if (type === 'up_rent') rentCard();
   }
-  return { UP, WORK, LEND, st, has, off, fits, fit, tick, flown, moment, due, foot, bar, detail, click, ambushOpts, patrolOpts, caught, rock, waterOpts, source, eats, over, icons, offers, launch, odds, state, home, sh,
+  return { UP, WORK, LEND, st, has, off, fits, fit, tick, flown, moment, due, lines, bar, detail, click, ambushOpts, patrolOpts, caught, rock, waterOpts, source, eats, over, icons, offers, launch, odds, state, home, sh,
     out: () => !!out(), fuel: () => has('hull') ? .9 : 1, warp: () => has('warp') ? .5 : 1, tough: () => has('hull'), iron: () => (has('hull') ? 1 : 0) + (has('warp') ? 1 : 0), illegal: () => has('rail'), doing: i => trip() && trip().k === 'rest' ? 'Has a day off' : `Away with the ${sh().name}` };
 };

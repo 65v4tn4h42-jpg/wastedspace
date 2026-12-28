@@ -122,3 +122,18 @@ button.gjw{pointer-events:auto;cursor:pointer;padding:0;border:0;background:none
 .pk:not(.wide):has(#jobHolo.on):not(:has(#cards:not(:empty))) #deck[data-v=bridge][data-pane=SIDE]{top:60%!important;height:40%!important}
 .pk:not(.wide):has(#jobHolo.on):not(:has(#cards:not(:empty))) #deck[data-v=bridge][data-pane=SIDE] :is(#pkStat,#pkRun){display:none}
 .pk:not(.wide):has(#jobHolo.on) #side .jb :is(.jl2,.je){display:none}.pk #side .jb{scroll-margin:52px 0 8px}
+
+/* two tabs. The feed opens from the line of news on the top screen, so that line looks like something to press */
+#side .side2{grid-template-columns:1fr 1fr!important}
+#banner .clock .tick{display:flex;align-items:center;gap:8px;padding:3px 0 0}#banner.on .clock .tick{pointer-events:auto}
+.tkl{flex:none;display:inline-flex;align-items:center;gap:6px;padding:1px 8px;border:1px solid rgba(255,198,90,.7);border-radius:4px;color:#ffd88a;text-shadow:none}.tkl::before{content:"";width:0;height:0;border:4px solid transparent;border-left:6px solid currentColor;border-right:0}#banner .tkl b{color:#1a1204;background:#ffc65a;border-radius:8px;padding:0 5px;font:12px/16px Inter,sans-serif}#banner .tkl b:empty{display:none}
+#banner .tick:hover .tkl,#banner .tick:focus-visible .tkl{background:rgba(255,198,90,.25)}#banner .tick.on .tkl{background:#ffc65a;color:#1a1204}#banner .tick.on .run{opacity:.5}.tkr{flex:1;min-width:0;overflow:hidden}
+.pk #banner .tick{min-height:36px;margin-top:2px}.pk #comLamp{height:94px!important}
+#side h4.jsec{font-weight:400;font-size:15px;margin:12px 0 6px;color:rgba(255,226,176,.75)}#side h4.jsec:first-child{margin-top:0}.pk #side h4.jsec{font-size:16px}
+/* a task: no pay, no status and no danger, so none of those colours */
+.jb.task,.jh.task,.jw.task{--s:#ffd9a0}.jb.task{border-left-style:dotted;border-left-color:rgba(255,217,160,.75);background:none}.jb.task .jt{grid-column:2/4}.jb.task .jc,#jobHolo .jf:not([class*=" t"]),.body p.jf:not([class*=" t"]){color:rgba(255,226,176,.75)}
+/* what a job needs, and where to get it */
+.jneed{display:flex;align-items:center;gap:6px;color:#ffc27a}.jneed.ok{color:#7fe88c}.jneed .gki,.jsg .gki{display:inline-flex}.jneed .gk,.jsg .gk{width:17px;height:17px;flex:none}
+.jsh{font:inherit;font-weight:400;margin:8px 0 4px;color:rgba(217,246,250,.7)}.jsl{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+.jsl li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:4px;background:rgba(127,230,240,.08)}.jsw{display:grid;gap:2px;min-width:0}.jsg{display:flex;align-items:center;gap:6px;color:#fff}.jsn{display:flex;flex-wrap:wrap;gap:2px 14px;color:#ffe6b8}.jsn>span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.jsn svg{width:14px;height:14px;flex:none}.jsn .cur{width:13px;height:13px}.jsn .lo{color:#ffb04a}
+.jsl .gjgo,.jsl .gjno{flex:none}#jobHolo .jsl .gjgo{font-size:16px;padding:0 12px}.jsl .gjno{max-width:96px;font-size:15px;text-align:right}#jobHolo .jneed{font-size:18px;margin:10px 0 0}#jobHolo .jl2 .jneed{margin:0}

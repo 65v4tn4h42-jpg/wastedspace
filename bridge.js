@@ -110,12 +110,13 @@ window.RimBridge = api => {
   }
   function commPress() {
     const st = comm(), s = S(); api.snd.click();
-    if (st === 'off') return api.alert(quiet(), 3000);
+    const c = api.cardOpen(); if (c && c.dataset.book) { api.closeCard(); return api.refresh(); }
+    if (st === 'off' && s.phase === 'ended') return api.alert(quiet(), 3000);
     if (dial.el && dial.el.isConnected) { hang(); return api.refresh(); }
     if (st === 'live') { if (api.canLeave()) { api.closeCard(); api.snd.static(); api.refresh(); } else api.alert('They want an answer', 2500); return; }
-    if (!api.canLeave()) return;
+    if (!api.canLeave()) return api.alert('Answer this first', 2500);
     const w = con().first(); if (st === 'ring' && w) { con().call(w.id); return api.refresh(); }
-    s.side = 'CONTACTS'; s.detail = null; api.refresh();
+    s.detail = null; con().book(); api.refresh(); // the contact list, over the windshield
   }
 
   /* ---------------------------------------------------------------- the warning light */
@@ -176,7 +177,7 @@ window.RimBridge = api => {
       let e = b.querySelector('em'); if (!g[0] || (on && g[0] === 'call')) { if (e) e.remove(); } else { if (!e) e = b.appendChild(document.createElement('em')); if (e.className !== g[0]) { e.className = g[0]; e.innerHTML = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SIGN[g[0]]}</svg>`; } } });
     const cm = comm(), l = $('#comLamp'), w = $('#warnLamp'), tr = trouble();
     if (api.range()) api.range().mark();
-    if (l) { l.className = 'plamp ' + cm; l.title = { off: quiet() + '', idle: 'Comms · call someone', ring: dial.el ? 'Ringing · press to stop' : 'Someone is calling · press to pick up', live: 'Line open · press to hang up' }[cm]; l.setAttribute('aria-label', l.title); }
+    if (l) { l.className = 'plamp ' + cm; l.title = { off: quiet() + '', idle: 'Contacts · call someone', ring: dial.el ? 'Ringing · press to stop' : 'Someone is calling · press to pick up', live: 'Line open · press to hang up' }[cm]; l.setAttribute('aria-label', l.title); }
     if (w) { w.className = 'plamp ' + (tr ? 'bad' : ''); w.title = tr || 'Ship check'; w.setAttribute('aria-label', w.title); }
     const b = $('#idSw'); if (b) { b.classList.toggle('on', !S().dark); b.setAttribute('aria-pressed', !S().dark); b.title = S().dark ? 'ID off. Hidden from radar, no calls. A cutter can still see you, or read your heat' : 'ID on. Calls and jobs reach you, and the Core knows where you are'; }
   }
