@@ -118,9 +118,9 @@ window.RimBridge = api => {
   }
 
   /* ---------------------------------------------------------------- the warning light */
-  const trouble = () => S().fire ? 'Fire in the engine room' : S().stranded ? 'Engine dead' : S().press < 100 ? `Hull breach · ${S().press}% pressure` : S().o2 < 60 ? `Air ${S().o2}%` : '';
+  const trouble = () => api.danger() && api.danger().trouble() ? api.danger().trouble() : S().press < 100 ? `Hull breach · ${S().press}% pressure` : S().o2 < 60 ? `Air ${S().o2}%` : '';
   function warnPress() {
-    api.snd.click(); if (!api.canLeave()) return; const s = S(); if (s.press < 100) return api.breach(1);
+    api.snd.click(); if (!api.canLeave()) return; if (api.danger()) return api.danger().check(); const s = S(); if (s.press < 100) return api.breach(1);
     const bad = Object.keys(s.parts).sort((a, b) => s.parts[a] - s.parts[b]).filter(k => s.parts[k] < 66).slice(0, 3);
     api.card({ name: 'Ship check', close: true, html: `<div class="who"><div class="nm"><b>Ship check</b>Hull ${s.press}% · Air ${s.o2}%</div></div><p class="q">${bad.length ? `Nothing is broken yet. <em>${api.PARTS[bad[0]].name} is the most worn, so it will probably go first.</em>` : 'Everything is in good shape.'}</p>`,
       opts: bad.map(k => ({ t: api.PARTS[k].name, sub: `If it fails: ${api.PARTS[k].fails.toLowerCase()}`, cost: `${s.parts[k]}%`, fn: () => api.partCard(k) })) });
@@ -141,10 +141,10 @@ window.RimBridge = api => {
   const unread = id => S().msgs.filter(m => !m.read && crewOf(m.from) === id);
   const scene = id => (api.life() && api.life().waiting ? api.life().waiting(id) : '');
   const wants = id => !!ic()[id] || !!scene(id); // a real call: they have something to say now, and a tap lets them say it
-  const SIGN = { call: '<path d="M3.500 2l2.300 3.300-1.300 1.900a9 9 0 0 0 4.300 4.300l1.900-1.300L14 12.500c-.6 1.200-1.600 1.700-3 1.500C6 13.300 2.700 10 2 5c-.2-1.400.3-2.400 1.500-3z" fill="currentColor" stroke="none"/>', mail: '<path d="M2 4h12v8.500H2zM2 4.500l6 4.500 6-4.500"/>', skill: '<path d="M8 13.500V3M3.500 7.500L8 3l4.500 4.500"/>', post: '<path d="M8 3v6.500M8 12v1.500"/>' };
+  const SIGN = { call: '<path d="M3.500 2l2.300 3.300-1.300 1.900a9 9 0 0 0 4.300 4.300l1.900-1.300L14 12.500c-.6 1.200-1.600 1.700-3 1.500C6 13.300 2.700 10 2 5c-.2-1.400.3-2.400 1.500-3z" fill="currentColor" stroke="none"/>', mail: '<path d="M2 4h12v8.500H2zM2 4.500l6 4.500 6-4.500"/>', skill: '<path d="M8 13.500V3M3.500 7.500L8 3l4.500 4.500"/>', post: '<path d="M8 3v6.500M8 12v1.500"/>', hurt: '<path d="M8 3v10M3 8h10"/>', bad: '<path d="M8 3v10M3 8h10"/>' };
   function sign(id) { // [kind, words]. Only 'call' may ever move or look like a call
-    const f = api.life() && api.life().flag ? api.life().flag(id) : '';
-    return wants(id) ? ['call', 'Calling you'] : unread(id).length ? ['mail', 'Left you a message'] : api.learned(id) ? ['skill', 'Learned a skill. Choose which'] : f === 'empty post' ? ['post', 'Empty post'] : ['', ''];
+    const f = api.life() && api.life().flag ? api.life().flag(id) : '', h = api.danger() && api.danger().flag(id);
+    return wants(id) ? ['call', 'Calling you'] : h ? [h[2] > 1 ? 'bad' : 'hurt', `${h[0]}. ${h[1]}`] : unread(id).length ? ['mail', 'Left you a message'] : api.learned(id) ? ['skill', 'Learned a skill. Choose which'] : f === 'empty post' ? ['post', 'Empty post'] : ['', ''];
   }
   function tap(id) { // a call: answer it. A message: read it. Otherwise who they are, and again, with their picture open: the intercom
     if (!api.canLeave()) return; const w = ic()[id];

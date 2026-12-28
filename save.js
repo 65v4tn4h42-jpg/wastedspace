@@ -10,7 +10,9 @@
 window.RimSaves = api => {
   const V = 2, KEY = 'rimward-v2', META = 'rimward-meta', KEEP = 'rimward-keep:', DEV = 'rimward-dev';
   const STEPS = {}; // STEPS[2] = s => { ...; s.v = 3; } turns a version 2 save into version 3
-  const LIMIT = { early: 4, backup: 8 }; // named and unreadable saves are never dropped by the game
+  const LIMIT = { early: 4, backup: 8, safe: 6 }; // safe: before each burn and when a danger starts, for when the ship is lost (danger.js)
+  const lostShip = s => !!(s && s.dng && s.dng.lost); // a ship that is already lost is never worth a backup
+  // named and unreadable saves are never dropped by the game
   const PUSH_MS = 10000, EARLY_MS = 20 * 60000;
   const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   let localOk = true;
@@ -48,9 +50,10 @@ window.RimSaves = api => {
   // kind: named (the player's), early (every 20 minutes), backup (before something replaced it), bad (could not be read)
   function keep(kind, name, json) {
     json = json || JSON.stringify(api.S);
-    if (kind !== 'named' && kind !== 'bad') { const same = [...keeps.values()].find(e => e.json === json); if (same) return same; }
+    if (kind !== 'named' && kind !== 'bad') { const same = [...keeps.values()].find(e => e.json === json && (kind !== 'safe' || e.kind === 'safe' && e.name === name)); if (same) return same; }
     let sum = null; try { sum = api.sum(JSON.parse(json)); } catch (e) {}
     const e = { id: (kind === 'bad' ? 'x' : 's') + uid(), kind, name, at: Date.now(), sum, json };
+    if (kind === 'safe') [...keeps.values()].filter(x => x.kind === 'safe' && x.name === name).forEach(x => remove(x.id)); // only the last one of each
     keeps.set(e.id, e); trim(); store(e); queue(e.id); return e;
   }
   function trim() { for (const k in LIMIT) [...keeps.values()].filter(e => e.kind === k).sort((a, b) => b.at - a.at).slice(LIMIT[k]).forEach(e => remove(e.id)); }
@@ -71,7 +74,7 @@ window.RimSaves = api => {
   let early = Date.now();
   function beat() {
     auto();
-    if (touched && Date.now() - early > EARLY_MS) { early = Date.now(); keep('early', 'Autosave'); }
+    if (touched && Date.now() - early > EARLY_MS) { early = Date.now(); if (!lostShip(api.S)) keep('early', 'Autosave'); }
     if (touched && Date.now() - wrote > PUSH_MS) push();
     if (held) settle(); else run();
   }
@@ -224,7 +227,7 @@ window.RimSaves = api => {
   async function load(id) {
     const e = keeps.get(id); if (!e) return; let out; try { out = read(await jsonOf(e)); } catch (x) { out = { bad: 'damaged' }; }
     if (!out.s) return api.alert(out.bad === 'newer' ? 'This save needs a newer version. Reload the page and try again' : 'This save doesn\'t open in this version. It\'s still kept', 7000);
-    const was = JSON.stringify(api.S); if (![...keeps.values()].some(k => k.json === was)) keep('backup', 'Before loading a save', was);
+    const was = JSON.stringify(api.S); if (!lostShip(api.S) && ![...keeps.values()].some(k => k.json === was)) keep('backup', 'Before loading a save', was);
     touched = moved = true; if (!api.enter(out.s)) { api.enter(read(was).s); return api.alert('This save doesn\'t open in this version. It\'s still kept', 7000); }
     auto(); push();
   }

@@ -1,0 +1,12 @@
+/* Fire, air, power and injuries (danger.js). Loaded after holoship.css. */
+.drooms{display:flex;gap:6px;margin:2px 0 10px}.drooms span{flex:1;min-width:0;text-align:center;font:15px/1.2 'Share Tech Mono',monospace;color:#cfeaf0;opacity:.75}.drooms b{font-weight:400;display:block;white-space:nowrap}
+.drooms i{display:block;height:14px;margin-bottom:5px;border:1px solid rgba(255,190,160,.45);background:linear-gradient(#ff6a3c,#ff6a3c) 0 0/0 100% no-repeat}
+.drooms .h1 i{background-size:34% 100%}.drooms .h2 i{background-size:67% 100%}.drooms .h3 i{background-size:100% 100%}.drooms .h1,.drooms .h2,.drooms .h3{color:#ffd9c8;opacity:1}
+.dclock{margin:0 0 10px;font:19px/1.35 'Share Tech Mono',monospace;color:#ffd9b0}.dclock b{font-weight:400;color:#ff9a6a;font-size:1.25em}
+.dlist{list-style:none;margin:0 0 12px;padding:0;font-size:18px;line-height:1.35}.dlist li{padding:7px 0;border-top:1px solid rgba(255,150,104,.3)}.dlist b{display:block;color:#ff9a6a;font-weight:500}
+.dlost{margin:0 0 10px;font:30px/1.2 'Share Tech Mono',monospace;color:#ff9a6a}
+.dhurt h5{color:#ff9a6a!important}.dhurt p{color:#ffd9c8!important}
+.dgone .fig{display:block;width:120px;height:136px;object-fit:cover;object-position:50% 14%;margin:0 0 12px;filter:grayscale(1) brightness(.8)}
+.crewrow em.hurt{color:#ff8a6a;border-color:#ff8a6a}.crewrow em.bad{background:#ff6a3c;color:#1c0a04;border-color:#ff6a3c}
+.opt small b{color:#ffb28a;font-weight:600}
+.pk .drooms span{font-size:12px}.pk .drooms{gap:4px}.pk .dclock{font-size:16px}.pk .dlist{font-size:16px}.pk .dlost{font-size:24px}

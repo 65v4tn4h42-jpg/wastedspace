@@ -214,8 +214,9 @@ let HOLDS = null; // where the cargo is stowed, see holds.js
 let BOARD = null; // the jobs board and the feed, see jobs.js
 let SOLVE = null; // any answer that makes sense, for any conflict, see solve.js
 let PROD = null; // Core products, see products.js
-const fuelMul = () => (S.seen.plated ? .7 : 1) * (YARD ? YARD.fuel() : 1) * (PROD ? PROD.fuel() : 1) * (MATES ? MATES.fuel() : 1); // how much of the normal fuel this ship burns
+const fuelMul = () => (S.seen.plated ? .7 : 1) * (YARD ? YARD.fuel() : 1) * (PROD ? PROD.fuel() : 1) * (MATES ? MATES.fuel() : 1) * (DANGER ? DANGER.nav() : 1); // how much of the normal fuel this ship burns
 let YARD = null; // ship upgrades and the second shuttle, see upgrades.js
+let DANGER = null; // fires, air, injuries, death and losing the ship, see danger.js
 let INV = null; // crew inventions, see inventions.js
 let CONTACTS = null; // people the captain can call, see contacts.js
 let RANGE = null; // the ships close enough to read, and their crews, see range.js
@@ -300,7 +301,7 @@ const stamp = t => `D${day(t)} ${hh(t)}`;
 const cargoT = () => +(S.cargo.parts + S.cargo.cores + S.cargo.stores + S.cargo.serum + (S.cargo.seed || 0) + (S.cargo.arms || 0) + (S.cargo.crystal || 0) + (S.cargo.kessit || 0) + (S.cargo.quick || 0) + (S.cargo.gas || 0) + (S.cargo.ice || 0) + (S.cargo.oil || 0) + holdT()).toFixed(1);
 const has = id => S.party.includes(id);
 const onPlanet = () => S.phase === 'planet';
-const sk = (id, k) => Math.max(0, (CREW[id].skills[k] || 0) + (INV ? INV.skill(id, k) : 0) + (PROD ? PROD.skill(id, k) : 0) + BT.skillUp(id, k) + (NEEDS ? NEEDS.skill(id, k) : 0) + (LIFE ? LIFE.skill(id, k) : 0) + (MATES ? MATES.skill(id, k) : 0) + (ARC && id === 'I' && k === 'Medicine' && ARC.healer() ? 1 : 0));
+const sk = (id, k) => Math.max(0, (CREW[id].skills[k] || 0) + (INV ? INV.skill(id, k) : 0) + (PROD ? PROD.skill(id, k) : 0) + BT.skillUp(id, k) + (NEEDS ? NEEDS.skill(id, k) : 0) + (LIFE ? LIFE.skill(id, k) : 0) + (MATES ? MATES.skill(id, k) : 0) + (DANGER ? DANGER.skill(id) : 0) + (ARC && id === 'I' && k === 'Medicine' && ARC.healer() ? 1 : 0));
 const chance = (base, per, lvl) => clamp(Math.round(base + per * lvl), 5, 95);
 const roll = p => Math.random() * 100 < p;
 function moodCol(id) { if (id === 'C') return '#ffc65a'; const c = S.crew[id].c; return c >= 60 ? '#7fe6f0' : c >= 35 ? '#ffc65a' : '#ff6a4a'; }
@@ -937,8 +938,7 @@ function kitDetail() {
   return sec('Aboard, besides the cargo') + kitRows() + bagRows(belongings());
 }
 function statusPlain() {
-  if (S.stranded) return '<span class="bad">Engine dead. Stranded</span>';
-  if (S.fire) return '<span class="bad">Fire in the engine room</span>';
+  if (DANGER.trouble()) return `<span class="bad">${DANGER.trouble()}</span>`;
   return { space: `Orbit in ${S.eta} h`, orbit: `Orbiting ${WORLDS[S.world].name}`, depart: 'Burning out', planet: `Down at ${S.place && PLACES[S.place].name}`, ended: 'Run complete' }[S.phase];
 }
 function renderLog() {
@@ -1203,6 +1203,7 @@ function cargoDetail(id) {
 // What each of the crew is doing right now, in place of a dot on a floor plan.
 function doing(id) {
   if (YARD && YARD.off(id)) return YARD.doing(id);
+  if (DANGER && DANGER.doing(id)) return DANGER.doing(id);
   if (onPlanet() && has(id)) return 'Ashore';
   if (S.fire) return { S: 'Holding her steady', I: 'Laying out burn kits', J: 'Fighting the fire', T: 'Fighting the fire' }[id];
   if (S.stranded) return { S: 'Calling for help', I: 'Rationing the air', J: 'Keeping a lookout', T: 'Inside the engine' }[id];
@@ -1268,7 +1269,7 @@ let aimed = null; // a course set from a job's hologram: Burn stands out until i
 function renderHelm() {
   const h = $('#helm'), busy = S.fire || S.stranded, f = S.flight, orbit = (S.phase === 'orbit' || S.phase === 'depart') && !f && !busy, to = courseTo(), fuelOk = !orbit || !to || courseState(to)[0];
   const st = busy ? 'dead' : f ? f.hold ? 'ready' : 'on' : to && fuelOk && S.phase !== 'ended' ? 'ready' : 'none', lab = st === 'on' ? 'Hold' : 'Burn';
-  const why = busy ? (S.fire ? 'Fire in the engine room' : 'Engine dead') : S.phase === 'ended' ? 'The run is over' : !to && !f ? 'No destination. Pick a world on the star map' : !fuelOk ? courseState(to)[1] : f ? (f.hold ? 'Burn again' : 'Hold the burn') : `Burn for ${WORLDS[to].name}`;
+  const why = busy ? DANGER.trouble() : S.phase === 'ended' ? 'The run is over' : !to && !f ? 'No destination. Pick a world on the star map' : !fuelOk ? courseState(to)[1] : f ? (f.hold ? 'Burn again' : 'Hold the burn') : `Burn for ${WORLDS[to].name}`;
   if (aimed && aimed !== to) aimed = null; h.className = st + (aimed && st === 'ready' && !f ? ' aim' : '');
   h.innerHTML = `<div class="scanrow"><button id="hGo" class="scan ${scanning ? 'read' : ''}" aria-disabled="${st === 'none' || st === 'dead'}" aria-label="${why}" title="${why}"><span class="glass">${PRINT}<i></i></span></button><b class="slab">${lab}</b><b class="slab chart">Star<br>map</b><button id="hMap" class="scan ${charting ? 'read' : ''} ${st === 'none' && orbit && !to ? 'pickme' : ''}" aria-label="Star map" title="Star map"><span class="glass">${PRINT}<i></i></span></button></div>
     <div class="hb">${orbit ? '<button class="hbtn ghost" id="hLand">Land</button><button class="hbtn ghost" id="hOut" title="Burn for deep space. Ends the run">Leave</button>' : '<button class="hbtn ghost" disabled>Land</button><button class="hbtn ghost" disabled>Leave</button>'}</div>`;
@@ -1281,11 +1282,12 @@ function renderHelm() {
   if ($('#hLand')) $('#hLand').onclick = () => { if (canLeave()) openMap('planet'); };
   if ($('#hOut')) $('#hOut').onclick = () => { if (canLeave()) leaveCard(); };
 }
-function burnNow() { const to = courseTo(); if (S.phase === 'space') return startBurn(); if (to && courseState(to)[0] && !INV.late(to)) startBurn(to); }
+const burnSafe = to => DANGER.notReady(() => startBurn(to)) || startBurn(to); // a leak or a broken part is named once before every burn
+function burnNow() { const to = courseTo(); if (S.phase === 'space') return burnSafe(); if (to && courseState(to)[0] && !INV.late(to)) burnSafe(to); }
 function leaveCard() {
   const fuelCost = Math.round((3 + cargoT() * .4) * fuelMul()), open = openJobs().filter(j => j.id !== 'cores' && j.id !== 'sample');
   card({ html: `<p class="q">Leave the ${sysName(S.world)} system? <em>This ends the run.</em></p>${open.length ? `<p class="outcome">Still open: ${open.map(j => j.short).join(', ')}</p>` : ''}`, close: true, opts: [
-    { t: 'Burn out', sub: `${LEG.out} h · about ${fuelCost} m³ of fuel`, icon: 'fuel', fn: () => { S.phase = 'depart'; startBurn(); } },
+    { t: 'Burn out', sub: `${LEG.out} h · about ${fuelCost} m³ of fuel`, icon: 'fuel', fn: () => { const go = () => { S.phase = 'depart'; startBurn(); }; DANGER.notReady(go) || go(); } },
     { t: 'Stay', fn: () => {} },
   ] });
 }
@@ -1516,7 +1518,7 @@ const chart = () => chartObj || (chartObj = CH.init({ W, H, MAPS, $, glow, sysOf
 const jumpFuel = w => Math.round(hopH(S.world, w) * (2 + cargoT() * .1) / 3 * 2 * (YARD ? YARD.warp() : 1)) + 3;
 function openMap(level, w) {
   if (bigLog) toggleBig();
-  closeCard(); mapPrev = 'bridge'; mapWorld = w || S.world || 'reach'; mapSel = null; mapTown = null; mapPick = S.seen.promiseJ && LIFE.aboard('J') ? ['J'] : [];
+  closeCard(); mapPrev = 'bridge'; mapWorld = w || S.world || 'reach'; mapSel = null; mapTown = null; mapPick = S.seen.promiseJ && LIFE.aboard('J') && !DANGER.down('J') ? ['J'] : [];
   setView('map');
   if (app) { L.map.removeChildren(); L.mapCur = buildMapLayer(level); L.map.addChild(L.mapCur); L.mapCur.alpha = 0; L.mapCur.scale.set(.85); tween(L.mapCur, { alpha: 1, scale: 1 }, 450); }
   $('#mapClose').textContent = onPlanet() ? `Back to ${PLACES[S.place].name}` : 'Back to the bridge';
@@ -1603,10 +1605,11 @@ function drawMap() {
 function landButton(w, p) {
   const orbit = S.phase === 'orbit' && S.world === w;
   if (!orbit) { const [ok, lab] = courseState(w); return S.world === w && S.phase === 'space' ? `<button class="go" disabled>In orbit in ${S.eta} h. Burn from the bridge</button>` : `<button class="go" data-course ${ok || INV.helps(w) ? '' : 'disabled'}>${!ok && INV.helps(w) ? 'Short of fuel · see what helps' : lab}</button>`; }
-  return `<button class="go" data-land ${mapPick.length ? '' : 'disabled'}>${mapPick.length ? `Land at ${p.name}` : 'Pick who goes down'}</button>`;
+  return `<button class="go" data-land ${mapPick.length || !landers().length ? '' : 'disabled'}>${mapPick.length || !landers().length ? `Land at ${p.name}` : 'Pick who goes down'}</button>`;
 }
+const landers = () => ['S', 'I', 'J', 'T'].filter(id => !S.crew[id].gone && !YARD.off(id) && !DANGER.down(id));
 function picker(note) {
-  return `<p class="sub">${note || 'Shuttle seats two beside you'}</p><div class="picker">${['S', 'I', 'J', 'T'].filter(id => !S.crew[id].gone && !YARD.off(id)).map(id => `<button data-c="${id}" class="${mapPick.includes(id) ? 'on' : ''}" aria-pressed="${mapPick.includes(id)}">${face(id)}${crewName(id)}</button>`).join('')}</div>`;
+  return `<p class="sub">${note || 'Shuttle seats two beside you'}</p><div class="picker">${landers().map(id => `<button data-c="${id}" class="${mapPick.includes(id) ? 'on' : ''}" aria-pressed="${mapPick.includes(id)}">${face(id)}${crewName(id)}</button>`).join('')}</div>`;
 }
 function planetPanel() {
   const towns = [
@@ -1733,6 +1736,7 @@ const SHIP_SCENE = { patrol: 'cutter', skiffs: 'scavs', fire: 'fire', leak: 'lea
 function card(o) {
   closeCard();
   if (o.opts && S && o.opts.some(nobody)) { const l = o.opts.filter(p => !nobody(p)); o = { ...o, opts: l, close: o.close || !l.length }; }
+  if (o.opts && S && DANGER) o = DANGER.fit(o); // somebody badly hurt can't be sent
   const call = o.call === undefined ? callNow : o.call;
   const end = o.opts && o.opts[o.opts.length - 1], hang = end && end.t === HANGUP ? end : null; let exit = end && WAYOUT.test(end.t) && !end.re && !end.sub && !end.dis && (o.opts.length > 1 || o.close) ? end.fn : null;
   if (exit || hang) o = { ...o, close: exit ? true : o.close, opts: o.opts.slice(0, -1) };
@@ -1747,7 +1751,7 @@ function card(o) {
   else { el.style.left = '430px'; el.style.bottom = '470px'; }
   // The ship in 3D: for any option that uses an add-on (gad), or when the card asks for it (ship: { gads, scene })
   const gads = (o.opts || []).filter(p => p.gad).sort((a, b) => !!a.dis - !!b.dis).map(p => p.gad), mark = k => el.querySelectorAll('.opt[data-gad]').forEach(b => b.classList.toggle('gadnow', b.dataset.gad === k && gads.length > 1));
-  const fig = (o.ship || gads.length) && window.RimShip ? RimShip.fig({ gads: o.ship && o.ship.gads || gads, scene: o.ship && o.ship.scene || SHIP_SCENE[o.prob && o.prob.k], names: o.ship && o.ship.names, hot: o.ship && o.ship.hot, hood: INV.has('hood'), ...(o.ship && String(o.ship.gads) === 'cabins' ? { rooms: NEEDS.residents().map(x => ({ n: x.n, role: x.role, out: x.out })), now: o.ship.now } : {}) }, mark) : null;
+  const fig = (o.ship || gads.length) && window.RimShip ? RimShip.fig({ gads: o.ship && o.ship.gads || gads, scene: o.ship && o.ship.scene || SHIP_SCENE[o.prob && o.prob.k], names: o.ship && o.ship.names, hot: o.ship && o.ship.hot, rooms: o.ship && o.ship.rooms, hood: INV.has('hood'), ...(o.ship && String(o.ship.gads) === 'cabins' ? { rooms: NEEDS.residents().map(x => ({ n: x.n, role: x.role, out: x.out })), now: o.ship.now } : {}) }, mark) : null;
   inCard = !o.raw;
   const who = o.who ? `<div class="who">${o.who.map(w => typeof w === 'string' ? face(w) : face(w.id, w)).join('')}<div class="nm"><b>${o.name || ''}</b>${o.sub || ''}</div></div>` : '';
   el.innerHTML = money$(`${o.must ? '' : `<button class="x ${o.close ? '' : 'fold'}" aria-label="Close">×</button>`}${purse(o)}${who}${o.html || ''}${o.q ? `<p class="q">${o.q}</p>` : ''}${o.job ? BOARD.offer(o.job) : ''}${volRow(o.vol)}` +
@@ -1828,8 +1832,8 @@ function refresh() {
   CONTACTS.tick(); BOARD.tick();
   LIFE.daily(); ARC.daily(); BT.daily(); NEEDS.daily(); MATES.daily(); PODS.daily(); SELV.daily(); WINF.daily(); SOLVE.daily(); PROD.daily(); TRADE.daily(); YARD.tick();
   renderHelm();
-  if (S.fire) alert('Fire · engine room', 0); else if (S.stranded) alert('Engine dead · stranded', 0);
-  else if (/Fire ·|Engine dead/.test($('#banner .al').textContent)) $('#banner').classList.remove('on');
+  DANGER.tick(); if (S.fire || S.stranded) alert(S.fire ? DANGER.trouble().replace('Fire in the', 'Fire ·') : `${DANGER.trouble()} · stranded`, 0);
+  else if (/Fire ·|· stranded/.test($('#banner .al').textContent)) $('#banner').classList.remove('on');
   $('#banner').classList.toggle('red', S.fire || S.stranded);
   renderLog(); renderLights(); if (!mapLevel) renderHots(); if (onPlanet()) renderScene(); if (mapLevel) renderMap(); save();
 }
@@ -1896,25 +1900,16 @@ function crewBeat() {
     ] }); return true; }
   return false;
 }
-function evFire(then) {
-  S.fire = true; travel('Fire in the engine room'); refresh();
-  const fight = chance(40, 10, sk('T', 'Mechanics'));
-  card({ who: ['T'], name: 'Tobiah', sub: 'Engine room · on fire', q: 'The coolant\'s gone. <em>The engine room\'s on fire!</em>',
-    prob: { k: 'fire', after: then, win: r => { S.fire = false; part('coolant', Math.max(0, 20 - S.parts.coolant)); travel(`Fire out: ${r.title.toLowerCase()}`); }, lose: r => { part('reactor', r.hazard ? -20 : -8); return 'It is still burning.'; } },
-    opts: [
-      { t: 'Have Tobiah and Jory fight it', need: ['T', 'J'], odds: fight, fn: () => { const r = check(['T', 'J'], fight, 'fight the fire'); S.fire = false; part('coolant', Math.max(0, 20 - S.parts.coolant)); if (!r.ok) { part('reactor', -20); mood('T', -6); mood('J', -4); } else { mood('T', 4); } travel(r.ok ? 'Fire out. Coolant pump cooked' : 'Fire out, but the reactor coupling took damage'); outcome({ who: ['T'], name: 'Tobiah', roll: r.txt, txt: r.ok ? 'The fire\'s out. The pump\'s ruined, though.' : 'The fire\'s out, but it damaged the reactor coupling.', then }); } },
-      { t: 'Vent the engine room', icon: 'fuel', cost: '−8 m³ fuel', fn: () => { S.fire = false; fuel(-8); part('coolant', Math.max(0, 20 - S.parts.coolant)); travel('Vented the engine room to kill a fire'); outcome({ who: ['T'], name: 'Tobiah', txt: 'Opening it to space put the fire out. We lost a lot of fuel too.', then }); } },
-      ...INV.fireOpts(then),
-    ] });
-}
+function evFire(then) { DANGER.fire(then); }
 function evStrand(then) {
   S.stranded = true; travel('Fuel injector valve failed. Engine dead'); refresh();
-  const rig = chance(35, 12, sk('T', 'Jury-rig')), far = isGen(S.world), tow = !far && S.good.ferrow > 0;
+  const rig = chance(35, 12, sk('T', 'Jury-rig')), far = isGen(S.world), tow = !far && S.good.ferrow > 0, poor = !tow && S.credits < 400;
   card({ ship: { gads: ['injector'], hot: 1 }, who: ['T'], name: 'Tobiah', sub: 'Engine room · dead', q: 'It\'s the injector valve. It\'s only the size of my thumb, but <em>we can\'t go anywhere without it.</em>',
     prob: { k: 'dead', after: then, win: r => { S.stranded = false; if (r.prop === 'signal') hours(10); part('injector', (r.prop === 'signal' ? 70 : 60) - S.parts.injector); travel(`Engine running again: ${r.title.toLowerCase()}`); }, lose: () => { hours(4); return 'You\'ve lost four hours.'; } },
     opts: [
       { t: 'Fit a spare', icon: 'crate', cost: `1 of ${S.crates}`, dis: !S.crates, fn: () => { S.crates--; S.stranded = false; part('injector', 95 - S.parts.injector); outcome({ who: ['T'], name: 'Tobiah', txt: 'The spare\'s in. The engine\'s running.', then }); } },
       { t: 'Tobiah jury-rigs it', need: ['T'], odds: rig, fn: () => { const r = check(['T'], rig, 'jury-rig'); if (r.ok) { S.stranded = false; part('injector', 50 - S.parts.injector); outcome({ who: ['T'], name: 'Tobiah', roll: r.txt, txt: 'I fixed it with a spoon. Don\'t tell Ines.', then }); } else { mood('T', -5); hours(6); outcome({ who: ['T'], name: 'Tobiah', roll: r.txt, txt: 'I\'ve wasted six hours on it, and it still won\'t work. We need a tow.', then: () => evStrand(then) }); } } },
+      ...(poor ? [{ t: 'Send a distress call', sub: 'Always works. Takes a day and a half, and they take what you have', icon: 'coin', cost: S.credits > 0 ? `${S.credits} cr` : 'free', fn: () => { money(-Math.max(0, S.credits)); hours(36); S.stranded = false; part('injector', 60 - S.parts.injector); travel('A passing ship answered our distress call and fixed the engine'); outcome({ who: ['T'], name: 'Tobiah', txt: 'It takes a day and a half before anybody answers. They sell us an old valve for everything we have. <em>It works.</em>', then }); } }] : []),
       { t: tow ? 'Call Ma Tull for a tow' : far ? 'Pay a passing tug' : 'Pay a Ferrow tug', sub: tow ? 'Ferrow owes you one' : '', icon: 'coin', cost: tow ? 'free' : '400 cr', dis: !tow && S.credits < 400, fn: () => { if (!tow) money(-400); hours(10); S.stranded = false; part('injector', 80 - S.parts.injector); travel(tow ? 'Ma Tull towed us in and fixed the valve for nothing' : 'Paid a tug and bought a new valve'); outcome({ who: tow ? [{ id: 'tull' }] : ['T'], name: tow ? 'Ma Tull' : 'Tobiah', txt: tow ? 'Ma Tull\'s tug brings you in and fits a new valve for free. "You helped Ferrow, so we\'ll help you."' : 'It takes ten hours and costs four hundred credits.', then }); } },
     ] });
 }
@@ -1927,7 +1922,8 @@ const LEG = { in: 6, out: 4 };
 function startBurn(to) {
   if (typeof to !== 'string') to = null;
   if (!canLeave() || S.fire || S.stranded || S.flight || owed()) return;
-  closeCard(); if (S.detail && S.detail.type === 'job') S.detail = null;
+  closeCard(); SAVES.keep('safe', to ? `Before the burn to ${WORLDS[to].name}` : S.phase === 'space' ? 'Before the burn to Calder' : 'Before the burn out'); // where losing the ship goes back to
+  if (S.detail && S.detail.type === 'job') S.detail = null;
   const leg = to ? 'hop' : S.phase === 'space' ? 'in' : 'out', total = leg === 'in' ? S.eta : leg === 'hop' ? Math.max(1, Math.ceil(hopH(S.world, to) * (S.seen.laced ? .5 : 1))) : LEG.out;
   const plan = {}, at = (h, id) => (plan[h] = plan[h] || []).push(id);
   const pool = [...(PODS.ready() ? ['pod'] : []), 'trader', 'lure', 'breach'].sort(() => Math.random() - .5); if (pool.includes('pod')) PODS.cur();
@@ -1950,7 +1946,7 @@ function startBurn(to) {
   } else {
     at(1, (S.cargo.serum || S.pass) && !S.seen.sched ? 'patrol' : pool[0]); at(2, 'msg:news'); at(2, 'fail'); if (roll(50)) at(3, pool[1]);
   }
-  INV.plan(at, leg, total); CONTACTS.plan(at, leg, total); BOARD.plan(at, leg, total); ARC.plan(at, leg, total); BR.plan(at, Object.values(plan).flat().includes('patrol'), isGen(to || 'reach') ? 'far' : leg, total);
+  DANGER.plan(at, leg, total); INV.plan(at, leg, total); CONTACTS.plan(at, leg, total); BOARD.plan(at, leg, total); ARC.plan(at, leg, total); BR.plan(at, Object.values(plan).flat().includes('patrol'), isGen(to || 'reach') ? 'far' : leg, total);
   const jump = leg === 'hop' && sysOf(to) !== sysOf(S.world);
   S.flight = { jump, step: jump ? Math.max(1, Math.round(tripDays(S.world, to) * 24 / total)) : 1, mul: jump ? 2 * YARD.warp() : 1, leg, total, h: 0, acc: 0, fuelAcc: 0, plan, queue: [], missed: 0, hold: false, from: S.world, to };
   travel(leg === 'in' ? "Burn for Calder's Reach" : leg === 'hop' ? `Burn from ${WORLDS[S.world].name} for ${WORLDS[to].name}` : `Burn out of the ${sysName(S.world)} system`);
@@ -1959,7 +1955,7 @@ function startBurn(to) {
 function holdBurn() { if (owed()) return; if (S.flight) { S.flight.hold = !S.flight.hold; snd.burn(!S.flight.hold); refresh(); } }
 function flightTick(ms) {
   const f = S.flight; if (!f) return;
-  if (cardOpen || S.fire || S.stranded || asideHere().some(a => !a.late)) return;
+  if (cardOpen || S.fire || S.stranded || DANGER.lost() || asideHere().some(a => !a.late)) return;
   if (f.queue.length) { const id = f.queue.shift(); EVENTS[id.split(':')[0]](id.split(':')[1]); save(); return; }
   if (f.hold || mapLevel || bigLog) return;
   f.acc += ms;
@@ -1970,8 +1966,7 @@ function flightTick(ms) {
   const hr = (f.mul || 1) * fuelMul() * (f.leg !== 'out' ? (2 + cargoT() * .1) / 3 : (3 + cargoT() * .4) / LEG.out);
   f.fuelAcc += g.fuel * hr; if (g.res) INV.drain(g.res * hr);
   ledger = []; if (f.fuelAcc >= 1) { const d = Math.floor(f.fuelAcc); f.fuelAcc -= d; fuel(-d); } ledger = [];
-  if (S.press < 100) { S.o2 = clamp(S.o2 - INV.airLoss(), 0, 100); if (S.o2 <= 40 && !f.airCard) { f.airCard = 1; f.queue.push('air'); } }
-  else if (S.o2 < 100) S.o2 = clamp(S.o2 + INV.airGain(), 0, 100);
+  DANGER.air();
   f.queue.push(...due); INV.ticked(f); { const id = BR.overdue(); if (id) f.queue.push('ic:' + id); }
   YARD.flown(f);
   if (f.h >= f.total) f.queue.push('arrive');
@@ -2079,11 +2074,11 @@ function evLure() {
 }
 function ambush() {
   const fight = chance(35, 10, sk('J', 'Shooting'));
-  card({ who: ['J'], name: 'Scav skiffs', sub: 'Two small ships come at you out of the dark', q: 'There was no family. It was a trap. Cables hit the hull.',
+  card({ who: ['J'], name: 'Scav skiffs', sub: 'Two small ships come at you out of the dark', q: 'There was no family. It was a trap. Cables hit the hull. <em>They\'re armed.</em>',
     prob: { k: 'skiffs', once: 1, win: r => { travel(`Saw off scavs: ${r.title.toLowerCase()}`); }, lose: () => { money(-Math.min(300, S.credits)); S.press = Math.min(S.press, 80); travel('Scavs breached the lock and took credits'); return 'They take the cash box, and leave a leak in the airlock.'; } },
     opts: [
       ...INV.ambushOpts(), ...YARD.ambushOpts(),
-      { t: 'Have Jory hold the airlock', need: ['J'], odds: fight, fn: () => { const r = check(['J'], fight, 'hold the lock'); if (r.ok) { mood('J', 8); travel('Fought off scavs at the airlock'); return outcome({ who: ['J'], name: 'Jory', roll: r.txt, txt: 'We beat them. I got a bit hurt. It felt good, though.' }); } money(-300); S.press = 80; mood('J', -4); travel('Scavs breached the lock and took credits'); outcome({ who: ['J'], name: 'Jory', roll: r.txt, txt: 'They got the cash box, and left a leak in the airlock.' }); } },
+      { t: 'Have Jory hold the airlock', sub: 'If it fails, he gets shot', need: ['J'], odds: fight, fn: () => { const r = check(['J'], fight, 'hold the lock'); if (r.ok) { mood('J', 8); travel('Fought off scavs at the airlock'); return outcome({ who: ['J'], name: 'Jory', roll: r.txt, txt: 'We beat them. I got a bit hurt. It felt good, though.' }); } money(-300); S.press = 80; mood('J', -4); travel('Scavs breached the lock and took credits'); const shot = DANGER.hit('J', 'Shot at the airlock'); outcome({ who: ['J'], name: 'Jory', roll: r.txt, txt: `They got the cash box, and left a leak in the airlock.${shot ? ' <em>And they shot me.</em>' : ''}` }); } },
       { t: 'Pay them off', icon: 'coin', cost: '300 cr', dis: S.credits < 300, fn: () => { money(-300); travel('Paid off scavs'); outcome({ txt: 'They take the money and go.' }); } },
     ] });
 }
@@ -2094,25 +2089,25 @@ function evBreach() {
 }
 function breachCard(again) {
   const patch = chance(35, 12, sk('T', 'Mechanics'));
-  card({ who: ['T'], name: 'Tobiah', sub: 'Cargo hold · pressure falling', q: again ? `Still leaking. <em>Pressure ${S.press}%, air ${S.o2}%.</em>` : 'Something small and fast went right through the hold. <em>We\'re losing air.</em>', close: again,
-    prob: { k: 'leak', win: r => { S.press = 100; travel(`Hull closed: ${r.title.toLowerCase()}`); }, lose: () => { S.o2 = clamp(S.o2 - 5, 0, 100); return 'It\'s still leaking.'; } },
+  card({ ship: { scene: 'leak' }, who: ['T'], name: 'Tobiah', sub: 'Cargo hold · pressure falling', q: again ? `Still leaking. <em>Pressure ${S.press}%, air ${S.o2}%.</em> ${S.flight ? DANGER.airLine() + '.' : 'It only gets worse while we fly.'}` : 'Something small and fast went right through the hold. <em>We\'re losing air.</em>', close: again,
+    prob: { k: 'leak', win: r => { S.press = 100; travel(`Hull closed: ${r.title.toLowerCase()}`); }, lose: () => { DANGER.breathe(1); return 'It\'s still leaking.'; } },
     opts: [
       ...PROD.breachOpts(),
-      { t: 'Tobiah suits up and patches it', sub: again ? '1 h' : '', need: ['T'], odds: patch, fn: () => { if (again) { hours(1); S.o2 = clamp(S.o2 - INV.airLoss(), 0, 100); } const r = check(['T'], patch, 'patch'); if (r.ok) { S.press = 100; mood('T', 3); travel('Tobiah patched the hull'); return outcome({ who: ['T'], name: 'Tobiah', roll: r.txt, txt: 'It\'s patched. It\'s ugly, but it\'ll hold.' }); } mood('T', -4); travel('Patch failed. Still leaking'); outcome({ who: ['T'], name: 'Tobiah', roll: r.txt, txt: 'I slowed it down, but I couldn\'t stop it. We\'re still losing air.' }); } },
+      { t: 'Tobiah suits up and patches it', sub: `${again ? '1 h · ' : ''}If it fails, he could get hurt`, need: ['T'], odds: patch, fn: () => { if (again) { hours(1); DANGER.breathe(1); } const r = check(['T'], patch, 'patch'); if (r.ok) { S.press = 100; mood('T', 3); travel('Tobiah patched the hull'); return outcome({ who: ['T'], name: 'Tobiah', roll: r.txt, txt: 'It\'s patched. It\'s ugly, but it\'ll hold.' }); } mood('T', -4); travel('Patch failed. Still leaking'); const cut = roll(30) && DANGER.hit('T', 'Cut open by the torn hull'); outcome({ who: ['T'], name: 'Tobiah', roll: r.txt, txt: `I slowed it down, but I couldn\'t stop it. We\'re still losing air.${cut ? ' <em>And I\'m bleeding inside the suit.</em>' : ''}` }); } },
       ...(again ? [{ t: 'Weld a spare over it', icon: 'crate', cost: `1 of ${S.crates}`, dis: !S.crates, fn: () => { S.crates--; S.press = 100; travel('Burned a spare to seal the hull'); outcome({ who: ['T'], name: 'Tobiah', txt: 'It used to be a pump housing. Now it\'s part of the wall.' }); } }] : []),
       { t: 'Seal the hold and vent it', sub: 'Loses the purifier cores', dis: !S.cargo.cores, fn: () => { S.cargo.cores = 0; const j = job('cores'); if (j) { j.done = 1; j.status = 'Lost. Vented with the cargo hold'; } S.press = 100; travel('Vented the hold. Lost the purifier cores'); outcome({ txt: 'You open the hold to space and lose the cores. But the rest of the ship keeps its air.' }); } },
-      { t: 'Keep flying', sub: 'Air will run down', fn: () => outcome({ txt: 'You can still hear it hissing.' }) },
+      { t: 'Leave it for now', sub: S.flight ? `${DANGER.airLine()}. The leak gets worse, and if the air runs out we lose the ship` : 'Air only runs out while we fly', fn: () => outcome({ txt: 'You can still hear it hissing.' }) },
     ] });
 }
 function evAir() {
-  snd.alarm();
-  card({ who: ['I'], name: 'Ines', sub: `Air ${S.o2}% · everyone`, q: 'Everyone has a headache and is moving slowly. <em>The air is running out.</em>',
-    prob: { k: 'thinair', win: r => { S.o2 = clamp(S.o2 + (r.lever.air ? 50 : 10), 0, 100); if (!r.lever.air) S.press = 100; travel(`Air again: ${r.title.toLowerCase()}`); }, lose: () => { S.o2 = clamp(S.o2 - 5, 0, 100); } },
+  snd.alarm(); const [aw, next] = DANGER.airWords();
+  card({ ship: { scene: 'leak' }, who: ['I'], name: 'Ines', sub: `Air ${S.o2}% · everyone`, html: `<p class="dclock"><b>${S.o2}%</b> air. ${DANGER.airLine()}</p>`, q: aw,
+    prob: { k: 'thinair', win: r => { S.o2 = clamp(S.o2 + (r.lever.air ? 50 : 10), 0, 100); if (!r.lever.air) S.press = 100; travel(`Air again: ${r.title.toLowerCase()}`); }, lose: () => { DANGER.breathe(1); } },
     opts: [
       ...INV.airOpts(), ...PROD.airOpts(),
       { t: 'Use a spare to patch it properly', icon: 'crate', cost: `1 of ${S.crates}`, dis: !S.crates, fn: () => { S.crates--; S.press = 100; travel('Burned a spare to seal the hull'); outcome({ txt: 'It\'s sealed. The air is getting better.' }); } },
-      { t: 'Seal the hold, dump the cargo', sub: 'You\'ll lose everything in there', fn: () => { S.cargo.cores = 0; S.cargo.parts = 0; S.hold = {}; S.jobs.forEach(j => { if (j.g && !j.done && j.g.t) { j.done = 1; j.status = 'Lost. Dumped to save the air'; } }); S.press = 100; for (const id of ['haul', 'cores']) { const j = job(id); if (j && !j.done) { j.done = 1; j.status = 'Lost. Dumped to save the air'; } } travel('Dumped the hold to save the air'); outcome({ txt: 'You lose Ma Tull\'s parts and the cores. But everyone can breathe.' }); } },
-      { t: 'Save air and keep going', fn: () => { for (const i of ['S', 'I', 'J', 'T']) mood(i, -6); outcome({ txt: 'Nobody talks, to save air.' }); } },
+      { t: 'Seal the hold, dump the cargo', sub: 'Always works. You\'ll lose everything in there', fn: () => { S.cargo.cores = 0; S.cargo.parts = 0; S.hold = {}; S.jobs.forEach(j => { if (j.g && !j.done && j.g.t) { j.done = 1; j.status = 'Lost. Dumped to save the air'; } }); S.press = 100; for (const id of ['haul', 'cores']) { const j = job(id); if (j && !j.done) { j.done = 1; j.status = 'Lost. Dumped to save the air'; } } travel('Dumped the hold to save the air'); outcome({ txt: 'You lose Ma Tull\'s parts and the cores. But everyone can breathe.' }); } },
+      { t: 'Save air and keep going', sub: `${next}${S.o2 <= 12 ? ', unless we arrive first' : ''}`, fn: () => { for (const i of ['S', 'I', 'J', 'T']) mood(i, -6); outcome({ txt: 'Nobody talks, to save air.' }); } },
     ] });
 }
 
@@ -3137,7 +3132,7 @@ for (const p of Object.values(SEC.places)) {
 function evDerelict() {
   const o = chance(35, 12, sk('T', 'Mechanics'));
   card({ who: ['S'], name: 'Sol', sub: 'Bridge', q: 'There\'s a ship ahead. It has no lights and no beacon, <em>and all its airlocks are open.</em>', opts: [
-    { t: 'Tobiah goes over to look', gad: INV.has('magnet') ? 'magnet' : '', need: ['T'], odds: o, fn: () => { hours(2); const c = check(['T'], o, 'salvage'); if (c.ok) { S.crates++; note('+1 crate', 'p'); mood('T', 3); return outcome({ who: ['T'], name: 'Tobiah', roll: c.txt, txt: 'I got some good parts. The ship\'s log stops in the middle of a word. I didn\'t want to read it again.' + INV.sift('wreck', 'ship') }); } mood('T', -5); part('clamps', -8); outcome({ who: ['T'], name: 'Tobiah', roll: c.txt, txt: 'The hull fell apart in my hand, like wet sand. <em>We should go.</em>' }); } },
+    { t: 'Tobiah goes over to look', sub: 'If it fails, he could get hurt', gad: INV.has('magnet') ? 'magnet' : '', need: ['T'], odds: o, fn: () => { hours(2); const c = check(['T'], o, 'salvage'); if (c.ok) { S.crates++; note('+1 crate', 'p'); mood('T', 3); return outcome({ who: ['T'], name: 'Tobiah', roll: c.txt, txt: 'I got some good parts. The ship\'s log stops in the middle of a word. I didn\'t want to read it again.' + INV.sift('wreck', 'ship') }); } mood('T', -5); part('clamps', -8); const fell = roll(40) && DANGER.hit('T', 'Hit by a falling beam on a dead ship'); outcome({ who: ['T'], name: 'Tobiah', roll: c.txt, txt: `The hull fell apart in my hand, like wet sand.${fell ? ' Half of it landed on me.' : ''} <em>We should go.</em>` }); } },
     { t: 'Fly on', fn: () => outcome({ txt: 'You leave it behind, still turning slowly.' }) }] });
 }
 function evQuiet() {
@@ -3504,7 +3499,7 @@ function enter(s) {
     HOLDS.sync();
     if (S.phase === 'planet') { showScene(S.place).catch(e => console.error(e)); setView('scene'); } else setView('bridge');
     refresh(); if (inBelt()) openMap('driftless');
-    if (S.fire) evFire(() => {}); if (S.stranded) evStrand(() => {});
+    if (!DANGER.resume() && S.stranded) evStrand(() => {});
     if (S.seen.intro) { const i = $('#intro'); i.classList.remove('on', 'txt'); i.style.display = 'none'; i.querySelector('video').pause(); }
     if (S.phase === 'ended') endRun(); else showIntro();
     return true;
@@ -3519,11 +3514,11 @@ HOLDS = window.RimHolds({ get S() { return S; }, roll, card, outcome, money, not
 BR = window.RimBridge({ print: PRINT, illegal: () => !!YARD && YARD.illegal(), holds: () => HOLDS, get S() { return S; }, CREW, PARTS, card, outcome, closeCard, refresh, alert, travel, markNew, snd, roll, sec, row, A, day, hh, stamp, onPlanet, inBelt, canLeave, partCard, name: crewName, cardOpen: () => cardOpen, view: () => onPlanet() ? 'scene' : mapLevel ? 'map' : 'bridge', breach: breachCard,
   contacts: () => CONTACTSOK(), life: () => LIFE, aboard: i => LIFEOK() ? LIFE.aboard(i) : true, armed: () => INV.armed(), hood: () => INV.has('hood'), banned: () => PROD.risk(), hear: k => ({ jory: evJory, pump: evPump })[k](),
   where: () => S.flight ? `Bound for ${S.flight.leg === 'out' ? 'open space' : WORLDS[S.flight.to || 'reach'].name}` : S.phase === 'space' ? 'Inbound to Calder' : S.world ? WORLDS[S.world].name : 'Open space',
-  learned: id => !!GALLEY && !!GALLEY.up(id) || !!MATES && MATES.up(id), figure: id => PORTRAIT.has(id) ? { url: facePath(id, 1), full: !GEN_ART.faces[id] } : GALLEY.figure(id) || MATES.figure(id) || RANGE.figure(id), range: () => RANGE, doing });
+  danger: () => DANGER, learned: id => !!GALLEY && !!GALLEY.up(id) || !!MATES && MATES.up(id), figure: id => PORTRAIT.has(id) ? { url: facePath(id, 1), full: !GEN_ART.faces[id] } : GALLEY.figure(id) || MATES.figure(id) || RANGE.figure(id), range: () => RANGE, doing });
 RANGE = window.RimRange({ pod: () => PODS ? PODS.card() : {}, get S() { return S; }, get HOUR() { return HOUR_MS; }, CREW, PARTS, PLACES, WORLDS, SEC, GEN, sysOf, worldOf, sec, row, card, outcome, closeCard, refresh, alert, travel, note, money, fuel, mood, snd, day, cargoT, attWord, moodWord, onPlanet, inBelt, canLeave, partCard, name: crewName, doing, cardOpen: () => cardOpen, view: () => onPlanet() ? 'scene' : mapLevel ? 'map' : 'bridge',
   aboard: i => LIFEOK() ? LIFE.aboard(i) : true, life: () => LIFE, needs: () => NEEDS, contacts: () => CONTACTS, quiet: () => BR.quiet(), ring: (id, from) => BR.call(id, from) });
 Object.assign(EVENTS, BR.events); BR.wire();
-INV = window.RimInv({ salv: () => MATES ? MATES.salv() : 0, get S() { return S; }, hours, name: i => CREW[i].name, placeName: () => S.place ? PLACES[S.place].name : 'a yard', placeKind: () => S.phase !== 'planet' ? '' : SEC.places[S.place] ? GT(S.place).kind : S.place, card, outcome, mood, fuel, part, money, travel, note, alert, markNew, chance, roll, check, sk, snd, CREW, tip, refresh, sec, A, deep, knows, evFire, busy: () => !canLeave(), tripNeed, tripHours, people: () => NEEDS.residents().filter(r => !r.out).slice(0, NEEDS.BUNKS).map(r => r.n), leg: tripLeg, span, msg, worldName: w => WORLDS[w].name, day, burn: startBurn, dark: () => BR.toggle(), dueAt: w => BOARD.active().filter(j => j.place && PLACES[j.place] && worldOf(j.place) === w).map(j => ({ j, due: (j.r || j.c || j.g || {}).due })).filter(x => x.due > S.t).sort((a, b) => a.due - b.due) });
+INV = window.RimInv({ salv: () => MATES ? MATES.salv() : 0, get S() { return S; }, hours, name: i => CREW[i].name, placeName: () => S.place ? PLACES[S.place].name : 'a yard', placeKind: () => S.phase !== 'planet' ? '' : SEC.places[S.place] ? GT(S.place).kind : S.place, card, outcome, mood, fuel, part, money, travel, note, alert, markNew, chance, roll, check, sk, snd, CREW, tip, refresh, sec, A, deep, knows, evFire, danger: () => DANGER, busy: () => !canLeave(), tripNeed, tripHours, people: () => NEEDS.residents().filter(r => !r.out).slice(0, NEEDS.BUNKS).map(r => r.n), leg: tripLeg, span, msg, worldName: w => WORLDS[w].name, day, burn: w => burnSafe(w), dark: () => BR.toggle(), dueAt: w => BOARD.active().filter(j => j.place && PLACES[j.place] && worldOf(j.place) === w).map(j => ({ j, due: (j.r || j.c || j.g || {}).due })).filter(x => x.due > S.t).sort((a, b) => a.due - b.due) });
 Object.assign(EVENTS, INV.events);
 CONTACTS = window.RimContacts({ get S() { return S; }, inCall, callNow: () => callNow, closeCard, save, arc: () => typeof ARC !== 'undefined' && ARC, card, outcome, mood, money, fuel, part, note, travel, alert, chance, roll, check, sk, snd, CREW, PARTS, PLACES, WORLDS, SEC, GEN, ECO, TRUTH, CUR, sysOf, sysName, jumpDays, worldOf, addCond, news, good, meet, att, day, hours, job, markNew, A, sec, row, face, attWord, refresh, cargoT, learn, knows, known, held, heldRisk, gName, cap, hub, gJob, ambush, inBelt,
   busy: () => !canLeave() || !onPlanet() && !!asideHere().length, needs: () => typeof NEEDS !== 'undefined' && NEEDS, life: () => typeof LIFE !== 'undefined' && LIFE, galley: () => GALLEY, host: id => hired(id), mates: () => MATES });
@@ -3533,7 +3528,7 @@ for (const k in PLACES) (GROUND[k] = GROUND[k] || []).push({ t: 'Hand over', x: 
 BOARD = window.RimJobs({ courseState, pace: (n, used) => INV.pace(n, used), warp: () => YARD ? YARD.warp() : 1, quick: () => MATES ? MATES.quick() : 1, msg, inBelt, facePic: id => PORTRAIT.has(id) ? facePath(id) : S.res[id] && S.res[id].hand ? RANGE.face1(id) : '', ship: id => RANGE.card1(id), isContact: id => CONTACTS.isContact(id), callContact: (id, from) => CONTACTS.call(id, 0, { from }), planetImg, sysName, secName: w => MAPS[secOf(sysOf(w))].title, stowed, volChip, volRow, fuelMul, get S() { return S; }, PLACES, WORLDS, SEC, GEN, ECO, CREW, RIDERS, card, outcome, money, mood, fuel, part, note, travel, alert, chance, roll, check, sk, snd, hours, day, hh, good, att, meet, hub, cargoT, sysOf, jumpDays, hopH, worldOf, gJob, gName, cap, A, sec, markNew, CUR, ICO, heldRisk, jobKey: 1, risk: () => BR.risk().f });
 EVENTS.tail = id => BOARD.tail(id);
 for (const k in PLACES) GROUND[k].push({ get t() { return BOARD.label(k); }, board: 1, x: 690, y: 930, show: () => !!BOARD.here(k), hotIf: () => true, fn: () => BOARD.run(k) }); // the next stop of a job from the board
-LIFE = window.RimCrew({ off: id => !!YARD && YARD.off(id), get S() { return S; }, card, outcome, mood, money, fuel, note, alert, markNew, travel, msg, news, roll, chance, check, sk, good, hours, meet, face, CREW, PLACES, GRADE, moodWord, moodCol, doing, knows, learn, deep, day, snd, hub, has, cargoT, gName,
+LIFE = window.RimCrew({ danger: () => DANGER, off: id => !!YARD && YARD.off(id), get S() { return S; }, card, outcome, mood, money, fuel, note, alert, markNew, travel, msg, news, roll, chance, check, sk, good, hours, meet, face, CREW, PLACES, GRADE, moodWord, moodCol, doing, knows, learn, deep, day, snd, hub, has, cargoT, gName,
   feed: d => NEEDS.feed(d), vol: d => NEEDS.vol(d), booming: () => BT.booming(S.world), rich: () => !!WORLDS[S.world].rich || S.world === 'brannock', worldName: w => WORLDS[w].name, portrait: id => PORTRAIT.has(id) ? `<img class="fig" src="${facePath(id)}" alt="">` : face(id), invTags: id => (t => t ? `<div class="tags">${t}</div>` : '')(INV.crewTags(id) + GALLEY.tags(id)), invOpts: id => [...INV.crewOpts(id), ...GALLEY.crewOpts(id)], learnOpt: id => [...GALLEY.learnOpt(id), ...MATES.learnOpt(id)], mates: () => MATES, arc: () => ARC });
 ARC = window.RimArc({ selv: () => SELV, keep: n => SAVES.keep('backup', n), get S() { return S; }, card, outcome, mood, money, fuel, part, note, alert, markNew, travel, msg, news, roll, chance, check, sk, good, hours, day, knows, learn, has, hub, CREW, PLACES, WORLDS, gName, deep, reach, held, heldSet, addCond, sysOf, irow, A, sec, endRun, life: () => LIFE,
   rich: () => !!WORLDS[S.world].rich || S.world === 'brannock', beast: () => S.pet ? gName(S.pet) : (k => k && gName(k))(Object.keys(S.hold).find(g => ['riverox', 'ironcrab', 'woolback', 'longmilk', 'fattail'].includes(g))) });
@@ -3543,11 +3538,12 @@ CONTACTS.WORDS.extra.push(id => TRADE.rumor(id));
 MARKET = GOOD.play({ notes: x => TRADE.notes(x), get S() { return S; }, PLACES, card, money, gName, vol, worldOf, away: daysTo, fits: n => cargoT() + n <= CAP, sync: () => { ledger = []; },
   towns: () => ['haddon', ...Object.keys(SEC.places)], price: townPays, special: k => CARGO[k] && CARGO[k].buy || [], sec: w => secOf(sysOf(w)), secName: w => MAPS[secOf(sysOf(w))].title, worldName: w => w === 'reach' ? "Calder's Reach" : WORLDS[w].name,
   boomEnd: w => { const s = BTY.strikeAt(S.t); return S.t >= 17 * 24 && s.w === w ? day(s.end) : 0; } });
+const STORES_NAME = k => k.slice(0, 2) === 'g-' ? gName(k.slice(2)) : CARGO[k] ? CARGO[k].n[0].toLowerCase() + CARGO[k].n.slice(1) : k;
+const dropGoods = (k, n) => { const w = k.slice(0, 2) === 'g-' ? S.hold : S.cargo, x = k.slice(0, 2) === 'g-' ? k.slice(2) : k; w[x] = +(w[x] - n).toFixed(3); if (w[x] < .001) { if (w === S.hold) delete w[x]; else w[x] = 0; } };
 STORES = window.RimStores({ market: () => MARKET, bays: (...x) => HOLDS.fits(...x), special: k => CARGO[k] && CARGO[k].buy || [], sum1: k => Math.max(.6, 1 - .04 * satAt(k)) * (MATES ? MATES.sell() : 1), lots: () => HOLDS.lots(), base: x => GEN.GOODS[x][1], rumors: b => TRADE.ask(b), asks: (id, x) => { const t = GT(id) && GEN.trade(GT(id))[x]; return t && t.buy && Math.min(t.buy, t.low || t.buy) || BTY.GOODS[x] && GEN.GOODS[x] && BTY.isRich(worldOf(id)) && BTY.goodsOf(worldOf(id)).includes(x) && Math.min(BTY.askAt(id, x), BTY.askAt(id, x, 1)) || 0; }, why: whyWant, deal: () => MATES ? MATES.deal() : 1, sum: (k, n, p) => saleSum(k, n, p * (MATES ? MATES.sell() : 1)), sat: satAt, galley: () => GALLEY, cap: () => `${M3(CAP)} m³`,
-  nameOf: k => k.slice(0, 2) === 'g-' ? gName(k.slice(2)) : CARGO[k] ? CARGO[k].n[0].toLowerCase() + CARGO[k].n.slice(1) : k,
-  drop: (k, n) => { const w = k.slice(0, 2) === 'g-' ? S.hold : S.cargo, x = k.slice(0, 2) === 'g-' ? k.slice(2) : k; w[x] = +(w[x] - n).toFixed(3); if (w[x] < .001) { if (w === S.hold) delete w[x]; else w[x] = 0; } },
+  nameOf: STORES_NAME, drop: dropGoods,
   yard: () => YARD, get S() { return S; }, PLACES, card, outcome, hub, leave: leaveShop, money, note, fuel, markNew, travel, check, chance, sk, has, hh, day, sellCores, fits: n => cargoT() + n <= CAP, inv: () => INV, needs: () => NEEDS, risk: () => BR.risk(), corePost: id => !!(SEC.places[id] && GK(id).core) });
-NEEDS = window.RimNeeds({ pods: () => PODS, yard: () => YARD, gal: () => GALLEY, mates: () => MATES, face: i => CREW[i] || S.res[i] ? face(i) : '', fullName: i => (S.res[i] || {}).name || 'Passenger', get S() { return S; }, CREW, PLACES, card, outcome, mood, money, note, travel, alert, msg, hours, day, cargoT, gName, row, sec, A, hub, moodWord, moodCol, name: crewName, life: () => LIFEOK(), towns: () => townsHere(), debt: () => CONTACTSOK() && CONTACTS.debt ? CONTACTS.debt() : 0,
+NEEDS = window.RimNeeds({ danger: () => DANGER, pods: () => PODS, yard: () => YARD, gal: () => GALLEY, mates: () => MATES, face: i => CREW[i] || S.res[i] ? face(i) : '', fullName: i => (S.res[i] || {}).name || 'Passenger', get S() { return S; }, CREW, PLACES, card, outcome, mood, money, note, travel, alert, msg, hours, day, cargoT, gName, row, sec, A, hub, moodWord, moodCol, name: crewName, life: () => LIFEOK(), towns: () => townsHere(), debt: () => CONTACTSOK() && CONTACTS.debt ? CONTACTS.debt() : 0,
   dark: id => !!(SEC.places[id] && GK(id).dark), biome: id => { const p = SEC.places[id]; return p ? SEC.worlds[p.world].biome : ''; } });
 GALLEY = window.RimGalley({ mates: () => MATES, snd, moodWord, talk: () => CONTACTS.TALK, words: () => CONTACTS.WORDS, mark: () => RANGE.mark(), hub, get S() { return S; }, CREW, PLACES, card, outcome, mood, money, note, travel, alert, msg, hours, markNew, good, chance, roll, gName, row, sec, A, name: crewName, needs: () => NEEDS, life: () => LIFEOK(), busy: () => !canLeave(), biome: id => { const p = SEC.places[id]; return p ? SEC.worlds[p.world].biome : ''; } });
 PROD = window.PROD_LIVE = window.RimProducts({ get S() { return S; }, PLACES, ECO, card, outcome, money, mood, note, travel, alert, msg, hours, markNew, learn, knows, day, gName, row, sec, A, rng: GEN.rng, hash: GEN.hash, name: crewName, aboard: i => LIFEOK() ? LIFE.aboard(i) : true, needs: () => NEEDS, stores: () => STORES, towns: () => townsHere() });
@@ -3555,11 +3551,11 @@ Object.assign(ICON, PROD.icons); SOLVE.addSource(() => PROD.source());
 ICON.pot = GALLEY.icon; SOLVE.addSource(() => GALLEY.source());
 Object.assign(EVENTS, NEEDS.events);
 SOLVE.addSource(() => ARC.source());
-YARD = window.RimYard({ get S() { return S; }, inv: () => INV, CREW, PLACES, WORLDS, SEC, GRADE, card, outcome, alert, travel, news, msg, note, money, mood, fuel, part, good, hours, day, hh, cap, chance, check, roll, sk, snd, sec, row, A, markNew, moodWord, learn, knows, cargoT, sysOf, worldOf, hopH, jumpDays, inBelt, refresh,
+YARD = window.RimYard({ danger: () => DANGER, get S() { return S; }, inv: () => INV, CREW, PLACES, WORLDS, SEC, GRADE, card, outcome, alert, travel, news, msg, note, money, mood, fuel, part, good, hours, day, hh, cap, chance, check, roll, sk, snd, sec, row, A, markNew, moodWord, learn, knows, cargoT, sysOf, worldOf, hopH, jumpDays, inBelt, refresh,
   towns: townsHere, dark: id => !!(SEC.places[id] && GK(id).dark), biome: id => { const p = SEC.places[id]; return p ? SEC.worlds[p.world].biome : ''; }, corePost: id => !!(SEC.places[id] && GK(id).core), yard: id => SEC.places[id] ? !!GK(id).crate : ['ferrow', 'orrin', 'ringhold', 'glasslight', 'haddon', 'ashby'].includes(id),
   firstOf: y => Object.keys(WORLDS).find(w => sysOf(w) === y), feed: (d, w) => NEEDS.feed(d, w), stock: (k, t) => GALLEY.stock(k, t), life: () => LIFE, board: () => BOARD, clear: () => { ledger = []; }, idle: () => !cardOpen && !mapLevel && !bigLog && !asideHere().length && $('#intro').style.display === 'none' });
 Object.assign(ICON, YARD.icons); SOLVE.addSource(() => YARD.source()); EVENTS.yard = () => YARD.moment();
-MATES = window.RimMates({ get S() { return S; }, snd, CREW, PLACES, card, outcome, mood, money, fuel, travel, alert, msg, hours, markNew, good, roll, row, sec, A, moodWord, hub, name: crewName, needs: () => NEEDS, life: () => LIFEOK(), galley: () => GALLEY, talk: () => CONTACTS.TALK, words: () => CONTACTS.WORDS, mark: () => RANGE.mark(), jot: (id, x, d) => LIFE.jot(id, x, d), busy: () => !canLeave(),
+MATES = window.RimMates({ danger: () => DANGER, get S() { return S; }, snd, CREW, PLACES, card, outcome, mood, money, fuel, travel, alert, msg, hours, markNew, good, roll, row, sec, A, moodWord, hub, name: crewName, needs: () => NEEDS, life: () => LIFEOK(), galley: () => GALLEY, talk: () => CONTACTS.TALK, words: () => CONTACTS.WORDS, mark: () => RANGE.mark(), jot: (id, x, d) => LIFE.jot(id, x, d), busy: () => !canLeave(),
   towns: townsHere, jump: w => !S.world || !w || sysOf(w) === sysOf(S.world) ? 0 : jumpDays(S.world, w), worldName: w => (WORLDS[w] || {}).name || '', next: () => { const w = S.flight && S.flight.to || S.world, l = w ? w === 'reach' ? ['ferrow', 'saltmere'] : WORLDS[w].towns : []; return l.find(t => NEEDS.sells(t)) || ''; } });
 ICON.star = MATES.icon; SOLVE.addSource(() => MATES.source()); EVENTS.mate = k => MATES.event(k);
 PODS = window.RimPods({ get S() { return S; }, snd, PLACES, card, outcome, mood, money, fuel, part, note, travel, msg, hours, markNew, good, roll, chance, check, sk, addCond, knows, hub, name: crewName, needs: () => NEEDS, life: () => LIFEOK(), mates: () => MATES, biome: id => { const p = SEC.places[id]; return p ? SEC.worlds[p.world].biome : ''; },
@@ -3571,7 +3567,13 @@ SELV = window.RimSelvageStory(SECTOR);
 EVENTS.selvage = () => SELV.event(); for (const id in SELV.FIRST) DEEP_IN[id] = SELV.arrive; CONTACTS.WORDS.extra.push(id => SELV.chat(id));
 WINF = window.RimWindfallStory(SECTOR);
 EVENTS.windfall = () => WINF.event(); for (const id in WINF.FIRST) DEEP_IN[id] = WINF.arrive; CONTACTS.WORDS.extra.push(id => WINF.chat(id));
-window.__rw = { get TRADE() { return TRADE; }, get MARKET() { return MARKET; }, courseState, SELV, WINF, PODS, MATES, YARD, SAVES, fitSave, enter, PROD, STORES, GROUND, WORLDS, HOLDS, RANGE, BOARD, BR, GALLEY, ARC, beltLab, endRun, SOLVE, card, LIFE, CONTACTS, NEEDS, BT, ghall, INV, flightTick, evPatrol, ambush, search, liftOff, crewBeat, held, reach, gate, enterBelt, evHeld, heldTown, chart, mapSelect: id => { mapSel = id; renderMap(); }, mapGo, arriveNow: () => scene('pad', arrive), get L() { return L; }, get S() { return S; }, openMap, setCourse: w => { setCourse(w); burnNow(); }, course: setCourse, coreDate, descend, leaveCard, fns: { kesh, iceField, hesper, vaskDeal, cardGame, teo, orchard, marn, raid, villas, yards, dish, eastWood }, burn: startBurn, refresh, newRun, evFire, evStrand, EVENTS, DEEP_IN, ghall, learn, GEN, ECO, fast(ms) { HOUR_MS = ms; }, snd };
+DANGER = window.RimDanger({ get S() { return S; }, CREW, PLACES, WORLDS, PARTS, card, outcome, mood, money, fuel, part, note, travel, alert, msg, hours, markNew, good, roll, chance, check, sk, snd, day, hub, refresh, partCard, name: crewName, goods: k => STORES_NAME(k), lots: () => HOLDS.lots(), drop: dropGoods,
+  life: () => LIFE, mates: () => MATES, arc: () => ARC, sells: id => NEEDS.sells(id), foam: then => INV.fireOpts(then), airLoss: () => INV.airLoss(), airGain: () => INV.airGain(), breach: breachCard, profile: id => crewCard(id), portrait: id => PORTRAIT.has(id) ? `<img class="fig" src="${facePath(id)}" alt="">` : '', belt: inBelt,
+  keep: n => SAVES.keep('safe', n), saves: () => SAVES.list().filter(e => e.kind !== 'bad'), load: id => SAVES.load(id), loadCard: () => SAVES.loadCard(), clear: () => { ledger = []; }, idle: () => !cardOpen && !mapLevel && !bigLog && !asideHere().length && $('#intro').style.display === 'none' });
+Object.assign(EVENTS, DANGER.events); for (const k in PARTS) PARTS[k].fails = DANGER.FAILS[k];
+for (const k in PLACES) (GROUND[k] = GROUND[k] || []).push({ t: 'Doctor', x: 1010, y: 1010, show: () => DANGER.pin(k), hotIf: () => true, fn: () => DANGER.clinic(k) }, { get t() { const d = DANGER.homePin(k); return d ? `Bring ${CREW[d].name} home` : ''; }, x: 560, y: 1000, show: () => !!DANGER.homePin(k), hotIf: () => true, fn: () => DANGER.takeHome(k) });
+CONTACTS.WORDS.extra.push(id => DANGER.grief(id)); CONTACTS.WORDS.dead = () => DANGER.deadNames(); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(() => DANGER.brief());
+window.__rw = { DANGER, get TRADE() { return TRADE; }, get MARKET() { return MARKET; }, courseState, SELV, WINF, PODS, MATES, YARD, SAVES, fitSave, enter, PROD, STORES, GROUND, WORLDS, HOLDS, RANGE, BOARD, BR, GALLEY, ARC, beltLab, endRun, SOLVE, card, LIFE, CONTACTS, NEEDS, BT, ghall, INV, flightTick, evPatrol, ambush, search, liftOff, crewBeat, held, reach, gate, enterBelt, evHeld, heldTown, chart, mapSelect: id => { mapSel = id; renderMap(); }, mapGo, arriveNow: () => scene('pad', arrive), get L() { return L; }, get S() { return S; }, openMap, setCourse: w => { setCourse(w); burnNow(); }, course: setCourse, coreDate, descend, leaveCard, fns: { kesh, iceField, hesper, vaskDeal, cardGame, teo, orchard, marn, raid, villas, yards, dish, eastWood }, burn: startBurn, refresh, newRun, evFire, evStrand, EVENTS, DEEP_IN, ghall, learn, GEN, ECO, fast(ms) { HOUR_MS = ms; }, snd };
 addEventListener('pointerdown', () => snd.start(), { once: true });
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

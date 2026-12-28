@@ -101,7 +101,9 @@ window.RimWords = api => {
     const j = (s.jobs || []).find(j => !j.done && j.pay && j.g && j.g.due && j.g.due - s.t < 72 && j.g.due > s.t); if (j && (id === 'S' || id === 'T')) say('due' + j.id, `"We've got less than ${Math.max(1, Math.ceil((j.g.due - s.t) / 24))} day${j.g.due - s.t > 24 ? 's' : ''} left for this job: ${clean(j.short)}. <em>We should get moving.</em>"`, 1);
     return out;
   }
-  function all(id) { // everything they could say now, in the order they would say it
+  // Nobody talks about the dead as if they were alive. Lines about losing them have keys that start with 'dead'.
+  const all = id => { const l = out.dead ? out.dead() : []; return l.length ? all0(id).filter(x => /^dead/.test(x[0]) || !l.some(n => new RegExp(`\\b${n}\\b`).test(x[1]))) : all0(id); };
+  function all0(id) { // everything they could say now, in the order they would say it
     const s = S(), crew = ABOARD[id] ? id : api.cook(id) ? ABOARD['m_' + id] ? 'm_' + id : 'cook' : ''; let more = []; for (const f of extra) try { more = more.concat(f(id) || []); } catch (e) {}
     if (crew) return [...(crew === id ? ours(id) : []), ...more, ...ABOARD[crew].filter(x => !x[1] || x[1]()).map((x, i) => ['a' + ABOARD[crew].indexOf(x), x[0], 0])];
     const r = s.res[id]; if (!r) return []; const mine = list([...(WHO[id] || []), ...api.chat(id), ...(r.hand && r.k !== 'guest' ? KIND.hand : []), ...(KIND[api.kind(id)] || [])]);
@@ -118,5 +120,5 @@ window.RimWords = api => {
   const join = (a, b) => !b ? a : /"$/.test(a) && /^"/.test(b) ? a.slice(0, -1) + ' ' + b.slice(1) : a + ' ' + b;
   const next = id => { const l = all(id), x = l.find(x => fresh(id, x)); if (x) return tell(id, x); if (!l.length) return ''; const old = l.filter(x => !x[2]); const h = heard(id); return tell(id, (old.length ? old : l).sort((a, b) => h[a[0]] - h[b[0]])[0]); };
   const brief = id => { const l = all(id), n = [...l.filter(x => fresh(id, x)), ...l].slice(0, 4).map(x => clean(x[1]).replace(/^"|"$/g, '')); return n.length ? `THINGS ON YOUR MIND, all true. Bring one up yourself if the talk slows down, in your own words, one at a time:\n${[...new Set(n)].map(x => '- ' + x).join('\n')}` : ''; };
-  return { next, opener, join, brief, extra, all, KIND, WHO, ABOARD };
+  const out = { next, opener, join, brief, extra, all, KIND, WHO, ABOARD, dead: null }; return out;
 };

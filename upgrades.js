@@ -108,7 +108,7 @@ window.RimYard = a => {
   const base = () => { const f = S().flight; return f && f.to || S().world || 'reach'; };
   const docked = () => !!sh() && !trip() && !rent();
   const here = () => S().phase === 'orbit' && !S().flight && !a.inBelt();
-  const free = () => HANDS.filter(i => !S().crew[i].gone && a.life().aboard(i));
+  const free = () => HANDS.filter(i => !S().crew[i].gone && a.life().aboard(i) && !(a.danger() && a.danger().down(i)));
   // why somebody can't be sent, or ''
   const stay = id => S().ic && S().ic[id] || id === 'J' && !S().seen.jory ? 'Wants to talk to you first' : id === 'I' && S().arc && S().arc.said && !S().arc.lost ? 'Doesn\'t want to leave the ship right now' : S().crew[id].c < 15 ? 'Too unhappy to do you a favour' : '';
   const ways = w => w === S().world ? 1 : a.hopH(S().world, w);

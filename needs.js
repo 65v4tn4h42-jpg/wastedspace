@@ -133,7 +133,7 @@ root.RimNeeds = function (a) {
         (s.owed && G.credits >= s.owed ? `<p>${a.A('need_pay:', 'Pay what is late ▸')}</p>` : ''); }
     if (id === 'crew') { const r = ready();
       const l = residents(), free = BUNKS - l.length;
-      return sec('Living quarters') + (mt() ? mt().learned() : '') + r.empty.map(p => `<p class="bad">No ${p} aboard.</p>`).join('') + (starving() ? '<p class="bad">Everyone is hungry. All skills are a grade worse.</p>' : '') +
+      return sec('Living quarters') + (a.danger() ? a.danger().rows() : '') + (mt() ? mt().learned() : '') + r.empty.map(p => `<p class="bad">No ${p} aboard.</p>`).join('') + (starving() ? '<p class="bad">Everyone is hungry. All skills are a grade worse.</p>' : '') +
         l.map(x => `<div class="res">${bunk(x)}<span>${x.go ? a.A(x.go, x.n) : x.n}<small>${x.role}</small></span></div>`).join('') +
         `<p class="mute">${free > 0 ? `${free} of ${BUNKS} bunks free.` : free ? 'More people than bunks. Some of them sleep in the hold.' : 'Every bunk is taken.'}</p><p>${a.A('see:cabins', 'See who sleeps where ▸')}</p>` + (mt() ? mt().page() : ''); }
     return '';
@@ -148,7 +148,7 @@ root.RimNeeds = function (a) {
   function gauges() {
     const s = st(), G = S(), r = ready(), n = residents().length, d = days(), wk = payroll() * 7, h = toPay(), b = bill();
     return [
-      { id: 'crew', t: 'Quarters', html: quarters(), say: residents().map(x => x.n).join(', '), cls: r.empty.length ? 'r' : '', line: r.empty.length ? `No ${r.empty[0]}` : n > BUNKS ? `${n} in ${BUNKS} bunks` : `${n} of ${BUNKS} bunks` },
+      { id: 'crew', t: 'Quarters', html: quarters(), say: residents().map(x => x.n).join(', '), cls: r.empty.length || a.danger() && a.danger().worst() ? 'r' : '', line: a.danger() && a.danger().worst() ? a.danger().worst() : r.empty.length ? `No ${r.empty[0]}` : n > BUNKS ? `${n} in ${BUNKS} bunks` : `${n} of ${BUNKS} bunks` },
       { id: 'food', t: 'Food', big: G.cargo.stores >= 9.95 ? Math.round(G.cargo.stores * 10) : +(G.cargo.stores * 10).toFixed(1), unit: 'm³', pct: Math.min(100, d / 14 * 100), cls: d < 2.5 ? 'r' : d < 5 ? 'a' : '', line: starving() ? 'Nothing left' : `${dayT(Math.floor(d))}${s.half ? ', half rations' : ' left'}`, grade: gal() ? gal().grade() : '' },
       { id: 'money', t: 'Money', big: G.credits.toLocaleString(), unit: '', pct: wk ? Math.min(100, Math.max(0, G.credits / (wk * 6) * 100)) : 100, cls: s.owed || (G.credits < b && h < 48) ? 'r' : G.credits < b ? 'a' : '', line: s.owed ? `Owe crew ${s.owed}` : wk ? `${b} due ${h < 24 ? 'today' : `in ${Math.ceil(h / 24)} d`}` : 'Nobody to pay' },
     ];
