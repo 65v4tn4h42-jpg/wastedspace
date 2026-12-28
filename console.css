@@ -86,3 +86,6 @@ body:not(.pk) .need[data-go="need:crew"]{padding-left:16px}
 .res{display:flex;align-items:center;gap:12px;padding:5px 0}.res .bunk{width:38px;flex:none}.res small{display:block;font-size:.82em;opacity:.7}
 /* a long food number keeps clear of the money beside it */
 body:not(.pk) .need[data-go="need:food"] .nb b.l4{font-size:46px}
+/* the reserve tank: its own amber bar and line under the fuel, once one is fitted */
+.need .bar3{height:9px;margin-top:5px;padding:1px;border:1px solid rgba(255,198,90,.5);background:rgba(255,198,90,.08)}
+.need .rsv{position:absolute;top:181px;left:-8px;right:-8px;font-size:17px;color:#ffc65a}.need .rsv.mt{opacity:.75}.need .rsv small{font-size:14px}

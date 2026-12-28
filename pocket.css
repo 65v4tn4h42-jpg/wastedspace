@@ -112,3 +112,5 @@
 .pk #later{left:12px;right:12px;top:auto;bottom:14px;transform:none;white-space:normal;font-size:18px;min-height:54px}
 
 .pk .need .bunks{height:37px;gap:2px;margin:2px 0 0}.pk .need .bunk{height:17.500px;border-bottom-width:2px;border-radius:2px;font-size:10px}
+
+.pk .need .bar3{height:5px;margin-top:3px;padding:0}.pk .need .rsv{position:static;font-size:12px;line-height:14px;margin:2px 0 0}.pk .need .rsv small{display:none}

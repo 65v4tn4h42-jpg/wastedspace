@@ -222,9 +222,13 @@ window.RimCrew = api => {
       { t: 'Leave', fn: hub } ] });
   }
   function freight(then) {
-    const to = pick(['g7p5t3', 'g4p7t0', 'g1p2t2', 'g9p3t1', 'g11p1t0', 'g3p1t0']), P = PLACES[to]; warm('cassian', tie('cassian') < 1 ? 1 : 0); mood('I', 4); markNew('JOBS');
+    const s = st(), to = s.freight = s.freight || pick(['g7p5t3', 'g4p7t0', 'g1p2t2', 'g9p3t1', 'g11p1t0', 'g3p1t0']), P = PLACES[to]; // the same clinic until you take it
+    card({ ...C1, close: true, q: `"${P.name}, on ${api.worldName(P.world)}. Twenty cubic meters of medicine. They asked for it eight months ago."`, job: { id: 'g0', from: 'cassian', place: to, pay: 980, days: 9, on: 2, g: { k: 'cargo', t: 2 } }, vol: 2, opts: [{ t: 'Take it', icon: 'cross', dis: api.cargoT() + 2 > CAP, cost: '+980 cr', re: { I: 1 }, fn: () => freightYes(to, then) }, { t: 'Not now', fn: then }] });
+  }
+  function freightYes(to, then) {
+    const P = PLACES[to]; st().freight = ''; warm('cassian', tie('cassian') < 1 ? 1 : 0); mood('I', 4); markNew('JOBS');
     S().jobs.push({ id: 'g' + S().t + 'inst', short: `Institute medicine to ${P.name}`, place: to, from: 'cassian', pay: 980, status: `${api.worldName(P.world)} · due day ${day(S().t + 9 * D)}`, g: { k: 'cargo', t: 2, due: S().t + 9 * D, liar: 0, half: 0, rider: 0 } }); travel('Took on Institute medicine from Cassian Wray');
-    outcome({ ...C1, txt: `"${P.name}, on ${api.worldName(P.world)}. Twenty cubic meters. They asked for it eight months ago." He looks ashamed. "Nobody here wanted to fly it out there."`, then });
+    outcome({ ...C1, txt: 'He looks ashamed. "Thank you. Nobody here wanted to fly it out there."', then });
   }
 
   /* ------------------------------------------------ Sol and Dessa Kway */

@@ -385,24 +385,24 @@ Write title, why, win and lose the way ordinary people talk: everyday words, not
       for (const p of Object.values(SEC.places)) { if (p.kind === 'silent' || r() > .3) continue; const ks = Object.keys(TROUBLE).filter(k => fits(k, p)); if (ks.length) start(p.id, ks[Math.floor(r() * ks.length)], S().t - Math.floor(r() * 96)); }
       for (const id of ['millbrook', 'ringhold']) start(id, HAND[id][0], S().t);
     }
-    const jid = id => 'tr-' + id;
+    const jid = id => 'tr-' + id, lifeOf = x => (TROUBLE[x.k].fast ? 14 : 24) * D, dueT = x => x.met && !x.rest && !x.done ? x.t + lifeOf(x) : 0; // when the town gives up
     // Runs from refresh(): cheap, and does nothing twice in the same hour.
     function daily() {
       const s = st(), t = S().t; if (S().phase === 'ended' || s.at === t) return; s.at = t; if (!s.ready) seedAll();
       if (t >= s.next && Object.keys(s.tr).filter(open).length < 24) { s.next = t + 50 + Math.floor(Math.random() * 50); const L = [...Object.values(SEC.places).filter(p => p.kind !== 'silent'), ...Object.keys(HAND).map(id => ({ id, hand: 1 }))].filter(p => !s.tr[p.id] || (s.tr[p.id].done && t - s.tr[p.id].done > 25 * D)); const p = L[Math.floor(Math.random() * L.length)]; if (p) { const ks = p.hand ? [HAND[p.id][0]] : Object.keys(TROUBLE).filter(k => fits(k, p)); if (ks.length) start(p.id, ks[Math.floor(Math.random() * ks.length)], t); } }
       for (const id in s.tr) { const x = s.tr[id], T = TROUBLE[x.k]; if (!T) { delete s.tr[id]; continue; } if (x.done) continue;
-        if (x.rest && x.rest <= t) { x.rest = 0; x.t = t; x.tried = []; x.pay = Math.round(x.pay * .8 / 10) * 10; if (x.met) { msg(PLACES[id].name, `${T.back} Can you come back?`); jobOf(id); } }
-        const life = (T.fast ? 14 : 24) * D; if (!x.rest && x.met && t - x.t > life) { x.done = t; x.lost = 1; addCond('tr' + id, `${PLACES[id].name}: ${low(T.end)}`, 'bad', worldOf(id)); const j = job(jid(id)); if (j) { j.done = 1; j.status = T.end; } news(`${PLACES[id].name}: ${T.end}`); if (S().good[id]) good(id, -1); } else if (!x.met && t - x.t > life) x.t = t - 5 * D; }
-      const w = S().world; if (S().phase === 'orbit' && !S().dark) for (const id of townsOf(w)) { const x = open(id); if (x && !x.rung && !x.met && PLACES[id]) { x.rung = 1; msg(PLACES[id].name, `${plain(TROUBLE[x.k].q)} Is there anybody up there?`); jobOf(id); break; } }
+        if (x.rest && x.rest <= t) { x.rest = 0; x.t = t; x.tried = []; x.pay = Math.round(x.pay * .8 / 10) * 10; if (x.met) { msg(PLACES[id].name, `${T.back} Can you come back?`, { job: jid(id), offer: 1 }); jobOf(id); } }
+        const life = lifeOf(x), jb = job(jid(id)); if (jb) jb.due = dueT(x); if (!x.rest && x.met && t - x.t > life) { x.done = t; x.lost = 1; addCond('tr' + id, `${PLACES[id].name}: ${low(T.end)}`, 'bad', worldOf(id)); const j = job(jid(id)); if (j) { j.done = 1; j.status = T.end; } news(`${PLACES[id].name}: ${T.end}`); if (S().good[id]) good(id, -1); } else if (!x.met && t - x.t > life) x.t = t - 5 * D; }
+      const w = S().world; if (S().phase === 'orbit' && !S().dark) for (const id of townsOf(w)) { const x = open(id); if (x && !x.rung && !x.met && PLACES[id]) { x.rung = 1; msg(PLACES[id].name, `${plain(TROUBLE[x.k].q)} Is there anybody up there?`, { job: jid(id), offer: 1 }); jobOf(id); break; } }
     }
     const plain = s => s.replace(/<[^>]+>/g, ''), townsOf = w => w === 'reach' ? [] : (WORLDS[w] || { towns: [] }).towns;
-    function jobOf(id) { const x = st().tr[id], T = TROUBLE[x.k], w = whoOf(id); let j = job(jid(id)); if (!j) { j = { id: jid(id), short: `${T.n} at ${PLACES[id].name}`, place: id, from: w }; S().jobs.push(j); } j.done = 0; j.short = `${T.n} at ${PLACES[id].name}`; j.pay = x.pay; j.status = `${plain(T.see)} They ask for ${askName(T)}, but anything that does the job will help`; markNew('JOBS'); }
+    function jobOf(id) { const x = st().tr[id], T = TROUBLE[x.k], w = whoOf(id); let j = job(jid(id)); if (!j) { j = { id: jid(id), short: `${T.n} at ${PLACES[id].name}`, place: id, from: w }; S().jobs.push(j); } j.done = 0; j.short = `${T.n} at ${PLACES[id].name}`; j.pay = x.pay; j.due = dueT(x); j.status = `${plain(T.see)} They ask for ${askName(T)}, but anything that does the job will help`; markNew('JOBS'); }
     function visit(id) {
       const x = open(id); if (!x) return hub(); const T = TROUBLE[x.k], w = whoOf(id), g = T.ask[0], held = g === 'arms' ? S().cargo.arms : (S().hold[g] || 0), P = { def: defOf(id), tried: x.tried, back: () => visit(id), win: r => fixed(id, r), lose: r => failed(id, r) }; meet(w);
       if (!x.met) { x.met = 1; jobOf(id); }
       const what = askName(T), src = ECO.WHERE[g] ? `From ${ECO.whereMade(g)}` : g === 'arms' ? 'Smugglers and scrap markets have them' : 'Common freight';
       const lever = T.levers.map((l, i) => [fitOf([g === 'arms' ? CARGO.arms[2] : props(g)], l).fit, i]).sort((a, b) => b[0] - a[0])[0][1];
-      card({ who: [{ id: w }], name: S().res[w].name, sub: `${T.n} · ${x.pay} cr`, q: `${T.q}<br><span class="want">"${dot(T.ask[1])}"</span>`, close: true, opts: [
+      card({ who: [{ id: w }], name: S().res[w].name, sub: T.n, job: { ...job(jid(id)), st: 'read', days: Math.max(1, Math.ceil((dueT(x) - S().t) / D)), pay: x.pay }, q: `${T.q}<br><span class="want">"${dot(T.ask[1])}"</span>`, close: true, opts: [
         { t: `Give them ${what}`, sub: held ? 'What they asked for' : src, icon: 'crate', cost: '10 m³', dis: !held, fn: () => { const t = things(P.def).find(y => y.id === (g === 'arms' ? 'c:arms' : 'g:' + g)); go(P, { i: lever, l: T.levers[lever], p: null, main: t, doer: 'C', odds: 92, hz: [], use: [t], t: `Give them ${what}`, key: 'ask' + S().t }); } },
         { t: 'Another way', sub: 'Use what you have, or who you know', icon: 'idea', fn: () => bench(P) },
         { t: 'Leave it with them', fn: hub },

@@ -42,3 +42,7 @@
 .card .purse~.stabs{clear:right}
 .card:has(.stabs):not(.holo){max-height:900px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,207,122,.4) transparent}
 .pk #deck .card .purse{margin:0 0 6px 10px;font-size:17px}.pk .card .purse span{display:none}
+
+/* a job opened in a town: the same planet, as a plain picture on the town's own page. The hologram light belongs to the bridge */
+.jtown~.body .jholo.in{--h:142,245,154;background:none;border-color:rgba(142,245,154,.25)}
+.jtown~.body .hglobe{box-shadow:none}.jtown~.body .hglobe img{opacity:1;filter:none}.jtown~.body .hglobe::before,.jtown~.body .hglobe::after,.jtown~.body .jholo .grid{display:none}

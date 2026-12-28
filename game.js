@@ -764,6 +764,7 @@ async function showScene(kind) {
   };
 }
 function setView(v) {
+  if (v === 'bridge' && S && onPlanet()) v = 'scene'; // while you are in a town, the town is home: closing a map comes back to it, not to the bridge
   if (app) { L.bridge.visible = v === 'bridge'; L.scene.visible = v === 'scene'; L.map.visible = v === 'map'; }
   $('#bgimg').style.visibility = v === 'bridge' ? 'visible' : 'hidden';
   for (const id of ['#banner', '#helm', '#log', '#side', '#lights', '#comLamp', '#warnLamp', '#idSw', '#core', '#life', '#rigs', '#needs', '#hold', '#hots', '#cues', '#jobHolo']) { const e = $(id); if (e) e.style.display = v === 'bridge' ? '' : 'none'; }
@@ -859,7 +860,7 @@ function logDetail(d) {
   if (d.type === 'msg') {
     const m = S.msgs[d.id]; if (!m) return back;
     const who = Object.entries(S.res).find(([, r]) => r.known && m.from.includes(r.name.replace(/^Lt\. /, '').split(' ').pop()));
-    return back + sec(m.from) + `<p class="mute sub">${stamp(m.t)}</p>${m.prod ? PROD.plaque(m.prod) : ''}<p>${m.txt}</p>` + (m.prod ? PROD.page(m) : '') + (who ? `<p>${A('person:' + who[0], 'About ' + who[1].name + ' ▸')}</p>` : '') + (m.job && BOARD.find(m.job) ? `<p>${A('job:' + m.job, 'Open the job ▸')}</p>` : '');
+    return back + sec(m.from) + `<p class="mute sub">${stamp(m.t)}</p>${m.prod ? PROD.plaque(m.prod) : ''}<p>${m.txt}</p>` + (m.prod ? PROD.page(m) : '') + (who ? `<p>${A('person:' + who[0], 'About ' + who[1].name + ' ▸')}</p>` : '') + (m.job && BOARD.find(m.job) ? `${m.offer && !BOARD.find(m.job).done ? BOARD.offer(BOARD.find(m.job)) : ''}<p>${A('job:' + m.job, 'Open the job ▸')}</p>` : '');
   }
   if (d.type === 'truth') {
     const got = (S.truth || []).filter(k => !TRUTH[k].m), far = (S.truth || []).filter(k => TRUTH[k].m);
@@ -992,6 +993,9 @@ function onLogClick(e) {
   else if (type === 'hold') { if (bigLog) toggleBig(); if (canLeave()) BT.hold(); return; }
   else if (type === 'use') { if (bigLog) toggleBig(); if (canLeave()) BT.goodCard(id, { back: closeCard }); return; }
   else if (type === 'map') { if (bigLog) toggleBig(); return openMap('planet', id || S.world); }
+  else if (type === 'aim') { // from a job's hologram: point the ship there and show where to press next
+    const [ok, why] = courseState(id); snd.click(); if (!ok) return alert(why, 3500); S.course = aimed = id; refresh(); const p = $('.pkv[data-for=bridge]'); if (RimPocket.on && p) p.scrollTo({ top: 0, behavior: 'smooth' }); return;
+  }
   else if (type === 'mapat') { if (bigLog) toggleBig(); const w = worldOf(id), here = w === S.world; // another planet: show where it is in its own star system, with its panel open
     openMap(here ? 'planet' : sysOf(w), w); if (here) mapTown = id; else mapSel = w; return renderMap(); }
   else if (type === 'fix') { if (bigLog) toggleBig(); if (!onPlanet()) partCard(id); return; }
@@ -1077,7 +1081,7 @@ const townsHere = () => Object.keys(WORLDS).filter(w => sysOf(w) === sysOf(S.wor
 function renderNeeds() {
   const el = $('#needs'); if (!el || !NEEDS) return;
   const sel = S.detail && S.detail.type === 'need' ? S.detail.id : '';
-  el.innerHTML = [...NEEDS.gauges(), fuelGauge()].map(n => { const b = String(n.big); if (n.html) return `<button class="need ${n.cls} ${n.id === sel ? 'sel' : ''}" data-go="need:${n.id}" aria-label="${n.t}: ${n.line}. ${n.say}"><span class="nt">${NEED_ICO[n.id]}${n.t}</span>${n.html}<span class="nl">${n.line}</span></button>`; return `<button class="need ${n.cls} ${n.id === sel ? 'sel' : ''}" data-go="need:${n.id}" aria-label="${n.t}: ${b}${n.unit === '%' ? '%' : ' ' + n.unit}. ${n.line}"><span class="nt">${NEED_ICO[n.id]}${n.t}</span><span class="nb"><b class="${b.length > 5 ? 'l6' : b.length > 4 ? 'l5' : b.length > 3 && n.grade ? 'l4' : ''}">${b}</b><small>${n.unit}</small>${n.grade ? `<em class="ng g-${n.grade}">${n.grade}</em>` : ''}</span><span class="bar2"><i style="width:${n.pct}%"></i>${n.ghost ? `<u style="width:${n.ghost}%"></u>` : ''}</span>${n.extra ? `<span class="bar3" title="Reserve ${n.extra.now} m³"><i style="width:${100 * n.extra.now / n.extra.max}%"></i></span>` : ''}<span class="nl">${n.line}</span></button>`; }).join('');
+  el.innerHTML = [...NEEDS.gauges(), fuelGauge()].map(n => { const b = String(n.big); if (n.html) return `<button class="need ${n.cls} ${n.id === sel ? 'sel' : ''}" data-go="need:${n.id}" aria-label="${n.t}: ${n.line}. ${n.say}"><span class="nt">${NEED_ICO[n.id]}${n.t}</span>${n.html}<span class="nl">${n.line}</span></button>`; return `<button class="need ${n.cls} ${n.id === sel ? 'sel' : ''}" data-go="need:${n.id}" aria-label="${n.t}: ${b}${n.unit === '%' ? '%' : ' ' + n.unit}. ${n.line}${n.extra ? `. Reserve tank: ${n.extra.now} of ${n.extra.max} m³` : ''}"><span class="nt">${NEED_ICO[n.id]}${n.t}</span><span class="nb"><b class="${b.length > 5 ? 'l6' : b.length > 4 ? 'l5' : b.length > 3 && n.grade ? 'l4' : ''}">${b}</b><small>${n.unit}</small>${n.grade ? `<em class="ng g-${n.grade}">${n.grade}</em>` : ''}</span><span class="bar2"><i style="width:${n.pct}%"></i>${n.ghost ? `<u style="width:${n.ghost}%"></u>` : ''}</span>${n.extra ? `<span class="bar3"><i style="width:${100 * n.extra.now / n.extra.max}%"></i></span>` : ''}<span class="nl">${n.line}</span>${n.extra ? `<span class="rsv ${n.extra.now ? '' : 'mt'}">Reserve ${n.extra.now}/${n.extra.max}<small> m³</small></span>` : ''}</button>`; }).join('');
 }
 // What each kind of cargo is, and who pays for it. Anything new added to S.cargo still shows, under its own key.
 const CARGO = {
@@ -1251,15 +1255,16 @@ function renderPlate() {
 // The helm: a fingerprint reader starts the burn, and holds it. It is dead until there is somewhere to go.
 const PRINT = `<svg viewBox="0 0 80 100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M40 52v12c0 9-2 16-5 22M33 58v-6a7 7 0 0 1 14 0v11c0 11-2 20-6 27M33 66c0 7-2 13-5 18M26 68V52a14 14 0 0 1 28 0v9M54 68c0 9-2 17-5 23M19 73c1-4 1-8 1-12v-9a20 20 0 0 1 14-19M41 32a20 20 0 0 1 19 20v11c0 8-1 14-3 21M13 66c1-3 1-6 1-14a26 26 0 0 1 9-20M29 28a26 26 0 0 1 37 24v10c0 5 0 9-1 13M9 54c-1-13 5-24 15-31M31 19a32 32 0 0 1 41 32v10M17 21a38 38 0 0 1 46 0"/></svg>`;
 let scanning = 0, charting = 0;
+let aimed = null; // a course set from a job's hologram: Burn stands out until it is pressed or the course changes
 function renderHelm() {
   const h = $('#helm'), busy = S.fire || S.stranded, f = S.flight, orbit = (S.phase === 'orbit' || S.phase === 'depart') && !f && !busy, to = courseTo(), fuelOk = !orbit || !to || courseState(to)[0];
   const st = busy ? 'dead' : f ? f.hold ? 'ready' : 'on' : to && fuelOk && S.phase !== 'ended' ? 'ready' : 'none', lab = st === 'on' ? 'Hold' : 'Burn';
   const why = busy ? (S.fire ? 'Fire in the engine room' : 'Engine dead') : S.phase === 'ended' ? 'The run is over' : !to && !f ? 'No destination. Pick a world on the star map' : !fuelOk ? courseState(to)[1] : f ? (f.hold ? 'Burn again' : 'Hold the burn') : `Burn for ${WORLDS[to].name}`;
-  h.className = st;
+  if (aimed && aimed !== to) aimed = null; h.className = st + (aimed && st === 'ready' && !f ? ' aim' : '');
   h.innerHTML = `<div class="scanrow"><button id="hGo" class="scan ${scanning ? 'read' : ''}" aria-disabled="${st === 'none' || st === 'dead'}" aria-label="${why}" title="${why}"><span class="glass">${PRINT}<i></i></span></button><b class="slab">${lab}</b><b class="slab chart">Star<br>map</b><button id="hMap" class="scan ${charting ? 'read' : ''} ${st === 'none' && orbit && !to ? 'pickme' : ''}" aria-label="Star map" title="Star map"><span class="glass">${PRINT}<i></i></span></button></div>
     <div class="hb">${orbit ? '<button class="hbtn ghost" id="hLand">Land</button><button class="hbtn ghost" id="hOut" title="Burn for deep space. Ends the run">Leave</button>' : '<button class="hbtn ghost" disabled>Land</button><button class="hbtn ghost" disabled>Leave</button>'}</div>`;
   $('#hGo').onclick = () => {
-    if (scanning) return; if (st === 'none' || st === 'dead') { snd.click(); return alert(why, 3500); } if (!f && !canLeave()) return;
+    if (scanning) return; if (st === 'none' || st === 'dead') { snd.click(); return alert(why, 3500); } if (st === 'ready') { clearHolos(); if (cardOpen) return; }
     if (f) { snd.click(); return holdBurn(); }
     scanning = 1; snd.click(); $('#hGo').classList.add('read'); setTimeout(() => { scanning = 0; if (S.flight || cardOpen && !canLeave()) return renderHelm(); snd.static(); burnNow(); renderHelm(); }, 750);
   };
@@ -1494,6 +1499,7 @@ function openMap(level, w) {
   closeCard(); mapPrev = 'bridge'; mapWorld = w || S.world || 'reach'; mapSel = null; mapTown = null; mapPick = S.seen.promiseJ && LIFE.aboard('J') ? ['J'] : [];
   setView('map');
   if (app) { L.map.removeChildren(); L.mapCur = buildMapLayer(level); L.map.addChild(L.mapCur); L.mapCur.alpha = 0; L.mapCur.scale.set(.85); tween(L.mapCur, { alpha: 1, scale: 1 }, 450); }
+  $('#mapClose').textContent = onPlanet() ? `Back to ${PLACES[S.place].name}` : 'Back to the bridge';
   mapLevel = level; renderMap();
 }
 function mapGo(level, fx, fy, out, w) {
@@ -1652,6 +1658,14 @@ function purse(o) {
    town it waits as a pin, so the store and everything else can be used first, and on the bridge a button brings it back while the
    flight waits. gate marks the ones you have to answer before you leave: an inspection, a question at the ramp, anything in flight. */
 let aside = [], flow = null, shopBack = null;
+// John, 2026-12-27: pressing Burn clears every open hologram. A choice made before the burn is only put aside: it stays on the amber
+// button, and neither the burn nor the flight waits for it. A question that comes up in flight still holds the flight.
+function clearHolos() {
+  for (let i = 0; cardOpen && i < 5; i++) { const el = cardOpen; dismiss(el); if (cardOpen === el) break; }
+  if (!S.flight) aside.forEach(a => { if (!a.place) { a.gate = false; a.late = 1; } });
+  if (S.detail && S.detail.type === 'job') S.detail = null;
+  refresh();
+}
 const asideHere = () => aside.filter(a => a.place === (onPlanet() ? S.place : null));
 // Runs fn as one scene, so its cards know where they came from.
 function scene(src, fn) { shopBack = null; till = ''; within({ src, keys: Object.keys(S.seen), n: 0 }, fn); }
@@ -1708,14 +1722,14 @@ function card(o) {
   else { el.style.left = '430px'; el.style.bottom = '470px'; }
   inCard = !o.raw;
   const who = o.who ? `<div class="who">${o.who.map(w => typeof w === 'string' ? face(w) : face(w.id, w)).join('')}<div class="nm"><b>${o.name || ''}</b>${o.sub || ''}</div></div>` : '';
-  el.innerHTML = money$(`${o.must ? '' : `<button class="x ${o.close ? '' : 'fold'}" aria-label="Close">×</button>`}${purse(o)}${who}${o.html || ''}${o.q ? `<p class="q">${o.q}</p>` : ''}${volRow(o.vol)}` +
+  el.innerHTML = money$(`${o.must ? '' : `<button class="x ${o.close ? '' : 'fold'}" aria-label="Close">×</button>`}${purse(o)}${who}${o.html || ''}${o.q ? `<p class="q">${o.q}</p>` : ''}${o.job ? BOARD.offer(o.job) : ''}${volRow(o.vol)}` +
     (o.opts || []).map((p, i) => {
       const missing = (p.need || []).filter(id => !(id === 'C' || !onPlanet() || has(id)));
       const dis = p.dis || missing.length;
       const oddsCls = p.odds >= 70 ? 'g' : p.odds < 45 ? 'r' : '';
       const cr = (/^(\d+) cr$/.exec(p.cost) || [])[1];
       const btn = `<button class="opt" data-i="${i}" ${p.need ? `data-need="${p.need.join(' ')}"` : ''} ${cr ? `data-cr="${cr}" ${p.dis && S.credits < cr ? 'data-poor="1"' : ''}` : ''} ${dis ? 'disabled' : ''}>${(p.need || []).map(id => face(gone(id) && LIFE && LIFE.stand(id) || id, { sm: 1, off: missing.includes(id) })).join('')}${p.icon ? `<span class="ic">${ICON[p.icon]}</span>` : ''}
-        <span class="lb">${p.t}${p.sub ? `<small>${p.sub}</small>` : ''}</span>${reacts(p.re)}${p.cost ? `<span class="cost">${p.cost}</span>` : ''}${p.odds != null ? `<span class="odds ${oddsCls}">${p.odds}%</span>` : ''}${p.risk != null ? `<span class="odds r">${p.risk}% fire</span>` : ''}</button>`, chip = p.vol ? volChip(p.vol) : ''; return chip ? `<div class="optw">${btn}${chip}</div>` : btn; // beside the option, not in it: it works when the option doesn't
+        <span class="lb">${p.t}${p.sub ? `<small>${p.sub}</small>` : ''}</span>${reacts(p.re)}${p.cost && !(o.job && o.job.pay && p.cost === `+${o.job.pay} cr`) ? `<span class="cost">${p.cost}</span>` : ''}${p.odds != null ? `<span class="odds ${oddsCls}">${p.odds}%</span>` : ''}${p.risk != null ? `<span class="odds r">${p.risk}% fire</span>` : ''}</button>`, chip = p.vol ? volChip(p.vol) : ''; return chip ? `<div class="optw">${btn}${chip}</div>` : btn; // beside the option, not in it: it works when the option doesn't
     }).join('') + (call || hang ? `<div class="cfoot">${back ? '<button type="button" class="cback">Back</button>' : ''}<button type="button" class="cend">End call${hang ? reacts(hang.re) : ''}</button></div>` : ''));
   inCard = false;
   if (LIFE && !o.raw) { const was = el.innerHTML, h = LIFE.say(was); if (h !== was) el.innerHTML = h; } // someone has left: name whoever covers for them
@@ -1738,7 +1752,7 @@ function outcome(o) {
   const deltas = ledger.length ? `<div class="deltas">${ledger.map(l => `<span class="dl ${l.cls || ''}">${l.txt}</span>`).join('')}</div>` : '';
   // an answer in a call goes back to the call. nav: then() is only the step before, not more story
   const call = o.call === undefined ? callNow : o.call, step = call && (!o.then || o.nav || o.then === refresh);
-  const el = card({ ...(step ? { call: { ...call, must: 0 }, close: true, ...(o.nav ? { back: o.then } : {}) } : { call: null }), raw: o.raw, line: o.line, talk: o.talk, who: o.who, name: o.name, sub: o.sub, html: `${o.roll ? `<div class="roll">${o.roll}</div>` : ''}${o.pic ? `<img class="cardpic" src="art/${o.pic}.jpg" alt="">` : ''}<p class="outcome">${o.txt}</p>${deltas}${step ? '' : `<button class="go">${o.go || 'Continue'}</button>`}` });
+  const el = card({ ...(step ? { call: { ...call, must: 0 }, close: true, ...(o.nav ? { back: o.then } : {}) } : { call: null }), raw: o.raw, line: o.line, talk: o.talk, who: o.who, name: o.name, sub: o.sub, html: `${o.roll ? `<div class="roll">${o.roll}</div>` : ''}${o.pic ? `<img class="cardpic" src="art/${o.pic}.jpg" alt="">` : ''}<p class="outcome">${o.txt}</p>${o.job ? BOARD.offer(o.job) : ''}${deltas}${step ? '' : `<button class="go">${o.go || 'Continue'}</button>`}` });
   if (!step) el.querySelector('.go').addEventListener('click', () => { ledger = []; closeCard(); inCall(call, () => within(el.flow || null, () => (o.then || (() => {}))())); refresh(); });
   ledger = []; save();
 }
@@ -1871,7 +1885,7 @@ const LEG = { in: 6, out: 4 };
 function startBurn(to) {
   if (typeof to !== 'string') to = null;
   if (!canLeave() || S.fire || S.stranded || S.flight || owed()) return;
-  closeCard();
+  closeCard(); if (S.detail && S.detail.type === 'job') S.detail = null;
   const leg = to ? 'hop' : S.phase === 'space' ? 'in' : 'out', total = leg === 'in' ? S.eta : leg === 'hop' ? Math.max(1, Math.ceil(hopH(S.world, to) * (S.seen.laced ? .5 : 1))) : LEG.out;
   const plan = {}, at = (h, id) => (plan[h] = plan[h] || []).push(id);
   const pool = [...(PODS.ready() ? ['pod'] : []), 'trader', 'lure', 'breach'].sort(() => Math.random() - .5); if (pool.includes('pod')) PODS.cur();
@@ -1903,7 +1917,7 @@ function startBurn(to) {
 function holdBurn() { if (owed()) return; if (S.flight) { S.flight.hold = !S.flight.hold; snd.burn(!S.flight.hold); refresh(); } }
 function flightTick(ms) {
   const f = S.flight; if (!f) return;
-  if (cardOpen || S.fire || S.stranded || asideHere().length) return;
+  if (cardOpen || S.fire || S.stranded || asideHere().some(a => !a.late)) return;
   if (f.queue.length) { const id = f.queue.shift(); EVENTS[id.split(':')[0]](id.split(':')[1]); save(); return; }
   if (f.hold || mapLevel || bigLog) return;
   f.acc += ms;
@@ -2162,7 +2176,7 @@ function bargain(o) {
   meet(o.npc); const r = S.res[o.npc], buy = o.deal === 'buy';
   const hg = has('J') ? 'J' : 'C', hodds = chance(30, 10, sk(hg, hg === 'J' ? 'Charm' : 'Lead')) + (r.att > 0 ? 10 : 0);
   const rodds = chance(30, 12, sk('C', 'Read')) + (has('I') ? 10 : 0);
-  card({ who: [{ id: o.npc, liar: d.read === 2 && d.liar }], name: r.name, sub: r.role, html: d.readTxt ? `<div class="roll">${d.readTxt}</div>` : '', q: o.q, vol: o.vol, close: true, opts: [
+  card({ who: [{ id: o.npc, liar: d.read === 2 && d.liar }], name: r.name, sub: r.role, html: d.readTxt ? `<div class="roll">${d.readTxt}</div>` : '', q: o.q, job: o.job && o.job(d), vol: o.vol, close: true, opts: [
     { t: o.t, sub: o.vol && !roomFor(o.vol) ? 'Hold full' : '', icon: buy ? 'coin' : 'crate', cost: `${buy ? '' : '+'}${d.price} cr`, dis: buy && S.credits < d.price || !!o.vol && !roomFor(o.vol), fn: () => { money(buy ? -d.price : d.price); o.done(d); } },
     ...(d.haggled ? [] : [{ t: buy ? `Offer ${o.alt}` : `Ask ${o.alt}`, need: [hg], odds: hodds, fn: () => { d.haggled = 1; const c = check([hg], hodds, 'haggle'); if (c.ok) d.price = o.alt; else att(o.npc, -1); outcome({ who: [{ id: o.npc }], name: r.name, roll: c.txt, txt: c.ok ? o.yes : o.no, then: () => bargain(o) }); } }]),
     ...(o.liarP && !d.read ? [{ t: 'Read them first', need: ['C'], odds: rodds, fn: () => { const ok = roll(rodds); d.read = ok ? 2 : 1; d.readTxt = `You · read people · ${rodds}% · ${ok ? (d.liar ? 'lying' : 'straight') : 'can\'t tell'}`; if (ok && d.liar) meet(o.npc, o.lieNote); bargain(o); } }] : []),
@@ -2214,7 +2228,7 @@ const yards = () => S.seen.yards ? seenCard('There are only cranes and Core offi
 function hesper() {
   meet('hesper');
   if (S.seen.pim) return seenCard(S.seen.pimDone ? 'I heard from Hollin. Pim\'s safe. <em>Thank you.</em>' : 'Please look after him.', 'hesper');
-  card({ who: [{ id: 'hesper' }], name: 'Hesper Lane', sub: 'Farmer', q: 'My nephew Pim has been called up. <em>They\'re sending him to the army on Friday.</em> The people on Hollin would hide him. I\'ve got five hundred credits, and that\'s everything.', close: true, prob: { k: 'levy', win: r => { S.seen.pim = 1; S.seen.pimDone = 1; money(300); att('hesper', 3); mood('S', 6); mood('I', 6); good('millbrook', 2); travel(`Kept Pim Lane out of the levy: ${r.title.toLowerCase()}`); return 'Pim can stay at home. Hesper pays you three hundred, and she can\'t stop crying.'; }, lose: () => { att('hesper', -1); return 'His name is still on the list.'; } }, opts: [
+  card({ who: [{ id: 'hesper' }], name: 'Hesper Lane', sub: 'Farmer', q: 'My nephew Pim has been called up. <em>They\'re sending him to the army on Friday.</em> The people on Hollin would hide him. I\'ve got five hundred credits, and that\'s everything.', close: true, job: { id: 'pim', from: 'hesper', place: 'deep', pay: 500 }, prob: { k: 'levy', win: r => { S.seen.pim = 1; S.seen.pimDone = 1; money(300); att('hesper', 3); mood('S', 6); mood('I', 6); good('millbrook', 2); travel(`Kept Pim Lane out of the levy: ${r.title.toLowerCase()}`); return 'Pim can stay at home. Hesper pays you three hundred, and she can\'t stop crying.'; }, lose: () => { att('hesper', -1); return 'His name is still on the list.'; } }, opts: [
     { t: 'Take Pim to Hollin Deep', icon: 'door', cost: '+500 cr', re: { I: 1, S: 1 }, fn: () => {
       S.seen.pim = 1; S.pass = 'pim'; money(500); meet('pim', 'Hiding from the Core levy, on our ship'); att('hesper', 1); mood('S', 4); mood('I', 3);
       S.jobs.push({ id: 'pim', short: 'Hide Pim on Hollin', place: 'deep', from: 'hesper', pay: 500, status: 'Pim is aboard. Get him to Hollin Deep before an inspection finds him' });
@@ -2264,7 +2278,7 @@ const villas = () => S.seen.villas ? seenCard('There are twice as many guards si
 function marn() {
   meet('marn');
   if (S.seen.letter) return seenCard('Give Kesh my love. Tell her I still look after the names.', 'marn');
-  card({ who: [{ id: 'marn' }], name: 'Widow Marn', sub: 'Keeps the war memorial', q: 'You\'re from the rim, aren\'t you? Will you take a letter to Mother Kesh, on Hollin? <em>The Core mustn\'t see it.</em>', close: true, opts: [
+  card({ who: [{ id: 'marn' }], name: 'Widow Marn', sub: 'Keeps the war memorial', q: 'You\'re from the rim, aren\'t you? Will you take a letter to Mother Kesh, on Hollin? <em>The Core mustn\'t see it.</em>', close: true, job: { id: 'letter', from: 'marn', place: 'deep', pay: null }, opts: [
     { t: 'Carry the letter', re: { S: 1 }, fn: () => { S.seen.letter = 1; S.seen.bunker = 1; mood('S', 3); att('marn', 1);
       S.jobs.push({ id: 'letter', short: 'Letter for Mother Kesh', place: 'deep', from: 'marn', pay: null, status: 'Sealed. Hand it to Mother Kesh at Hollin Deep' });
       travel('Took Widow Marn\'s letter for Hollin'); outcome({ who: [{ id: 'marn' }], name: 'Widow Marn', txt: 'She lowers her voice. "If you ever need guns, there\'s a <em>bunker under the orchard at Copse End</em>. We never told the Core about it."', then: hub }); } },
@@ -2622,7 +2636,7 @@ function crane() {
     { t: 'Ask who buys the Guild\'s kessit', fn: () => { learn('crane'); meet('crane', 'Says a Core Containment Office buys all the Guild\'s kessit'); outcome({ who: [{ id: 'crane' }], name: 'Odell Crane', txt: '"The Core does. It\'s an office called Containment. They buy every drop, at three times the price. <em>They won\'t say what they\'re containing.</em>"', then: hub }); } },
     { t: 'Leave', fn: hub } ] });
   if (done) return seenCard(done.done ? '"It was good doing business with you. Come back when you need work."' : '"Take it to Port Ashby. And don\'t open the drums."', 'crane');
-  bargain({ vol: 2, key: 'crane', npc: 'crane', deal: 'sell', price: 900, alt: 1200, liarP: 40, t: 'Haul 20 m³ to Port Ashby', lieNote: 'He\'s selling kessit behind the Guild\'s back. The buyer may be a Core trap',
+  bargain({ vol: 2, key: 'crane', npc: 'crane', deal: 'sell', price: 900, alt: 1200, liarP: 40, t: 'Haul 20 m³ to Port Ashby', job: d => ({ id: 'kessit', from: 'crane', place: 'ashby', pay: d.price, on: 2 }), lieNote: 'He\'s selling kessit behind the Guild\'s back. The buyer may be a Core trap',
     q: 'I need two drums taken to a buyer at Port Ashby. <em>There won\'t be any paperwork, so don\'t ask.</em> Nine hundred when you deliver.', yes: '"All right, twelve. But you\'d better be fast."', no: '"No, nine. Plenty of other people want this job."',
     done: d => { S.credits -= d.price; ledger = []; if (cargoT() + 2 > CAP) return outcome({ txt: 'No room in the hold for two drums.', then: hub });
       S.cargo.kessit = (S.cargo.kessit || 0) + 2; S.crane = { pay: d.price, sting: d.liar };
@@ -2813,9 +2827,9 @@ function pikeMeet() {
   }
   const haggle = chance(30, 10, sk('C', 'Lead')) + (has('J') ? 10 : 0);
   card({ who: [{ id: 'pike', liar: S.job.liar }], name: 'Halden Pike', sub: 'Salt company factor', html: `<div class="roll">${S.job.readTxt}</div>`,
-    q: 'A Core ship crashed in the west flats with a crate of fever serum. <em>I want you to bring it to me</em> before customs gets there. Nine hundred.',
+    q: 'A Core ship crashed in the west flats with a crate of fever serum. <em>I want you to bring it to me</em> before customs gets there. Nine hundred.', job: { id: 'med', from: 'pike', pay: S.job.pay, legs: [{ p: 'flats', a: 'Collect the serum', t: .4 }, { p: 'saltmere', a: 'Bring it to Pike', t: -.4 }] },
     opts: [
-      { t: 'Take the job', vol: { t: .4, hot: 1, whole: 1 }, icon: 'crate', cost: `${S.job.pay} cr`, re: { J: 1 }, fn: () => takeJob() },
+      { t: 'Take the job', vol: { t: .4, hot: 1, whole: 1 }, icon: 'crate', cost: `+${S.job.pay} cr`, re: { J: 1 }, fn: () => takeJob() },
       ...(S.seen.haggled ? [] : [{ t: 'Twelve hundred, or we\'re leaving', need: has('J') ? ['C', 'J'] : ['C'], odds: haggle, fn: () => { S.seen.haggled = 1; const r = check(has('J') ? ['C', 'J'] : ['C'], haggle, 'haggle'); if (r.ok) S.job.pay = 1200; else att('pike', -1); job('med').pay = S.job.pay; outcome({ who: [{ id: 'pike', liar: S.job.liar }], name: 'Halden Pike', roll: r.txt, txt: r.ok ? '"All right, twelve. Don\'t make me regret it."' : '"No, nine. Take it or leave it."', then: pikeMeet }); } }]),
       { t: 'We don\'t do that kind of work', fn: hub },
     ] });
@@ -2973,7 +2987,7 @@ function gwho() {
     markNew('JOBS'); if (o.k === 'rider') for (const [i, v] of Object.entries(RIDERS[o.rider][1])) mood(i, v * 3); travel(`Took a job from ${P.name}`);
     outcome({ who: [{ id: w }], name: P.name, txt: half ? '"All right, half now." The money is real.' : `"${away}. ${o.days} days."`, then: hub }); };
   const full = cargoT() + o.t > CAP;
-  card({ who: [{ id: w, liar: d.read === 2 && P.liar }], name: P.name, sub: P.role, html: d.txt ? `<div class="roll">${d.txt}</div>` : '', q: `${jobQ(o)}<br><span style="font-size:.8em;opacity:.75">${away} · ${o.days} days</span>`, vol: o.t ? { t: o.t, hot: o.k === 'sealed', whole: o.k === 'sealed' } : null, close: true, opts: [
+  card({ who: [{ id: w, liar: d.read === 2 && P.liar }], name: P.name, sub: P.role, html: d.txt ? `<div class="roll">${d.txt}</div>` : '', q: jobQ(o), job: { id: 'g0', from: w, place: o.to, pay: o.pay, days: o.days, on: o.t, g: { k: o.k, t: o.t } }, vol: o.t ? { t: o.t, hot: o.k === 'sealed', whole: o.k === 'sealed' } : null, close: true, opts: [
     { t: 'Take it', sub: full ? 'Hold full' : '', dis: full, icon: o.k === 'rider' ? 'door' : 'crate', cost: `+${o.pay} cr`, re: o.k === 'rider' ? RIDERS[o.rider][1] : o.k === 'sealed' ? { S: -1, J: 1 } : null, fn: () => { if (o.k === 'sealed') { mood('S', -2); mood('J', 2); } take(false); } },
     { t: 'Half up front', sub: full ? 'Hold full' : '', dis: full || d.asked, need: ['C'], odds: lead, fn: () => { d.asked = 1; const c = check(['C'], lead, 'lead'); if (c.ok) return take(true); att(w, -1); outcome({ who: [{ id: w }], name: P.name, roll: c.txt, txt: '"No. You get paid when it gets there."', then: gwho }); } },
     ...(d.read ? [] : [{ t: 'Read them first', need: ['C'], odds: rodds, fn: () => { const ok = roll(rodds); d.read = ok ? 2 : 1; d.txt = `You · read people · ${rodds}% · ${ok ? (P.liar ? 'they don\'t mean to pay' : 'straight') : 'can\'t tell'}`; if (ok && P.liar) meet(w, 'Doesn\'t mean to pay. Lying'); gwho(); } }]),
@@ -3058,7 +3072,7 @@ function garrive() {
   const id = S.place, k = GT(id).kind, key = 'a_' + id; S.jobs.forEach(j => { if (j.g && !j.done && j.place === id) markNew('JOBS'); });
   if (S.seen[key] && k !== 'silent' && !S.seen['h_' + id] && roll(heldRisk())) return heldTown(id);
   if (S.seen[key] || !(DEEP_IN[id] || FIRST_IN[k])) return hub();
-  S.seen[key] = 1; (DEEP_IN[id] || FIRST_IN[k])(id);
+  S.seen[key] = 1; if (DEEP_IN[id] || !CONTACTS.ASKS.door(k, Object.keys(S.seen).filter(x => x !== key && /^a_/.test(x) && (GT(x.slice(2)) || {}).kind === k).length)) (DEEP_IN[id] || FIRST_IN[k])(id);
 }
 for (const p of Object.values(SEC.places)) {
   const id = p.id, K = GEN.KINDS[p.kind], sp = genScene(id).spots, tr = GEN.trade(p);
@@ -3471,7 +3485,7 @@ CONTACTS = window.RimContacts({ get S() { return S; }, inCall, callNow: () => ca
 RANGE.asks();
 Object.assign(EVENTS, CONTACTS.events); Object.assign(ICON, CONTACTS.icons);
 for (const k in PLACES) (GROUND[k] = GROUND[k] || []).push({ t: 'Hand over', x: 820, y: 1000, show: () => !!CONTACTS.ready(k), hotIf: () => true, fn: () => CONTACTS.handOver(k) }); // goods promised to a contact
-BOARD = window.RimJobs({ warp: () => YARD ? YARD.warp() : 1, quick: () => MATES ? MATES.quick() : 1, msg, inBelt, facePic: id => PORTRAIT.has(id) ? facePath(id) : S.res[id] && S.res[id].hand ? RANGE.face1(id) : '', ship: id => RANGE.card1(id), isContact: id => CONTACTS.isContact(id), callContact: (id, from) => CONTACTS.call(id, 0, { from }), planetImg, sysName, secName: w => MAPS[secOf(sysOf(w))].title, stowed, volChip, volRow, fuelMul, get S() { return S; }, PLACES, WORLDS, SEC, GEN, ECO, CREW, RIDERS, card, outcome, money, mood, fuel, part, note, travel, alert, chance, roll, check, sk, snd, hours, day, hh, good, att, meet, hub, cargoT, sysOf, jumpDays, hopH, worldOf, gJob, gName, cap, A, sec, markNew, CUR, ICO, heldRisk, jobKey: 1, risk: () => BR.risk().f });
+BOARD = window.RimJobs({ courseState, warp: () => YARD ? YARD.warp() : 1, quick: () => MATES ? MATES.quick() : 1, msg, inBelt, facePic: id => PORTRAIT.has(id) ? facePath(id) : S.res[id] && S.res[id].hand ? RANGE.face1(id) : '', ship: id => RANGE.card1(id), isContact: id => CONTACTS.isContact(id), callContact: (id, from) => CONTACTS.call(id, 0, { from }), planetImg, sysName, secName: w => MAPS[secOf(sysOf(w))].title, stowed, volChip, volRow, fuelMul, get S() { return S; }, PLACES, WORLDS, SEC, GEN, ECO, CREW, RIDERS, card, outcome, money, mood, fuel, part, note, travel, alert, chance, roll, check, sk, snd, hours, day, hh, good, att, meet, hub, cargoT, sysOf, jumpDays, hopH, worldOf, gJob, gName, cap, A, sec, markNew, CUR, ICO, heldRisk, jobKey: 1, risk: () => BR.risk().f });
 EVENTS.tail = id => BOARD.tail(id);
 for (const k in PLACES) GROUND[k].push({ get t() { return BOARD.label(k); }, board: 1, x: 690, y: 930, show: () => !!BOARD.here(k), hotIf: () => true, fn: () => BOARD.run(k) }); // the next stop of a job from the board
 LIFE = window.RimCrew({ off: id => !!YARD && YARD.off(id), get S() { return S; }, card, outcome, mood, money, fuel, note, alert, markNew, travel, msg, news, roll, chance, check, sk, good, hours, meet, face, CREW, PLACES, GRADE, moodWord, moodCol, doing, knows, learn, deep, day, snd, hub, has, cargoT, gName,

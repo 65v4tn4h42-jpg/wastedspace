@@ -105,7 +105,7 @@ window.RimArc = api => {
   function callCoat(k) {
     const a = st(), p = PLACES[NEAR[k]]; a.coatAt = NEAR[k]; mark();
     S().jobs.push({ id: 'coat', short: 'Collect a coat', place: a.coatAt, by: p.name, pay: null, status: 'An old man left it there and said it belongs to Ines\'s family. Bring Ines with you' });
-    msg(p.name, `Is there someone called Ines on your ship? An old man left his coat here for her. He had no ship and no bags. He said his daughter would be passing through. <em>How did he know you were coming?</em>`); markNew('JOBS');
+    msg(p.name, `Is there someone called Ines on your ship? An old man left his coat here for her. He had no ship and no bags. He said his daughter would be passing through. <em>How did he know you were coming?</em>`, { job: 'coat', offer: 1 }); markNew('JOBS');
   }
   function coat() {
     const a = st(), p = PLACES[a.coatAt], j = S().jobs.find(x => x.id === 'coat'); if (!has('I')) return card({ name: 'The front desk', close: true, q: 'A grey coat is hanging on a peg. "It\'s for his daughter," says the clerk. "He made me promise to give it to her. <em>I didn\'t dare say no to him. I don\'t know why.</em>"' });
