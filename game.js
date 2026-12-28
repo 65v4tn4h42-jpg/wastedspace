@@ -1818,7 +1818,7 @@ function putAside(el) {
 function bringBack(a) {
   aside = aside.filter(x => x !== a); if (S.later && a.place) delete S.later[a.place]; closeCard(); a.el.querySelectorAll('.opt[data-need]').forEach(b => { if (onPlanet() && b.dataset.need.split(' ').some(gone)) b.remove(); }); a.el.querySelectorAll('.purse b').forEach(b => { b.innerHTML = money$(creds()); });
   a.el.querySelectorAll('.opt').forEach(b => { const n = +b.dataset.cr; if (n) b.disabled = b.dataset.poor ? S.credits < n : b.disabled || S.credits < n; });
-  $('#cards').append(...a.light, a.el); cardOpen = a.el; if (a.el.fig) a.el.fig.wake(); if (BR) BR.sync(); paintAside();
+  $('#cards').append(...a.light, a.el); cardOpen = a.el; if (a.el.fig) { a.el.fig.wake(); a.el.put(); RimBig.card(a.el, a.el.fig, a.el.put); } if (BR) BR.sync(); paintAside();
 }
 // Something here needs an answer first: show it. True if there was.
 function owed() { const a = asideHere().filter(a => a.gate).pop(); if (a) bringBack(a); return !!a; }
@@ -1878,7 +1878,7 @@ function card(o) {
     const p = o.opts[+b.dataset.i]; go(p.off ? null : call, p.look ? () => lookCard(p) : p.fn);
   });
   if (fig) {
-    if (glass && !RimPocket.on) { const side = document.createElement('div'); side.className = 'gside'; side.append(...el.childNodes); el.append(fig, side); el.classList.remove('wide'); el.classList.add('gholo'); } else if (RimPocket.on) fig.over(el, $('#deck')); else { const top = el.querySelector('.who') || el.querySelector('h3.shop') || el.querySelector('.x'); if (top) top.after(fig); else el.prepend(fig); }
+    const put = () => { if (glass && !RimPocket.on) { let side = el.querySelector(':scope>.gside'); if (!side) { side = document.createElement('div'); side.className = 'gside'; side.append(...el.childNodes); el.append(side); } side.before(fig); el.classList.remove('wide'); el.classList.add('gholo'); } else if (RimPocket.on) fig.over(el, $('#deck')); else { const top = el.querySelector('.who') || el.querySelector('h3.shop') || el.querySelector('.x'); if (top) top.after(fig); else el.prepend(fig); } }; put(); RimBig.card(el, fig, put); el.put = put;
     el.fig = fig; if (gads.length) { mark(gads[0]); el.addEventListener('pointerover', e => { const b = e.pointerType === 'mouse' && e.target.closest('.opt[data-gad]'); if (b) fig.show(b.dataset.gad); }); }
   }
   el.light = light; $('#cards').append(...light, el); cardOpen = el; BR.sync(); paintAside();
@@ -1897,7 +1897,7 @@ function seeCard(k) {
   if (!canLeave() || !RimShip.has(k)) return; const up = k.startsWith('up:') && YARD.UP[k.slice(3)], it = up || INV.ITEMS[k];
   card({ close: true, ship: { gads: [k] }, html: `<h3 class="shop">${it ? it.n : RimShip.G[k].n}</h3><p class="q">${it ? it.does : SEE[k] || ''}</p>`, opts: [] });
 }
-function closeCard() { hidePeek(); $('#cards').innerHTML = ''; cardOpen = null; if (BR && S) { BR.sync(); paintAside(); } }
+function closeCard() { hidePeek(); $('#cards').innerHTML = ''; RimBig.closed(); cardOpen = null; if (BR && S) { BR.sync(); paintAside(); } }
 function outcome(o) {
   if (o.txt && Object.keys(acting).length) o = { ...o, txt: actPro(o.txt, acting, o.who) };
   const deltas = ledger.length ? `<div class="deltas">${ledger.map(l => `<span class="dl ${l.cls || ''}">${l.txt}</span>`).join('')}</div>` : '';
@@ -3565,7 +3565,7 @@ const CONTROLS = '#side,#log,#helm,#needs,#feedBar,#hold,#core,#lights,#life,#wa
   const holos = [$('#jobHolo'), $('#holdHolo')], job = () => holos.find(h => h.classList.contains('on') && h.getClientRects().length); // the open job or hold, over the windshield
   const box = () => bigLog || cardOpen || job(), shut = b => b === bigLog ? toggleBig() : b === cardOpen ? dismiss(b) : holos.includes(b) && (S.detail = null, refresh());
   addEventListener('pointerdown', e => {
-    down = null; const b = box(), t = e.target; if (!b || !(t instanceof Element) || t.closest('.card,.hfig,.hship,.logbig,#jobHolo,#holdHolo,#later,#sndBtn,#pkSwap,#intro,#film') || e.button) return;
+    down = null; const b = box(), t = e.target; if (!b || !(t instanceof Element) || t.closest('.card,.hfig,.hship,#shipBig,.logbig,#jobHolo,#holdHolo,#later,#sndBtn,#pkSwap,#intro,#film') || e.button) return;
     const typing = b.contains(document.activeElement) && document.activeElement.matches('input,textarea'), press = t.closest(CONTROLS) && t.closest('button,a,[data-go],[data-crew],[data-part],[data-c],[role=button]');
     const r = holos.includes(b) && b.getBoundingClientRect(), on = r && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom; if (r && (press || t.closest('#side'))) return; // the left screen goes with the job
     down = { b, typing, press, on, x: e.clientX, y: e.clientY }; if (!press) e.stopPropagation(); if (typing) document.activeElement.blur(); // the first tap only puts the keyboard away
