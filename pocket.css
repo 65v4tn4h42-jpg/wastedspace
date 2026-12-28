@@ -1,6 +1,8 @@
 /* The phone layout (pocket.js). Everything here is under body.pk, except the button that switches layouts. */
 #deck,#pkTop{display:none}
 #pkSwap{position:fixed;right:8px;top:8px;z-index:70;width:44px;height:44px;border-radius:50%;font-size:22px;line-height:1;color:#d8ccb4;background:rgba(0,0,0,.6);border:1px solid rgba(255,230,190,.25)}#pkSwap[hidden]{display:none}
+/* the round button sits over the corner: the map and town buttons there make room for it */
+body:not(.pk):has(#pkSwap:not([hidden])) :is(#mapClose,#sTools){right:112px}
 .pk #pkSwap{top:6px;right:8px;bottom:auto;width:40px;height:40px;font-size:18px;z-index:12}
 .pk.wide #pkSwap{right:auto;left:104px}
 .pk #stage{left:0;top:0;transform-origin:0 0}
