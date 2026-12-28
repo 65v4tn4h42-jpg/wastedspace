@@ -9,7 +9,7 @@
   const OFF = .85, HOURS = 48, r5 = n => Math.round(n / 5) * 5;
   // What a town pays for 10 m³ of something it has no use for: a share of the usual price for goods, and set prices for special
   // cargo, all below what they cost to buy. A new kind of S.cargo needs a line in ODD, or no store will take it.
-  const TAKE = .58, TAKE_CORE = .5, ODD = { cores: 170, seed: 120, arms: 420, crystal: 150, kessit: 420, quick: 1800, gas: 200, ice: 50, oil: 330 }, FOOD = 40, KEEP = 5;
+  const TAKE = .58, TAKE_CORE = .5, ODD = { cores: 170, seed: 120, arms: 420, crystal: 150, kessit: 420, quick: 1800, gas: 200, ice: 50, oil: 330 }, FOOD = 35, KEEP = 5;
   root.RimStores = function (a) {
     const S = () => a.S, last = {};
     const deals = () => S().haggle = S().haggle || {};
@@ -78,6 +78,7 @@
       for (const e of T.sell) if (e.k) { const v = (a.special(e.k).find(b => b[0] === id) || [])[1]; e.icon = a.market().icon(e.k); if (v) e.sub = (e.sub || '') + a.market().sellLine(e.k, v); } // sold with a scene of their own
       T.sell.push(...sellRows(o, x < 1 ? 1 : x, again, T.sell.map(e => e.k).filter(Boolean)));
 
+      if (!o.core && !o.quiet && a.rumors) { const b = T.goods.length ? T.goods : T.sell; if (b.length) b.push(a.rumors(again)); }
       const tabs = Object.keys(TABS).filter(k => T[k].length); if (!tabs.includes(last[key])) last[key] = tabs[0];
       const on = last[key], opts = T[on] ? [...T[on]] : [];
       if (!o.core && !d && (on === 'food' || on === 'ship')) opts.push(haggle(id, again));

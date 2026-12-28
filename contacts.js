@@ -68,7 +68,7 @@ window.RimContacts = api => {
     wren: { k: 'friend', hi: '"Captain! Where are you now?"', chat: ['"I tell everyone here about the places we went. My grandmother doesn\'t believe half of it."'] },
     ismene: { k: 'friend', hi: '"Captain, how nice. How is the crew?"', chat: ['"I still set too many places at the table. I got used to all of you."'] },
   });
-  const ROLE = { Broker: 'trade', 'Market warden': 'trade', 'Co-op head': 'farm', Grower: 'farm', Fixer: 'fix', Fence: 'fix', Scrapper: 'yard', 'Yard boss': 'yard', Researcher: 'keeper', 'Survey lead': 'keeper', Doctor: 'heal', 'Head healer': 'heal', 'Shift boss': 'works', Foreman: 'works', 'Plant chief': 'fuel', 'Valve master': 'fuel', Registrar: 'core', 'Core Agent': 'core', Harbourmaster: 'trade', 'Net boss': 'trade', 'Fire warden': 'fuel', 'Head girl': 'farm', Keeper: 'keeper', Judge: 'fix' };
+  const ROLE = { Broker: 'trade', 'Market warden': 'trade', 'Co-op head': 'farm', Grower: 'farm', Fixer: 'fix', Fence: 'fix', Scrapper: 'yard', 'Yard boss': 'yard', Researcher: 'keeper', 'Survey lead': 'keeper', Doctor: 'heal', 'Head healer': 'heal', 'Shift boss': 'works', Foreman: 'works', 'Plant chief': 'fuel', 'Valve master': 'fuel', Registrar: 'core', 'Core Agent': 'core', Harbourmaster: 'trade', 'Net boss': 'trade', 'Fire warden': 'fuel', 'Head girl': 'farm', Keeper: 'keeper', Judge: 'fix', 'Claims boss': 'works', 'Union head': 'works', 'Race steward': 'yard', Boatbuilder: 'yard', Dealer: 'fix', Owner: 'farm', Cook: 'heal' };
   const KIND = {
     core: { hi: ['"State your registration. Oh, it\'s you."', '"I hope this is official business."'], chat: ['"I write reports nobody reads, about places nobody goes. You\'re the most interesting thing that\'s happened to me this week, and that\'s not a compliment."'] },
     fix: { hi: ['"Who gave you this number? All right. I trust them."', '"Don\'t say what it is on the radio. I\'ll know what you mean."'], chat: ['"Somebody offered me an honest job once, at a desk by a window. I still think about it."'] },
@@ -100,8 +100,8 @@ window.RimContacts = api => {
   const say = (id, txt, o = {}) => outcome({ who: o.who || [{ id }], name: o.name || nm(id), sub: o.sub || R(id).role, roll: o.roll, txt, job: o.job, then: o.then });
 
   /* ------------------------------------------------------------- goods */
-  let mk = null; // where each good is bought and sold
-  const mkt = () => { if (!mk) { mk = { buy: {}, sell: {} }; for (const p of Object.values(SEC.places)) { if (GEN.KINDS[p.kind].dark) continue; const tr = GEN.trade(p); for (const g in tr) for (const s of ['buy', 'sell']) if (tr[g][s]) (mk[s][g] = mk[s][g] || []).push([p.id, tr[g][s]]); } } return mk; };
+  let mk = null, mkT = -1; // where each good is bought and sold, at today's prices
+  const mkt = () => { if (!mk || mkT !== S().t) { mkT = S().t; mk = { buy: {}, sell: {} }; for (const p of Object.values(SEC.places)) { if (GEN.KINDS[p.kind].dark) continue; const tr = GEN.trade(p); for (const g in tr) for (const s of ['buy', 'sell']) if (tr[g][s]) (mk[s][g] = mk[s][g] || []).push([p.id, tr[g][s]]); } } return mk; };
   const far = pl => sysOf(worldOf(pl)) === sysOf(S().world) ? 0 : jumpDays(S().world || 'reach', worldOf(pl));
   const near = (s, g) => (mkt()[s][g] || []).map(([p, v]) => [p, v, far(p)]).sort((a, b) => a[2] - b[2] || (s === 'buy' ? a[1] - b[1] : b[1] - a[1]));
   const at = pl => `${PLACES[pl].name}, ${WORLDS[worldOf(pl)].name}`;
@@ -411,7 +411,7 @@ window.RimContacts = api => {
       ord.map(j => `<p>▸ ${A('job:' + j.id, j.short)}</p>`).join('') + (t ? `<p>${CREW[t].name}'s, from before.</p>` : '') + (c.how && c.how.trim() ? `<p class="mute">${c.how}.</p>` : '') + r.notes.map(n => `<p class="${/lying|lied|hostile/i.test(n) ? 'warn' : ''}">▸ ${n}</p>`).join('');
   }
   const waiting = () => !quiet() && st().in.some(x => !stale(x));
-  return { toList, TALK, WORDS, GIFT, ASKS, friends, helpers, spend, willing, move, persuade, gift, list, detail, waiting, first: () => st().in.find(x => !stale(x)), debt, open, favour, call, tick, waitFor, pass, plan, handOver, ready, isContact, st, ASK, LINKS, INB, FLY, ids, asks, lag, heldVoice, events: { con: k => FLY[k]() }, icons: {
+  return { kindOf: kind, toList, TALK, WORDS, GIFT, ASKS, friends, helpers, spend, willing, move, persuade, gift, list, detail, waiting, first: () => st().in.find(x => !stale(x)), debt, open, favour, call, tick, waitFor, pass, plan, handOver, ready, isContact, st, ASK, LINKS, INB, FLY, ids, asks, lag, heldVoice, events: { con: k => FLY[k]() }, icons: {
     talk: '<svg viewBox="0 0 32 32" fill="none" stroke="#ffc65a" stroke-width="2" stroke-linejoin="round"><path d="M4 6h24v15H15l-7 6v-6H4z"/><path d="M10 12h12M10 16h7"/></svg>',
     eye: '<svg viewBox="0 0 32 32" fill="none" stroke="#c9d4ff" stroke-width="2"><path d="M3 16s5-9 13-9 13 9 13 9-5 9-13 9S3 16 3 16z"/><circle cx="16" cy="16" r="4"/></svg>' } };
 };

@@ -4,7 +4,7 @@
 // KIND: it has a name, a color and an icon, used everywhere the good is shown. A good with no class shows a plain crate.
 // Special cargo (S.cargo) has a class here too, and the towns that pay well for it are listed in CARGO in game.js.
 //
-// Prices are not set here. quote() reads the same numbers the stores pay: the town's own price, booms, Core orders, and how much of it
+// Prices are not set here, and what moves them is in trade.js. quote() reads the same numbers the stores pay: the town's own price, booms, Core orders, and how much of it
 // the town has bought lately. Loads after bounty.js and before game.js.
 (function (root) {
   const B = root.RimBounty, G = root.RimGen, ECO = root.RimEco;
@@ -22,17 +22,17 @@
   KIND.gem.n = 'Crystal and mineral'; KIND.tar.n = 'Oil and fuel';
   const CLASS = {};
   const put = (k, s) => s.split(' ').forEach(g => CLASS[g] = k);
-  put('food', 'grain salt spice nightwheat patseed tellhoney winterfruit keepbread glowsugar redcorn seed stores');
-  put('water', 'water lungkelp rainseed dewbead cores ice');
-  put('cloth', 'hides cloth memcloth hushfelt darkcloth cliffhemp ghostbark nightwool');
-  put('build', 'timber glass holdfast rootbrick featherstone clearsheet burnlac');
-  put('metal', 'ore coldweld cinderfoam bootmetal slowsteel quick');
+  put('food', 'grain salt spice nightwheat patseed tellhoney winterfruit keepbread glowsugar redcorn seed stores quickbarley bellsyrup slowapples');
+  put('water', 'water lungkelp rainseed dewbead cores ice trueice');
+  put('cloth', 'hides cloth memcloth hushfelt darkcloth cliffhemp ghostbark nightwool sailweed');
+  put('build', 'timber glass holdfast rootbrick featherstone clearsheet burnlac windowstone');
+  put('metal', 'ore coldweld cinderfoam bootmetal slowsteel quick brightore sidelead');
   put('power', 'nightglass windcell splicevine sunsalt emberstone heavyice coldwire heliumdust firework');
-  put('tool', 'tools signink stormglass parts');
+  put('tool', 'tools signink stormglass parts mockpaint ashsoap');
   put('med', 'meds frostblood bathculture sleepsalt kessit serum');
   put('leaf', 'mendleaf tellmoss lulltea');
   put('gem', 'clockstone bitterspar echostone tallystone crystal pearl');
-  put('tar', 'calmoil gas oil');
+  put('tar', 'calmoil gas oil slickwax');
   put('arms', 'arms');
 
   const bare = k => k.slice(0, 2) === 'g-' ? k.slice(2) : k; // 'g-grain' (holds.js) or 'grain'
@@ -74,10 +74,11 @@
     function buyLine(k, v) { const l = buyers(k), A = average(k); return l.length ? L(`${per(v)} a m³. Sells for about <b class="mk ${A.v > v ? 'up' : 'dn'}">${per(A.v)}</b>${A.near ? '' : ' elsewhere'}`) + L(bestTxt(l[0])) : L(`${per(v)} a m³. Nobody is looking for it`); }
     // the whole picture, one block for each cluster: the average, and the town that pays the most
     function table(k) {
-      const l = buyers(k), me = secOf(home()), secs = [...new Set([me, ...l.map(x => x.sec)])]; if (!l.length) return '<p class="mute">No town is looking for this. Any market will take it, but they won\'t pay much.</p>';
+      const l = buyers(k), me = secOf(home()), secs = [...new Set([me, ...l.map(x => x.sec)])]; if (!l.length) return '<p class="mute">No town is looking for this. any market will take it, but they won\'t pay much.</p>' + notes(k);
       return `<div class="mkt">${secs.map(s => { const q = l.filter(x => x.sec === s), x = q[0], n = x ? secName(x.w) : secName(home()), boom = x && a.boomEnd(x.w);
-        return `<div class="${x && x === l[0] ? 'top' : ''}"><p class="mkh"><span>${CLUSTER}${n}</span><em>${x ? `average ${per(mean(q))}` : 'nobody wants it'}</em></p>` + (x ? `<p class="mkb"><span><b>${a.PLACES[x.id].name}</b><i>${PLANET}${a.worldName(x.w)}</i></span><em>${per(x.v)}<small>${dist(x)}</small></em></p>${x === l[0] || boom ? `<p class="mkn">${[x === l[0] ? 'Highest price today' : '', boom ? `booming until day ${boom}` : ''].filter(Boolean).join(', ')}</p>` : ''}` : '') + '</div>'; }).join('')}</div>`;
+        return `<div class="${x && x === l[0] ? 'top' : ''}"><p class="mkh"><span>${CLUSTER}${n}</span><em>${x ? `average ${per(mean(q))}` : 'nobody wants it'}</em></p>` + (x ? `<p class="mkb"><span><b>${a.PLACES[x.id].name}</b><i>${PLANET}${a.worldName(x.w)}</i></span><em>${per(x.v)}<small>${dist(x)}</small></em></p>${x === l[0] || boom ? `<p class="mkn">${[x === l[0] ? 'Highest price today' : '', boom ? `booming until day ${boom}` : ''].filter(Boolean).join(', ')}</p>` : ''}` : '') + '</div>'; }).join('')}</div>${notes(k)}`;
     }
+    const notes = k => a.notes ? a.notes(bare(k)) : '';
     const title = (k, name) => `<h3 class="shop mkt1">${mini(k)}<span>${name[0].toUpperCase() + name.slice(1)}<small>${(KIND[kind(k)] || { n: 'Goods' }).n}</small></span></h3>`;
     const what = k => ECO.HOW[bare(k)] ? `<p class="q">${ECO.HOW[bare(k)]}</p>` : '';
     // an ordinary good on a market shelf. Rich worlds' goods have their own card (goodCard in bounty.js), with the same table on it

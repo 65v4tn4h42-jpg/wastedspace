@@ -12,21 +12,23 @@
   const len = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
   const dist = (a, b) => len(POS[a], POS[b]), days = (a, b) => GEN.days(dist(a, b)), ly = (a, b) => dist(a, b) / PER_LY;
   const lyT = v => (v < 10 ? v.toFixed(1) : String(Math.round(v)));
-  const OUT = SEC.systems.filter(s => !s.sec), SEL = SEC.systems.filter(s => s.sec === 'selvage'); // Wayfarer, and the Selvage (selvage.js)
+  const OUT = SEC.systems.filter(s => !s.sec); // Wayfarer
   const FIRST = OUT.slice().sort((a, b) => dist('calder', a.id) - dist('calder', b.id))[0].id;
   // lanes: the shortest set of hops that joins every star
   const LANES = { cluster: [['wick', 'marrow'], ['marrow', 'calder'], ['wick', 'sallow'], ['calder', 'veil', 1], ['calder', 'corran', 1], ['calder', FIRST]], outer: [['calder', FIRST]] };
   { const inn = [FIRST], rest = OUT.map(s => s.id).filter(k => k !== FIRST);
     while (rest.length) { let b = null; for (const p of inn) for (const q of rest) if (!b || dist(p, q) < b[2]) b = [p, q, dist(p, q)]; LANES.outer.push([b[0], b[1]]); inn.push(b[1]); rest.splice(rest.indexOf(b[1]), 1); } }
-  // the one lane into the Selvage joins the two nearest stars
-  const [NEAR, DOOR] = SEL.length ? OUT.flatMap(a => SEL.map(b => [a.id, b.id])).sort((p, q) => dist(...p) - dist(...q))[0] : [FIRST, FIRST];
-  if (SEL.length) {
-    LANES.outer.push([NEAR, DOOR]); LANES.selvage = [[NEAR, DOOR]];
-    const inn = [DOOR], rest = SEL.map(s => s.id).filter(k => k !== DOOR);
-    while (rest.length) { let b = null; for (const p of inn) for (const q of rest) if (!b || dist(p, q) < b[2]) b = [p, q, dist(p, q)]; LANES.selvage.push([b[0], b[1]]); inn.push(b[1]); rest.splice(rest.indexOf(b[1]), 1); }
+  // One lane leads into each sector past Wayfarer (selvage.js, windfall.js). It joins the two nearest stars.
+  const GATE = {};
+  for (const sec of ['selvage', 'windfall']) {
+    const IN = SEC.systems.filter(s => s.sec === sec); if (!IN.length) continue;
+    const [near, door] = OUT.flatMap(a => IN.map(b => [a.id, b.id])).sort((p, q) => dist(...p) - dist(...q))[0];
+    GATE[sec] = door; GATE['back' + sec] = near; LANES.outer.push([near, door]); LANES[sec] = [[near, door]];
+    const inn = [door], rest = IN.map(s => s.id).filter(k => k !== door);
+    while (rest.length) { let b = null; for (const p of inn) for (const q of rest) if (!b || dist(p, q) < b[2]) b = [p, q, dist(p, q)]; LANES[sec].push([b[0], b[1]]); inn.push(b[1]); rest.splice(rest.indexOf(b[1]), 1); }
   }
   // A pin's place on the chart. Gates to the next sector sit on the real star they lead to.
-  const at = id => POS[id === 'tamber' ? 'calder' : id === 'wayfarer' ? FIRST : id === 'backlane' ? NEAR : id === 'selvage' ? DOOR : id];
+  const at = id => POS[id === 'tamber' ? 'calder' : id === 'wayfarer' ? FIRST : GATE[id] || id];
   const SIZE = { 'Red dwarf': .62, 'Old red giant': 1.35, 'Blue-white star': 1.12, 'Orange star': .85, 'Pale yellow star': .92, 'White star': 1 };
 
   // g: what the chart needs from the game. See the call in game.js.
@@ -203,6 +205,6 @@
     }
     return { layer, render, tick, get cam() { return cur && cur.c; }, touch };
   }
-  root.RimChart = { POS, LANES, FIRST, NEAR, DOOR, dist, days, ly, lyT, init };
+  root.RimChart = { POS, LANES, FIRST, GATE, dist, days, ly, lyT, init };
   if (typeof module !== 'undefined') module.exports = root.RimChart;
 })(typeof window !== 'undefined' ? window : globalThis);

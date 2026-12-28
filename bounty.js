@@ -107,7 +107,7 @@
   for (const [w, R] of Object.entries(RICH)) R.goods.forEach(g => { FROM[g] = w; });
   for (const [g, d] of Object.entries(GOODS)) { G.GOODS[g] = [d[0], d[2]]; ECO.HOW[g] = d[3]; ECO.WHERE[g] = FROM[g]; }
   const oldMade = ECO.whereMade; ECO.whereMade = g => FROM[g] ? `${worldName(FROM[g])}, ${starName(FROM[g])}` : oldMade(g);
-  const lean = Object.keys(SEC.worlds).filter(w => !RICH[w] && !/^g2\d/.test(w)).sort();
+  const lean = Object.keys(SEC.worlds).filter(w => !RICH[w] && !/^g[23]\d/.test(w)).sort();
   const strikeAt = t => { const n = Math.floor(t / 240), r = G.rng(G.hash('strike' + n)), w = lean[Math.floor(r() * lean.length)]; return { n, w, txt: STRIKE[Math.floor(r() * STRIKE.length)](G.GOODS[ECO.sig(w)][0]), end: (n + 1) * 240 }; };
   const buyersOf = g => Object.entries(GOODS[g][5]);
   // what each world pays for the rich goods. Fixed per town, like the other prices.
@@ -118,7 +118,7 @@
     for (const g in GOODS) if (GOODS[g][5][p.world]) o[g] = { sell: Math.round(GOODS[g][2] * (1.42 + r() * .2) / 5) * 5 };
     return o;
   };
-  const askAt = (id, g) => Math.round(GOODS[g][2] * (.74 + G.rng(G.hash('ask' + id + g))() * .12) / 5) * 5;
+  const askAt = (id, g, usual) => Math.round(GOODS[g][2] * (.74 + G.rng(G.hash('ask' + id + g))() * .12) * (usual || !root.RimTrade ? 1 : root.RimTrade.ask(id, g)) / 5) * 5; // usual: before trade.js moves it
 
   // everything that needs the running game. a = the helpers game.js passes in.
   function play(a) {

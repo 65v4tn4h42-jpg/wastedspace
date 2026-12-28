@@ -112,7 +112,7 @@ window.RimWords = api => {
   // News, shortages and jobs are the same for everybody, so once one person has told you, the others don't.
   const book = (id, x) => heard(/^(c|w|j)/.test(x[0]) && x[2] ? 'all' : id);
   const fresh = (id, x) => { const t = book(id, x)[x[0]]; return t === undefined || (x[2] && S().t - t >= x[2] * D); };
-  const tell = (id, x) => { book(id, x)[x[0]] = S().t; return x[1]; };
+  const tell = (id, x) => { book(id, x)[x[0]] = S().t; if (x[3]) x[3](); return x[1]; }; // x[3]: what happens once it has been said, see rumor() in trade.js
   const opener = id => { const x = all(id).find(x => fresh(id, x)); return x ? tell(id, x) : ''; };
   // a greeting and what comes after it, as one piece of speech
   const join = (a, b) => !b ? a : /"$/.test(a) && /^"/.test(b) ? a.slice(0, -1) + ' ' + b.slice(1) : a + ' ' + b;
