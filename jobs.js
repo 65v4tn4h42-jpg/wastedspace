@@ -328,13 +328,15 @@ window.RimJobs = api => {
     if (s !== 'on' && n) return `<span class="ldue">${CAL}${n} days to finish</span>`; if (!d) return '';
     const e = cost(j); return `<span class="ldue ${left <= 0 ? 'over' : left < 48 || (e && e.h > left) ? 'soon' : ''}">${CAL}Due day ${day(d)} · ${left <= 0 ? 'late' : left < 48 ? `${left} h left` : `${Math.floor(left / 24)} days left`}</span>`;
   }
-  // Where a job is: the town, then a planet mark with the planet's name and a cluster mark with the cluster's (the sector's) name.
+  // Where a job is: the town, then a planet mark with the planet's name, a sun with the star system's and a cluster mark with the cluster's (the sector's) name.
   // A name is bright when you have to travel to it and plain when you are already there.
   const PLANET = '<svg viewBox="0 0 20 16" role="img" aria-label="Planet"><circle cx="10" cy="8" r="4.800" fill="currentColor"/><path d="M5.200 10.100C2.700 11.600 1.200 12.900 1.700 13.500c.700.900 5-.900 9.700-4s8-6.400 7.300-7.300c-.500-.600-2.300-.100-4.700 1.100" fill="none" stroke="currentColor" stroke-width="1.300"/></svg>';
   const CLUSTER = '<svg viewBox="0 0 20 16" role="img" aria-label="Star cluster" fill="currentColor"><path d="M8 2.200l1.300 4 4 1.300-4 1.300-1.300 4-1.300-4-4-1.300 4-1.300z"/><circle cx="15.500" cy="3.500" r="1.700"/><circle cx="16.500" cy="10" r="1.300"/><circle cx="13.300" cy="13.500" r="1.500"/><circle cx="3" cy="2.800" r="1.200"/><circle cx="3.600" cy="13" r="1.200"/></svg>';
   const cluster = p => api.secName(worldOf(p)).replace(' Sector', ''), elsewhere = p => api.secName(worldOf(p)) !== api.secName(base());
+  const STAR = '<svg viewBox="0 0 20 16" role="img" aria-label="Star system"><circle cx="10" cy="8" r="3.300" fill="currentColor"/><path d="M10 .8v2.200M10 13v2.200M2.800 8H5M15 8h2.200M4.900 2.900l1.600 1.600M13.500 11.500l1.600 1.600M15.100 2.900l-1.600 1.600M6.500 11.500l-1.600 1.600" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round"/></svg>';
+  const inS = p => `<span class="lf ${sysOf(worldOf(p)) !== sysOf(base()) ? 'lgo' : ''}">${STAR}${api.sysName(worldOf(p))}</span>`;
   const inC = p => `<span class="lf ${elsewhere(p) ? 'lgo' : ''}">${CLUSTER}${cluster(p)}</span>`;
-  const tag = p => `<span class="lfs"><span class="lf ${worldOf(p) !== base() ? 'lgo' : ''}">${PLANET}${WORLDS[worldOf(p)].name}</span>${inC(p)}</span>`;
+  const tag = p => `<span class="lfs"><span class="lf ${worldOf(p) !== base() ? 'lgo' : ''}">${PLANET}${WORLDS[worldOf(p)].name}</span>${inS(p)}${inC(p)}</span>`;
   const spot = (p, pre = '') => `<span class="lo1">${pre ? `<i>${pre}</i>` : ''}<b>${PLACES[p].name}</b>${tag(p)}</span>`;
   function locate(j) {
     const q = j.r || j.place || j.legs ? todo(j) : [], n = q.length, all = j.r ? j.r.stops.length : n; if (!n) return j.where && state(j) !== 'done' ? `<span class="lo1"><span>${j.where}</span></span>` : '';
@@ -402,7 +404,7 @@ window.RimJobs = api => {
   // The same planet as a picture inside the page, in towns and in the large log.
   function holo(j) {
     const V = view(j); if (!V) return ''; const { L, i, x, w } = V;
-    return `${V.globe}<div class="gjr"><div class="gjt">${V.name}<span class="gjs">${CLUSTER}${cluster(x.p)}</span><span class="gjs">${api.sysName(w)} system</span><span class="gjs gjh">${V.away}${V.aim}</span>` +
+    return `${V.globe}<div class="gjr"><div class="gjt">${V.name}<span class="gjs">${STAR}${api.sysName(w)}</span><span class="gjs">${CLUSTER}${cluster(x.p)}</span><span class="gjs gjh">${V.away}${V.aim}</span>` +
       (L.length > 1 ? `<div class="gjb">${L.map((y, n) => `<button data-go="jb_see:${j.id}|${n}" class="${n === i ? 'on' : ''} ${y.done ? 'f' : ''}" aria-label="Stop ${n + 1}: ${PLACES[y.p].name}">${y.done ? '✓' : n + 1}</button>`).join('')}</div><span class="gja">${x.a || ''}</span>` : '') + '</div>' + clientBox(j) + '</div>';
   }
   /* ------------------------------------------------------------ the client */
