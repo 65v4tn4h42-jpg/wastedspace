@@ -44,10 +44,10 @@ window.RimYard = a => {
   }
   function item(k, back) {
     const u = UP[k], no = S().credits < u.cr ? 'You don\'t have enough money' : short(k) ? `You have ${vol(S().cargo.quick || 0)} of quickiron` : '';
-    a.card({ name: u.n, html: `<h3 class="shop">${u.n}<small>${span(u.h)} in the yard${need(k)}</small></h3><p class="q">${u.does}</p>`, close: true, opts: [
+    a.card({ ship: { gads: ['up:' + k] }, name: u.n, html: `<h3 class="shop">${u.n}<small>${span(u.h)} in the yard${need(k)}</small></h3><p class="q">${u.does}</p>`, close: true, opts: [
       { t: 'Fit it', sub: no, icon: 'wrench', cost: `${u.cr} cr`, dis: !!no, re: k === 'rail' ? { J: 1, I: -1 } : k === 'guns' ? { J: 1 } : { T: 1 }, fn: () => {
         a.money(-u.cr); if (u.q) { S().cargo.quick = r1(S().cargo.quick - u.q); a.note(`−${vol(u.q)} quickiron`, 'n'); } a.hours(u.h); fit(k, S().place);
-        a.mood(k === 'guns' || k === 'rail' ? 'J' : 'T', 6); if (k === 'rail') a.mood('I', -4); a.travel(`${u.n} fitted at ${a.PLACES[S().place].name}`); a.outcome({ name: u.n, txt: `${u.ok}<br><span class="invdo">${u.does}</span>`, then: () => KEYS.some(offered) ? shop(back) : back() }); } },
+        a.mood(k === 'guns' || k === 'rail' ? 'J' : 'T', 6); if (k === 'rail') a.mood('I', -4); a.travel(`${u.n} fitted at ${a.PLACES[S().place].name}`); a.outcome({ ship: { gads: ['up:' + k] }, name: u.n, txt: `${u.ok}<br><span class="invdo">${u.does}</span>`, then: () => KEYS.some(offered) ? shop(back) : back() }); } },
       { t: 'Back', fn: () => shop(back) }] });
   }
   function fit(k, at) { const s = st(); s.fit[k] = { t: S().t, at }; if (k === 'shuttle') s.sh = s.sh || { name: 'Sparrow', wear: 92, trip: null, rent: null }; if (k === 'green') s.grew = S().t; if (k === 'water') { s.wet = S().t; s.water = 0; } a.markNew('SHIP'); }
@@ -72,13 +72,13 @@ window.RimYard = a => {
   const gunner = () => a.life().aboard('J') ? 'J' : a.life().aboard('S') ? 'S' : 'C';
   function ambushOpts() {
     if (!has('guns')) return []; const g = gunner(), p = a.chance(has('rail') ? 62 : 48, 9, a.sk(g, 'Shooting')), N = CREW[g].name;
-    return [{ t: has('rail') ? 'Fire the rail gun' : 'Fire the deck guns', need: [g], odds: p, re: { J: 1 }, fn: () => { const r = a.check([g], p, 'gunnery'); if (r.ok) { S().crates++; a.note('+1 spare', 'p'); a.mood('J', 5); a.travel('Drove off scavs with the deck guns'); return a.outcome({ who: [g], name: N, roll: r.txt, txt: 'The first shot takes an engine off one of them. They cut the cables and run. <em>You pick up what they leave behind.</em>' }); }
+    return [{ t: has('rail') ? 'Fire the rail gun' : 'Fire the deck guns', gad: has('rail') ? 'up:rail' : 'up:guns', need: [g], odds: p, re: { J: 1 }, fn: () => { const r = a.check([g], p, 'gunnery'); if (r.ok) { S().crates++; a.note('+1 spare', 'p'); a.mood('J', 5); a.travel('Drove off scavs with the deck guns'); return a.outcome({ who: [g], name: N, roll: r.txt, txt: 'The first shot takes an engine off one of them. They cut the cables and run. <em>You pick up what they leave behind.</em>' }); }
       if (has('hull')) { a.travel('Scavs shot at the hull and gave up'); return a.outcome({ who: [g], name: N, roll: r.txt, txt: 'Our shots miss, and theirs hit. <em>But they just bounce off the new hull.</em> After a while the scavs give up and leave.' }); }
       S().press = Math.min(S().press, 80); a.part('clamps', -8); a.travel('Lost a gunfight with scavs. The hull is leaking'); a.outcome({ who: [g], name: N, roll: r.txt, txt: 'They\'re faster than our guns. They put a hole in the hold, take some shots back, and leave. We\'re losing air.' }); } }];
   }
   function patrolOpts() {
     if (!has('rail')) return []; const g = gunner(), p = a.chance(40, 9, a.sk(g, 'Shooting'));
-    return [{ t: 'Fire the rail gun at them', sub: 'You\'ll be wanted by the Core, whatever happens', need: [g], odds: p, re: { J: 1, S: -1, I: -1 }, fn: () => { const r = a.check([g], p, 'gunnery'); S().shipDesig = 'Wanted by the Core'; a.note('Ship: Wanted', 'n'); a.mood('I', -8); a.mood('S', -5); a.markNew('SHIP');
+    return [{ t: 'Fire the rail gun at them', gad: 'up:rail', sub: 'You\'ll be wanted by the Core, whatever happens', need: [g], odds: p, re: { J: 1, S: -1, I: -1 }, fn: () => { const r = a.check([g], p, 'gunnery'); S().shipDesig = 'Wanted by the Core'; a.note('Ship: Wanted', 'n'); a.mood('I', -8); a.mood('S', -5); a.markNew('SHIP');
       if (r.ok) { a.travel('Shot out the engines of a Core cutter. Wanted'); a.news('A Core cutter was found drifting without engines. The crew are alive, and they have a description of the ship'); return a.outcome({ who: [g], name: CREW[g].name, roll: r.txt, txt: 'One shot goes straight through both of their engines. The cutter goes dark, and its crew are alive. <em>Everyone in the Core will be looking for us now.</em>' }); }
       a.part('reactor', -20); a.part('nav', -15); a.travel('Fired on a Core cutter and missed. Wanted'); a.outcome({ who: [g], name: CREW[g].name, roll: r.txt, txt: 'The shot misses, and they fire back. Sol gets us away, but we\'re badly damaged. <em>They know exactly who we are.</em>' }); } }];
   }

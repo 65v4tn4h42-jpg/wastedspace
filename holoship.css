@@ -1,0 +1,12 @@
+/* The 3D ship hologram (holoship.js). On the bridge it fills the left of the card, elsewhere and on a phone it sits at the top of it. */
+.hship{position:relative;display:flex;flex-direction:column;margin:0 0 12px;height:236px;font-family:'Share Tech Mono',monospace}
+.hship canvas{display:block;width:100%;flex:1 1 0;height:0;min-height:0;cursor:grab;touch-action:pan-y;-webkit-mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}.hship canvas:active{cursor:grabbing}
+.hscap{flex:none;padding-top:4px;text-align:center;font-size:16px;line-height:1.3;color:#bfeef5;text-shadow:none}.hscap b{display:block;font-weight:400;color:#ffc460;font-size:19px}
+.hscap i{display:flex;gap:8px;justify-content:center;padding-top:8px}.hscap u{width:7px;height:7px;border-radius:50%;background:rgba(127,230,240,.35)}.hscap u.on{background:#ffc460}
+#cards .card.holo.gholo{--w:896px;display:flex;gap:14px;align-items:stretch;overflow:hidden;padding:14px 12px 14px 16px}
+.gholo>.hship{flex:0 0 382px;height:auto;min-height:320px;margin:0;padding-right:12px;border-right:1px solid rgba(var(--h),.28)}
+.gside{flex:1;min-width:0;max-height:458px;overflow-y:auto;align-self:center;padding:4px 8px 4px 4px;scrollbar-width:thin;scrollbar-color:rgba(var(--h),.4) transparent}.gside .x{margin:0 0 6px 12px!important}.gside .q{font-size:20px;margin-bottom:12px}.gside .opt{margin-top:7px;padding-top:7px;padding-bottom:7px}
+.card .opt[data-gad]{border-left-color:#ffc460!important}.card .opt[data-gad].gadnow{background:rgba(255,196,96,.13)!important;border-color:rgba(255,196,96,.8)!important}
+.hship.over{position:fixed;z-index:15;margin:0;background:linear-gradient(180deg,rgba(3,16,22,0),rgba(3,16,22,.7) 22%,rgba(3,16,22,.86));animation:holoin .5s cubic-bezier(.2,.8,.3,1);transform-origin:50% 100%}.hship.over .hscap{font-size:14px;padding-top:0;text-shadow:0 0 6px #02080a,0 0 3px #02080a}.hship.over .hscap b{font-size:17px}.hship.over .hscap i{padding-top:5px}
+.pk .gholo>.hship{display:none}.pk .gside{max-height:none;overflow:visible}
+@media (prefers-reduced-motion:reduce){.hship.over{animation:none}}

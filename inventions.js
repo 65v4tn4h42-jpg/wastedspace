@@ -164,7 +164,7 @@ window.RimInv = api => {
     const cost = [it.crates ? `${it.crates} spare${it.crates > 1 ? 's' : ''}` : '', it.cr ? `${it.cr} cr` : ''].filter(Boolean).join(' + '), busy = st().job;
     const p = odds(k), re = Object.fromEntries(it.who.map(i => [i, 1])), dn = Object.fromEntries(it.who.map(i => [i, -1]));
     card({ who: it.who, name: names(k), sub: o.found ? 'There\'s something under the dust' : 'Has an idea', q: o.found ? it.fq : it.q, opts: [
-      { t: o.found ? 'Bring it aboard' : 'Build it', sub: busy ? `The bench is taken: ${low(ITEMS[busy.k].n)}` : miss.length ? `Needs ${list(miss.map(an))}` : `${hrs} h. Uses ${list(needs(k, o.found).map(p => 'the ' + low(PARTS[p].n)))}`, need: S().phase === 'planet' ? [] : it.who, icon: 'wrench', cost, odds: p, re, dis: !!busy || miss.length > 0 || S().crates < (it.crates || 0) || S().credits < (it.cr || 0), fn: () => {
+      { t: o.found ? 'Bring it aboard' : 'Build it', sub: busy ? `The bench is taken: ${low(ITEMS[busy.k].n)}` : miss.length ? `Needs ${list(miss.map(an))}` : `${hrs} h. Uses ${list(needs(k, o.found).map(p => 'the ' + low(PARTS[p].n)))}`, need: S().phase === 'planet' ? [] : it.who, icon: 'wrench', cost, odds: p, re, gad: k, dis: !!busy || miss.length > 0 || S().crates < (it.crates || 0) || S().credits < (it.cr || 0), fn: () => {
         for (const p of needs(k, o.found)) st().scrap[p] = scrap(p) - 1;
         S().crates -= it.crates || 0; if (it.crates) note(`−${it.crates} spare${it.crates > 1 ? 's' : ''}`, 'n'); if (it.cr) api.money(-it.cr);
         const c = check([me], p, low(it.skill)); st().job = { k, until: S().t + hrs, ok: c.ok, roll: c.txt }; delete st().shelved[k];
@@ -177,12 +177,13 @@ window.RimInv = api => {
   function finish(k, flaw, by) { st().built[k] = { t: S().t, flaw: flaw ? 1 : 0, ...(by ? { by } : {}) }; if (k === 'kick') st().bottles = Math.max(1, st().bottles || 0); if (k === 'reserve') st().res = st().res || 0; if (k === 'foam') st().foamT = 0; markNew('STATUS'); travel(`${ITEMS[k].n} fitted`); }
   function reveal(then) {
     const j = st().job, it = ITEMS[j.k]; st().job = null; finish(j.k, !j.ok); snd.click(); it.who.forEach(i => mood(i, j.ok ? 6 : 2));
-    outcome({ who: it.who, name: it.n, sub: names(j.k), roll: j.roll.replace(/failed$/, 'rough'), txt: `${j.ok ? it.ok : it.bad}<br><span class="invdo">${it.does}${j.ok ? '' : ` <b>Flaw: ${low(it.flaw)}.</b>`}</span>`, then });
+    outcome({ ship: { gads: [j.k] }, who: it.who, name: it.n, sub: names(j.k), roll: j.roll.replace(/failed$/, 'rough'), txt: `${j.ok ? it.ok : it.bad}<br><span class="invdo">${it.does}${j.ok ? '' : ` <b>Flaw: ${low(it.flaw)}.</b>`}</span>`, then });
   }
   const ready = () => st().job && S().t >= st().job.until;
   // A quiet moment. Shows at most one card, and returns true if it did.
   function moment() {
     if (ready()) { reveal(); return true; }
+    if (weary()) return true;
     if (st().job || S().t < st().next || S().fire || S().stranded) return false;
     const pool = Object.keys(ITEMS).filter(k => free(k) && (ITEMS[k].parts ? ripe(k) : ITEMS[k].when() && here(k))).map(k => [k, (ITEMS[k].when() || 1) * (.6 + sk(lead(k), ITEMS[k].skill) * .1)]);
     if (!pool.length) return false;
@@ -220,7 +221,7 @@ window.RimInv = api => {
   // Called after the hour has moved on.
   function ticked(f) {
     const s = st(); if (ready() || (f.h >= 1 && !f.mused)) { if (!ready()) f.mused = 1; if (f.leg !== 'in' && f.h < f.total) f.queue.push('idea'); }
-    if (has('ear')) { const lit = earLit(); if (lit && !f.heard) { f.heard = 1; alert('Core patrol calls · close'); snd.static(); } }
+    if (has('ear')) { const lit = earLit(); if (lit && !f.heard) { f.heard = 1; alert('Core patrol calls · close'); snd.static(); if (!f.queue.includes('patrol')) f.queue.push('heard'); } }
   }
   function earLit() { const f = S().flight; if (!f) return false; const n = good('ear') ? 2 : 1; for (let h = f.h + 1; h <= f.h + n; h++) if ((f.plan[h] || []).includes('patrol')) return true; return f.queue.includes('patrol'); }
   function arrived() { // a new world under the ship
@@ -243,12 +244,12 @@ window.RimInv = api => {
   }
   // Whoever was waiting in the hours you skipped never gets near you. Calls and trouble of your own still do.
   const outrun = (f, due) => { if (!f.kicked) return due; const left = due.filter(e => !['patrol', 'lure', 'trader', 'pod', 'derelict', 'scrap'].includes(e)); if (due.includes('patrol')) { alert('Core cutter · left behind', 3500); travel('Kicked past a Core cutter before it could hail'); } return left; };
-  const dash = (t, sub, win) => bottles() ? [{ t, sub: sub + (st().heat >= 60 ? ' · engine already hot' : ''), icon: 'fuel', cost: `${bottles()} bottle${bottles() > 1 ? 's' : ''}`, dis: st().heat >= 60, re: { T: 1 }, fn: () => { burnHot(40); mood('T', 3); win(); } }] : [];
+  const dash = (t, sub, win) => bottles() ? [{ t, gad: 'kick', sub: sub + (st().heat >= 60 ? ' · engine already hot' : ''), icon: 'fuel', cost: `${bottles()} bottle${bottles() > 1 ? 's' : ''}`, dis: st().heat >= 60, re: { T: 1 }, fn: () => { burnHot(40); mood('T', 3); win(); } }] : [];
   // Yards sell both, ready made, and refill the bottles.
   const PRICE = { reserve: 480, kick: 560 };
   function fits(then) {
     const o = [], where = api.placeName();
-    for (const k of ['reserve', 'kick']) if (!has(k) && !(st().job && st().job.k === k)) o.push({ t: k === 'reserve' ? 'Fit a reserve fuel tank' : 'Fit kick bottles', sub: k === 'reserve' ? 'Holds 40 m³ more, behind its own valve' : 'A burst of speed. First bottle filled', icon: k === 'reserve' ? 'fuel' : 'wrench', cost: `${PRICE[k]} cr`, dis: S().credits < PRICE[k], re: { T: 1 }, fn: () => { api.money(-PRICE[k]); finish(k, false, where); mood('T', 2); outcome({ txt: `${k === 'reserve' ? 'It\'s four bolts, two hoses and a valve that sticks until you hit it. The tank comes empty.' : 'You get three steel bottles, with warnings on them in four languages.'}<br><span class="invdo">${ITEMS[k].does}</span>`, then }); } });
+    for (const k of ['reserve', 'kick']) if (!has(k) && !(st().job && st().job.k === k)) o.push({ t: k === 'reserve' ? 'Fit a reserve fuel tank' : 'Fit kick bottles', sub: k === 'reserve' ? 'Holds 40 m³ more, behind its own valve' : 'A burst of speed. First bottle filled', icon: k === 'reserve' ? 'fuel' : 'wrench', cost: `${PRICE[k]} cr`, dis: S().credits < PRICE[k], re: { T: 1 }, fn: () => { api.money(-PRICE[k]); finish(k, false, where); mood('T', 2); outcome({ ship: { gads: [k] }, txt: `${k === 'reserve' ? 'It\'s four bolts, two hoses and a valve that sticks until you hit it. The tank comes empty.' : 'You get three steel bottles, with warnings on them in four languages.'}<br><span class="invdo">${ITEMS[k].does}</span>`, then }); } });
     o.push(...yardParts(then));
     if (has('kick') && bottles() < 3) o.push({ t: 'Fill a kick bottle', sub: `${bottles()} of 3 full`, icon: 'fuel', cost: '90 cr', dis: S().credits < 90, fn: () => { api.money(-90); st().bottles = bottles() + 1; note('+1 kick bottle', 'p'); outcome({ txt: 'They fill it very carefully, with the door open.', then }); } });
     return o;
@@ -270,31 +271,32 @@ window.RimInv = api => {
   function plan(at, leg, total) { const s = st(); if (total < 3) return; if (S().t - (s.junk || s.from) > 6 * D || roll(s.junk ? 30 : 60)) at(Math.max(1, Math.min(total - 1, 2 + Math.floor(Math.random() * (total - 2)))), 'scrap'); }
   function evScrap() {
     const s = st(); s.junk = S().t; s.jn = ((s.jn === undefined ? Math.floor(Math.random() * JUNK.length) : s.jn) + 1) % JUNK.length; const [n, q, th] = JUNK[s.jn], a = chance(48, 10, sk('T', 'Mechanics')), b = chance(38, 10, sk('J', 'Grit'));
-    card({ who: ['S'], name: api.name('S'), sub: n, q: `"${q.replace(/<\/?em>/g, '')}"`, opts: [
-      { t: 'Tobiah goes over and takes his time', sub: '3 h', need: ['T'], odds: a, re: { T: 1 }, fn: () => { api.hours(3); const c = check(['T'], a, 'salvage'), x = c.ok ? sift('wreck', th) : ''; mood('T', c.ok ? 3 : -2); travel(`Stripped ${low(n)}`); outcome({ who: ['T'], name: api.name('T'), roll: c.txt, txt: c.ok ? (x ? '"There was some good stuff in there."' : '"It looked better from outside. There was nothing I could use."') + x : 'Everything he touches is cracked or burned. He comes back with nothing.' }); } },
-      { t: 'Jory grabs what he can with the clamps', sub: 'Quick, but hard on the clamps', need: ['J'], odds: b, re: { J: 1 }, fn: () => { const c = check(['J'], b, 'grab'), x = c.ok ? sift('good', th) : ''; api.part('clamps', c.ok ? -2 : -7); mood('J', c.ok ? 3 : -1); travel(`Grabbed what we could from ${low(n)}`); outcome({ who: ['J'], name: api.name('J'), roll: c.txt, txt: c.ok ? (x ? '"Got it! I only dropped it twice."' : '"I got hold of something, but it was only a door."') + x : 'He gets hold of it, and it swings round and hits us. <em>The clamps are bent.</em>' }); } },
+    card({ ship: { scene: 'wreck' }, who: ['S'], name: api.name('S'), sub: n, q: `"${q.replace(/<\/?em>/g, '')}"`, opts: [
+      { t: 'Tobiah goes over and takes his time', gad: has('magnet') ? 'magnet' : '', sub: has('magnet') ? '3 h · the magnet finds more' : '3 h', need: ['T'], odds: a, re: { T: 1 }, fn: () => { api.hours(3); const c = check(['T'], a, 'salvage'), x = c.ok ? sift('wreck', th) : ''; mood('T', c.ok ? 3 : -2); travel(`Stripped ${low(n)}`); outcome({ who: ['T'], name: api.name('T'), roll: c.txt, txt: c.ok ? (x ? '"There was some good stuff in there."' : '"It looked better from outside. There was nothing I could use."') + x : 'Everything he touches is cracked or burned. He comes back with nothing.' }); } },
+      { t: 'Jory grabs what he can with the clamps', sub: 'Quick, but hard on the clamps', gad: 'claw', need: ['J'], odds: b, re: { J: 1 }, fn: () => { const c = check(['J'], b, 'grab'), x = c.ok ? sift('good', th) : ''; api.part('clamps', c.ok ? -2 : -7); mood('J', c.ok ? 3 : -1); travel(`Grabbed what we could from ${low(n)}`); outcome({ who: ['J'], name: api.name('J'), roll: c.txt, txt: c.ok ? (x ? '"Got it! I only dropped it twice."' : '"I got hold of something, but it was only a door."') + x : 'He gets hold of it, and it swings round and hits us. <em>The clamps are bent.</em>' }); } },
       { t: 'Fly on', fn: () => outcome({ txt: 'You leave it for somebody else.' }) },
     ] });
   }
   function fillGas() { const c = S().cargo; if (!(c.gas >= 1) || bottles() >= 3) return; c.gas = +(c.gas - 1).toFixed(1); st().bottles = 3; travel('Filled the kick bottles from the brightgas in the hold'); alert('Kick bottles full', 3000); refresh(); }
   function dry() { // the main tank is empty in the middle of a burn
     const S1 = S(), o = [], f = S1.flight, go = n => { S1.fuel = Math.min(100, S1.fuel + n); }; if (S1.fuel > 0 || !f || f.h >= f.total) return;
-    if (resNow() >= 1) o.push({ t: 'Open the reserve', sub: `${Math.round(resNow())} m³ waiting`, icon: 'fuel', re: { S: 1, T: 1 }, fn: () => { const n = pour(); mood('S', 2); outcome({ who: ['T'], name: api.name('T'), txt: `There's a clunk and a gurgle, and the engine starts again. <em>${n} m³ in the main tank.</em>` }); } });
-    if (has('burner')) o.push({ t: 'Feed the scrap burner', icon: 'crate', cost: `1 of ${S1.crates}`, dis: !S1.crates, fn: () => { S1.crates--; go(good('burner') ? 12 : 7); outcome({ who: ['T'], name: api.name('T'), txt: 'It makes a lot of black smoke, but it works. The galley will smell for a week.' }); } });
+    if (resNow() >= 1) o.push({ t: 'Open the reserve', gad: 'reserve', sub: `${Math.round(resNow())} m³ waiting`, icon: 'fuel', re: { S: 1, T: 1 }, fn: () => { const n = pour(); mood('S', 2); outcome({ who: ['T'], name: api.name('T'), txt: `There's a clunk and a gurgle, and the engine starts again. <em>${n} m³ in the main tank.</em>` }); } });
+    if (has('burner')) o.push({ t: 'Feed the scrap burner', gad: 'burner', sub: `+${good('burner') ? 12 : 7} m³`, icon: 'crate', cost: `1 of ${S1.crates}`, dis: !S1.crates, fn: () => { S1.crates--; go(good('burner') ? 12 : 7); outcome({ who: ['T'], name: api.name('T'), txt: 'It makes a lot of black smoke, but it works. The galley will smell for a week.' }); } });
     if (!S1.dark) o.push({ t: 'Call for a fuel boat', sub: '+15 m³, and they charge a lot', icon: 'coin', cost: '320 cr', dis: S1.credits < 320, fn: () => { api.money(-320); api.hours(6); go(15); travel('Ran dry. Paid a fuel boat to come out'); outcome({ txt: 'You wait six hours. Then they turn up with a hose and a bill.' }); } });
     o.push({ t: 'Drift, and collect what\'s left in the pipes', sub: 'Lose a day in the cold and dark', re: { S: -1, J: -1 }, fn: () => { api.hours(24); go(6); ['S', 'I', 'J', 'T'].forEach(i => mood(i, -4)); travel('Ran dry. Drifted a day to scrape together fuel'); outcome({ txt: 'You all sleep in your coats. By morning you\'ve collected about a cupful of fuel, <em>and it\'s enough to start the engine.</em>' }); } });
-    snd.alarm(); travel('Main tank dry'); card({ who: ['S'], name: api.name('S'), sub: 'Bridge · engines out', q: '"The main tank\'s empty." <em>The engine stops, and the ship goes very quiet.</em>', opts: o });
+    snd.alarm(); travel('Main tank dry'); card({ ship: { scene: 'dry' }, who: ['S'], name: api.name('S'), sub: 'Bridge · engines out', q: '"The main tank\'s empty." <em>The engine stops, and the ship goes very quiet.</em>', opts: o });
   }
   const foamLeft = () => Math.max(0, Math.ceil(((st().foamT || 0) - S().t) / D)), wakeLeft = () => Math.max(0, Math.ceil(((st().wakeT || 0) - S().t) / D));
-  const fireOpts = then => { felt('fire'); if (!has('foam')) return []; return [{ t: 'Pull the foam line', sub: foamLeft() ? `Refilling · ${foamLeft()} d` : 'Fills the whole room with foam', icon: 'wrench', dis: !!foamLeft(), re: { T: 1 }, fn: () => {
+  const fireOpts = then => { felt('fire'); if (!has('foam')) return []; return [{ t: 'Pull the foam line', gad: 'foam', sub: foamLeft() ? `Refilling · ${foamLeft()} d` : 'Puts the fire out at once', icon: 'wrench', dis: !!foamLeft(), re: { T: 1 }, fn: () => {
     S().fire = false; st().foamT = S().t + 3 * D; if (!good('foam')) api.part('reactor', -8); mood('T', 5); travel('Foam line put out an engine fire'); outcome({ who: ['T'], name: 'Tobiah', txt: 'He comes out covered in foam up to his shoulders. "It was only a crop sprayer," he says. <em>"Best forty credits I ever spent."</em>', then }); } }]; };
-  function patrolOpts() {
+  function patrolOpts(board) {
     felt('patrol'); const o = [], s = S(), p = sk('S', 'Piloting');
-    o.push(...dash('Kick', 'Get away before they can lock on', () => { travel('Kicked clear of a Core cutter'); outcome({ who: ['S'], name: api.name('S'), txt: 'You\'re thrown back in your seats. When you can read the screen again, <em>the cutter is gone.</em>' }); }));
-    if (has('wake')) { const od = chance(good('wake') ? 38 : 24, 11, p); o.push({ t: 'Throw a false wake', sub: wakeLeft() ? `Thrusters cooling · ${wakeLeft()} d` : 'Makes it look like two ships, going different ways', need: ['S'], odds: od, dis: !!wakeLeft(), fn: () => {
+    if (armed()) { const od = chance(50, 11, sk('J', 'Grit')); o.push({ t: 'Unload the clamp gun before they board', gad: 'gun', sub: 'So that they only find a cargo clamp', need: ['J'], odds: od, fn: () => { const r = check(['J'], od, 'unload the gun'); if (!r.ok) return board(); st().on.gun = 0; mood('J', 2); travel('Unloaded the clamp gun before an inspection'); outcome({ who: ['J'], name: api.name('J'), roll: r.txt, txt: 'He gets the last piece of scrap out just as they knock on the airlock.', then: board }); } }); }
+    o.push(...dash('Use a kick bottle', 'Throws us clear before they can lock on', () => { travel('Kicked clear of a Core cutter'); outcome({ who: ['S'], name: api.name('S'), txt: 'You\'re thrown back in your seats. When you can read the screen again, <em>the cutter is gone.</em>' }); }));
+    if (has('wake')) { const od = chance(good('wake') ? 38 : 24, 11, p); o.push({ t: 'Throw a false wake', gad: 'wake', sub: wakeLeft() ? `Thrusters cooling · ${wakeLeft()} d` : 'Makes it look like two ships, going different ways', need: ['S'], odds: od, dis: !!wakeLeft(), fn: () => {
       st().wakeT = s.t + 2 * D; const r = check(['S'], od, 'false wake'); if (r.ok) { mood('S', 4); travel('Fooled a Core cutter with a false wake'); return outcome({ who: ['S'], name: 'Sol', roll: r.txt, txt: 'The cutter slows, turns, and goes after nothing at all. Sol waves at it.' }); }
       s.shipDesig = 'Flagged for review'; travel('False wake failed. File flagged'); outcome({ who: ['S'], name: 'Sol', roll: r.txt, txt: 'They followed the right one. They write down our number, and they aren\'t happy.' }); } }); }
-    if (has('bypass')) { const od = Math.min(95, chance(42, 11, p) - (st().heat > 50 ? 20 : 0)); o.push({ t: 'Flip the bypass and run', sub: 'Makes the engine hot. Uses no decoy', need: ['S'], odds: od, fn: () => {
+    if (has('bypass')) { const od = Math.min(95, chance(42, 11, p) - (st().heat > 50 ? 20 : 0)); o.push({ t: 'Flip the bypass and run', gad: 'bypass', sub: 'Twice as fast, but it makes the engine hot', need: ['S'], odds: od, fn: () => {
       st().heat = cl(st().heat + 45, 0, 95); st().on.bypass = 1; fuel(-6); api.part('reactor', -4); const r = check(['S'], od, 'run'); if (r.ok) { mood('S', 3); mood('T', 3); travel('Outran a Core cutter on the bypass'); return outcome({ who: ['S', 'T'], name: 'Sol and Tobiah', roll: r.txt, txt: 'You\'re pushed back in your seats. The cutter gets smaller and smaller, until you can\'t see it any more. <em>The bypass is still switched on.</em>' }); }
       s.shipDesig = 'Flagged for review'; travel('Ran from a Core cutter. File flagged'); outcome({ who: ['S'], name: 'Sol', roll: r.txt, txt: 'We got away, but they read the number on our hull. <em>The bypass is still switched on.</em>' }); } }); }
     return o;
@@ -302,10 +304,47 @@ window.RimInv = api => {
   const armed = () => on('gun');
   function caught() { S().shipDesig = 'Flagged for review'; api.money(-Math.min(S().credits, 250)); st().on.gun = 0; mood('J', -4); travel('Core inspectors found the clamp gun loaded. Fined'); outcome({ who: ['J'], name: 'Core inspection', txt: '"It\'s just a cargo clamp," says Jory. The officer looks at the scrap loaded in it, and doesn\'t believe a word. <em>We get a fine, and a note in our file.</em>' }); }
   function ambushOpts() {
-    felt('ambush'); const kick = dash('Kick', 'Pulls us free of the cables', () => { api.part('clamps', -8); travel('Kicked free of scav grapples'); outcome({ who: ['T'], name: api.name('T'), txt: 'The cables snap one after another. <em>One of the scav ships gets dragged along for a while.</em>' }); }); if (!has('gun')) return kick; const od = chance(good('gun') ? 52 : 36, 11, sk('J', 'Shooting'));
-    return [...kick, { t: 'Clear them with the clamp gun', sub: armed() ? 'Loaded and hot' : 'It\'s switched off. There\'s no time to load it', need: ['J'], odds: od, dis: !armed(), re: { J: 1 }, fn: () => { const r = check(['J'], od, 'clamp gun');
+    felt('ambush'); const kick = dash('Use a kick bottle', 'Throws us forward and snaps the cables', () => { api.part('clamps', -8); travel('Kicked free of scav grapples'); outcome({ who: ['T'], name: api.name('T'), txt: 'The cables snap one after another. <em>One of the scav ships gets dragged along for a while.</em>' }); }); if (!has('gun')) return kick; const od = Math.max(5, chance(good('gun') ? 52 : 36, 11, sk('J', 'Shooting')) - (armed() ? 0 : 20));
+    return [...kick, { t: armed() ? 'Fire the clamp gun' : 'Load the clamp gun and fire it', gad: 'gun', sub: armed() ? 'It\'s loaded' : 'It isn\'t loaded, so he has to hurry', need: ['J'], odds: od, re: { J: 1 }, fn: () => { const r = check(['J'], od, 'clamp gun');
       if (r.ok) { S().crates++; note('+1 spare', 'p'); mood('J', 9); travel('Jory broke up a scav attack with the clamp gun'); return outcome({ who: ['J'], name: 'Jory', roll: r.txt, txt: 'A quarter tonne of scrap goes straight through the first scav ship. The second one turns and runs. <em>"Go on," says Jory. "Tell me it was a good idea."</em>' + sift('good', 'ship') }); }
       S().press = 80; mood('J', -3); travel('The clamp gun missed. Scavs holed the lock'); outcome({ who: ['J'], name: 'Jory', roll: r.txt, txt: 'The shot misses. They blow a hole in our airlock, and then they get scared and leave. We\'re losing air.' }); } }];
+  }
+  // The rest of the places where an add-on is the answer. Nobody has to remember the switch: the choice is on the card.
+  function lureOpts(go) { if (!has('gun') || armed()) return []; return [{ t: 'Load the clamp gun, then answer it', gad: 'gun', sub: 'In case it\'s a trap', need: ['J'], re: { J: 1 }, fn: () => { st().on.gun = 1; travel('Loaded the clamp gun'); go(); } }]; }
+  function airOpts() { if (!has('green')) return []; const n = good('green') ? 35 : 20, left = Math.ceil(((st().greenT || 0) - S().t) / D); return [{ t: 'Open up the green tank', gad: 'green', sub: left > 0 ? `The weed needs ${left} more day${left > 1 ? 's' : ''}` : `+${n}% air. The leak is still there`, dis: left > 0, re: { I: 1 }, fn: () => { st().greenT = S().t + 3 * D; S().o2 = cl(S().o2 + n, 0, 100); if (S().flight) S().flight.airCard = 0; travel('Opened the green tank for more air'); outcome({ who: ['I'], name: api.name('I'), txt: 'She takes the lid off and turns the lamps up. It smells like a pond, <em>but everybody can breathe.</em>' }); } }]; }
+  function heldOpts() { if (!has('hush') || on('hush')) return []; const od = good('hush') ? 85 : 55; return [{ t: 'Turn on the hush', gad: 'hush', sub: 'Hides us from whoever controls them', odds: od, re: { I: 1, T: 1 }, fn: () => { st().on.hush = 1; const ok = roll(od), r = `The hush · ${od}% · ${ok ? 'success' : 'failed'}`; if (ok) { mood('I', 3); mood('T', 3); travel('Hid from a liner with the hush'); return outcome({ who: ['T'], name: api.name('T'), roll: r, txt: 'They all stop waving, and look around as if they\'ve lost something. <em>They can\'t see us any more.</em> The hush is still on.' }); } mood('I', -4); travel('The hush didn\'t hide us from a liner'); outcome({ who: ['T'], name: api.name('T'), roll: r, txt: 'It hums, but they keep waving. We turn away and leave them behind. <em>The hush is still on.</em>' }); } }]; }
+  // Before a burn. with(k): what the trip needs if that switch is on.
+  const withOn = (k, fn) => { const was = st().on; st().on = { ...was, bypass: 0, coast: 0, ...(k ? { [k]: 1 } : {}) }; const n = fn(); st().on = was; return n; };
+  const needOn = (w, k) => withOn(k, () => api.tripNeed(w)), burnGain = () => good('burner') ? 12 : 7;
+  function helps(w) { if (!w || w === S().world || S().phase !== 'orbit' || S().flight) return false; const n = api.tripNeed(w); if (S().fuel >= n) return false; const best = Math.min(n, has('coast') ? needOn(w, 'coast') : n, needOn(w)); return Math.min(100, S().fuel + resNow() + (has('burner') ? S().crates * burnGain() : 0)) >= best; }
+  function short(w) { // not enough fuel for this trip, but something aboard can help
+    if (!helps(w)) return false; const n = api.tripNeed(w), o = [], again = t => { refresh(); if (S().fuel < api.tripNeed(w)) return short(w); outcome({ txt: `${t} <em>That's enough to get to ${api.worldName(w)}.</em> Press Burn when you're ready.` }); };
+    if (on('bypass')) o.push({ t: 'Turn off the bypass', gad: 'bypass', sub: `Then the trip needs ${needOn(w)} m³`, fn: () => { st().on.bypass = 0; again('The engine goes back to its normal speed.'); } });
+    if (has('coast') && !on('coast')) o.push({ t: 'Turn on the coast timer', gad: 'coast', sub: `Then the trip needs ${needOn(w, 'coast')} m³, but takes twice as long`, re: { S: 1 }, fn: () => { st().on.coast = 1; st().on.bypass = 0; again('The ship will burn and drift in turns.'); } });
+    if (resNow() >= 1) o.push({ t: 'Pour in the reserve', gad: 'reserve', sub: `+${Math.round(Math.min(resNow(), 100 - S().fuel))} m³`, fn: () => again(`You pour ${pour()} m³ into the main tank.`) });
+    if (has('burner') && S().crates) o.push({ t: 'Burn a crate of spares', gad: 'burner', sub: `+${burnGain()} m³`, icon: 'crate', cost: `1 of ${S().crates}`, fn: () => { act('burner'); again('The spares burn with a lot of smoke.'); } });
+    card({ close: true, call: null, html: `<h3 class="shop">Short of fuel<small>${api.worldName(w)}</small></h3><p class="q">The trip needs ${n} m³ of fuel, and you have ${Math.round(S().fuel)}.</p>`, opts: o }); return true;
+  }
+  function late(w) { // a job is waiting there, and the speed we fly at decides if we make it
+    if (!has('bypass') || on('bypass')) return false; const h = api.tripHours(w), slow = on('coast') ? 2 : 1, d = api.dueAt(w).find(x => S().t + h * slow > x.due && S().t + h / 2 <= x.due); if (!d) return false;
+    const n = needOn(w, 'bypass'), day = t => api.day(t), go = () => api.burn(w), a = day(S().t + h * slow), b = day(d.due), clock = a === b;
+    card({ close: true, call: null, html: `<h3 class="shop">We'll be late<small>${d.j.short || d.j.t || 'Your job'}</small></h3><p class="q">The job has to be done by day ${b}. At this speed we get there ${clock ? 'a few hours too late' : `on day ${a}`}.</p>`, opts: [
+      { t: 'Turn on the bypass and burn', gad: 'bypass', sub: S().fuel < n ? `Needs ${n} m³ of fuel` : `Twice as fast. We get there in time, but the engine gets hot`, dis: S().fuel < n, re: { T: 1 }, fn: () => { st().on.bypass = 1; st().on.coast = 0; go(); } },
+      ...(slow > 1 && S().t + h <= d.due ? [{ t: 'Turn off the coast timer and burn', gad: 'coast', sub: S().fuel < needOn(w) ? `Needs ${needOn(w)} m³ of fuel` : 'Normal speed is fast enough', dis: S().fuel < needOn(w), fn: () => { st().on.coast = 0; go(); } }] : []),
+      { t: 'Burn as we are', sub: 'We\'ll be late', fn: go }] }); return true;
+  }
+  function heard() { // the handset has picked up a patrol, and there is still time to get ready
+    const f = S().flight; if (!f || !earLit() || f.queue.includes('patrol')) return; const o = [];
+    if (armed()) o.push({ t: 'Unload the clamp gun', gad: 'gun', sub: 'If they board us, they won\'t find it loaded', fn: () => { st().on.gun = 0; travel('Unloaded the clamp gun'); alert('Gun off', 2500); refresh(); } });
+    if (!S().dark) o.push({ t: 'Turn off our ID', sub: 'They probably won\'t see us, but nobody can call us', re: { S: 1 }, fn: () => api.dark() });
+    if (bottles() && st().heat < 60) o.push({ t: 'Use a kick bottle to get past them', gad: 'kick', sub: 'They never get close to us', icon: 'fuel', cost: `${bottles()} bottle${bottles() > 1 ? 's' : ''}`, fn: () => act('kick') });
+    if (!o.length) return; card({ ship: { gads: ['ear', ...o.filter(x => x.gad).map(x => x.gad)] }, who: ['S'], name: api.name('S'), sub: 'Bridge · the Core handset', q: `"I can hear a Core patrol on the handset. <em>They're about ${good('ear') ? 'two hours' : 'an hour'} away.</em>"`, opts: [...o, { t: 'Carry on as we are', fn: () => {} }] });
+  }
+  function weary() { // the crew are low and there is tonic in the galley
+    const s = st(), l = ['S', 'I', 'J', 'T'].filter(i => S().crew[i] && !S().crew[i].gone); if (!s.tonic || S().t < (s.askT || 0) || !l.length || l.reduce((a, i) => a + S().crew[i].c, 0) / l.length >= 42) return false; s.askT = S().t + 4 * D;
+    card({ who: ['I'], name: api.name('I'), sub: 'Galley', q: '"Everybody\'s worn out, captain. <em>Shall I open a bottle of the tonic?</em>"', opts: [
+      { t: 'Open a bottle', gad: 'still', sub: 'The whole crew feels better', cost: `1 of ${s.tonic}`, re: { S: 1, I: 1, J: 1, T: 1 }, fn: () => { act('still'); outcome({ who: ['I'], name: api.name('I'), txt: 'Everyone has a small glass with supper, and then they sleep for nine hours.' }); } },
+      { t: 'Save it for later', fn: () => {} }] }); return true;
   }
   const airLoss = () => has('green') ? (good('green') ? 3 : 4) : 6, airGain = () => has('green') ? 10 : 5;
   const heldMul = () => on('hush') ? (good('hush') ? .2 : .55) : 1;
@@ -344,7 +383,7 @@ window.RimInv = api => {
     if (was && was.k === k) { shown = null; was.el.querySelector('.x').click(); return; }
     if (api.busy()) return alert('Answer the message first', 2500);
     const L = about(k), live = on(k) || L.state === 'Ready' || k === 'ear'; tip();
-    const el = card({ close: true, call: null, html: `<h3 class="shop">${LABEL[k][0]}<small>${ITEMS[k].n}</small></h3><p class="rigst ${on(k) ? 'on' : ''} ${k === 'ear' && earLit() ? 'warn' : live ? 'on' : ''}">${L.state}</p><p class="q">${L.does}</p><p class="rigcost">${L.cost}</p>`,
+    const el = card({ close: true, call: null, ship: { gads: [k] }, html: `<h3 class="shop">${LABEL[k][0]}<small>${ITEMS[k].n}</small></h3><p class="rigst ${on(k) ? 'on' : ''} ${k === 'ear' && earLit() ? 'warn' : live ? 'on' : ''}">${L.state}</p><p class="q">${L.does}</p><p class="rigcost">${L.cost}</p>`,
       opts: L.act ? [{ t: L.act, sub: L.no || L.sub || '', dis: !!L.no, fn: () => act(k) }] : [] });
     shown = { k, el };
   }
@@ -398,6 +437,6 @@ window.RimInv = api => {
   function crewOpts(id) { const k = Object.keys(st().shelved).find(q => ITEMS[q].who.includes(id) && !has(q) && !(st().job && st().job.k === q) && q !== 'mule'); return k && S().phase !== 'planet' ? [{ t: `About the ${low(ITEMS[k].n)}`, icon: 'wrench', fn: () => pitch(k) }] : []; }
   const chip = () => has('mule') ? '<span class="mule" title="The Mule: faster searches, better odds"><svg viewBox="0 0 40 26"><path d="M3 15l4-8h14l3 5h11l2 6H3z" fill="none" stroke="#ffc65a" stroke-width="2"/><g fill="#1a120c" stroke="#ffc65a" stroke-width="2"><circle cx="9" cy="20" r="4"/><circle cx="20" cy="20" r="4"/><circle cx="31" cy="20" r="4"/></g><circle cx="29" cy="14.500" r="1.200" fill="#ffc65a"/><circle cx="33" cy="14.500" r="1.200" fill="#ffc65a"/></svg></span>' : '';
 
-  const events = { scrap: evScrap, dry, idea: () => moment(), overheat: () => { S().parts.coolant = Math.min(S().parts.coolant, 20); snd.alarm(); travel('Ran the bypass too hot'); api.evFire(); } };
-  return { ITEMS, PARTS, sift, plan, gain, scrap, ripe, st, felt, moment, found, step, ticked, arrived, events, fireOpts, patrolOpts, ambushOpts, armed, caught, airLoss, airGain, heldMul, skill, siteOdds, siteHours, sawCheck, render, rows, making, detail, rework, crewTags, crewOpts, chip, pitch, press, reserve, full, spill, pour, fits, outrun, bottles, useBottle };
+  const events = { scrap: evScrap, dry, heard, idea: () => moment(), overheat: () => { S().parts.coolant = Math.min(S().parts.coolant, 20); snd.alarm(); travel('Ran the bypass too hot'); api.evFire(); } };
+  return { ITEMS, PARTS, sift, plan, gain, scrap, ripe, st, felt, moment, found, step, ticked, arrived, events, fireOpts, patrolOpts, ambushOpts, lureOpts, airOpts, heldOpts, helps, short, late, has, armed, caught, airLoss, airGain, heldMul, skill, siteOdds, siteHours, sawCheck, render, rows, making, detail, rework, crewTags, crewOpts, chip, pitch, press, reserve, full, spill, pour, fits, outrun, bottles, useBottle };
 };
