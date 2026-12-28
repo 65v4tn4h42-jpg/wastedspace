@@ -918,7 +918,7 @@ function logDetail(d) {
   if (d.type === 'msg') {
     const m = S.msgs[d.id]; if (!m) return back;
     const who = Object.entries(S.res).find(([, r]) => r.known && m.from.includes(r.name.replace(/^Lt\. /, '').split(' ').pop()));
-    return back + sec(m.from) + `<p class="mute sub">${stamp(m.t)}</p>${m.prod ? PROD.plaque(m.prod) : ''}<p>${m.txt}</p>` + (m.prod ? PROD.page(m) : '') + (who ? `<p>${A('person:' + who[0], 'About ' + who[1].name + ' ▸')}</p>` : '') + (m.job && BOARD.find(m.job) ? `${m.offer && !BOARD.find(m.job).done ? BOARD.offer(BOARD.find(m.job)) : ''}<p>${A('job:' + m.job, 'Open the job ▸')}</p>` : '');
+    return back + sec(m.from) + `<p class="mute sub">${stamp(m.t)}</p>${m.prod ? PROD.plaque(m.prod) : ''}${BEYOND ? BEYOND.advert(m) : ''}<p>${m.txt}</p>` + (m.prod ? PROD.page(m) : '') + (who ? `<p>${A('person:' + who[0], 'About ' + who[1].name + ' ▸')}</p>` : '') + (m.job && BOARD.find(m.job) ? `${m.offer && !BOARD.find(m.job).done ? BOARD.offer(BOARD.find(m.job)) : ''}<p>${A('job:' + m.job, 'Open the job ▸')}</p>` : '');
   }
   if (d.type === 'truth') {
     const got = (S.truth || []).filter(k => !TRUTH[k].m), far = (S.truth || []).filter(k => TRUTH[k].m);
@@ -1042,7 +1042,7 @@ function onLogClick(e) {
   else if (type === 'call') { if (canLeave()) { const big = !!bigLog, d = S.detail; if (bigLog) toggleBig(); if (hired(id)) { snd.click(); hired(id).call(id, 0, big ? () => openLog('CONTACTS', d) : () => {}); refresh(); } else BR.call(id, big ? () => openLog('CONTACTS', d) : null); } return; }
   else if (type === 'wait') return CONTACTS.waitFor();
   else if (type === 'belt') return openMap('driftless');
-  else if (type === 'film') { snd.click(); return (id === 'tape' ? FALL : SPHERE).look(); } // a picture on a page that opens over the whole screen
+  else if (type === 'film') { snd.click(); return ({ tape: FALL, poster: BEYOND }[id] || SPHERE).look(); } // a picture on a page that opens over the whole screen
   else if (type === 'guest') { if (canLeave()) { if (bigLog) toggleBig(); PODS.guest(id); } return; }
   else if (/^need_/.test(type)) { NEEDS.click(type); refresh(); return; }
   else if (/^fl_/.test(type) || type === 'see' && /^see:fl:/.test(a.dataset.go)) { if (canLeave()) { if (bigLog) toggleBig(); type === 'see' ? FLEET.see(a.dataset.go.slice(7)) : FLEET.click(type, id); } return; }

@@ -7,6 +7,7 @@
 //     src     the film, in art/. Leave it out to show only the painting
 //     pic     the painting, in art/. It covers the film until that really plays: a phone in Low Power Mode may refuse to
 //     ar      width / height. mid: the part of the width that must stay in view on a narrow screen, 0 to 1
+//     whole   it is a sheet of paper, so nothing is ever cut off it, and its edges stay sharp
 //     clock   it is a recording: '04:11:52', the time in its corner at the start
 //     slow    how far to move in on the painting while it is up, 1.2 is a fifth
 //     stay    somebody opened it by hand, so it stays until they tap it away. then(tapped): what comes after it
@@ -28,7 +29,7 @@ window.RimFilm = (() => {
     const fr = el.firstChild, img = fr.firstChild, clk = fr.querySelector('b'), at = o.clock && o.clock.split(':').reduce((s, n) => s * 60 + +n, 0);
     if (v) fr.prepend(v); for (const x of [v, img]) if (x) x.style.objectPosition = `${(o.mid || .5) * 100}% 50%`; if (o.slow) el.style.setProperty('--to', o.slow);
     // as wide as the screen, but never flatter than a square: on an upright phone the sides are cut
-    const fit = () => { const p = o.clock ? Math.min(innerWidth, innerHeight) * .03 : 0, W = innerWidth - 2 * p, H = innerHeight - 2 * p, h = Math.min(H, Math.max(W / o.ar, Math.min(W, H))); fr.style.width = Math.min(W, h * o.ar) + 'px'; fr.style.height = h + 'px'; el.classList.toggle('soft', !o.clock && h < H - 2); };
+    const fit = () => { const p = o.clock || o.whole ? Math.min(innerWidth, innerHeight) * .03 : 0, W = innerWidth - 2 * p, H = innerHeight - 2 * p, h = Math.min(H, o.whole ? W / o.ar : Math.max(W / o.ar, Math.min(W, H))); fr.style.width = Math.min(W, h * o.ar) + 'px'; fr.style.height = h + 'px'; el.classList.toggle('soft', !o.clock && !o.whole && h < H - 2); };
     let plays = false, last = 0, idle = 0, up = 0;
     const go = () => { if (v && !v.ended) v.play().catch(() => {}); }, back = () => { if (!document.hidden) go(); };
     const step = () => { if (document.hidden) return; up += .25;
