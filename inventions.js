@@ -25,6 +25,8 @@ window.RimInv = api => {
     const s = S().inv = S().inv || { felt: {}, shelved: {}, built: {}, on: {}, job: null, next: 0, heat: 0, heatT: 0, tonic: 0, from: S().t };
     // One relay to start with. A save from before scrap also gets the parts for any idea it had put off, so none of them is lost.
     if (!s.scrap) { s.scrap = { relay: 1 }; for (const k in s.shelved) if (!s.built[k] && ITEMS[k]) for (const p of ITEMS[k].parts || []) s.scrap[p] = Math.max(1, s.scrap[p] || 0); }
+    // The reserve used to hold spare normal fuel. Owners get it filled with the new fuel, and Tobiah tells them.
+    if (!s.dense) { s.dense = 1; s.on.reserve = 0; if (s.built.reserve) { s.res = s.built.reserve.flaw ? 25 : 40; s.resNote = 1; } }
     return s;
   }
   const has = k => !!st().built[k], good = k => has(k) && !st().built[k].flaw, on = k => has(k) && !!st().on[k];
@@ -42,9 +44,9 @@ window.RimInv = api => {
       does: 'Doubles the ship\'s speed. Burns more fuel, wears the engine and builds up heat. At full heat, the engine room catches fire.', flaw: 'Heats up half as fast again' },
     coast: { n: 'Coast timer', who: ['S'], skill: 'Piloting', h: 3, parts: ['timer', 'coil'], crates: 0, min: 3, when: () => S().fuel < 45 || went('dry') ? 5 : days() > 3 ? 1 : 0,
       q: '"In the war we saved fuel by drifting. You burn, cut the engine, drift, and burn again. <em>I can wire that clockwork timer to the throttle</em> so she does it by herself."',
-      ok: '"It works. She\'s slower, but she uses a lot less fuel." Sol has left the bell on the timer.',
+      ok: '"It works. She\'s slower, but she uses less fuel." Sol has left the bell on the timer.',
       bad: 'The timer sticks now and then. It still saves fuel, but less than Sol promised.',
-      does: 'Burns and drifts in turns. Takes twice as long, on far less fuel.', flaw: 'Saves less fuel than it should' },
+      does: 'Burns and drifts in turns. Trips take a fifth longer, on a fifth less fuel. Safe to leave on.', flaw: 'Saves less fuel than it should' },
     foam: { n: 'Foam line', who: ['T'], skill: 'Mechanics', h: 4, parts: ['pump', 'nozzle'], crates: 0, min: 3, why: [() => went('fire') || S().parts.coolant < 45 || days() > 4, 'Nobody has worried about a fire yet'], when: () => went('fire') ? 8 : S().parts.coolant < 45 ? 2 : days() > 4 ? 1 : 0,
       q: '"I keep worrying about a fire. But we\'ve got a sprayer pump and a good nozzle now, and four drums of hull sealant. <em>I could make a foam system out of those.</em>"',
       ok: '"Pull the handle and the engine room fills with foam, right up to the ceiling. It works once, and then I need three days to refill it."',
@@ -92,10 +94,10 @@ window.RimInv = api => {
       bad: 'It leaks, but it runs, and he loves it.',
       does: 'Comes down to the planet with you. Searches on the ground go an hour faster, with better odds.', flaw: 'Better odds only. No faster' },
     reserve: { n: 'Reserve tank', who: ['T'], skill: 'Mechanics', h: 5, parts: ['tank', 'pump'], crates: 1, min: 3, why: [() => S().fuel < 35 || went('empty') || went('dry'), 'We\'ve never been short of fuel'], when: () => went('empty') ? 9 : S().fuel < 35 || went('dry') ? 4 : 0,
-      q: '"We\'re low on fuel, captain, and it worries me. That pressure tank we picked up is good steel, and we\'ve got a pump to go with it. <em>I could turn it into a reserve tank.</em> We\'d only use it in an emergency."',
-      ok: '"It holds forty cubic meters extra, behind its own valve. When you fill the main tank, the rest runs into it. <em>You can forget about it until you need it.</em>"',
+      q: '"We\'re low on fuel, captain, and it worries me. That pressure tank we picked up is good steel, and we\'ve got a pump to go with it. <em>I could turn it into a reserve tank.</em> We\'d fill it with something that lasts longer than normal fuel."',
+      ok: '"It holds forty cubic meters, and it\'s not normal fuel. It\'s fuel pressed solid with a little quickiron. <em>It burns very slowly, so we\'ll only do half speed on it, but it lasts and lasts.</em> I\'ve put in ten to start with."',
       bad: '"It works. It doesn\'t hold as much as I wanted, because there\'s a seam I don\'t trust. But it\'s better than nothing."',
-      does: 'Holds 40 m³ more fuel behind a valve. Fuel you buy with a full main tank goes in here. Press to pour it into the main.', flaw: 'Holds 25 m³ instead' },
+      does: 'Holds 40 m³ of fuel pressed with quickiron. Switch to it and the engine uses a quarter of the fuel an hour, at half speed. The tank is sealed with kessit, so the glitter can\'t eat it and Core scans don\'t see it.', flaw: 'Holds 25 m³ instead' },
     kick: { n: 'Kick bottles', who: ['T'], skill: 'Jury-rig', h: 5, parts: ['tank', 'nozzle'], crates: 1, min: 4, why: [() => S().cargo.gas > 0 || went('patrol') + went('ambush') > 0 || days() > 5, 'We haven\'t had to run from anybody yet'], when: () => S().cargo.gas > 0 ? 7 : went('patrol') + went('ambush') > 2 ? 3 : days() > 5 ? 1 : 0,
       q: '"Brightgas burns incredibly hot. If I keep it in that pressure tank and squirt it straight into the engine, <em>she\'ll shoot forward like she\'s been kicked.</em> It lasts three seconds. You\'d want to be sitting down."',
       ok: '"One bottle gives you one kick. I\'ve filled the first one. <em>Watch the heat, and don\'t use two in a row.</em>" He has added a second strap to your chair.',
@@ -174,7 +176,7 @@ window.RimInv = api => {
       { t: 'Not now', re: dn, fn: () => { it.who.forEach(i => mood(i, -2)); st().shelved[k] = S().t + 3 * D; outcome({ who: it.who, name: names(k), txt: o.found ? 'You leave it under the tarp. He\'ll keep bringing it up.' : 'The drawing gets folded up and put away for later.', then: o.then }); } },
     ] });
   }
-  function finish(k, flaw, by) { st().built[k] = { t: S().t, flaw: flaw ? 1 : 0, ...(by ? { by } : {}) }; if (k === 'kick') st().bottles = Math.max(1, st().bottles || 0); if (k === 'reserve') st().res = st().res || 0; if (k === 'foam') st().foamT = 0; markNew('STATUS'); travel(`${ITEMS[k].n} fitted`); }
+  function finish(k, flaw, by) { st().built[k] = { t: S().t, flaw: flaw ? 1 : 0, ...(by ? { by } : {}) }; if (k === 'kick') st().bottles = Math.max(1, st().bottles || 0); if (k === 'reserve') st().res = st().res || 10; if (k === 'foam') st().foamT = 0; markNew('STATUS'); travel(`${ITEMS[k].n} fitted`); }
   function reveal(then) {
     const j = st().job, it = ITEMS[j.k]; st().job = null; finish(j.k, !j.ok); snd.click(); it.who.forEach(i => mood(i, j.ok ? 6 : 2));
     outcome({ ship: { gads: [j.k] }, who: it.who, name: it.n, sub: names(j.k), roll: j.roll.replace(/failed$/, 'rough'), txt: `${j.ok ? it.ok : it.bad}<br><span class="invdo">${it.does}${j.ok ? '' : ` <b>Flaw: ${low(it.flaw)}.</b>`}</span>`, then });
@@ -210,14 +212,26 @@ window.RimInv = api => {
       if (s.heat >= HOT) { s.on.bypass = 0; s.heat = 60; f.queue.push('overheat'); } else if (s.heat >= 70) { alert('Engine running hot', 2500); snd.alarm(); }
     } else {
       s.heat = cl(s.heat - 20, 0, HOT);
-      if (on('coast')) { f.odd = !f.odd; adv = f.odd ? 0 : 1; fu = good('coast') ? .27 : .38; }
+      const v = on('reserve') ? 3 : on('coast') ? 5 : 6; // sixths of normal speed
+      if (v < 6) { f.go = (f.go || 0) + v; adv = Math.floor(f.go / 6); f.go -= adv * 6; fu = v === 3 ? .25 : saver() * 5 / 6; }
     }
     if (on('hush')) fu *= 1.2;
+    const slow = on('reserve') && resNow() > 0;
     if (f.kick) { f.kick = 0; f.kicked = 1; adv += f.jump ? 1 : 3; } // the bottle is its own fuel
     s.heatT = S1.t; if (S1.fuel < 25) s.felt.dry = 1;
-    if (S1.fuel > 0) f.dry = 0; else if (!f.dry) { f.dry = 1; felt('empty'); f.queue.push('dry'); }
-    return { adv, fuel: fu };
+    if (S1.fuel > 0 || slow) f.dry = 0; else if (!f.dry) { f.dry = 1; felt('empty'); f.queue.push('dry'); }
+    return slow ? { adv, fuel: 0, res: fu } : { adv, fuel: fu, res: 0 };
   }
+  // The engine runs on one tank at a time, and at one speed at a time.
+  const drive = k => { const o = st().on; o.bypass = o.coast = o.reserve = 0; if (k) o[k] = 1; }, saver = () => good('coast') ? .8 : .88;
+  // What a trip takes with the switches as they are. n: the fuel it needs at normal speed. used: reserve already spoken for by an earlier leg.
+  // Gives main and res (m³ from each tank) and k (how many times as long it takes).
+  function pace(n, used = 0) {
+    if (on('hush')) n *= 1.2; if (on('bypass')) return { main: n * 1.35, res: 0, k: .5 }; if (on('coast')) return { main: n * saver(), res: 0, k: 1.2 };
+    if (!on('reserve') || !(n > 0)) return { main: n, res: 0, k: 1 }; const far = Math.min(n, 2 * Math.max(0, resNow() - used)); return { main: n - far, res: far / 2, k: 1 + far / n };
+  }
+  const hourly = () => (on('hush') ? 1.2 : 1) * (on('bypass') ? 2.7 : on('reserve') ? .25 : on('coast') ? saver() * 5 / 6 : 1);
+  function drain(n) { const s = st(); s.res = Math.max(0, resNow() - n); if (s.res < .05) { s.res = 0; drive(); snd.click(); travel('The reserve ran out. Back on the main tank'); alert('Reserve empty · back on the main tank', 4000); } }
   // Called after the hour has moved on.
   function ticked(f) {
     const s = st(); if (ready() || (f.h >= 1 && !f.mused)) { if (!ready()) f.mused = 1; if (f.leg !== 'in' && f.h < f.total) f.queue.push('idea'); }
@@ -231,9 +245,13 @@ window.RimInv = api => {
   }
   /* the reserve tank and the kick */
   const resMax = () => !has('reserve') ? 0 : good('reserve') ? 40 : 25, resNow = () => has('reserve') ? st().res || 0 : 0, reserve = () => ({ has: has('reserve'), now: Math.round(resNow()), max: resMax() });
-  const room = () => resMax() - resNow(), full = () => S().fuel >= 100 && room() <= 0;
-  function spill(over) { const n = Math.min(over, room()); if (n > 0) { st().res = resNow() + n; note(`Reserve +${Math.round(n)} m³`, 'p'); } } // fuel the main tank had no room for
-  function pour() { const n = Math.min(resNow(), 100 - S().fuel); if (n <= 0) return 0; st().res = resNow() - n; S().fuel += n; travel(`Opened the reserve tank. ${Math.round(n)} m³ into the main`); return Math.round(n); }
+  const room = () => resMax() - resNow(), full = () => S().fuel >= 100;
+  // Quickiron is only called by its name once the captain has heard of it.
+  const metal = () => api.knows('quick') || S().cargo.quick > 0 || has('reserve') ? 'quickiron' : 'a rare metal';
+  // Tobiah can make more from normal fuel and a cubic meter of quickiron. Yards sell it ready made, and ordinary pumps don't.
+  const PRESS = 10, RES_CR = 45;
+  const cantPress = () => S().flight ? 'Not while we\'re flying' : room() < PRESS ? 'Not enough room in the tank' : S().fuel < PRESS ? `Needs ${PRESS} m³ of fuel` : '';
+  function pressFuel() { if (cantPress() || !(S().cargo.quick >= .1)) return; S().cargo.quick = +(S().cargo.quick - .1).toFixed(2); fuel(-PRESS); st().res = resNow() + PRESS; api.hours(3); travel(`Pressed ${PRESS} m³ of reserve fuel`); alert(`Reserve +${PRESS} m³`, 3000); markNew('SHIP'); refresh(); }
   const bottles = () => has('kick') ? st().bottles || 0 : 0, useBottle = () => { st().bottles = Math.max(0, bottles() - 1); };
   function burnHot(n) { const s = st(); useBottle(); s.heat = cl(s.heat + n * (good('kick') ? 1 : 1.5), 0, HOT); s.heatT = S().t; S().parts.injector = cl(S().parts.injector - (S().seen.plated ? 3 : 6), 0, 100); snd.burn(true); flash(); }
   function flash() { // the stars pull out into streaks for a second
@@ -246,11 +264,12 @@ window.RimInv = api => {
   const outrun = (f, due) => { if (!f.kicked) return due; const left = due.filter(e => !['patrol', 'lure', 'trader', 'pod', 'derelict', 'scrap'].includes(e)); if (due.includes('patrol')) { alert('Core cutter · left behind', 3500); travel('Kicked past a Core cutter before it could hail'); } return left; };
   const dash = (t, sub, win) => bottles() ? [{ t, gad: 'kick', sub: sub + (st().heat >= 60 ? ' · engine already hot' : ''), icon: 'fuel', cost: `${bottles()} bottle${bottles() > 1 ? 's' : ''}`, dis: st().heat >= 60, re: { T: 1 }, fn: () => { burnHot(40); mood('T', 3); win(); } }] : [];
   // Yards sell both, ready made, and refill the bottles.
-  const PRICE = { reserve: 480, kick: 560 };
+  const PRICE = { reserve: 640, kick: 560 };
   function fits(then) {
     const o = [], where = api.placeName();
-    for (const k of ['reserve', 'kick']) if (!has(k) && !(st().job && st().job.k === k)) o.push({ t: k === 'reserve' ? 'Fit a reserve fuel tank' : 'Fit kick bottles', sub: k === 'reserve' ? 'Holds 40 m³ more, behind its own valve' : 'A burst of speed. First bottle filled', icon: k === 'reserve' ? 'fuel' : 'wrench', cost: `${PRICE[k]} cr`, dis: S().credits < PRICE[k], re: { T: 1 }, fn: () => { api.money(-PRICE[k]); finish(k, false, where); mood('T', 2); outcome({ ship: { gads: [k] }, txt: `${k === 'reserve' ? 'It\'s four bolts, two hoses and a valve that sticks until you hit it. The tank comes empty.' : 'You get three steel bottles, with warnings on them in four languages.'}<br><span class="invdo">${ITEMS[k].does}</span>`, then }); } });
+    for (const k of ['reserve', 'kick']) if (!has(k) && !(st().job && st().job.k === k)) o.push({ t: k === 'reserve' ? 'Fit a reserve fuel tank' : 'Fit kick bottles', sub: k === 'reserve' ? 'Slow fuel that lasts. Comes with 10 of 40 m³' : 'A burst of speed. First bottle filled', icon: k === 'reserve' ? 'fuel' : 'wrench', cost: `${PRICE[k]} cr`, dis: S().credits < PRICE[k], re: { T: 1 }, fn: () => { api.money(-PRICE[k]); finish(k, false, where); mood('T', 2); outcome({ ship: { gads: [k] }, txt: `${k === 'reserve' ? `It\'s four bolts, two hoses and a valve that sticks until you hit it. The fuel in it is pressed with ${metal()}.` : 'You get three steel bottles, with warnings on them in four languages.'}<br><span class="invdo">${ITEMS[k].does}</span>`, then }); } });
     o.push(...yardParts(then));
+    if (has('reserve') && room() >= 1) { const n = Math.min(10, Math.floor(room())), c = n * RES_CR; o.push({ t: 'Buy reserve fuel', gad: 'reserve', sub: `+${n} m³ · you have ${Math.round(resNow())} of ${resMax()}`, icon: 'fuel', cost: `${c} cr`, dis: S().credits < c, fn: () => { api.money(-c); st().res = resNow() + n; note(`Reserve +${n} m³`, 'p'); outcome({ ship: { gads: ['reserve'] }, txt: 'It comes in grey blocks, and two of them have to carry each one.', then }); } }); }
     if (has('kick') && bottles() < 3) o.push({ t: 'Fill a kick bottle', sub: `${bottles()} of 3 full`, icon: 'fuel', cost: '90 cr', dis: S().credits < 90, fn: () => { api.money(-90); st().bottles = bottles() + 1; note('+1 kick bottle', 'p'); outcome({ txt: 'They fill it very carefully, with the door open.', then }); } });
     return o;
   }
@@ -280,7 +299,7 @@ window.RimInv = api => {
   function fillGas() { const c = S().cargo; if (!(c.gas >= 1) || bottles() >= 3) return; c.gas = +(c.gas - 1).toFixed(1); st().bottles = 3; travel('Filled the kick bottles from the brightgas in the hold'); alert('Kick bottles full', 3000); refresh(); }
   function dry() { // the main tank is empty in the middle of a burn
     const S1 = S(), o = [], f = S1.flight, go = n => { S1.fuel = Math.min(100, S1.fuel + n); }; if (S1.fuel > 0 || !f || f.h >= f.total) return;
-    if (resNow() >= 1) o.push({ t: 'Open the reserve', gad: 'reserve', sub: `${Math.round(resNow())} m³ waiting`, icon: 'fuel', re: { S: 1, T: 1 }, fn: () => { const n = pour(); mood('S', 2); outcome({ who: ['T'], name: api.name('T'), txt: `There's a clunk and a gurgle, and the engine starts again. <em>${n} m³ in the main tank.</em>` }); } });
+    if (resNow() > 0) { const l = api.leg(), p = l && withOn('reserve', () => pace(l.n)); o.push({ t: 'Switch to the reserve', gad: 'reserve', sub: `Half speed. ${p && p.main < .5 ? 'It\'s enough to get us there' : 'It won\'t get us all the way'}`, icon: 'fuel', cost: `${Math.round(resNow())} m³ left`, re: { S: 1, T: 1 }, fn: () => { drive('reserve'); mood('S', 2); travel('Ran dry. Switched to the reserve'); outcome({ who: ['T'], name: api.name('T'), txt: 'There\'s a long wait, and then the engine starts again, much quieter. <em>We\'re moving, at half speed.</em>' }); } }); }
     if (has('burner')) o.push({ t: 'Feed the scrap burner', gad: 'burner', sub: `+${good('burner') ? 12 : 7} m³`, icon: 'crate', cost: `1 of ${S1.crates}`, dis: !S1.crates, fn: () => { S1.crates--; go(good('burner') ? 12 : 7); outcome({ who: ['T'], name: api.name('T'), txt: 'It makes a lot of black smoke, but it works. The galley will smell for a week.' }); } });
     if (!S1.dark) o.push({ t: 'Call for a fuel boat', sub: '+15 m³, and they charge a lot', icon: 'coin', cost: '320 cr', dis: S1.credits < 320, fn: () => { api.money(-320); api.hours(6); go(15); travel('Ran dry. Paid a fuel boat to come out'); outcome({ txt: 'You wait six hours. Then they turn up with a hose and a bill.' }); } });
     o.push({ t: 'Drift, and collect what\'s left in the pipes', sub: 'Lose a day in the cold and dark', re: { S: -1, J: -1 }, fn: () => { api.hours(24); go(6); ['S', 'I', 'J', 'T'].forEach(i => mood(i, -4)); travel('Ran dry. Drifted a day to scrape together fuel'); outcome({ txt: 'You all sleep in your coats. By morning you\'ve collected about a cupful of fuel, <em>and it\'s enough to start the engine.</em>' }); } });
@@ -297,7 +316,7 @@ window.RimInv = api => {
       st().wakeT = s.t + 2 * D; const r = check(['S'], od, 'false wake'); if (r.ok) { mood('S', 4); travel('Fooled a Core cutter with a false wake'); return outcome({ who: ['S'], name: 'Sol', roll: r.txt, txt: 'The cutter slows, turns, and goes after nothing at all. Sol waves at it.' }); }
       s.shipDesig = 'Flagged for review'; travel('False wake failed. File flagged'); outcome({ who: ['S'], name: 'Sol', roll: r.txt, txt: 'They followed the right one. They write down our number, and they aren\'t happy.' }); } }); }
     if (has('bypass')) { const od = Math.min(95, chance(42, 11, p) - (st().heat > 50 ? 20 : 0)); o.push({ t: 'Flip the bypass and run', gad: 'bypass', sub: 'Twice as fast, but it makes the engine hot', need: ['S'], odds: od, fn: () => {
-      st().heat = cl(st().heat + 45, 0, 95); st().on.bypass = 1; fuel(-6); api.part('reactor', -4); const r = check(['S'], od, 'run'); if (r.ok) { mood('S', 3); mood('T', 3); travel('Outran a Core cutter on the bypass'); return outcome({ who: ['S', 'T'], name: 'Sol and Tobiah', roll: r.txt, txt: 'You\'re pushed back in your seats. The cutter gets smaller and smaller, until you can\'t see it any more. <em>The bypass is still switched on.</em>' }); }
+      st().heat = cl(st().heat + 45, 0, 95); drive('bypass'); fuel(-6); api.part('reactor', -4); const r = check(['S'], od, 'run'); if (r.ok) { mood('S', 3); mood('T', 3); travel('Outran a Core cutter on the bypass'); return outcome({ who: ['S', 'T'], name: 'Sol and Tobiah', roll: r.txt, txt: 'You\'re pushed back in your seats. The cutter gets smaller and smaller, until you can\'t see it any more. <em>The bypass is still switched on.</em>' }); }
       s.shipDesig = 'Flagged for review'; travel('Ran from a Core cutter. File flagged'); outcome({ who: ['S'], name: 'Sol', roll: r.txt, txt: 'We got away, but they read the number on our hull. <em>The bypass is still switched on.</em>' }); } }); }
     return o;
   }
@@ -314,24 +333,31 @@ window.RimInv = api => {
   function airOpts() { if (!has('green')) return []; const n = good('green') ? 35 : 20, left = Math.ceil(((st().greenT || 0) - S().t) / D); return [{ t: 'Open up the green tank', gad: 'green', sub: left > 0 ? `The weed needs ${left} more day${left > 1 ? 's' : ''}` : `+${n}% air. The leak is still there`, dis: left > 0, re: { I: 1 }, fn: () => { st().greenT = S().t + 3 * D; S().o2 = cl(S().o2 + n, 0, 100); if (S().flight) S().flight.airCard = 0; travel('Opened the green tank for more air'); outcome({ who: ['I'], name: api.name('I'), txt: 'She takes the lid off and turns the lamps up. It smells like a pond, <em>but everybody can breathe.</em>' }); } }]; }
   function heldOpts() { if (!has('hush') || on('hush')) return []; const od = good('hush') ? 85 : 55; return [{ t: 'Turn on the hush', gad: 'hush', sub: 'Hides us from whoever controls them', odds: od, re: { I: 1, T: 1 }, fn: () => { st().on.hush = 1; const ok = roll(od), r = `The hush · ${od}% · ${ok ? 'success' : 'failed'}`; if (ok) { mood('I', 3); mood('T', 3); travel('Hid from a liner with the hush'); return outcome({ who: ['T'], name: api.name('T'), roll: r, txt: 'They all stop waving, and look around as if they\'ve lost something. <em>They can\'t see us any more.</em> The hush is still on.' }); } mood('I', -4); travel('The hush didn\'t hide us from a liner'); outcome({ who: ['T'], name: api.name('T'), roll: r, txt: 'It hums, but they keep waving. We turn away and leave them behind. <em>The hush is still on.</em>' }); } }]; }
   // Before a burn. with(k): what the trip needs if that switch is on.
-  const withOn = (k, fn) => { const was = st().on; st().on = { ...was, bypass: 0, coast: 0, ...(k ? { [k]: 1 } : {}) }; const n = fn(); st().on = was; return n; };
+  const withOn = (k, fn) => { const was = st().on; st().on = { ...was, bypass: 0, coast: 0, reserve: 0, ...(k ? { [k]: 1 } : {}) }; const n = fn(); st().on = was; return n; };
   const needOn = (w, k) => withOn(k, () => api.tripNeed(w)), burnGain = () => good('burner') ? 12 : 7;
-  function helps(w) { if (!w || w === S().world || S().phase !== 'orbit' || S().flight) return false; const n = api.tripNeed(w); if (S().fuel >= n) return false; const best = Math.min(n, has('coast') ? needOn(w, 'coast') : n, needOn(w)); return Math.min(100, S().fuel + resNow() + (has('burner') ? S().crates * burnGain() : 0)) >= best; }
+  const paceTo = (w, k) => withOn(k, () => pace(api.leg(w).n)), hrs = h => api.span(h), bits = p => [p.res >= .5 ? `${Math.ceil(p.res)} m³ of the reserve` : '', p.main >= .5 ? `${Math.ceil(p.main)} m³ from the main tank` : ''].filter(Boolean).join(' and ') || 'almost no fuel';
+  function helps(w) { if (!w || w === S().world || S().phase !== 'orbit' || S().flight) return false; const n = api.tripNeed(w); if (S().fuel >= n) return false; const best = Math.min(n, has('coast') ? needOn(w, 'coast') : n, resNow() >= 1 ? needOn(w, 'reserve') : n, needOn(w)); return Math.min(100, S().fuel + (has('burner') ? S().crates * burnGain() : 0)) >= best; }
   function short(w) { // not enough fuel for this trip, but something aboard can help
     if (!helps(w)) return false; const n = api.tripNeed(w), o = [], again = t => { refresh(); if (S().fuel < api.tripNeed(w)) return short(w); outcome({ txt: `${t} <em>That's enough to get to ${api.worldName(w)}.</em> Press Burn when you're ready.` }); };
     if (on('bypass')) o.push({ t: 'Turn off the bypass', gad: 'bypass', sub: `Then the trip needs ${needOn(w)} m³`, fn: () => { st().on.bypass = 0; again('The engine goes back to its normal speed.'); } });
-    if (has('coast') && !on('coast')) o.push({ t: 'Turn on the coast timer', gad: 'coast', sub: `Then the trip needs ${needOn(w, 'coast')} m³, but takes twice as long`, re: { S: 1 }, fn: () => { st().on.coast = 1; st().on.bypass = 0; again('The ship will burn and drift in turns.'); } });
-    if (resNow() >= 1) o.push({ t: 'Pour in the reserve', gad: 'reserve', sub: `+${Math.round(Math.min(resNow(), 100 - S().fuel))} m³`, fn: () => again(`You pour ${pour()} m³ into the main tank.`) });
+    if (has('coast') && !on('coast')) o.push({ t: 'Turn on the coast timer', gad: 'coast', sub: `Then the trip needs ${needOn(w, 'coast')} m³, but takes a fifth longer`, re: { S: 1 }, fn: () => { drive('coast'); again('The ship will burn and drift in turns.'); } });
+    if (resNow() >= 1 && !on('reserve')) { const p = paceTo(w, 'reserve'), h = api.tripHours(w); o.push({ t: 'Fly on the reserve', gad: 'reserve', sub: `${hrs(h * p.k)} instead of ${hrs(h)}. Uses ${bits(p)}`, re: { S: 1 }, fn: () => { drive('reserve'); again('The engine switches over to the reserve, and we\'ll fly at half speed.'); } }); }
     if (has('burner') && S().crates) o.push({ t: 'Burn a crate of spares', gad: 'burner', sub: `+${burnGain()} m³`, icon: 'crate', cost: `1 of ${S().crates}`, fn: () => { act('burner'); again('The spares burn with a lot of smoke.'); } });
     card({ close: true, call: null, html: `<h3 class="shop">Short of fuel<small>${api.worldName(w)}</small></h3><p class="q">The trip needs ${n} m³ of fuel, and you have ${Math.round(S().fuel)}.</p>`, opts: o }); return true;
   }
+  const LEFT = { coast: 'coast timer', reserve: 'reserve' };
   function late(w) { // a job is waiting there, and the speed we fly at decides if we make it
-    if (!has('bypass') || on('bypass')) return false; const h = api.tripHours(w), slow = on('coast') ? 2 : 1, d = api.dueAt(w).find(x => S().t + h * slow > x.due && S().t + h / 2 <= x.due); if (!d) return false;
-    const n = needOn(w, 'bypass'), day = t => api.day(t), go = () => api.burn(w), a = day(S().t + h * slow), b = day(d.due), clock = a === b;
+    if (on('bypass')) return false; const h = api.tripHours(w), t = S().t, k = on('reserve') ? 'reserve' : on('coast') ? 'coast' : '', slow = pace(api.leg(w).n).k, d = api.dueAt(w).find(x => t + h * slow > x.due && (has('bypass') && t + h / 2 <= x.due || slow > 1 && t + h <= x.due)); if (!d) return false;
+    const n = needOn(w, 'bypass'), m = needOn(w), day = t => api.day(t), go = () => api.burn(w), a = day(t + h * slow), b = day(d.due), clock = a === b;
     card({ close: true, call: null, html: `<h3 class="shop">We'll be late<small>${d.j.short || d.j.t || 'Your job'}</small></h3><p class="q">The job has to be done by day ${b}. At this speed we get there ${clock ? 'a few hours too late' : `on day ${a}`}.</p>`, opts: [
-      { t: 'Turn on the bypass and burn', gad: 'bypass', sub: S().fuel < n ? `Needs ${n} m³ of fuel` : `Twice as fast. We get there in time, but the engine gets hot`, dis: S().fuel < n, re: { T: 1 }, fn: () => { st().on.bypass = 1; st().on.coast = 0; go(); } },
-      ...(slow > 1 && S().t + h <= d.due ? [{ t: 'Turn off the coast timer and burn', gad: 'coast', sub: S().fuel < needOn(w) ? `Needs ${needOn(w)} m³ of fuel` : 'Normal speed is fast enough', dis: S().fuel < needOn(w), fn: () => { st().on.coast = 0; go(); } }] : []),
+      ...(slow > 1 && t + h <= d.due ? [{ t: `Turn off the ${LEFT[k]} and burn`, gad: k, sub: S().fuel < m ? `Needs ${m} m³ of fuel in the main tank` : 'Normal speed is fast enough', dis: S().fuel < m, fn: () => { drive(); go(); } }] : []),
+      ...(has('bypass') && t + h / 2 <= d.due ? [{ t: 'Turn on the bypass and burn', gad: 'bypass', sub: S().fuel < n ? `Needs ${n} m³ of fuel` : 'Twice as fast. We get there in time, but the engine gets hot', dis: S().fuel < n, re: { T: 1 }, fn: () => { drive('bypass'); go(); } }] : []),
       { t: 'Burn as we are', sub: 'We\'ll be late', fn: go }] }); return true;
+  }
+  // What a speed switch would do to the trip we are on, or the course that is set, and to the job waiting there.
+  function tripSay(k) {
+    const l = api.leg(); if (!l || !(l.n > 0) || !(l.h > 0)) return ''; const p = withOn(on(k) ? k : k, () => pace(l.n)), now = pace(l.n), T = hrs(l.h * p.k), t0 = S().t, d = l.w && api.dueAt(l.w).find(x => t0 + l.h * p.k > x.due && t0 + l.h * now.k * (on(k) ? 0 : 1) <= x.due);
+    return ` ${S().flight ? 'The rest of this trip' : 'This trip'} ${on(k) ? 'takes' : 'would take'} ${T}${on(k) || T === hrs(l.h * now.k) ? '' : ` instead of ${hrs(l.h * now.k)}`}, and ${on(k) ? 'uses' : 'use'} ${bits(p)}.${d ? ` <b>We'd be late for ${d.j.short || 'a job'}, due on day ${api.day(d.due)}.</b>` : ''}`;
   }
   function heard() { // the handset has picked up a patrol, and there is still time to get ready
     const f = S().flight; if (!f || !earLit() || f.queue.includes('patrol')) return; const o = [];
@@ -353,27 +379,28 @@ window.RimInv = api => {
   const sawCheck = (who, label) => { if (who[0] === 'C' && /read/.test(label)) felt('read'); };
 
   /* ------------------------------------------------- bridge controls */
-  const PANEL = ['bypass', 'kick', 'coast', 'gun', 'hush', 'reserve', 'burner', 'foam', 'still', 'ear'];
-  const KIND = { bypass: 'tog guard', coast: 'tog', gun: 'tog', hush: 'tog', foam: 'btn', burner: 'btn', still: 'btn', ear: 'lmp', reserve: 'btn', kick: 'btn' };
-  const say = k => { const it = ITEMS[k], s = st(); return { bypass: on(k) ? `Governor off. Heat ${Math.round(s.heat)}%` : `Governor on${s.heat > 1 ? `. Heat ${Math.round(s.heat)}%` : ''}`, coast: on(k) ? 'Coasting: slow, saves fuel' : 'Coast: off', gun: on(k) ? 'Clamp gun: loaded' : 'Clamp gun: stowed', hush: on(k) ? 'The hush: running' : 'The hush: off', foam: foamLeft() ? `Foam line: full in ${foamLeft()} d` : 'Foam line: full. For engine fires', burner: `Burn a spare for ${good('burner') ? 12 : 7} m³ of fuel · ${S().crates} left`, still: `Tonic: ${s.tonic} bottle${s.tonic === 1 ? '' : 's'}`, ear: earLit() ? 'Core patrol close' : 'Listening for Core patrols', reserve: resNow() >= 1 ? `Reserve ${Math.round(resNow())} of ${resMax()} m³. Press to pour` : 'Reserve empty', kick: bottles() ? `Kick: ${bottles()} of 3 bottles${s.heat > 1 ? `. Heat ${Math.round(s.heat)}%` : ''}` : 'Kick: no bottles' }[k] || it.n; };
+  const PANEL = ['bypass', 'kick', 'coast', 'gun', 'hush', 'burner', 'foam', 'still', 'ear'];
+  const KIND = { bypass: 'tog guard', coast: 'tog', gun: 'tog', hush: 'tog', foam: 'btn', burner: 'btn', still: 'btn', ear: 'lmp', reserve: 'tog', kick: 'btn' };
+  const say = k => { const it = ITEMS[k], s = st(); return { bypass: on(k) ? `Governor off. Heat ${Math.round(s.heat)}%` : `Governor on${s.heat > 1 ? `. Heat ${Math.round(s.heat)}%` : ''}`, coast: on(k) ? 'Coasting: slow, saves fuel' : 'Coast: off', gun: on(k) ? 'Clamp gun: loaded' : 'Clamp gun: stowed', hush: on(k) ? 'The hush: running' : 'The hush: off', foam: foamLeft() ? `Foam line: full in ${foamLeft()} d` : 'Foam line: full. For engine fires', burner: `Burn a spare for ${good('burner') ? 12 : 7} m³ of fuel · ${S().crates} left`, still: `Tonic: ${s.tonic} bottle${s.tonic === 1 ? '' : 's'}`, ear: earLit() ? 'Core patrol close' : 'Listening for Core patrols', reserve: `${on(k) ? 'Flying on the reserve' : 'Reserve: off'}. ${Math.round(resNow())} of ${resMax()} m³`, kick: bottles() ? `Kick: ${bottles()} of 3 bottles${s.heat > 1 ? `. Heat ${Math.round(s.heat)}%` : ''}` : 'Kick: no bottles' }[k] || it.n; };
   // What is written on each switch, and the few words under it on a phone. The labels say what it does, not what it is called.
-  const LABEL = { bypass: ['Speed', 'Twice as fast, but hot'], kick: ['Boost', '3 hours ahead at once'], coast: ['Saver', 'Slower, on less fuel'], gun: ['Gun', 'Ready for scavs'], hush: ['Hide', 'Hides us from controlled people'], reserve: ['Reserve', 'Pour in the spare fuel'], burner: ['Refuel', 'Burns a crate of spares'], foam: ['Foam', 'Puts out engine fires'], still: ['Morale', 'Tonic for the crew'], ear: ['Patrols', 'Warns us of the Core'] };
+  const LABEL = { bypass: ['Speed', 'Twice as fast, but hot'], kick: ['Boost', '3 hours ahead at once'], coast: ['Saver', 'Slower, on less fuel'], gun: ['Gun', 'Ready for scavs'], hush: ['Hide', 'Hides us from controlled people'], reserve: ['Reserve', 'Half speed, lasts longer'], burner: ['Refuel', 'Burns a crate of spares'], foam: ['Foam', 'Puts out engine fires'], still: ['Morale', 'Tonic for the crew'], ear: ['Patrols', 'Warns us of the Core'] };
   // The same again in full, for the card a tap brings up. does, cost (price or risk), state, act (the button; none if it works by itself), no (why it can't be used now).
+  const SPEED = ['bypass', 'coast', 'reserve'];
   function about(k) {
     const s = st(), S1 = S(), f = S1.flight, heat = Math.round(s.heat), warm = heat > 1 ? ` Engine heat is ${heat}% now.` : '';
     const kh = good('kick') ? 40 : 60, L = {
       bypass: () => ({ does: 'Turns off the governor, so the ship flies twice as fast.', cost: `Uses about a third more fuel for the same trip, wears the engine, and heats it up. At 100% heat the engine room catches fire.${warm}` }),
-      coast: () => ({ does: `Burns and drifts in turns. A trip takes ${good(k) ? 'about half' : 'about a quarter less'} the fuel.`.replace('a quarter less the fuel', 'a quarter less fuel'), cost: 'The trip takes twice as long.' }),
+      coast: () => ({ does: `Burns for five hours, then drifts for one. A trip takes about ${good(k) ? 'a fifth' : 'a tenth'} less fuel.`, cost: `Trips take a fifth longer.${tripSay(k)}` }),
       gun: () => ({ does: 'Loads the clamp gun. If scavs attack, Jory can fire it.', cost: 'If the Core boards us while it\'s on, they fine us and flag the ship.' }),
       hush: () => ({ does: `Hides the ship from people who are being controlled.${good(k) ? '' : ' It only half works.'}`, cost: 'Uses a fifth more fuel while it\'s on. It doesn\'t hide us from the Core.' }),
       kick: () => ({ does: `Throws the ship ${f && f.jump ? 'forward' : 'three hours ahead'} at once, past any patrol or scavs on the way.`, cost: `Uses one bottle, wears the engine, and adds ${kh}% heat.${warm}${heat + kh >= HOT ? ' <b>Using it now would start a fire.</b>' : ''}`, state: `${bottles()} of 3 bottles`, act: 'Use a bottle', no: !bottles() ? 'No bottles left. Repair yards fill them' : !f ? 'Only works while we\'re flying' : f.hold ? 'The burn is on hold' : f.kick ? 'Already lit' : '' }),
-      reserve: () => ({ does: 'Pours the reserve tank into the main tank.', cost: 'It costs nothing. Fuel you buy with a full main tank fills it again.', state: `${Math.round(resNow())} of ${resMax()} m³`, act: 'Pour it in', no: resNow() < 1 ? 'The reserve is empty' : S1.fuel >= 100 ? 'The main tank is full' : '' }),
+      reserve: () => ({ does: 'Runs the engine on fuel pressed with quickiron. It lasts four times as long as normal fuel, and nothing is used from the main tank.', cost: `It burns slowly, so we fly at half speed.${tripSay(k)}`, foot: 'Repair yards sell more, or Tobiah can press it from normal fuel and quickiron. It\'s sealed with kessit, so the glitter and the Core can\'t find it.', state: `${on(k) ? 'On' : 'Off'} · ${Math.round(resNow())} of ${resMax()} m³`, no: !on(k) && resNow() < .5 ? 'The reserve is empty' : '' }),
       burner: () => ({ does: `Turns one crate of spares into ${good(k) ? 12 : 7} m³ of fuel.`, cost: 'The crate is used up, so keep a few for repairs.', state: `${S1.crates} spare${S1.crates === 1 ? '' : 's'}`, act: 'Burn one crate', no: !S1.crates ? 'No spares to burn' : S1.fuel >= 100 ? 'The main tank is full' : '' }),
       still: () => ({ does: 'Opens a bottle of tonic. Everyone sleeps well, and the whole crew feels better.', cost: 'Uses one bottle. A new one is ready each time we reach a new world, up to three.', state: `${s.tonic} of 3 bottles`, act: 'Open a bottle', no: s.tonic ? '' : 'No bottles left' }),
       foam: () => ({ does: `Puts out an engine fire at once.${good(k) ? '' : ' The reactor gets a bit scorched.'}`, cost: 'You don\'t press it here. When there\'s a fire, it\'s one of the choices. Then it takes three days to refill.', state: foamLeft() ? `Full in ${foamLeft()} days` : 'Ready' }),
       ear: () => ({ does: `Blinks when a Core patrol is about ${good(k) ? 'two hours' : 'an hour'} away, even with our ID off.`, cost: 'It works by itself, and it costs nothing.', state: earLit() ? 'Patrol close' : 'Listening' }),
     }[k]();
-    if (KIND[k].startsWith('tog')) { L.state = on(k) ? 'On' : 'Off'; L.act = on(k) ? 'Turn it off' : 'Turn it on'; if (!on(k) && (k === 'bypass' && on('coast') || k === 'coast' && on('bypass'))) L.sub = `Turns off ${LABEL[k === 'bypass' ? 'coast' : 'bypass'][0].toLowerCase()}`; }
+    if (KIND[k].startsWith('tog')) { L.state = L.state || (on(k) ? 'On' : 'Off'); L.act = on(k) ? 'Turn it off' : 'Turn it on'; const o = SPEED.includes(k) && !on(k) && SPEED.find(on); if (o) L.sub = `Turns off ${LABEL[o][0].toLowerCase()}`; }
     return L;
   }
   // A tap never sets anything off. It says what the switch does and what it costs, and the button on the card does it. The flight waits meanwhile.
@@ -383,26 +410,34 @@ window.RimInv = api => {
     if (was && was.k === k) { shown = null; was.el.querySelector('.x').click(); return; }
     if (api.busy()) return alert('Answer the message first', 2500);
     const L = about(k), live = on(k) || L.state === 'Ready' || k === 'ear'; tip();
-    const el = card({ close: true, call: null, ship: { gads: [k] }, html: `<h3 class="shop">${LABEL[k][0]}<small>${ITEMS[k].n}</small></h3><p class="rigst ${on(k) ? 'on' : ''} ${k === 'ear' && earLit() ? 'warn' : live ? 'on' : ''}">${L.state}</p><p class="q">${L.does}</p><p class="rigcost">${L.cost}</p>`,
-      opts: L.act ? [{ t: L.act, sub: L.no || L.sub || '', dis: !!L.no, fn: () => act(k) }] : [] });
+    const el = card({ close: true, call: null, ship: { gads: [k] }, html: `<h3 class="shop">${LABEL[k][0]}<small>${ITEMS[k].n}</small></h3><p class="rigst ${on(k) ? 'on' : ''} ${k === 'ear' && earLit() ? 'warn' : live ? 'on' : ''}">${L.state}</p><p class="q">${L.does}</p><p class="rigcost">${L.cost}</p>${L.foot ? `<p class="rigfoot">${L.foot}</p>` : ''}`,
+      opts: [...(L.act ? [{ t: L.act, sub: L.no || L.sub || '', dis: !!L.no, fn: () => act(k) }] : []), ...(k === 'reserve' && S().cargo.quick >= .1 ? [{ t: 'Press more reserve fuel', sub: cantPress() || `+${PRESS} m³. Takes 3 hours`, icon: 'fuel', cost: `${PRESS} m³ fuel, 1 m³ quickiron`, dis: !!cantPress(), fn: pressFuel }] : [])] });
     shown = { k, el };
   }
   function act(k) {
     const s = st(), S1 = S();
-    if (KIND[k].startsWith('tog')) { s.on[k] = on(k) ? 0 : 1; if (s.on[k] && k === 'bypass') s.on.coast = 0; if (s.on[k] && k === 'coast') s.on.bypass = 0; alert(`${LABEL[k][0]} ${on(k) ? 'on' : 'off'}`, 2500); }
+    if (KIND[k].startsWith('tog')) { if (SPEED.includes(k)) { if (!on(k) && k === 'reserve' && resNow() <= 0) return alert('The reserve is empty', 2500); drive(on(k) ? '' : k); } else s.on[k] = on(k) ? 0 : 1; alert(`${LABEL[k][0]} ${on(k) ? 'on' : 'off'}`, 2500); }
     else if (k === 'burner') { if (!S1.crates) alert('No spares to burn', 2500); else if (S1.fuel >= 100) alert('Tank is full', 2500); else { const g = good(k) ? 12 : 7; S1.crates--; S1.fuel = cl(S1.fuel + g, 0, 100); travel('Fed a crate of spares to the scrap burner'); alert(`Fuel +${g} m³`, 2500); } }
     else if (k === 'still') { if (!s.tonic) alert('No tonic. One brews at each new world', 3000); else { s.tonic--; for (const i of ['S', 'I', 'J', 'T']) mood(i, good(k) ? 7 : 4); travel('Opened a bottle of tonic'); alert('Everyone sleeps well', 2500); } }
-    else if (k === 'reserve') { if (S1.fuel >= 100 && resNow() >= 1) alert('Main tank is full', 2500); else { const n = pour(); alert(n ? `Reserve open · fuel +${n} m³` : 'Reserve is empty', 3000); } }
     else if (k === 'kick') { const f = S1.flight;
       if (!bottles()) alert('No kick bottles. Yards fill them', 3000); else if (!f || f.hold || api.busy()) alert('Kick only works under way', 2500); else if (f.kick) return;
       else { f.kick = 1; f.acc = 1e9; burnHot(40); travel('Hit the kick'); if (st().heat >= HOT) { st().heat = 60; f.queue.push('overheat'); } else alert(`Kick! Heat ${Math.round(st().heat)}%`, 2500); } }
     refresh();
   }
+  // The reserve has a metal switch of its own, over the windshield. Turning it on asks first, because the trip takes longer. Turning it off is immediate.
+  const LEVER = '<svg viewBox="0 0 40 60" aria-hidden="true"><defs><linearGradient id="lvM" x1="0" x2="1"><stop offset="0" stop-color="#5d6163"/><stop offset=".35" stop-color="#f1f3f0"/><stop offset=".6" stop-color="#a4a8a8"/><stop offset="1" stop-color="#3b3e40"/></linearGradient><radialGradient id="lvN" cx=".4" cy=".35"><stop offset="0" stop-color="#c9ccca"/><stop offset=".6" stop-color="#6d7071"/><stop offset="1" stop-color="#2c2e2f"/></radialGradient></defs><path d="M20 15l13 7.500v15L20 45 7 37.500v-15z" fill="url(#lvN)" stroke="#111" stroke-width="1.200"/><circle cx="20" cy="30" r="9" fill="#17181a" stroke="#8f9393" stroke-width="1.500"/><g class="bat"><path d="M16.800 30L15 8.500a5 5 0 0 1 10 0L23.200 30a3.200 3.200 0 0 1-6.400 0z" fill="url(#lvM)" stroke="#141414" stroke-width="1"/><ellipse cx="18.500" cy="8" rx="1.600" ry="2.600" fill="#fff" opacity=".7"/></g></svg>';
+  function lever() {
+    const b = $('#resSw'); if (!b) return; const lit = on('reserve'); b.hidden = !has('reserve'); if (b.hidden) return;
+    if (!b.firstChild) { b.innerHTML = `${LEVER}<span><b>RESERVE</b><small></small><i></i></span>`; b.onclick = () => { if (on('reserve') && !api.busy()) { snd.click(); act('reserve'); } else press('reserve'); }; }
+    b.classList.toggle('on', lit); b.setAttribute('aria-pressed', lit); b.setAttribute('aria-label', say('reserve')); b.querySelector('small').textContent = `${Math.round(resNow())} m³`;
+  }
   function render() {
+    lever();
     let el = $('#rigs'); cool();
+    if (st().resNote) { st().resNote = 0; setTimeout(() => { api.msg('Tobiah', 'I\'ve changed what we keep in the reserve tank. It\'s fuel pressed with quickiron now, and I\'ve filled it to the top. It burns so slowly that we only do half speed on it, but it lasts four times as long. You switch to it with the Reserve switch when you want it. It doesn\'t mix with the main tank.'); refresh(); }, 1200); }
     if (!el) { el = document.createElement('div'); el.id = 'rigs'; el.style.cssText = 'position:absolute;left:1262px;top:985px;width:420px;height:120px'; $('#ui').appendChild(el); } // until the bridge layout places it
     const list = PANEL.filter(has), h = st().heat; el.classList.toggle('bare', !list.length && !has('green')); el.classList.toggle('many', list.length > 8); el.classList.toggle('two', list.length > 5); el.classList.toggle('tubed', !!has('green'));
-    el.innerHTML = list.map((k, i) => { const lit = k === 'ear' ? earLit() : k === 'foam' ? !foamLeft() : k === 'still' ? st().tonic > 0 : k === 'burner' ? S().crates > 0 : k === 'reserve' ? resNow() >= 1 : k === 'kick' ? bottles() > 0 : on(k);
+    el.innerHTML = list.map((k, i) => { const lit = k === 'ear' ? earLit() : k === 'foam' ? !foamLeft() : k === 'still' ? st().tonic > 0 : k === 'burner' ? S().crates > 0 : k === 'kick' ? bottles() > 0 : on(k);
       return `<button class="rig ${KIND[k]} ${lit ? 'lit' : ''}" data-rig="${k}" style="--r:${[-2, 1.5, -1, 2, 1, -1.5, .5, -2.5, 1.5, -1][i]}deg" aria-label="${LABEL[k][0]}. ${say(k)}" ${KIND[k].startsWith('tog') ? `aria-pressed="${on(k)}"` : ''}>${k === 'bypass' ? `<u class="heat ${h >= 70 ? 'r' : h >= 35 ? 'a' : ''}"><s style="height:${h}%"></s></u>` : k === 'reserve' ? `<u class="heat lvl"><s style="height:${resNow() / resMax() * 100}%"></s></u>` : k === 'kick' ? `<u class="pipz">${[0, 1, 2].map(n => `<s class="${n < bottles() ? 'on' : ''}"></s>`).join('')}</u>` : ''}<i></i><span>${LABEL[k][0]}</span><small>${LABEL[k][1]}</small></button>`; }).join('') + '<div class="blank"></div>'.repeat((list.length > 5 ? 10 : 5) - list.length) + (has('green') ? '<div class="tube" title="Green tank"></div>' : '');
     el.querySelectorAll('.rig').forEach(b => { const k = b.dataset.rig; b.onclick = () => press(k); const show = () => tip(LABEL[k][1], Math.min(1525, el.offsetLeft + b.offsetLeft + b.offsetWidth / 2), el.offsetTop + b.offsetTop); b.onmouseenter = b.onfocus = show; b.onmouseleave = b.onblur = () => tip(); });
   }
@@ -424,7 +459,7 @@ window.RimInv = api => {
   function detail(k) {
     const j = st().job, it = ITEMS[k], bench = j ? `<p class="mute">On the bench: ${low(ITEMS[j.k].n)}, ${Math.max(0, j.until - S().t)} h left.</p>` : '';
     if (k === 'bin') return binDetail(bench);
-    if (it && has(k)) return sec(it.n) + `<p class="mute">${lead(k) === 'C' ? 'Yours' : st().built[k].by ? 'Fitted at ' + st().built[k].by : 'Made by ' + names(k)}</p><p>${it.does}</p>` + (k === 'reserve' ? `<p>Holding ${Math.round(resNow())} of ${resMax()} m³.</p>` : k === 'kick' ? `<p>${bottles()} of 3 bottles full.</p>${bottles() < 3 && S().cargo.gas >= 1 ? `<p>${A('rework:fill', 'Fill from brightgas, 10 m³ ▸')}</p>` : ''}` : '') + (st().built[k].flaw ? `<p class="warn">Flaw: ${low(it.flaw)}. ${S().crates ? '' : 'A spare would fix it.'}</p>${S().crates ? `<p>${A('rework:' + k, 'Put it right, 1 spare ▸')}</p>` : ''}` : '') + `<p>${A('rig:', 'All built aboard ▸')}</p>`;
+    if (it && has(k)) return sec(it.n) + `<p class="mute">${lead(k) === 'C' ? 'Yours' : st().built[k].by ? 'Fitted at ' + st().built[k].by : 'Made by ' + names(k)}</p><p>${it.does}</p>` + (k === 'reserve' ? `<p>Holding ${Math.round(resNow())} of ${resMax()} m³. Repair yards sell more.</p>` : k === 'kick' ? `<p>${bottles()} of 3 bottles full.</p>${bottles() < 3 && S().cargo.gas >= 1 ? `<p>${A('rework:fill', 'Fill from brightgas, 10 m³ ▸')}</p>` : ''}` : '') + (st().built[k].flaw ? `<p class="warn">Flaw: ${low(it.flaw)}. ${S().crates ? '' : 'A spare would fix it.'}</p>${S().crates ? `<p>${A('rework:' + k, 'Put it right, 1 spare ▸')}</p>` : ''}` : '') + `<p>${A('rig:', 'All built aboard ▸')}</p>`;
     return sec('Built aboard') + Object.keys(ITEMS).filter(has).map(q => `<p>▸ ${A('rig:' + q, ITEMS[q].n)}${st().built[q].flaw ? ' <span class="warn">flawed</span>' : ''} <span class="mute">${st().built[q].by || names(q)}</span></p>`).join('') + bench + `<p>${A('rig:bin', 'Scrap parts ▸')}</p>`;
   }
   const ripeNow = k => ITEMS[k] && !has(k) && !st().job && !lacks(k).length && !wait(k); // also one they turned down a while ago
@@ -438,5 +473,5 @@ window.RimInv = api => {
   const chip = () => has('mule') ? '<span class="mule" title="The Mule: faster searches, better odds"><svg viewBox="0 0 40 26"><path d="M3 15l4-8h14l3 5h11l2 6H3z" fill="none" stroke="#ffc65a" stroke-width="2"/><g fill="#1a120c" stroke="#ffc65a" stroke-width="2"><circle cx="9" cy="20" r="4"/><circle cx="20" cy="20" r="4"/><circle cx="31" cy="20" r="4"/></g><circle cx="29" cy="14.500" r="1.200" fill="#ffc65a"/><circle cx="33" cy="14.500" r="1.200" fill="#ffc65a"/></svg></span>' : '';
 
   const events = { scrap: evScrap, dry, heard, idea: () => moment(), overheat: () => { S().parts.coolant = Math.min(S().parts.coolant, 20); snd.alarm(); travel('Ran the bypass too hot'); api.evFire(); } };
-  return { ITEMS, PARTS, sift, plan, gain, scrap, ripe, st, felt, moment, found, step, ticked, arrived, events, fireOpts, patrolOpts, ambushOpts, lureOpts, airOpts, heldOpts, helps, short, late, has, armed, caught, airLoss, airGain, heldMul, skill, siteOdds, siteHours, sawCheck, render, rows, making, detail, rework, crewTags, crewOpts, chip, pitch, press, reserve, full, spill, pour, fits, outrun, bottles, useBottle };
+  return { ITEMS, PARTS, sift, plan, gain, scrap, ripe, st, felt, moment, found, step, ticked, arrived, events, fireOpts, patrolOpts, ambushOpts, lureOpts, airOpts, heldOpts, helps, short, late, has, armed, caught, airLoss, airGain, heldMul, skill, siteOdds, siteHours, sawCheck, render, rows, making, detail, rework, crewTags, crewOpts, chip, pitch, press, reserve, full, pace, hourly, drain, drive, fits, outrun, bottles, useBottle };
 };

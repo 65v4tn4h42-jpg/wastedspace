@@ -113,3 +113,5 @@
 .pk .need .bunks{height:37px;gap:2px;margin:2px 0 0}.pk .need .bunk{height:17.500px;border-bottom-width:2px;border-radius:2px;font-size:10px}
 
 .pk .need .bar3{height:5px;margin-top:3px;padding:0}.pk .need .rsv{position:static;font-size:12px;line-height:14px;margin:2px 0 0}.pk .need .rsv small{display:none}
+
+.pk #resSw{position:relative;left:0;top:0;width:132px;height:66px;flex:none;padding:0 10px 0 6px;gap:8px}.pk #ui:has(#resSw:not([hidden])) #lights{left:0}

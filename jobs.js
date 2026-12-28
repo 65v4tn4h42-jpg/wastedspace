@@ -39,17 +39,18 @@ window.RimJobs = api => {
   const lace = () => S().seen.laced ? .5 : 1, burn = (c, jump) => (2 + c * .1) / 3 * (jump ? 2 : 1) * api.fuelMul();
   function leg(a, b, c) { if (a === b) return { h: 0, f: 0 }; const jump = sysOf(a) !== sysOf(b), n = Math.max(1, Math.ceil(hopH(a, b) * lace())), w = jump && !plainShip && api.warp ? api.warp() : 1; return { h: n * (jump ? Math.max(1, Math.round(jumpDays(a, b) * w * (jump && !plainShip && api.quick ? api.quick() : 1) * 24 / n)) : 1), f: n * burn(c, jump) * w }; }
   let plainShip = 0; // set while a price is worked out: a quickiron drive makes the trip shorter, and the pay stays the same
-  function route(stops, from, on) { // everything still to do, from where the ship is now, or from a given world
-    let at = from, c = cargoT() + (on || 0), h = 0, f = 0; const legs = [];
-    if (!at) { const F = S().flight; at = base(); if (F && F.leg !== 'out') { const n = F.total - F.h; h = n * (F.step || 1); f = n * burn(c, F.jump); } else if (S().phase === 'space') { h = S().eta; f = h * burn(c, 0); } }
-    for (const s of stops) { const w = worldOf(s.p), l = leg(at, w, c); h += l.h + 1; f += l.f; c = Math.max(0, c + (s.t || 0)); legs.push({ h: Math.round((legs.length ? l.h : h - 1)), f: Math.round(legs.length ? l.f : f) }); at = w; }
-    return { h: Math.round(h), f: Math.max(0, Math.round(f)), legs };
+  function route(stops, from, on, now) { // now: with the crew's speed switches as they are. everything still to do, from where the ship is now, or from a given world
+    let at = from, c = cargoT() + (on || 0), h = 0, f = 0, r = 0; const legs = [], sw = l => { if (!now || !api.pace) return l; const p = api.pace(l.f, r); r += p.res; return { h: l.h * p.k, f: p.main, r: p.res }; };
+    if (!at) { const F = S().flight; at = base(); if (F && F.leg !== 'out') { const n = F.total - F.h, l = sw({ h: n * (F.step || 1), f: n * burn(c, F.jump) }); h = l.h; f = l.f; } else if (S().phase === 'space') { const l = sw({ h: S().eta, f: S().eta * burn(c, 0) }); h = l.h; f = l.f; } }
+    for (const s of stops) { const w = worldOf(s.p), l = sw(leg(at, w, c)); h += l.h + 1; f += l.f; c = Math.max(0, c + (s.t || 0)); legs.push({ h: Math.round((legs.length ? l.h : h - 1)), f: Math.round(legs.length ? l.f : f), r: Math.ceil(legs.length ? l.r || 0 : r) }); at = w; }
+    return { h: Math.round(h), f: Math.max(0, Math.round(f)), r: Math.ceil(r), legs };
   }
   const SPOT = { cores: 'ferrow' }; // work with no fixed address: the nearest place it could end
   // j.legs: the stops of an offer you haven't answered. c.at: where to buy what you promised to bring, until you have it.
   const todo = j => j.r ? j.r.stops.filter(s => !s.done) : j.legs ? j.legs : j.c && j.c.at && short(j) > 0 ? [{ p: j.c.at, a: `Buy ${gName(j.c.g)}`, t: short(j) }, { p: j.place, a: 'Hand it over', t: -j.c.n }] : (j.place || SPOT[j.id]) ? [{ p: j.place || SPOT[j.id] }] : [];
   const short = j => one(Math.max(0, j.c.n - (S().hold[j.c.g] || 0)));
-  const cost = j => { const q = todo(j); return q.length ? route(q, null, j.on) : null; }; // j.on: what an offer would put aboard before you leave
+  const fuels = e => e.r ? `${e.f ? `${e.f} m³ + ` : ''}${e.r} m³ reserve` : `${e.f} m³`; // what comes from the main tank, and from the reserve while it is in use
+  const cost = j => { const q = todo(j); return q.length ? route(q, null, j.on, 1) : null; }; // j.on: what an offer would put aboard before you leave
   const dur = h => h < 24 ? `${Math.max(1, h)} h` : `${Math.floor(h / 24)} d${h % 24 ? ` ${h % 24} h` : ''}`;
 
   /* ------------------------------------------------------------ threat */
@@ -351,7 +352,7 @@ window.RimJobs = api => {
     const L = j && state(j) !== 'done' ? j.r ? j.r.stops : j.place ? [{ p: j.place }] : [] : []; if (!L.length) return null;
     let i = see && see.id === j.id && L[see.i] ? see.i : L.findIndex(x => !x.done); if (i < 0) i = 0;
     const x = L[i], w = worldOf(x.p), W = WORLDS[w], [px, py] = pin(x.p), s = S(), also = [...new Set(L.map(y => y.p))].filter(p => p !== x.p && worldOf(p) === w);
-    const h = w !== base() && ['orbit', 'planet'].includes(s.phase) && !s.flight ? `${CLOCK}${dur(leg(base(), w, cargoT()).h)} away` : '', here = (s.flight && s.flight.leg === 'hop') || s.phase === 'space' ? 'On our way there' : s.phase === 'planet' && s.place === x.p ? 'You\'re here' : 'You\'re at this planet', open = s.phase !== 'planet';
+    const h = w !== base() && ['orbit', 'planet'].includes(s.phase) && !s.flight ? `${CLOCK}${dur((l => l.h * (api.pace ? api.pace(l.f).k : 1))(leg(base(), w, cargoT())))} away` : '', here = (s.flight && s.flight.leg === 'hop') || s.phase === 'space' ? 'On our way there' : s.phase === 'planet' && s.place === x.p ? 'You\'re here' : 'You\'re at this planet', open = s.phase !== 'planet';
     const g = `${api.planetImg(W.art)}<svg class="grid" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width=".4"><circle cx="50" cy="50" r="49.500"/><ellipse cx="50" cy="50" rx="20" ry="49.500"/><ellipse cx="50" cy="50" rx="39" ry="49.500"/><path d="M50 .5v99M.5 50h99M7 25h86M7 75h86"/></g></svg>` +
       also.map(p => (([a, b]) => `<i class="gjd" style="left:${a}%;top:${b}%"></i>`)(pin(p))).join('') + `<i class="gjp" style="left:${px}%;top:${py}%"></i><span class="gjn ${py > 72 ? 'up' : ''}" style="left:${clampX(px, PLACES[x.p].name.length)}%;top:${py}%">${PLACES[x.p].name}</span>`;
     return { L, i, x, w, W,
@@ -425,7 +426,7 @@ window.RimJobs = api => {
   function item(j) {
     const s = state(j), n = threat(j).n, e = s === 'done' ? null : cost(j);
     return `<div class="jb ${s} ${openId() === j.id ? 'sel' : ''}" style="--j:${hue(j)}" data-go="job:${j.id}" tabindex="0" title="${WORD[s]}"><i class="jm">${MARK[s]}</i><span class="jt">${chip(j)}${j.short}</span><span class="jp">${payT(j)}</span>${s === 'done' ? '' : `<span class="jl2">${locate(j)}${dueLine(j)}</span>`}<span class="jc t${n}">${client(j)}${meter(n)}</span>` +
-      (e ? `<span class="je"><span title="Total travel time">${CLOCK}${dur(e.h)}</span><span title="Total fuel" class="${e.f > S().fuel ? 'lo' : ''}">${ICO.fuel}${e.f} m³</span>${api.volChip(need(j))}${pips(j)}</span>` : '') + '</div>';
+      (e ? `<span class="je"><span title="Total travel time">${CLOCK}${dur(e.h)}</span><span title="Total fuel" class="${e.f > S().fuel ? 'lo' : ''}">${ICO.fuel}${fuels(e)}</span>${api.volChip(need(j))}${pips(j)}</span>` : '') + '</div>';
   }
   // In a town, whatever starts, stops or ends there comes first. Refused work stays at the very bottom.
   const local = (j, p) => state(j) !== 'no' && (at(j, p) || (j.r && j.st && j.r.home === p));
@@ -436,13 +437,13 @@ window.RimJobs = api => {
     return (S().dark ? '<p class="mute">ID off. No new work can reach you.</p>' : '') + (p ? (N => `<h4 class="jsec">${PLACES[p].name}</h4>${N.map(item).join('') || '<p class="mute">Nothing posted here today.</p>'}` + (L.length > N.length ? `<h4 class="jsec">Elsewhere</h4>${L.filter(j => !N.includes(j)).map(item).join('')}` : ''))(L.filter(j => local(j, p))) : L.map(item).join('')) + (old.length ? `<div class="jold" data-go="jb_past:x" tabindex="0">${st().past ? '▾' : '▸'} ${old.length} finished</div>` + (st().past ? [...old].reverse().map(j => `<div class="jb done ${openId() === j.id ? 'sel' : ''}" data-go="job:${j.id}" tabindex="0"><i class="jm">✓</i><span class="jt">${j.short}</span><span class="je">${j.status}</span></div>`).join('') : '') : '');
   }
   // Every stop in order: the town, planet and cluster, what you do there, and the time and fuel to get to it.
-  const stopsList = (L, e, link = A, on) => { let i = 0; return `<ol class="jr">${L.map((x, n) => { const l = x.done ? null : e.legs[i++]; return `<li ${((a, f) => /class="/.test(a) ? a.replace('class="', `class="${f} `) : `${a} class="${f}"`)(on ? on(n) : '', x.done ? 'f' : '')}><i>${x.done ? '✓' : ''}</i><span>${link('place:' + x.p, PLACES[x.p].name)}${x.done ? `<span class="ldone">Done${x.on ? `, day ${day(x.on)}` : ''}</span>` : `<span class="lo1">${tag(x.p)}</span>`}<em>${x.a}${x.t && !x.done ? ` <span class="jvol">${x.t > 0 ? '+' : '−'}${M3(Math.abs(x.t))} m³</span>` : ''}</em></span><small class="jl">${l && (l.h || l.f) ? `${dur(l.h)}<br>${l.f} m³` : ''}</small></li>`; }).join('')}</ol>`; };
+  const stopsList = (L, e, link = A, on) => { let i = 0; return `<ol class="jr">${L.map((x, n) => { const l = x.done ? null : e.legs[i++]; return `<li ${((a, f) => /class="/.test(a) ? a.replace('class="', `class="${f} `) : `${a} class="${f}"`)(on ? on(n) : '', x.done ? 'f' : '')}><i>${x.done ? '✓' : ''}</i><span>${link('place:' + x.p, PLACES[x.p].name)}${x.done ? `<span class="ldone">Done${x.on ? `, day ${day(x.on)}` : ''}</span>` : `<span class="lo1">${tag(x.p)}</span>`}<em>${x.a}${x.t && !x.done ? ` <span class="jvol">${x.t > 0 ? '+' : '−'}${M3(Math.abs(x.t))} m³</span>` : ''}</em></span><small class="jl">${l && (l.h || l.f) ? `${dur(l.h)}<br>${fuels(l)}` : ''}</small></li>`; }).join('')}</ol>`; };
   // What a job is, on the card of whoever offers it, before you answer: card({ job: draft }) in game.js puts it under what they say.
   // A draft is a job that isn't on the list yet: id, from, pay (null: none), place or legs [{ p, a, t }], days, g.k 'sealed', on.
   function offer(d) {
     const j = { st: 'read', ...d }, L = todo(j), e = L.length ? cost(j) : null, T = threat(j), here = L.every(s => S().phase === 'planet' && s.p === S().place);
     return `<div class="jo">${L.length > 1 ? '' : `<div class="jl2">${locate(j)}</div>`}${L.length > 1 ? stopsList(L, e, (_, n) => `<b>${n}</b>`) : ''}` +
-      `<div class="jot">${j.pay ? `<b>${payT(j)}</b>` : '<span>No pay</span>'}${!e ? '' : here ? '<span>No travel</span>' : `<span title="Total travel time">${CLOCK}${dur(e.h)}</span><span title="Total fuel" class="${e.f > S().fuel ? 'lo' : ''}">${ICO.fuel}${e.f} m³</span>`}${dueLine(j)}</div>` +
+      `<div class="jot">${j.pay ? `<b>${payT(j)}</b>` : '<span>No pay</span>'}${!e ? '' : here ? '<span>No travel</span>' : `<span title="Total travel time">${CLOCK}${dur(e.h)}</span><span title="Total fuel" class="${e.f > S().fuel ? 'lo' : ''}">${ICO.fuel}${fuels(e)}</span>`}${dueLine(j)}</div>` +
       (e && !here && e.f > S().fuel ? `<p class="jn">You have ${Math.round(S().fuel)} m³ of fuel. Refuel on the way.</p>` : '') + `<div class="jor t${T.n}">${meter(T.n)}<span>${T.why.join('. ')}</span></div></div>`;
   }
   const btn = (k, j, t, c = '') => `<button class="jbtn ${c}" data-go="jb_${k}:${j.id}">${t}</button>`;
@@ -450,7 +451,7 @@ window.RimJobs = api => {
   const statusLine = j => { const s = state(j), R = j.r; return `<p class="jw ${s}">${MARK[s]} ${WORD[s]}${R && !j.gone && s !== 'done' && s !== 'on' ? ` · open until day ${day(j.exp)}` : ''}</p>${s === 'on' && R && R.stops.some(x => x.done) ? `<p class="jprog">${steps(j)}${tally(j)} done</p>` : ''}`; };
   const words = j => { const s = state(j); return (j.q ? `<p class="jq">"${j.q}"</p>` : '') + (s === 'done' ? '' : asked(j)) + (!j.r || s === 'done' ? (t => t ? `<p>${t}${/[.?!]$/.test(t) ? '' : '.'}</p>` : '')(s === 'on' && dueOf(j) ? plain(j.status).replace(/( · )?due day \d+( of Y\d+)?\.?\s*/i, '') : plain(j.status)) : ''); };
   const payLine = j => { const n = j.r && state(j) !== 'done' ? j.r.stops.reduce((a, x) => a + (x.done ? 0 : x.cut || 0), 0) : 0; return `<div class="jpay"><b>${payT(j)}</b>${n ? `<span>${n} cr of it along the way</span>` : ''}</div>`; };
-  const tripLine = (j, e) => (e ? `<div class="jtot"><span title="Total travel time">${CLOCK}${dur(e.h)}</span><span title="Total fuel" class="${e.f > S().fuel ? 'lo' : ''}">${ICO.fuel}${e.f} m³<small>about ${r10(e.f * FUEL_CR)} cr</small></span></div>${e.f > S().fuel ? `<p class="jn">You have ${Math.round(S().fuel)} m³. Refuel on the way.</p>` : ''}` : '') + api.volRow(need(j));
+  const tripLine = (j, e) => (e ? `<div class="jtot"><span title="Total travel time">${CLOCK}${dur(e.h)}</span><span title="Total fuel" class="${e.f > S().fuel ? 'lo' : ''}">${ICO.fuel}${fuels(e)}${e.f ? `<small>about ${r10(e.f * FUEL_CR)} cr</small>` : ''}</span></div>${e.f > S().fuel ? `<p class="jn">You have ${Math.round(S().fuel)} m³. Refuel on the way.</p>` : ''}` : '') + api.volRow(need(j));
   const actions = j => { const s = state(j), R = j.r; return s === 'new' || s === 'read' ? (j.st && mute(j) ? `<p class="jn">${mute(j)}.</p>` : `<div class="jbs">${btn('take', j, 'Accept terms', 'yes')}${btn('refuse', j, 'Refuse', 'no')}${j.st && !j.asked ? btn('more', j, `Ask for more · ${haggle()}%`, 'ask') : ''}</div>`)
     : s === 'no' && !j.gone ? `<div class="jbs">${btn('again', j, 'Reconsider', 'ask')}</div>` : s === 'on' && R && !R.stops.some(x => x.done) ? `<div class="jbs">${btn('quit', j, 'Back out', 'no')}</div>` : ''; };
   function detail(j) {

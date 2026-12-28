@@ -162,10 +162,10 @@
     function panel(level, sel) {
       const el = $('#mapPanel'), p = pins(level).find(q => q.id === sel);
       if (!p) { el.className = 'mapPanel hint chartHint'; el.innerHTML = '<p>Drag to turn the chart. Pinch or scroll to zoom.</p>'; return; }
-      const a = away(p.id), M = MAPS[p.go], worlds = M ? M.pins.filter(b => b.world) : [], gen = M && M.gen, fuel = !a.here && worlds.length && !g.S.flight ? g.jumpFuel(worlds[0].id) : null, q = cur && project(cur.c, at(p.id));
+      const a = away(p.id), M = MAPS[p.go], worlds = M ? M.pins.filter(b => b.world) : [], gen = M && M.gen, fuel = !a.here && worlds.length && !g.S.flight ? g.jumpFuel(worlds[0].id) : null, P = fuel ? g.pace(fuel - 3) : null, days = P ? +(a.days * P.k).toFixed(1) : a.days, main = P && (P.main < .5 ? 0 : Math.round(P.main) + 3), q = cur && project(cur.c, at(p.id));
       el.className = 'mapPanel small chartPanel';
       el.innerHTML = `<h3>${p.t}</h3><p class="sub">${M ? `${M.star[1]} · ${M.pins.length} worlds` : p.s}</p>
-        ${a.here ? '<p class="hereline">You are here</p>' : `<div class="leg"><div><b>${a.days}</b> day${a.days > 1 ? 's' : ''}<small>${lyT(a.ly)} light-years</small></div>${fuel ? `<div class="${fuel > g.S.fuel ? 'warn' : ''}"><b>${fuel}</b> m³ fuel<small>${Math.round(g.S.fuel)} m³ in the tank</small></div>` : ''}</div>`}
+        ${a.here ? '<p class="hereline">You are here</p>' : `<div class="leg"><div><b>${days}</b> day${days > 1 ? 's' : ''}<small>${lyT(a.ly)} light-years</small></div>${fuel ? `<div class="${main > g.S.fuel ? 'warn' : ''}"><b>${main || Math.ceil(P.res)}</b> m³ ${main ? 'fuel' : 'reserve'}<small>${main && P.res ? `and ${Math.ceil(P.res)} m³ of reserve` : `${Math.round(main ? g.S.fuel : g.S.inv.res)} m³ in the tank`}</small></div>` : ''}</div>`}
         ${p.info ? `<p>${p.info}</p>` : !worlds.length && M ? `<p>${M.star[2]}</p>` : ''}
         ${gen ? `<ul class="wlist">${worlds.map(w => `<li><button data-w="${w.id}">${g.planetImg(w.art)}<span>${w.t}<small>${g.known(w.id)}</small></span>${rich(w.id)}</button></li>`).join('')}</ul>` : ''}
         ${p.go ? `<div class="mbtns"><button class="go" data-open>Open the system ▸</button></div>` : ''}`;

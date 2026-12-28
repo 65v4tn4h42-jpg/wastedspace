@@ -318,7 +318,7 @@ function mood(id, d) {
 }
 function money(d) { if (!d) return; S.credits += d; showPurse(); note(`${d > 0 ? '+' : ''}${d} cr`, d > 0 ? 'p' : 'n'); }
 // The main tank holds 100 m³, so S.fuel is both the percentage and the cubic meters. Show it as m³.
-function fuel(d) { d = Math.round(d); if (!d) return; const over = S.fuel + d - 100; if (over > 0) { d -= over; INV.spill(over); } if (!d) return; S.fuel = clamp(S.fuel + d, 0, 100); note(`Fuel ${d > 0 ? '+' : ''}${d} m³`, d > 0 ? 'p' : 'n'); markNew('SHIP'); }
+function fuel(d) { d = Math.round(d); if (!d) return; const over = S.fuel + d - 100; if (over > 0) d -= over; if (!d) return; S.fuel = clamp(S.fuel + d, 0, 100); note(`Fuel ${d > 0 ? '+' : ''}${d} m³`, d > 0 ? 'p' : 'n'); markNew('SHIP'); }
 function part(k, d) { if (d < 0 && S.seen.plated) d = -Math.ceil(-d / 2); if (d < 0 && YARD && YARD.tough()) d = -Math.ceil(-d / 2); if (d < 0) d = -Math.ceil(-d * BT.wear()); if (d < 0 && MATES) d = -Math.max(1, Math.round(-d * MATES.wear())); S.parts[k] = clamp(S.parts[k] + d, 0, 100); note(`${PARTS[k].name} ${d > 0 ? '+' : ''}${d}`, d > 0 ? 'p' : 'n'); markNew('SHIP'); }
 function good(p, d) { S.good[p] = (S.good[p] || 0) + d; note(`${PLACES[p].name} goodwill ${d > 0 ? '+' : ''}${d}`, d > 0 ? 'p' : 'n'); markNew('WORLD'); }
 function travel(x) { S.travel.push({ t: S.t, x }); markNew('FEED'); }
@@ -1047,16 +1047,18 @@ function renderSide() {
 // Crew-built switches live in the framed bay under the helm, in #rigs (inventions.js draws them).
 // Fuel an hour of burning takes: a full hold is a heavier ship.
 const burnRate = () => (2 + cargoT() * .1) / 3 * fuelMul();
-// The crew's switches change it too: how much more a trip takes, and how much more each hour takes.
-function driveMul() {
-  const on = k => S.inv && S.inv.built && S.inv.built[k] && S.inv.on[k], h = on('hush') ? 1.2 : 1;
-  return on('bypass') ? { trip: 1.35 * h, hour: 2.7 * h } : on('coast') ? (c => ({ trip: 2 * c * h, hour: c * h }))(S.inv.built.coast.flaw ? .38 : .27) : { trip: h, hour: h };
+// The crew's switches change it too: INV.pace() turns the fuel a trip needs at normal speed into what each tank gives and how much longer it takes.
+const jumps = w => sysOf(w) !== sysOf(S.world);
+// The trip we are on, the course that is set, or a trip to w: the fuel at normal speed (n), the hours at normal speed (h), and where to.
+function tripLeg(w) {
+  const f = S.flight;
+  if (!w && f) return { w: f.to || (f.leg === 'in' ? 'reach' : null), h: (f.total - f.h) * (f.step || 1), n: (f.total - f.h) * (f.mul || 1) * (f.leg === 'out' ? (3 + cargoT() * .4) / LEG.out * fuelMul() : burnRate()) };
+  if (!w && S.phase === 'space') return { w: 'reach', h: S.eta, n: S.eta * burnRate() };
+  w = w || (S.phase === 'orbit' && S.course !== S.world ? S.course : null); if (!w || !S.world) return null;
+  return { w, h: tripHours(w), n: jumps(w) ? jumpFuel(w) - 3 : hopH(S.world, w) * burnRate() };
 }
-function burnLeft() {
-  const f = S.flight, dm = driveMul().trip;
-  if (f) return Math.ceil(dm * (f.total - f.h) * (f.mul || 1) * (f.leg === 'out' ? (3 + cargoT() * .4) / LEG.out * fuelMul() : burnRate()) + (f.fuelAcc || 0));
-  return S.phase === 'space' ? Math.ceil(S.eta * burnRate() * dm) : S.phase === 'orbit' && S.course && S.course !== S.world ? Math.ceil(dm * (sysOf(S.course) === sysOf(S.world) ? hopH(S.world, S.course) * burnRate() : jumpFuel(S.course) - 3)) : 0;
-}
+const tripPace = w => { const l = tripLeg(w); return l ? INV.pace(l.n) : { main: 0, res: 0, k: 1 }; };
+const burnLeft = () => { const l = tripLeg(); return l ? Math.ceil(INV.pace(l.n).main - 1e-6 + (S.flight && S.flight.fuelAcc || 0)) : 0; };
 const NEED_ICO = {
   crew: '<svg viewBox="0 0 16 16"><path d="M1.500 2.500v12M1.500 11.500h13v3M14.500 11.500v-2q0-2-2-2h-5v4M4.500 9.500h.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>', fuel: ICO.fuel, money: CUR,
   food: '<svg viewBox="0 0 16 16"><path d="M1.5 8h13a6.5 5.5 0 0 1-13 0zM5.5 5.500c-1.200-1.300 1.200-1.800 0-3.500M9.500 5.500c-1.200-1.300 1.200-1.800 0-3.500" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
@@ -1066,25 +1068,26 @@ function fuelGauge() {
   const f = Math.round(clamp(S.fuel, 0, 100)), need = Math.min(burnLeft(), f), after = f - need; let line = '';
   if (need) line = after <= 3 ? 'Dry on arrival' : `${after} m³ on arrival`;
   else if (S.phase === 'orbit' || S.phase === 'depart') { const [can, n] = inReach(); line = !n ? '' : can === n ? 'All in reach' : `${can} of ${n} in reach`; }
-  const rv = INV.reserve ? INV.reserve() : null;
+  const rv = INV.reserve ? INV.reserve() : null, slow = !!(S.inv && S.inv.on && S.inv.on.reserve), rn = slow ? tripPace().res : 0;
+  if (rn && !need) line = `${f} m³ on arrival`;
   const heat = S.inv && S.inv.heat > 45 ? Math.round(S.inv.heat) : 0;
-  return { id: 'fuel', t: 'Fuel', big: f, unit: 'm³', pct: after, ghost: need, cls: f < 20 || (need && after <= 3) || heat > 75 ? 'r' : f < 35 || heat ? 'a' : '', line: heat ? `Engine heat ${heat}%` : line, extra: rv && rv.has ? { now: Math.round(rv.now), max: rv.max || 30 } : null };
+  return { id: 'fuel', t: 'Fuel', big: f, unit: 'm³', pct: after, ghost: need, cls: f < 20 || (need && after <= 3) || heat > 75 ? 'r' : f < 35 || heat ? 'a' : '', line: heat ? `Engine heat ${heat}%` : line, extra: rv && rv.has ? { now: Math.round(rv.now), max: rv.max || 30, on: slow, need: Math.min(rv.now, Math.ceil(rn)) } : null };
 }
 function inReach() {
   const near = Object.keys(WORLDS).filter(w => w !== S.world && sysOf(w) === sysOf(S.world));
-  return [near.filter(w => S.fuel >= Math.round(hopH(S.world, w) * (2 + cargoT() * .1) / 3) + 4).length, near.length];
+  return [near.filter(w => S.fuel >= tripNeed(w)).length, near.length];
 }
 function fuelDetail() {
   const need = burnLeft(), [can, n] = inReach(), at = townsHere().map(k => [k, (PLACE_INFO[k].rows.find(r => r[0] === 'Fuel') || [])[1]]).filter(x => x[1] && !/None/.test(x[1])).slice(0, 5);
   const rs = INV.reserve();
-  return sec('Fuel') + row('Main tank', `${Math.round(S.fuel)} of 100 m³`) + (rs.has ? row('Reserve', `${rs.now} of ${rs.max} m³`) : '') + row('Burning', `${(burnRate() * driveMul().hour * (S.flight ? S.flight.mul || 1 : 1)).toFixed(1)} m³ an hour`) + (need ? row('This trip', `${need} m³`) : row('In reach', `${can} of ${n} worlds`)) +
+  return sec('Fuel') + row('Main tank', `${Math.round(S.fuel)} of 100 m³`) + (rs.has ? row('Reserve', `${rs.now} of ${rs.max} m³${S.inv.on.reserve ? ', in use' : ''}`) : '') + row('Burning', `${(burnRate() * INV.hourly() * (S.flight ? S.flight.mul || 1 : 1)).toFixed(1)} m³ an hour`) + (need || tripPace().res ? row('This trip', `${need} m³`) + (tripPace().res ? row('From the reserve', `${Math.ceil(tripPace().res)} m³`) : '') : row('In reach', `${can} of ${n} worlds`)) +
     row('Load', `${M3(cargoT())} m³`) + `<p class="mute">With every hold full, the ship burns ${Math.round(CAP * 5)}% more fuel.</p>` + (at.length ? sec('Sold near here') + at.map(([k, v]) => `<p>▸ ${A('place:' + k, PLACES[k].name)} ${v}</p>`).join('') : '');
 }
 const townsHere = () => Object.keys(WORLDS).filter(w => sysOf(w) === sysOf(S.world)).sort((a, b) => (b === S.world) - (a === S.world)).flatMap(w => WORLDS[w].towns || []).filter(k => PLACES[k] && PLACE_INFO[k]);
 function renderNeeds() {
   const el = $('#needs'); if (!el || !NEEDS) return;
   const sel = S.detail && S.detail.type === 'need' ? S.detail.id : '';
-  el.innerHTML = [...NEEDS.gauges(), fuelGauge()].map(n => { const b = String(n.big); if (n.html) return `<button class="need ${n.cls} ${n.id === sel ? 'sel' : ''}" data-go="need:${n.id}" aria-label="${n.t}: ${n.line}. ${n.say}"><span class="nt">${NEED_ICO[n.id]}${n.t}</span>${n.html}<span class="nl">${n.line}</span></button>`; return `<button class="need ${n.cls} ${n.id === sel ? 'sel' : ''}" data-go="need:${n.id}" aria-label="${n.t}: ${b}${n.unit === '%' ? '%' : ' ' + n.unit}. ${n.line}${n.extra ? `. Reserve tank: ${n.extra.now} of ${n.extra.max} m³` : ''}"><span class="nt">${NEED_ICO[n.id]}${n.t}</span><span class="nb"><b class="${b.length > 5 ? 'l6' : b.length > 4 ? 'l5' : b.length > 3 && n.grade ? 'l4' : ''}">${b}</b><small>${n.unit}</small>${n.grade ? `<em class="ng g-${n.grade}">${n.grade}</em>` : ''}</span><span class="bar2"><i style="width:${n.pct}%"></i>${n.ghost ? `<u style="width:${n.ghost}%"></u>` : ''}</span>${n.extra ? `<span class="bar3"><i style="width:${100 * n.extra.now / n.extra.max}%"></i></span>` : ''}<span class="nl">${n.line}</span>${n.extra ? `<span class="rsv ${n.extra.now ? '' : 'mt'}">Reserve ${n.extra.now}/${n.extra.max}<small> m³</small></span>` : ''}</button>`; }).join('');
+  el.innerHTML = [...NEEDS.gauges(), fuelGauge()].map(n => { const b = String(n.big); if (n.html) return `<button class="need ${n.cls} ${n.id === sel ? 'sel' : ''}" data-go="need:${n.id}" aria-label="${n.t}: ${n.line}. ${n.say}"><span class="nt">${NEED_ICO[n.id]}${n.t}</span>${n.html}<span class="nl">${n.line}</span></button>`; return `<button class="need ${n.cls} ${n.id === sel ? 'sel' : ''}" data-go="need:${n.id}" aria-label="${n.t}: ${b}${n.unit === '%' ? '%' : ' ' + n.unit}. ${n.line}${n.extra ? `. Reserve tank${n.extra.on ? ', in use' : ''}: ${n.extra.now} of ${n.extra.max} m³` : ''}"><span class="nt">${NEED_ICO[n.id]}${n.t}</span><span class="nb"><b class="${b.length > 5 ? 'l6' : b.length > 4 ? 'l5' : b.length > 3 && n.grade ? 'l4' : ''}">${b}</b><small>${n.unit}</small>${n.grade ? `<em class="ng g-${n.grade}">${n.grade}</em>` : ''}</span><span class="bar2"><i style="width:${n.pct}%"></i>${n.ghost ? `<u style="width:${n.ghost}%"></u>` : ''}</span>${n.extra ? `<span class="bar3 ${n.extra.on ? 'on' : ''}"><i style="width:${100 * (n.extra.now - n.extra.need) / n.extra.max}%"></i>${n.extra.need ? `<u style="width:${100 * n.extra.need / n.extra.max}%"></u>` : ''}</span>` : ''}<span class="nl">${n.line}</span>${n.extra ? `<span class="rsv ${n.extra.on ? 'on' : n.extra.now ? '' : 'mt'}">Reserve ${n.extra.now}/${n.extra.max}<small> m³</small></span>` : ''}</button>`; }).join('');
 }
 // What each kind of cargo is, and who pays for it. Anything new added to S.cargo still shows, under its own key.
 const CARGO = {
@@ -1242,8 +1245,7 @@ function openLog(tab, detail) { if (tab) { S.tab = tab; S.newTabs = S.newTabs.fi
 const courseTo = () => S.flight ? S.flight.to || (S.flight.leg === 'in' ? 'reach' : null) : S.phase === 'space' ? 'reach' : S.course && S.course !== S.world ? S.course : null;
 const span = (h, step = 1) => { const n = Math.max(1, Math.round(h * step)); return n >= 48 ? `${Math.round(n / 24)} d` : `${n} h`; };
 function tripTime() {
-  const f = S.flight, to = courseTo(); if (f) return span(f.total - f.h, f.step); if (S.phase === 'space') return span(S.eta); if (!to) return '';
-  if (sysOf(to) !== sysOf(S.world)) return span(tripDays(S.world, to), 24); return span(Math.max(1, Math.ceil(hopH(S.world, to) * (S.seen.laced ? .5 : 1))));
+  const f = S.flight, to = courseTo(); const l = f || S.phase === 'space' ? tripLeg() : to ? tripLeg(to) : null; return l ? span(l.h * INV.pace(l.n).k) : ''; // at the speed we fly now
 }
 function renderPlate() {
   const f = S.flight, to = courseTo(), here = onPlanet() && S.place ? PLACES[S.place].name : inBelt() ? 'The Driftless' : f ? f.jump ? 'Between stars' : `${sysName(f.from || f.to || 'reach')} system` : S.phase === 'space' ? 'Calder system' : S.phase === 'ended' ? 'Deep space' : WORLDS[S.world].name;
@@ -1501,7 +1503,7 @@ let chartObj = null;
 const chart = () => chartObj || (chartObj = CH.init({ W, H, MAPS, $, glow, sysOf, isGen, planetImg, get S() { return S; }, get level() { return mapLevel; }, get sel() { return mapSel; },
   backdrop: l => mapCache[l] || (mapCache[l] = paintMap(l)), legDone: () => (S.flight.h + S.flight.acc / HOUR_MS) / S.flight.total,
   pick: id => { mapSel = mapSel === id ? null : id; mapTown = null; renderMap(); }, go: (l, x, y, w) => mapGo(l, x, y, false, w), known: w => cap(gName(ECO.sig(w))), secAt: () => secOf(sysOf(S.world || 'reach')),
-  jumpFuel: w => jumpFuel(w), warp: () => YARD ? YARD.warp() : 1 }));
+  jumpFuel: w => jumpFuel(w), pace: n => INV.pace(n), warp: () => YARD ? YARD.warp() : 1 }));
 const jumpFuel = w => Math.round(hopH(S.world, w) * (2 + cargoT() * .1) / 3 * 2 * (YARD ? YARD.warp() : 1)) + 3;
 function openMap(level, w) {
   if (bigLog) toggleBig();
@@ -1525,21 +1527,20 @@ function mapGo(level, fx, fy, out, w) {
   mapLevel = level; $('#mapPins').innerHTML = ''; $('#mapPanel').innerHTML = ''; setTimeout(renderMap, 380);
 }
 function closeMap() { if (inBelt()) return; setView(mapPrev); mapLevel = null; $('#mapPanel').innerHTML = ''; $('#mapPins').innerHTML = ''; refresh(); }
-const courseLabel = (w, time, fuel) => `${S.course === w ? 'Course set' : 'Set course'}<small>${time} · about ${fuel} m³ fuel</small>`;
+const courseLabel = (w, time, p) => `${S.course === w ? 'Course set' : 'Set course'}<small>${time} · about ${p.res ? `${Math.ceil(p.res)} m³ of reserve${p.main >= .5 ? ` + ${Math.round(p.main)} m³ fuel` : ''}` : `${Math.round(p.main)} m³ fuel`}</small>`;
 // Can we set course for world w from here? Returns [enabled, label].
 // Fuel you need to set off, with the crew's switches as they are now.
-const tripNeed = w => sysOf(w) !== sysOf(S.world) ? Math.round((jumpFuel(w) - 3) * driveMul().trip) + 3 : Math.round(hopH(S.world, w) * (2 + cargoT() * .1) / 3 * driveMul().trip) + 4;
+const tripNeed = w => { const n = INV.pace(tripLeg(w).n).main; return n < .5 ? 0 : Math.round(n) + (jumps(w) ? 3 : 4); }; // none, if the reserve covers it
 const tripHours = w => sysOf(w) !== sysOf(S.world) ? Math.round(tripDays(S.world, w) * 24) : Math.max(1, Math.ceil(hopH(S.world, w) * (S.seen.laced ? .5 : 1)));
 function courseState(w) {
-  const h = hopH(S.world, w), fuelNeed = tripNeed(w);
   if (S.world === w && S.phase !== 'space') return [false, S.phase === 'planet' ? isGen(w) ? 'Your ship is down here' : 'Your shuttle is down here' : 'In orbit here'];
   if (S.flight) return [false, 'Under way'];
   if (S.phase === 'space') return [false, "Reach orbit over Calder's Reach first"];
   if (S.phase === 'planet') return [false, 'Lift off first'];
   if (S.phase === 'ended') return [false, 'Run complete'];
-  if (sysOf(w) !== sysOf(S.world)) { const d = tripDays(S.world, w), need = fuelNeed; return S.fuel < need ? [false, `Not enough fuel · needs ${need} m³`] : [true, courseLabel(w, d < 1 ? `${Math.round(d * 24)} h` : `${d} day${d > 1 ? 's' : ''}`, need - 3)]; }
+  const fuelNeed = tripNeed(w), p = tripPace(w), h = tripHours(w) * p.k, d = +(h / 24).toFixed(1);
   if (S.fuel < fuelNeed) return [false, `Not enough fuel · needs ${fuelNeed} m³`];
-  return [true, courseLabel(w, `${h} h`, fuelNeed - 4)];
+  return [true, courseLabel(w, jumps(w) && h >= 24 ? `${d} day${d > 1 ? 's' : ''}` : `${Math.ceil(h - 1e-6)} h`, p)];
 }
 function setCourse(w) { const ok = courseState(w)[0]; if (!ok && !INV.helps(w)) return; mapLevel = null; $('#mapPanel').innerHTML = ''; $('#mapPins').innerHTML = ''; setView('bridge'); S.course = w; refresh(); if (!ok) INV.short(w); } // the fingerprint reader on the helm starts the burn
 function renderMap() { drawMap(); RimPocket.map(mapLevel, mapLevel === 'planet' ? mapTown : mapSel); }
@@ -1943,10 +1944,11 @@ function flightTick(ms) {
   if (f.hold || mapLevel || bigLog) return;
   f.acc += ms;
   if (f.acc < HOUR_MS) return;
-  const g = INV.step(f), due = []; f.acc = 0; S.t += f.step || 1; // the bypass covers two hours in one, coasting takes two for one
+  const g = INV.step(f), due = []; f.acc = 0; S.t += f.step || 1; // the bypass covers two hours in one, the saver and the reserve take longer
   for (let i = 0; i < g.adv && f.h < f.total; i++) { f.h++; if (f.leg === 'in') S.eta = Math.max(0, S.eta - 1); due.push(...(f.plan[f.h] || [])); }
   due.splice(0, due.length, ...INV.outrun(f, due));
-  f.fuelAcc += g.fuel * (f.mul || 1) * fuelMul() * (f.leg !== 'out' ? (2 + cargoT() * .1) / 3 : (3 + cargoT() * .4) / LEG.out);
+  const hr = (f.mul || 1) * fuelMul() * (f.leg !== 'out' ? (2 + cargoT() * .1) / 3 : (3 + cargoT() * .4) / LEG.out);
+  f.fuelAcc += g.fuel * hr; if (g.res) INV.drain(g.res * hr);
   ledger = []; if (f.fuelAcc >= 1) { const d = Math.floor(f.fuelAcc); f.fuelAcc -= d; fuel(-d); } ledger = [];
   if (S.press < 100) { S.o2 = clamp(S.o2 - INV.airLoss(), 0, 100); if (S.o2 <= 40 && !f.airCard) { f.airCard = 1; f.queue.push('air'); } }
   else if (S.o2 < 100) S.o2 = clamp(S.o2 + INV.airGain(), 0, 100);
@@ -3439,7 +3441,7 @@ addEventListener('keydown', e => {
 
 /* A tap outside a card, or outside the large log, closes it and does nothing else. The screens and switches round the bridge still
    work with a card open: the tap reaches them, and the card closes too unless they put up another. */
-const CONTROLS = '#side,#log,#helm,#needs,#hold,#core,#lights,#life,#warnLamp,#rigs,#banner,#comLamp,#idSw,#menuBtn,#pkNav,#mapPanel,#crumbs,#mapClose';
+const CONTROLS = '#side,#log,#helm,#needs,#hold,#core,#lights,#life,#warnLamp,#resSw,#rigs,#banner,#comLamp,#idSw,#menuBtn,#pkNav,#mapPanel,#crumbs,#mapClose';
 { let down = null, quietTo = 0;
   const holo = $('#jobHolo'), job = () => holo.offsetParent && holo.classList.contains('on') && holo; // the open job, over the windshield
   const box = () => bigLog || cardOpen || job(), shut = b => b === bigLog ? toggleBig() : b === cardOpen ? dismiss(b) : b === holo && (S.detail = null, refresh());
@@ -3501,14 +3503,14 @@ BR = window.RimBridge({ print: PRINT, illegal: () => !!YARD && YARD.illegal(), h
 RANGE = window.RimRange({ pod: () => PODS ? PODS.card() : {}, get S() { return S; }, get HOUR() { return HOUR_MS; }, CREW, PARTS, PLACES, WORLDS, SEC, GEN, sysOf, worldOf, sec, row, card, outcome, closeCard, refresh, alert, travel, note, money, fuel, mood, snd, day, cargoT, attWord, moodWord, onPlanet, inBelt, canLeave, partCard, name: crewName, doing, cardOpen: () => cardOpen, view: () => onPlanet() ? 'scene' : mapLevel ? 'map' : 'bridge',
   aboard: i => LIFEOK() ? LIFE.aboard(i) : true, life: () => LIFE, needs: () => NEEDS, contacts: () => CONTACTS, quiet: () => BR.quiet(), ring: (id, from) => BR.call(id, from) });
 Object.assign(EVENTS, BR.events); BR.wire();
-INV = window.RimInv({ salv: () => MATES ? MATES.salv() : 0, get S() { return S; }, hours, name: i => CREW[i].name, placeName: () => S.place ? PLACES[S.place].name : 'a yard', placeKind: () => S.phase !== 'planet' ? '' : SEC.places[S.place] ? GT(S.place).kind : S.place, card, outcome, mood, fuel, part, money, travel, note, alert, markNew, chance, roll, check, sk, snd, CREW, tip, refresh, sec, A, deep, knows, evFire, busy: () => !canLeave(), tripNeed, tripHours, worldName: w => WORLDS[w].name, day, burn: startBurn, dark: () => BR.toggle(), dueAt: w => BOARD.active().filter(j => j.place && PLACES[j.place] && worldOf(j.place) === w).map(j => ({ j, due: (j.r || j.c || j.g || {}).due })).filter(x => x.due > S.t).sort((a, b) => a.due - b.due) });
+INV = window.RimInv({ salv: () => MATES ? MATES.salv() : 0, get S() { return S; }, hours, name: i => CREW[i].name, placeName: () => S.place ? PLACES[S.place].name : 'a yard', placeKind: () => S.phase !== 'planet' ? '' : SEC.places[S.place] ? GT(S.place).kind : S.place, card, outcome, mood, fuel, part, money, travel, note, alert, markNew, chance, roll, check, sk, snd, CREW, tip, refresh, sec, A, deep, knows, evFire, busy: () => !canLeave(), tripNeed, tripHours, leg: tripLeg, span, msg, worldName: w => WORLDS[w].name, day, burn: startBurn, dark: () => BR.toggle(), dueAt: w => BOARD.active().filter(j => j.place && PLACES[j.place] && worldOf(j.place) === w).map(j => ({ j, due: (j.r || j.c || j.g || {}).due })).filter(x => x.due > S.t).sort((a, b) => a.due - b.due) });
 Object.assign(EVENTS, INV.events);
 CONTACTS = window.RimContacts({ get S() { return S; }, inCall, callNow: () => callNow, closeCard, save, arc: () => typeof ARC !== 'undefined' && ARC, card, outcome, mood, money, fuel, part, note, travel, alert, chance, roll, check, sk, snd, CREW, PARTS, PLACES, WORLDS, SEC, GEN, ECO, TRUTH, CUR, sysOf, sysName, jumpDays, worldOf, addCond, news, good, meet, att, day, hours, job, markNew, A, sec, row, face, attWord, refresh, cargoT, learn, knows, known, held, heldRisk, gName, cap, hub, gJob, ambush, inBelt,
   busy: () => !canLeave() || !onPlanet() && !!asideHere().length, needs: () => typeof NEEDS !== 'undefined' && NEEDS, life: () => typeof LIFE !== 'undefined' && LIFE, galley: () => GALLEY, host: id => hired(id), mates: () => MATES });
 RANGE.asks();
 Object.assign(EVENTS, CONTACTS.events); Object.assign(ICON, CONTACTS.icons);
 for (const k in PLACES) (GROUND[k] = GROUND[k] || []).push({ t: 'Hand over', x: 820, y: 1000, show: () => !!CONTACTS.ready(k), hotIf: () => true, fn: () => CONTACTS.handOver(k) }); // goods promised to a contact
-BOARD = window.RimJobs({ courseState, warp: () => YARD ? YARD.warp() : 1, quick: () => MATES ? MATES.quick() : 1, msg, inBelt, facePic: id => PORTRAIT.has(id) ? facePath(id) : S.res[id] && S.res[id].hand ? RANGE.face1(id) : '', ship: id => RANGE.card1(id), isContact: id => CONTACTS.isContact(id), callContact: (id, from) => CONTACTS.call(id, 0, { from }), planetImg, sysName, secName: w => MAPS[secOf(sysOf(w))].title, stowed, volChip, volRow, fuelMul, get S() { return S; }, PLACES, WORLDS, SEC, GEN, ECO, CREW, RIDERS, card, outcome, money, mood, fuel, part, note, travel, alert, chance, roll, check, sk, snd, hours, day, hh, good, att, meet, hub, cargoT, sysOf, jumpDays, hopH, worldOf, gJob, gName, cap, A, sec, markNew, CUR, ICO, heldRisk, jobKey: 1, risk: () => BR.risk().f });
+BOARD = window.RimJobs({ courseState, pace: (n, used) => INV.pace(n, used), warp: () => YARD ? YARD.warp() : 1, quick: () => MATES ? MATES.quick() : 1, msg, inBelt, facePic: id => PORTRAIT.has(id) ? facePath(id) : S.res[id] && S.res[id].hand ? RANGE.face1(id) : '', ship: id => RANGE.card1(id), isContact: id => CONTACTS.isContact(id), callContact: (id, from) => CONTACTS.call(id, 0, { from }), planetImg, sysName, secName: w => MAPS[secOf(sysOf(w))].title, stowed, volChip, volRow, fuelMul, get S() { return S; }, PLACES, WORLDS, SEC, GEN, ECO, CREW, RIDERS, card, outcome, money, mood, fuel, part, note, travel, alert, chance, roll, check, sk, snd, hours, day, hh, good, att, meet, hub, cargoT, sysOf, jumpDays, hopH, worldOf, gJob, gName, cap, A, sec, markNew, CUR, ICO, heldRisk, jobKey: 1, risk: () => BR.risk().f });
 EVENTS.tail = id => BOARD.tail(id);
 for (const k in PLACES) GROUND[k].push({ get t() { return BOARD.label(k); }, board: 1, x: 690, y: 930, show: () => !!BOARD.here(k), hotIf: () => true, fn: () => BOARD.run(k) }); // the next stop of a job from the board
 LIFE = window.RimCrew({ off: id => !!YARD && YARD.off(id), get S() { return S; }, card, outcome, mood, money, fuel, note, alert, markNew, travel, msg, news, roll, chance, check, sk, good, hours, meet, face, CREW, PLACES, GRADE, moodWord, moodCol, doing, knows, learn, deep, day, snd, hub, has, cargoT, gName,
@@ -3541,7 +3543,7 @@ EVENTS.guest = k => PODS.event(k);
 SELV = window.RimSelvageStory({ get S() { return S; }, PLACES, card, outcome, mood, money, fuel, part, note, travel, msg, hours, markNew, good, att, chance, check, sk, hub, gName, name: crewName, needs: () => NEEDS, life: () => LIFEOK(), mates: () => MATES, room: () => CAP - cargoT(), biome: id => { const p = SEC.places[id]; return p ? SEC.worlds[p.world].biome : ({ kelp: 'ocean', lantern: 'ocean' })[id] || 'farm'; },
   worldName: w => (WORLDS[w] || {}).name || '', father: () => { const e = (S.belt || {}).end; return ['freed', 'burned'].includes(e) ? 'dead' : e === 'woke' || e === 'changed' ? 'calm' : ''; } });
 EVENTS.selvage = () => SELV.event(); for (const id in SELV.FIRST) DEEP_IN[id] = SELV.arrive; CONTACTS.WORDS.extra.push(id => SELV.chat(id));
-window.__rw = { SELV, PODS, MATES, YARD, SAVES, fitSave, enter, PROD, STORES, GROUND, WORLDS, HOLDS, RANGE, BOARD, BR, GALLEY, ARC, beltLab, endRun, SOLVE, card, LIFE, CONTACTS, NEEDS, BT, ghall, INV, flightTick, evPatrol, ambush, search, liftOff, crewBeat, held, reach, gate, enterBelt, evHeld, heldTown, chart, mapSelect: id => { mapSel = id; renderMap(); }, mapGo, arriveNow: () => scene('pad', arrive), get L() { return L; }, get S() { return S; }, openMap, setCourse: w => { setCourse(w); burnNow(); }, course: setCourse, coreDate, descend, leaveCard, fns: { kesh, iceField, hesper, vaskDeal, cardGame, teo, orchard, marn, raid, villas, yards, dish, eastWood }, burn: startBurn, refresh, newRun, evFire, evStrand, EVENTS, DEEP_IN, ghall, learn, GEN, ECO, fast(ms) { HOUR_MS = ms; }, snd };
+window.__rw = { courseState, SELV, PODS, MATES, YARD, SAVES, fitSave, enter, PROD, STORES, GROUND, WORLDS, HOLDS, RANGE, BOARD, BR, GALLEY, ARC, beltLab, endRun, SOLVE, card, LIFE, CONTACTS, NEEDS, BT, ghall, INV, flightTick, evPatrol, ambush, search, liftOff, crewBeat, held, reach, gate, enterBelt, evHeld, heldTown, chart, mapSelect: id => { mapSel = id; renderMap(); }, mapGo, arriveNow: () => scene('pad', arrive), get L() { return L; }, get S() { return S; }, openMap, setCourse: w => { setCourse(w); burnNow(); }, course: setCourse, coreDate, descend, leaveCard, fns: { kesh, iceField, hesper, vaskDeal, cardGame, teo, orchard, marn, raid, villas, yards, dish, eastWood }, burn: startBurn, refresh, newRun, evFire, evStrand, EVENTS, DEEP_IN, ghall, learn, GEN, ECO, fast(ms) { HOUR_MS = ms; }, snd };
 addEventListener('pointerdown', () => snd.start(), { once: true });
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
