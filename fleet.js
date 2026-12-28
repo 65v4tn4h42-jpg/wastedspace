@@ -56,32 +56,32 @@ window.RimFleet = a => {
       ['The bridge', 'fl_bridge', 'There are two seats, one behind the other. The window goes over your head.', 'S', 'Sol sits down and puts his hands on the controls. <em>"Oh, I\'d like this,"</em> he says. He doesn\'t get up for ten minutes.'],
       ['The cabins', 'fl_cabins', 'Six bunks, three on each side. The walls are thin, and the engines are right behind them.', 'J', '"I can touch both walls at once," says Jory. <em>"Everybody\'s going to hear me snore."</em>'],
       ['The hold', 'fl_hold', 'It\'s full of shelves for letters. You can take them out, but it\'s still small.', 'T', '"You won\'t get rich carrying grain in this," says Tobiah. <em>"Carry something small that somebody wants in a hurry."</em>']],
-      flaw: ['The left engine has been in a fire, and somebody painted over it.', '"Well, I did tell you she was cheap," says Ma Tull.', 10] },
+      flaw: ['The left engine has been in a fire, and somebody painted over it.', '"Well, I did tell you she was cheap," says Ma Tull.', 10, 'fl_engine'] },
     magpie: { rooms: [
       ['The bridge', 'fl_bridge', 'The cockpit is out on the left side, so that you can see behind you.', 'S', '"I always wanted to know who flies these," says Sol. <em>"I used to chase them."</em>'],
       ['The hold', 'fl_hold', 'It looks like a plain little hold. Fitch pushes a bolt, and the whole back wall slides away.', 'J', 'Jory knocks on every wall he can find. <em>"That one\'s hollow. That one\'s hollow. Captain, they\'re all hollow."</em>'],
       ['The cabins', 'fl_cabins', 'Seven bunks. One of them has a ladder under the mattress that goes down to the outside.', 'I', '"Somebody was very frightened when they built this," says Ines. <em>"It\'s well made, though."</em>']],
-      flaw: ['One of the hiding places is on a Core search list. The page is still pinned up inside it.', '"That\'s an old list," says Fitch. "But all right."', 8] },
+      flaw: ['One of the hiding places is on a Core search list. The page is still pinned up inside it.', '"That\'s an old list," says Fitch. "But all right."', 8, 'fl_hold'] },
     wide: { rooms: [
       ['The front', 'fl_bridge', 'It\'s one big room with a glass wall that you can walk right up to. There\'s nothing under your feet but stars.', 'I', 'Ines stands at the glass for a long time. <em>"I\'d come here every night," she says.</em>'],
       ['The ring', 'fl_ring', 'The ring turns slowly, so there\'s weight to stand on. There are nine cabins, a kitchen, and a table that seats twelve.', 'J', 'Jory walks all the way round until he\'s back where he started. <em>"I could run in here," he says.</em> Nobody has ever seen him run.'],
       ['The engine room', 'fl_engine', 'There are six fuel drums round the outside, and two old engines that somebody has looked after.', 'T', '"You could go to the edge of the map and back with this," says Tobiah. <em>"And then do it again."</em>']],
-      flaw: ['The ring makes a noise once in every turn. One of the bearings is worn out.', '"We got used to it," says Ro Fenwick. "I\'ll take something off."', 7] },
+      flaw: ['The ring makes a noise once in every turn. One of the bearings is worn out.', '"We got used to it," says Ro Fenwick. "I\'ll take something off."', 7, 'fl_ring'] },
     ox: { rooms: [
       ['The cab', 'fl_bridge', 'It smells of coffee. There\'s a chair for the driver, and a mirror to see the back end with.', 'S', '"She\'ll turn if you ask her a day before," says Sol. <em>"I\'m joking. Half a day."</em>'],
       ['The boxes', 'fl_hold', 'Sixteen boxes, and each one is as big as a house. Your voice echoes when you stand in one.', 'T', '"I grew up in a house smaller than this," says Tobiah. <em>"We had a dog, too."</em>'],
       ['The engine room', 'fl_engine', 'Four engines, all the same. There\'s a bed in the corner for whoever has to watch them.', 'T', '"They\'re simple," says Tobiah. <em>"I like simple. I can fix simple."</em>']],
-      flaw: ['The third box has a crack along the floor, and it leaks when the hold is cold.', '"It\'s in the report," says Hanne Broberg. "Nobody ever reads the report."', 8] },
+      flaw: ['The third box has a crack along the floor, and it leaks when the hold is cold.', '"It\'s in the report," says Hanne Broberg. "Nobody ever reads the report."', 8, 'fl_hold'] },
     constable: { rooms: [
       ['The bridge', 'fl_bridge', 'The Core seal is still on the floor. Somebody has tried to sand it off.', 'S', 'Sol stops at the door. "I flew one of these," he says. <em>"I know where everything is. I wish I didn\'t."</em>'],
       ['The gun deck', 'fl_guns', 'Two guns on the roof and one on each wing. They\'ve been cleaned this week.', 'J', '"Can I stay in here?" says Jory. <em>"I don\'t need a cabin."</em>'],
-      ['The cells', 'fl_hold', 'There\'s a corridor with six locked doors. The miners use it to store potatoes.', 'I', 'There are names scratched on the inside of one door. Ines reads all of them. <em>"We should take the doors off," she says.</em>']],
+      ['The cells', 'fl_cells', 'There\'s a corridor with six locked doors. The miners use it to store potatoes.', 'I', 'There are names scratched on the inside of one door. Ines reads all of them. <em>"We should take the doors off," she says.</em>']],
       flaw: ['The armor on the right side is a painted copy. It\'s ordinary steel.', '"We ran out of the real stuff," says Pell Garrow. "I hoped you\'d shoot at the left side."', 9] },
     josephine: { rooms: [
       ['The garden', 'fl_garden', 'There\'s a long glass roof with real grass under it, and four small lemon trees.', 'I', 'Ines takes her shoes off. <em>"I\'d forgotten what that feels like," she says.</em>'],
       ['The cabins', 'fl_cabins', 'Fourteen cabins. Every one has a proper bed, a window, and a bath.', 'J', '"There\'s a bath," says Jory. He goes into the next one. <em>"There\'s a bath in this one as well!"</em>'],
-      ['The dining room', 'fl_hold', 'A long table with twenty chairs, and a kitchen with six ovens.', 'T', 'Tobiah wipes his boots before he goes in. <em>"I\'m going to break something," he says.</em>']],
-      flaw: ['The pipes under cabins nine to fourteen were never joined up.', 'Marisol Teague goes red. "He stopped paying me," she says. "I\'d forgotten about that."', 6] },
+      ['The dining room', 'fl_dining', 'A long table with twenty chairs, and a kitchen with six ovens.', 'T', 'Tobiah wipes his boots before he goes in. <em>"I\'m going to break something," he says.</em>']],
+      flaw: ['The pipes under cabins nine to fourteen were never joined up.', 'Marisol Teague goes red. "He stopped paying me," she says. "I\'d forgotten about that."', 6, 'fl_cabins'] },
     quicksilver: { rooms: [
       ['The bridge', 'fl_bridge', 'There are no buttons. When you put your hand on the desk, the metal under it gets warm.', 'S', 'Sol takes his hand away quickly. <em>"I think she moved before I told her to," he says.</em>'],
       ['The hold', 'fl_hold', 'There are no seams anywhere, and no bolts. It looks as if it grew.', 'I', 'Ines won\'t touch the walls. <em>"My father\'s laboratory had a room like this,"</em> she says. She waits for you outside.'],
@@ -138,7 +138,7 @@ window.RimFleet = a => {
     const T = TOUR[k], f = st().seen[k] = st().seen[k] || {}, r = T.rooms[i];
     if (r) { if (!i) a.hours(1); return a.card({ close: true, ship: { gads: [r[1]], hull: k, say: SHIPS[k].n }, html: `<h3 class="shop">${r[0]}<small>${i + 1} of ${T.rooms.length}</small></h3>`, q: `${r[2]}${aboard(r[3]) ? ` ${line(r)}` : ''}`, opts: [{ t: i + 1 < T.rooms.length ? `Next: ${low(T.rooms[i + 1][0])}` : 'Finish looking round', fn: () => tour(k, i + 1, back) }, { t: 'Back', fn: back }] }); }
     if (f.tour) return back(); f.tour = 1; f.cut = T.flaw[2];
-    a.outcome({ ship: { gads: ['fl_engine'], hull: k, say: 'Something isn\'t right' }, txt: `Before you go, ${aboard('T') ? `${YOU('T')} pulls up a panel` : 'you pull up a panel'} to have a look. <em>${T.flaw[0]}</em> ${T.flaw[1]}<br><span class="invdo">${T.flaw[2]}% off the price. They'll fix it before you leave.</span>`, then: back });
+    a.outcome({ ship: { gads: [T.flaw[3] || 'fl_look'], hull: k, say: 'Something isn\'t right' }, txt: `Before you go, ${aboard('T') ? `${YOU('T')} pulls up a panel` : 'you pull up a panel'} to have a look. <em>${T.flaw[0]}</em> ${T.flaw[1]}<br><span class="invdo">${T.flaw[2]}% off the price. They'll fix it before you leave.</span>`, then: back });
   }
   // The lines name the first crew. When somebody else has their post, the room is shown without a remark.
   const line = r => a.life() && a.life().name && a.life().name(r[3]) !== a.CREW[r[3]].name ? '' : r[4];
@@ -271,7 +271,7 @@ window.RimFleet = a => {
       a.sec('Ships for sale') + l.map(x => row(x, `${SHIPS[x].kind} · ${M3(sizeOf(x))} m³<br>${whereIs(sellerOf(x))}`, `${cr(price(x))} cr`)).join('') + '<p class="mute">Go to the shipyard in that town to look round one. You can trade in your ship, or keep it and let it earn money.</p>';
   }
   function click(type) { if (type === 'fl_call') { const e = waiting(); if (!e) return; if (S().dark) return a.alert('The ID is off, so nobody can hear us', 3000); event(e); } }
-  function see(k) { a.card({ close: true, ship: { gads: ['fl_look', 'fl_bridge', 'fl_cabins', 'fl_hold', 'fl_engine'], hull: k, say: SHIPS[k].kind }, html: `<h3 class="shop">${SHIPS[k].n}</h3><p class="q">${SHIPS[k].does}</p>`, opts: [] }); }
+  function see(k) { a.card({ close: true, ship: { gads: ['fl_look', ...RimShip.rooms(k).filter((r, i, l) => r !== 'fl_cabins' || !l.includes('fl_ring'))], hull: k, say: SHIPS[k].kind }, html: `<h3 class="shop">${SHIPS[k].n}</h3><p class="q">${SHIPS[k].does}</p>`, opts: [] }); }
 
   /* ------------------------------------------------------------------ what the ship does by itself */
   function arrived(jump) { // paying passengers get off

@@ -60,7 +60,7 @@
     const onShip = k => k === 'C' || (IDS.includes(k) ? !L().away(k) : M().is(k));
     const P = k => CREW[k] ? { who: [k], name: CREW[k].name } : { who: [{ id: k }], name: M().HANDS[k].n };
     const nm = k => k === 'C' ? 'you' : M().first(k), Nm = k => k === 'C' ? 'You' : M().first(k), is = k => k === 'C' ? 'are' : 'is';
-    const lv = k => k && st().hurt[k] && here(k) ? st().hurt[k].lv : 0, ill = k => !!k && !!a.blood && !!a.blood() && a.blood().bed(k), BL = () => a.blood && a.blood(), lvAt = id => S() && S().life && M() ? Math.max(lv(holder(id)), ill(holder(id) || (here(id) ? id : '')) ? 2 : 0) : 0; // ill: quickiron in the blood, see blood.js
+    const lv = k => k && st().hurt[k] && here(k) ? st().hurt[k].lv : 0, ill = k => !!k && !!a.blood && !!a.blood() && a.blood().bed(k), BL = () => a.blood && a.blood(), s2 = k => !!k && BL().eased(k) === 2, lvAt = id => S() && S().life && M() ? Math.max(lv(holder(id)), ill(holder(id) || (here(id) ? id : '')) ? 2 : BL() && s2(holder(id) || (here(id) ? id : '')) ? 1 : 0) : 0; // ill: quickiron in the blood, see blood.js
     const down = id => lvAt(id) >= 2, able = id => !!holder(id) && !down(id);
     const skill = id => !S() || !L() || !M() || !S().life ? 0 : -Math.min(2, lvAt(id));
     const cap = k => k === 'C' ? 2 : 3;
@@ -119,12 +119,12 @@
     }
 
     /* ----------------------------------------------------------------- a death */
-    function death(k) {
+    function death(k, txt) {
       const h = st().hurt[k] || {}, main = IDS.includes(k), p = P(k), who = nm(k), why = h.why || 'Hurt aboard the ship', post = main ? k : (M().st().on[k] || {}).post || ''; delete st().hurt[k]; a.clear();
       if (cap(k) < 3) { st().hurt[k] = { lv: 2, why, t: S().t }; return; }
       (st().dead = st().dead || []).push({ k, n: p.name, t: S().t, why });
       a.travel(`${p.name} died. ${why}`);
-      a.outcome({ ...p, raw: 1, txt: k === 'I' ? a.arc().last() : main ? LAST[k] : `${who} asks what time it is. You tell them. "That's all right, then," says ${who}. <em>A few minutes later you notice how quiet it is.</em>`, go: 'Stay a while', then: () => {
+      a.outcome({ ...p, raw: 1, txt: txt ? txt : k === 'I' ? a.arc().last() : main ? LAST[k] : `${who} asks what time it is. You tell them. "That's all right, then," says ${who}. <em>A few minutes later you notice how quiet it is.</em>`, go: 'Stay a while', then: () => {
         if (main) { L().die(k, why); if (k === 'I') a.arc().died(); } else M().died(k, why);
         const rest = IDS.filter(i => i !== k && L().aboard(i)); for (const i of rest) { a.mood(i, main ? -16 : -9); L().jot(i, main ? `Isn't sleeping since ${who} died` : `Went to say goodbye to ${who}`, -1); }
         if (main && S().life.pair) { const T = S().life.pair; if ((k === 'S' || k === 'I') && T.SI > 0) { const o = k === 'S' ? 'I' : 'S'; if (L().aboard(o)) a.mood(o, -14); } if ((k === 'J' || k === 'T') && L().aboard(k === 'J' ? 'T' : 'J')) a.mood(k === 'J' ? 'T' : 'J', -6); }
@@ -249,7 +249,7 @@
         ...(start ? [{ t: `Go back to ${low(start.name)}`, sub: `${w[1]} Try it another way`, fn: () => a.load(start.id) }] : []),
         ...(before ? [{ t: `Go back to ${low(before.name)}`, sub: `${row(before)}. You can fix the ship first`, fn: () => a.load(before.id) }] : []),
         ...(rest ? [{ t: `Go back to ${rest.kind === 'named' ? `"${rest.name}"` : 'the last save'}`, sub: row(rest), fn: () => a.load(rest.id) }] : []),
-        ...(l.length ? [{ t: 'Choose another save', fn: () => a.loadCard() }] : [{ t: 'The crew come back for you in time', sub: 'There is no save to go back to. The rescue takes all your money', fn: () => { const s = S(); rescue(); if (s.blood && s.blood.p) delete s.blood.p.C; a.money(-s.credits); a.outcome({ txt: 'They found a ship that would turn round. You wake up under a blanket, with all of them looking at you. <em>Your own ship is on a rope behind.</em>' }); } }]),
+        ...(l.length ? [{ t: 'Choose another save', fn: () => a.loadCard() }] : k === 'taken' ? [{ t: 'Wake up', sub: 'It was a bad dream, and there is no save to go back to. It hasn\'t passed 50 yet', fn: () => { st().lost = null; const p = S().blood.p; p.C = { v: 44, told: 1, night: S().t + 14, seen: { v: 44, t: S().t } }; a.outcome({ txt: 'You\'re in the infirmary, and somebody is holding your hand. You were shouting. <em>It\'s at 44 percent. It would only have taken one more handshake.</em>' }); } }] : [{ t: 'The crew come back for you in time', sub: 'There is no save to go back to. The rescue takes all your money', fn: () => { const s = S(); rescue(); if (s.blood && s.blood.p) delete s.blood.p.C; a.money(-s.credits); a.outcome({ txt: 'They found a ship that would turn round. You wake up under a blanket, with all of them looking at you. <em>Your own ship is on a rope behind.</em>' }); } }]),
       ] });
     }
     function rescue() { const s = S(), d = st(); d.lost = null; d.fire = null; d.power = null; d.hurt = {}; s.fire = false; s.stranded = false; s.press = 100; s.o2 = 60; for (const k in s.parts) s.parts[k] = Math.max(40, s.parts[k]); }
@@ -303,7 +303,7 @@
     const brief = () => { const l = (S().dng || {}).dead || []; return l.length ? `These people from the captain's ship have died, and you know it: ${l.map(x => `${x.n} (day ${a.day(x.t)})`).join(', ')}. Never speak of them as if they were alive.` : ''; };
     const rows = () => list().map(k => `<p class="${lv(k) > 1 ? 'bad' : 'warn'}">${Nm(k)} ${is(k)} ${low(LV[lv(k)])}. ${LINE(st().hurt[k])}.</p>`).join('') + (BL() ? BL().rows() : '');
     const worst = () => { const k = list()[0], b = BL() && S().blood && BL().ill().find(x => BL().stage(x) === 2); return k && lv(k) === 3 ? `${Nm(k)} is dying` : b ? `${Nm(b)} may die` : ''; };
-    const perish = (k, why) => { st().hurt[k] = { lv: 3, why, t: S().t }; death(k); };
+    const perish = (k, why, txt) => { st().hurt[k] = { lv: 3, why, t: S().t }; death(k, txt); }; // txt: instead of their last words, for somebody who was already gone
     return { perish, everyone, here, onShip, nm, Nm, P, doctor, trouble, hit, fit, lost: d3, ROOM, FAILS, LV, st, lv, lvAt, down, able, skill, hurt, better, holder, list, team, dying, careOpts, clinic, pin, death, homePin, takeHome, fire, fireCard, out, burn, air, breathe, airLine, airWords, power, loose, lose, lostCard, notReady, check, troubles, plan, tick, resume, events, doing, flag, card1, dead, deadNames, grief, brief, rows, worst, nav: () => S() && S().parts && broken('nav') ? 1.33 : 1, broken };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

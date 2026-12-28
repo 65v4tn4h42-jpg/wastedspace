@@ -6,38 +6,41 @@
 // The rules it keeps:
 //   One number for each person aboard, in percent of their blood. Only contact raises it. 1 to 10 goes away by itself, a point a day.
 //   Above 10 it stays until somebody treats it. From 31 to 50 there is a bad night every day and a half, and a bad night can kill.
+//   Over 50 nobody comes back. John: "those infected past 50% never return. they all perish." No treatment, doctor, ending or built cure changes that.
+//   A cure that the player builds works "only before 50%, and gradual": first one that only eases it, then a real antidote. lab.js plugs it in at CURES, below.
 //   Over 50 the person gets up and seems well. The game never says so. It shows in small things, in who gets ill next, and in a blood test.
 //   If the one who does the test is controlled too, the test lies. A still lamp, your own eyes or a doctor in a town don't.
+//   Locked in, where it can't reach anybody, the dust takes the iron out of the blood, and the body dies in about two weeks.
+//   When the glitter stops for good, everybody over 50 dies in the same moment, and everybody else gets well: shutdown().
 //   The captain is lost over 50, and that goes back to a save, as losing the ship does.
-// For other files: touch(who, percent, why), of(who), taken(who), known(), learn(), risk(), carrier(id, name).
+// For other files: touch(who, percent, why), of(who), taken(who), known(), learn(), risk(), carrier(id, name), shutdown(), cure(entry), ease and brace (hooks), cut(k, points), lost(k, why, text).
 (function (root) {
-  const D = 24, ILL = 10, BAD = 30, GONE = 50, cl = (v, a, b) => Math.max(a, Math.min(b, v)), pick = l => l[Math.floor(Math.random() * l.length)], up = x => x[0].toUpperCase() + x.slice(1);
-  // John hasn't said yet whether anybody over 50 can be brought back. true: they can, locked in and treated, back through the bad nights.
-  // false: a locked door is all you can do for them. Nothing else needs to change.
-  const RULE = { back: true };
+  const D = 24, ILL = 10, BAD = 30, GONE = 50, SPENT = 90, cl = (v, a, b) => Math.max(a, Math.min(b, v)), pick = l => l[Math.floor(Math.random() * l.length)], up = x => x[0].toUpperCase() + x.slice(1);
   const BANDS = ['Under 10', '11 to 30', '31 to 50', 'Over 50'], band = v => v <= ILL ? 0 : v <= BAD ? 1 : v <= GONE ? 2 : 3;
 
   root.RimBlood = a => {
-    const S = () => a.S, G = () => a.danger(), M = () => a.mates(), L = () => a.life();
+    let out = null; const S = () => a.S, G = () => a.danger(), M = () => a.mates(), L = () => a.life();
     function st() { const s = S(), b = s.blood = s.blood || {}; for (const [k, v] of Object.entries({ p: {}, known: 0, gloves: 0, car: null, tick: s.t, met: {}, last: {}, n: 0 })) if (b[k] === undefined) b[k] = v; return b; }
     const row = k => { const p = st().p; return p[k] = p[k] || { v: 0 }; }, val = k => (S() && S().blood && S().blood.p[k] || {}).v || 0;
     const key = who => who === 'C' ? 'C' : a.CREW[who] ? G().holder(who) || (G().here(who) ? who : '') : G().here(who) ? who : '';
     const of = who => S() && S().life && S().blood ? val(key(who)) : 0, taken = who => of(who) > GONE, lock = k => !!(S().blood && (S().blood.p[k] || {}).lock);
-    const over = () => a.held() <= 0, burned = () => (S().belt || {}).end === 'burned', known = () => !!(S() && S().blood && S().blood.known);
+    // back(): the glitter has returned after the end (return.js), and contact counts again
+    const over = () => !(a.back && a.back()) && (a.held() <= 0 || ['freed', 'burned', 'woke', 'changed'].includes((S().belt || {}).end) || !!(a.father && a.father())), known = () => !!(S() && S().blood && S().blood.known);
     const learn = () => { if (known()) return; st().known = 1; a.markNew('SHIP'); };
     const risk = () => known() ? st().gloves ? 'Skin contact. You have gloves' : 'Skin contact' : '';
     const safe = k => k === 'I' && a.arc() && a.arc().carrying(); // the child doesn't share her with anybody
+    const eased = k => { const v = val(k); return out && typeof out.ease === 'function' && v > ILL && v <= BAD && !lock(k) ? +out.ease(k, v) || 0 : 0; }, quiet = k => eased(k) === 1; // on the first, partial cure
     // in bed, or behind a locked door: this person can't do any work
-    const bed = k => { const v = val(k); return !!v && (lock(k) || v > ILL && v <= GONE); };
+    const bed = k => { const v = val(k); return !!v && (lock(k) || v > ILL && v <= GONE && !eased(k)); };
 
     /* ------------------------------------------------------------- words */
     const nm = k => G().nm(k), Nm = k => G().Nm(k), P = k => G().P(k), v2 = (k, one, two) => k === 'C' ? two : one, is = k => v2(k, 'is', 'are'), has = k => v2(k, 'has', 'have');
     const HE = k => k === 'C' ? ['you', 'you', 'your'] : a.sexOf(k) === 'f' ? ['she', 'her', 'her'] : ['he', 'him', 'his'], he = k => HE(k)[0], him = k => HE(k)[1], his = k => HE(k)[2];
     const jot = (k, x, d) => { if (a.CREW[k] && k !== 'C') L().jot(k, x, d); }, when = t => { const d = Math.floor(S().t / D) - Math.floor(t / D); return d < 1 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`; };
     const doc = not => { const d = G().doctor(); return d !== not ? d : ['T', 'J', 'S', 'C'].find(i => i !== not && G().able(i)) || 'C'; }, docK = d => key(d) || 'C', dn = d => d === 'C' ? 'You' : a.name(d);
-    const all = () => G().everyone(), ill = () => all().filter(k => { const v = val(k); return v > ILL && v <= GONE; }).sort((x, y) => val(y) - val(x)), locked = () => all().filter(lock);
-    const stage = k => { const v = val(k); return lock(k) ? 3 : v > GONE || v <= ILL ? 0 : v > BAD ? 2 : 1; }, NAME = ['', 'Ill', 'In danger', 'Locked in'];
-    const LINE = k => ['', `Has to stay in bed until somebody treats ${him(k)}`, 'May die on any bad night until this is treated', `${up(him(k))} isn't in control of ${v2(k, his(k), 'your')} own body`][stage(k)];
+    const all = () => G().everyone(), sickAll = () => all().filter(k => { const v = val(k); return v > ILL && v <= GONE; }).sort((x, y) => val(y) - val(x)), ill = () => sickAll().filter(k => !quiet(k)), locked = () => all().filter(lock);
+    const stage = k => { const v = val(k); return lock(k) ? 3 : v > GONE || v <= ILL || quiet(k) ? 0 : v > BAD ? 2 : 1; }, NAME = ['', 'Ill', 'In danger', 'Locked in'];
+    const LINE = k => ['', eased(k) ? 'Can work while the medicine lasts, but a grade worse than usual' : `Has to stay in bed until somebody treats ${him(k)}`, 'May die on any bad night until this is treated', `${up(he(k))} won't come back from this`][stage(k)];
     const pct = k => { const s = (S().blood.p[k] || {}).seen; return s ? `${s.by ? BANDS[band(s.v)].toLowerCase() : Math.round(s.v)}%` : ''; };
 
     /* ----------------------------------------------------------- contact */
@@ -49,8 +52,7 @@
       if (p.v > GONE) { p.taken = S().t; delete p.ask; delete p.night; if (k === 'C') p.ask = 'gone'; else if (was > ILL) { p.told = 0; p.up = S().t; a.travel(`${nm(k)} is out of bed, and feels fine`); jot(k, 'Got up one morning, completely well', 1); } }
       return p.v;
     }
-    function set(k, v) { const p = row(k), was = p.v; p.v = cl(+v.toFixed(1), 0, 90); if (p.seen) p.seen = { v: p.v, t: S().t, by: p.seen.by };
-      if (was > GONE && p.v <= GONE) { p.taken = 0; p.lock = 0; p.told = 1; p.night = S().t + 14; return 'back'; }
+    function set(k, v) { const p = row(k), was = p.v; p.v = cl(+v.toFixed(1), 0, SPENT); if (p.seen) p.seen = { v: p.v, t: S().t, by: p.seen.by };
       if (was > BAD && p.v <= BAD) delete p.night; if (was > ILL && p.v <= ILL) { p.told = 0; delete p.night; delete p.ask; a.travel(`${Nm(k)} ${is(k)} well again`); jot(k, 'Is out of bed again', 1); return 'well'; } return ''; }
     const carrier = (id, name) => { if (!over()) st().car = { id: String(id), n: name || 'A passenger', t: S().t, lock: 0 }; };
     const gone = id => { const c = S() && S().blood && S().blood.car; if (c && c.id === String(id)) S().blood.car = null; };
@@ -64,11 +66,12 @@
       if (b.car && !rider()) b.car = null;
       for (const r of a.residents()) { const id = r.go || ''; if (!/^job:/.test(id) || b.met[id]) continue; b.met[id] = 1; if (!b.car && a.roll(a.heldRisk() * .6)) carrier(id, r.n); }
       for (let i = 0; b.tick + D <= t && i < 12; i++) { b.tick += D;
-        for (const k of Object.keys(b.p)) { const p = b.p[k]; if (p.v > 0 && p.v <= ILL) { p.v = Math.max(0, +(p.v - 1).toFixed(1)); if (!p.v && !p.seen) delete b.p[k]; } else if (p.v > GONE && k !== 'C') p.v = Math.min(80, p.v + 1); }
+        for (const k of Object.keys(b.p)) { const p = b.p[k]; if (p.v > 0 && p.v <= ILL) { p.v = Math.max(0, +(p.v - 1).toFixed(1)); if (!p.v && !p.seen) delete b.p[k]; } else if (p.v > GONE && k !== 'C') p.v = p.lock ? Math.min(SPENT, p.v + 3) : Math.min(80, p.v + 1);
+          if (p.lock && p.v > GONE) for (const i of ['S', 'I', 'J', 'T']) if (i !== k && L().aboard(i)) a.mood(i, -1); }
         for (const src of [...all().filter(k => k !== 'C' && val(k) > GONE && !lock(k)), ...(b.car && !b.car.lock ? ['car'] : [])]) evening(src);
       }
       if (b.tick + D <= t) b.tick = t;
-      for (const k of all()) { const p = b.p[k]; if (!p || p.ask) continue; if (p.v > ILL && p.v <= GONE && !p.told) p.ask = 'ill'; else if (p.night && t >= p.night && p.v > BAD && p.v <= GONE) p.ask = 'night'; }
+      for (const k of all()) { const p = b.p[k]; if (p && eased(k)) p.easy = 1; else if (p && p.easy) { p.easy = 0; if (p.told && p.v > ILL && p.v <= BAD) { a.travel(`${v2(k, 'The medicine has worn off, and', 'Your medicine has worn off, and')} ${nm(k)} ${is(k)} ill in bed again`); a.markNew('SHIP'); } } if (!p || p.ask) continue; if (p.v > ILL && p.v <= GONE && !p.told && !eased(k)) p.ask = 'ill'; else if (p.lock && p.v >= SPENT) p.ask = 'spent'; else if (p.night && t >= p.night && p.v > BAD && p.v <= GONE) p.ask = 'night'; }
       const q = asking(); if (q && a.idle() && !S().fire && !S().stranded && !ring) { ring = 1; setTimeout(() => { ring = 0; const k = asking(); if (k && a.idle() && !S().fire && !S().stranded && !G().lost()) { ask(k); a.refresh(); } }, 450); }
     }
     let ring = 0;
@@ -78,16 +81,19 @@
       if (!k || !fit(k)) { const l = all().filter(fit), crew = l.filter(x => x !== 'C'); k = w.on = crew.length ? pick(crew) : l[0] || ''; } if (!k || !a.roll(75)) return;
       touch(k, 3 + Math.random() * 4, src === 'car' ? 'Has spent time with the passenger' : `Has spent time with ${nm(src)}`, { in: 1 }); row(k).near = src; if (src !== 'car' && a.roll(35)) jot(src, `Sat up late with ${nm(k)}`, 1);
     }
-    function finish() { // her father has let go, or he is dead
-      const b = st(), l = Object.keys(b.p).filter(k => b.p[k].v > 0); b.car = null; if (!l.length) return; const gone = l.filter(k => b.p[k].v > GONE && k !== 'C'), sick = l.filter(k => b.p[k].v > ILL);
-      if (burned() && gone.length) { if (!a.idle()) return; const k = gone[0]; delete b.p[k]; G().perish(k, 'Was controlled when Ines\'s father died'); return; }
-      b.p = {}; if (sick.length) a.travel(`${sick.map(Nm).join(' and ')} ${sick.length > 1 || sick[0] === 'C' ? 'are' : 'is'} well again. The dust has stopped moving`); if (gone.length) a.msg(nm(gone[0]), 'I know where I am. I know what day it is. <em>It\'s really me. Please come and see for yourself.</em>');
+    // The glitter has stopped for good. Everybody over 50 dies, one card at a time, and everybody else gets well. Safe to call at any time.
+    function finish() {
+      if (!S() || !S().life || !S().blood || S().phase === 'ended' || !over()) return; const b = st(), l = Object.keys(b.p).filter(k => b.p[k].v > 0 && G().onShip(k)), c = b.car && b.car.id !== 'by:dilys' ? rider() : null; if (b.car && !c) b.car = null; if (!l.length && !c) { b.p = {}; return; }
+      if (!a.idle() || G().lost()) return; if (val('C') > GONE) return G().lose('taken');
+      const k = l.find(x => b.p[x].v > GONE); if (k) { const was = lock(k); delete b.p[k]; return G().perish(k, `The glitter stopped, and so did ${he(k)}`, `${was ? `You unlock the cabin. ${Nm(k)} is sitting on the bed` : `${Nm(k)} is standing in the corridor`}, with both hands open. ${up(his(k))} face is quite calm. Everything that was moving ${him(k)} stopped in the same second, and there was nobody left inside to go on. <em>${up(he(k))} had been gone for a long time already.</em>`); }
+      if (c) { const n = up(b.car.n), j = S().jobs.find(x => 'job:' + x.id === c.go); b.car = null; if (j) { j.done = 1; j.status = 'Ended: the passenger died on the way'; a.markNew('JOBS'); } if (j || !c.go) { a.travel(`${n} died. The glitter stopped`); return a.outcome({ who: [], name: n, txt: 'The passenger is sitting on the edge of the bunk with a bag packed and both hands open. Nobody aboard knew that anything was wrong. <em>You look through the bag for an address, so that you can write to somebody.</em>' }); } }
+      const sick = l.filter(k => val(k) > ILL); b.p = {}; if (sick.length) a.travel(`${sick.map((k, i) => i ? nm(k) : Nm(k)).join(' and ')} ${sick.length > 1 || sick[0] === 'C' ? 'are' : 'is'} well again. The dust has stopped moving`);
     }
 
     /* ------------------------------------------------------ when it shows */
     const asking = () => { const b = S().blood; return b ? all().find(k => b.p[k] && b.p[k].ask) || '' : ''; };
-    function ask(k) { const p = row(k), w = p.ask; delete p.ask; if (w === 'gone') return G().lose('taken'); if (w === 'night') return night(k); sick(k); }
-    const RULES = '<ul class="blist"><li><b>Under 10%</b>You feel nothing, and it goes away by itself</li><li><b>11 to 30%</b>You\'re ill in bed until somebody treats it</li><li><b>31 to 50%</b>The body fights it, and that can kill you</li><li><b>Over 50%</b>The fight is over. The person gets up, and somebody else decides what they do</li></ul>';
+    function ask(k) { const p = row(k), w = p.ask; delete p.ask; if (w === 'gone') return G().lose('taken'); if (w === 'night') return night(k); if (w === 'spent') return spent(k); if (!eased(k)) sick(k); }
+    const RULES = '<ul class="blist"><li><b>Under 10%</b>You feel nothing, and it goes away by itself</li><li><b>11 to 30%</b>You\'re ill in bed until somebody treats it</li><li><b>31 to 50%</b>The body fights it, and that can kill you</li><li><b>Over 50%</b>The fight is over. The person gets up and seems well, but somebody else is using the body. Nobody ever comes back from it</li></ul>';
     const where = k => { const p = row(k); return p.near ? p.near === 'car' ? 'the passenger' : nm(p.near) : ''; };
     function sick(k) {
       const p = row(k), d = doc(k), dk = docK(d), first = !known(), lie = val(dk) > GONE; p.told = 1; a.snd.alarm(); a.keep(`When ${nm(k)} fell ill`); a.markNew('SHIP');
@@ -104,36 +110,47 @@
     const low = x => x ? x[0].toLowerCase() + x.slice(1) : '';
     const meter = v => `<div class="bbar" role="img" aria-label="${Math.round(v)} percent"><i style="width:${cl(v, 1, 100)}%" class="b${band(v)}"></i><s style="left:10%"></s><s style="left:30%"></s><s style="left:50%"></s><b>${Math.round(v)}%</b></div>`;
 
+    /* ------------------------------------------------------- a built cure */
+    // Another file adds one with BLOOD.cure({ id, show: k => true or false, opt: (k, percent, back) => option for a card }), and it's offered
+    // with the treatments, never over 50. The option's fn does everything:
+    //   cut(k, points) takes some out, as a treatment does. cut(k, 60) is the full antidote. lost(k, why, text) is for a cure that kills.
+    // The first, partial cure takes nothing out. It's two functions that lab.js sets on BLOOD, and they are asked every time, because a dose wears off:
+    //   BLOOD.ease = (k, percent) => 0 as without it, 1 no symptoms, 2 ill but can work, a grade worse. Only asked from 11 to 30.
+    //   BLOOD.brace = k => extra points for the odds on a bad night.
+    const CURES = [], cures = k => CURES.filter(c => val(k) <= GONE && (!c.show || c.show(k))).map(c => c.opt(k, val(k), () => treat(k))).filter(Boolean);
+    const cure = c => { const i = CURES.findIndex(x => x.id === c.id); if (i < 0) CURES.push(c); else CURES[i] = c; };
+    const cut = (k, n) => { if (val(k) > GONE) return ''; row(k).care = S().t; return set(k, val(k) - n); };
+
     /* ----------------------------------------------------------- treatment */
     const LEAF = 'mendleaf', BATH = 'bathculture', gone1 = g => { const h = S().hold; h[g] = +(h[g] - 1).toFixed(3); if (h[g] < .001) delete h[g]; a.note(`−10 m³ ${a.gName(g)}`, 'n'); };
     const donors = k => all().filter(x => x !== k && !lock(x) && !bed(x) && !G().lv(x));
     // What a treatment does, in words, and what comes after.
     function took(k, n, o, then) {
-      const was = val(k), r = set(k, was - n), p = row(k); p.care = S().t; const now = Math.round(p.v);
-      const tail = r === 'back' ? ` Then ${he(k)} looks at you, and ${he(k)} starts to cry. "I could hear all of you," says ${nm(k)}. "I kept trying to tell you. It wouldn't let me." <em>It's at ${now} percent now. The bad nights will start again.</em>` : r === 'well' ? ` <em>${Nm(k)} ${is(k)} out of bed again.</em>` : ` <em>It's at ${now} percent now.</em>`;
-      if (r === 'back') { a.travel(`Brought ${nm(k)} back`); jot(k, 'Remembers all of it', -1); for (const i of ['S', 'I', 'J', 'T']) if (L().aboard(i)) a.mood(i, 8); } a.outcome({ ...o, txt: o.txt + tail, then: then || (r ? undefined : () => treat(k)) });
+      const r = set(k, val(k) - n), p = row(k); p.care = S().t; const now = Math.round(p.v);
+      const tail = r === 'well' ? ` <em>${Nm(k)} ${is(k)} out of bed again.</em>` : ` <em>It's at ${now} percent now.</em>`;
+      a.outcome({ ...o, txt: o.txt + tail, then: then || (r ? undefined : () => treat(k)) });
     }
     function treat(k, urgent) {
-      const p = row(k), v = p.v; if (v <= ILL) return infirmary(); if (p.ask === 'ill' && !p.told) return ask(k); /* what it is comes first */ if (v > GONE && !lock(k)) return infirmary(); const h = S().hold, d = doc(k), wait = p.care && S().t - p.care < 12, w = wait ? 'Already treated today' : '', leaf = (h[LEAF] || 0) >= 1, bath = (h[BATH] || 0) >= 1, mag = a.inv().has('magnet'), T = G().able('T') && key('T') !== k, od = a.chance(38, 10, a.sk('T', 'Jury-rig')), don = donors(k);
-      if (v > GONE && !RULE.back) return cell(k);
-      a.card({ close: true, ...P(k), sub: v > GONE ? 'Locked in the cabin' : v > BAD ? 'In danger' : 'Ill in bed', html: meter(v), q: v > GONE ? `Two of you will have to hold ${him(k)} down. <em>If you get it under 50, ${he(k)} will have to fight the rest of it, and that can kill ${him(k)}.</em>` : v > BAD ? `<em>${Nm(k)} could die on any bad night</em> until it's down to 30. ${v2(k, 'Under', 'Under')} 11, ${he(k)} can get up.` : `Under 11, ${he(k)} can get up again. <em>Until then ${he(k)} ${has(k)} to stay in bed.</em>`,
-        prob: wait ? undefined : { def: { see: `${Nm(k)} ${has(k)} living quickiron dust in ${his(k)} blood and nerves.`, levers: [{ n: 'Get the metal out of the blood', need: { purify: .8, poison: .9, blood: .5 }, ok: 'Grey water comes out, and then clear water.' }, { n: 'Free the nerves', need: { nerve: 1, heal: .3 }, ok: 'The shaking stops.' }, { n: 'Drown out the signal it listens to', need: { jam: 1, hush: .4 }, ok: 'The dust stops moving, and the body washes it out by itself.' }], bad: { blast: 'That would kill them' } }, back: () => treat(k), win: () => { const r = set(k, val(k) - 14); p.care = S().t; return { txt: r === 'back' ? `${Nm(k)} asks you what day it is. <em>It's really ${him(k)}.</em>` : `<em>It's at ${Math.round(p.v)} percent now.</em>` }; }, lose: () => { p.care = S().t; return 'It hasn\'t changed anything. The dust is still moving.'; } },
+      const p = row(k), v = p.v; if (v <= ILL) return infirmary(); if (p.ask === 'ill' && !p.told) return ask(k); /* what it is comes first */ if (v > GONE) return lock(k) ? cell(k) : infirmary(); const h = S().hold, d = doc(k), wait = p.care && S().t - p.care < 12, w = wait ? 'Already treated today' : '', leaf = (h[LEAF] || 0) >= 1, bath = (h[BATH] || 0) >= 1, mag = a.inv().has('magnet'), T = G().able('T') && key('T') !== k, od = a.chance(38, 10, a.sk('T', 'Jury-rig')), don = donors(k);
+      a.card({ close: true, ...P(k), sub: v > BAD ? 'In danger' : eased(k) ? 'On medicine' : 'Ill in bed', html: meter(v), q: v > BAD ? `<em>${Nm(k)} could die on any bad night</em> until it's down to 30. And if it ever goes over 50, nobody can bring ${v2(k, him(k), 'you')} back.` : eased(k) ? `${Nm(k)} ${is(k)} up, because of the medicine. <em>The dust is still in there, and more contact will still make it go up.</em>` : `Under 11, ${he(k)} can get up again. <em>Until then ${he(k)} ${has(k)} to stay in bed.</em>`,
+        prob: wait ? undefined : { def: { see: `${Nm(k)} ${has(k)} living quickiron dust in ${his(k)} blood and nerves.`, levers: [{ n: 'Get the metal out of the blood', need: { purify: .8, poison: .9, blood: .5 }, ok: 'Grey water comes out, and then clear water.' }, { n: 'Free the nerves', need: { nerve: 1, heal: .3 }, ok: 'The shaking stops.' }, { n: 'Drown out the signal it listens to', need: { jam: 1, hush: .4 }, ok: 'The dust stops moving, and the body washes it out by itself.' }], bad: { blast: 'That would kill them' } }, back: () => treat(k), win: () => { const r = set(k, val(k) - 14); p.care = S().t; return { txt: r === 'well' ? `<em>${Nm(k)} ${is(k)} out of bed again.</em>` : `<em>It's at ${Math.round(p.v)} percent now.</em>` }; }, lose: () => { p.care = S().t; return 'It hasn\'t changed anything. The dust is still moving.'; } },
         opts: [
           { t: 'Mendleaf tea, every hour', sub: w || (leaf ? '4 h · takes out about 15' : 'None aboard. The healers at Stray Fork, on Thistle, grow it'), icon: 'cross', cost: leaf ? '10 m³' : '', dis: !leaf || !!w, re: { I: 1 }, fn: () => { a.hours(4); gone1(LEAF); took(k, 14 + Math.random() * 4, { who: [d], name: dn(d), txt: 'It smells of cut grass. Grey sweat comes out on the pillow, and it doesn\'t wash off.' }); } },
           ...(bath ? [{ t: 'A bath with bath culture in it', sub: w || '3 h · takes out about 12', icon: 'cross', cost: '10 m³', dis: !!w, fn: () => { a.hours(3); gone1(BATH); took(k, 11 + Math.random() * 3, { who: [d], name: dn(d), txt: 'After an hour the water is grey. After two, it\'s as grey as the ship.' }); } }] : []),
           ...(don.length ? [{ t: 'Give clean blood', sub: w || '3 h · takes out about 10, if the blood is clean. Whoever gives it is weak for three days', icon: 'cross', dis: !!w, fn: () => give(k) }] : []),
           ...(T ? [{ t: `${a.name('T')} pulls it out with a magnet`, sub: w || `4 h · takes out about 12${mag ? '' : ' · uses a spare for the coil'}`, need: ['T'], odds: od, cost: mag ? '' : `1 of ${S().crates}`, dis: !!w || !mag && !S().crates, fn: () => { a.hours(4); if (!mag) S().crates--; const r = a.check(['T'], od, 'jury-rig'); if (r.ok) return took(k, 11 + Math.random() * 3, { who: ['T'], name: a.name('T'), roll: r.txt, txt: 'The blood goes out through one tube and back through another, past the biggest magnet on the ship. The dust sticks to the glass.' }); p.care = S().t; a.outcome({ who: ['T'], name: a.name('T'), roll: r.txt, txt: 'The coil gets hot before it gets strong. <em>He has to stop before it cooks the blood.</em>', then: () => treat(k) }); } }] : []),
           { t: 'A doctor in a town', sub: 'They change the blood, for 180 cr. It takes out about 20, and more in a healers\' town', dis: true },
+          ...cures(k),
           ...(!urgent ? [{ t: 'Back', fn: () => infirmary() }] : []) ].filter(x => !urgent || !x.dis) });
     }
     const cleanWord = x => { const s = row(x).seen; return s ? `Tested ${when(s.t)}: ${pct(x)}` : 'Not tested'; };
     function give(k, then) {
-      const d = doc(k); a.card({ ...P(k), sub: 'Infirmary', q: 'Whose blood? <em>If theirs isn\'t clean, it will do more harm than good.</em>', close: true, opts: [...donors(k).map(x => ({ t: x === 'C' ? 'Yours' : `${nm(x)}'s`, sub: cleanWord(x), fn: () => { a.hours(3); const dv = val(x); G().hurt(x, 'Gave a lot of blood'); if (dv > GONE || dv > ILL) { row(k).care = S().t; const was = val(k); row(k).v = Math.min(was > GONE ? 90 : GONE, was + 6); return a.outcome({ who: [d], name: dn(d), txt: `${Nm(k)} ${is(k)} worse an hour later, not better. It's at ${Math.round(val(k))} percent. <em>There was something wrong with ${x === 'C' ? 'your' : nm(x) + '\'s'} blood.</em>`, then }); } took(k, 10 - dv * .3, { who: [d], name: dn(d), txt: `${Nm(x)} ${v2(x, 'lies', 'lie')} down on the next bed and ${v2(x, 'looks', 'look')} the other way while the bag fills.` }, then); } })), { t: 'Back', fn: () => then ? night(k) : treat(k) }] });
+      const d = doc(k); a.card({ ...P(k), sub: 'Infirmary', q: 'Whose blood? <em>If theirs isn\'t clean, it will do more harm than good.</em>', close: true, opts: [...donors(k).map(x => ({ t: x === 'C' ? 'Yours' : `${nm(x)}'s`, sub: cleanWord(x), fn: () => { a.hours(3); const dv = val(x); G().hurt(x, 'Gave a lot of blood'); if (dv > ILL) { row(k).care = S().t; const was = val(k); row(k).v = Math.min(GONE, was + 6); return a.outcome({ who: [d], name: dn(d), txt: `${Nm(k)} ${is(k)} worse an hour later, not better. It's at ${Math.round(val(k))} percent. <em>There was something wrong with ${x === 'C' ? 'your' : nm(x) + '\'s'} blood.</em>`, then }); } took(k, 10 - dv * .3, { who: [d], name: dn(d), txt: `${Nm(x)} ${v2(x, 'lies', 'lie')} down on the next bed and ${v2(x, 'looks', 'look')} the other way while the bag fills.` }, then); } })), { t: 'Back', fn: () => then ? night(k) : treat(k) }] });
     }
 
     /* --------------------------------------------------------- a bad night */
     function night(k, last) {
-      const p = row(k), d = doc(k), v = p.v, od = cl(a.chance(58, 8, a.sk(d, 'Medicine')) - Math.round((v - BAD) * 1.2) - (last ? 10 : 0), 15, 92), T = donors(k), leaf = (S().hold[LEAF] || 0) >= 1, bath = (S().hold[BATH] || 0) >= 1; if (v <= BAD || v > GONE) return; a.snd.alarm();
+      const p = row(k), d = doc(k), v = p.v, od = cl(a.chance(58, 8, a.sk(d, 'Medicine')) - Math.round((v - BAD) * 1.2) - (last ? 10 : 0) + (out && typeof out.brace === 'function' ? +out.brace(k) || 0 : 0), 15, 92), T = donors(k), leaf = (S().hold[LEAF] || 0) >= 1, bath = (S().hold[BATH] || 0) >= 1; if (v <= BAD || v > GONE) return; a.snd.alarm();
       const pass = (o, less) => { p.night = S().t + 36; const n = less ? set(k, val(k) - less) : ''; a.outcome({ ...o, txt: `${o.txt} <em>${n === 'well' || val(k) <= BAD ? `It's at ${Math.round(val(k))} percent, and the worst is over.` : `It's morning, and ${nm(k)} ${is(k)} still alive. There will be another night like this one unless it's treated.`}</em>`, then: () => val(k) > ILL ? treat(k) : 0 }); };
       const die = () => { delete p.night; if (k === 'C') { G().lose('blood'); return; } const x = p.why; delete st().p[k]; G().perish(k, `Quickiron in the blood${x ? `. ${x}` : ''}`); };
       const fail = r => last ? die() : a.outcome({ who: [d], name: dn(d), roll: r, txt: `${v2(k, `${up(his(k))} heart`, 'Your heart')} stops, and then it starts again. <em>It won't do that twice.</em>`, go: 'Try again', then: () => night(k, 1) });
@@ -168,33 +185,39 @@
     function caught(k, quiet) {
       const p = row(k); p.seen = { v: p.v, t: S().t }; learn(); st().found = 1; a.snd.alarm(); a.travel(`Found out that ${nm(k)} is being controlled`);
       const at = p.on && p.on !== k && all().includes(p.on) ? p.on : '';
-      a.card({ ...P(k), sub: `Blood ${Math.round(p.v)}%`, html: meter(p.v), q: quiet ? `${nm(k)} is sitting on the bed in the dark, with ${his(k)} hands on ${his(k)} knees. "Can't you sleep either, captain?" says ${nm(k)}. It sounds just like ${him(k)}. <em>It isn't ${him(k)}.</em>` : `The needle comes out grey. ${VOICE()}says ${nm(k)}, and rolls ${his(k)} sleeve down again. <em>It's ${his(k)} voice, but somebody else is choosing the words.</em>`, opts: [
-        { t: `Lock ${him(k)} in ${his(k)} cabin`, sub: RULE.back ? `${up(he(k))} can't touch anybody or work, and you can treat ${him(k)}` : `${up(he(k))} can't touch anybody, and can't work`, icon: 'door', fn: () => { p.lock = 1; a.travel(`Locked ${nm(k)} in the cabin`); for (const i of ['S', 'I', 'J', 'T']) if (i !== k && L().aboard(i)) a.mood(i, -5); jot(k, 'Is locked in the cabin', -1); a.outcome({ ...P(k), txt: `${up(he(k))} walks there without being asked, and ${he(k)} sits down. You turn the key. "We can wait," says the voice behind the door. <em>"We've got plenty of others."</em>`, then: () => cell(k) }); } },
+      a.card({ ...P(k), sub: `Blood ${Math.round(p.v)}%`, html: meter(p.v), q: quiet ? `${nm(k)} is sitting on the bed in the dark, with ${his(k)} hands on ${his(k)} knees. "Can't you sleep either, captain?" says ${nm(k)}. It sounds just like ${him(k)}. <em>It isn't ${him(k)}.</em>` : `The needle comes out grey. ${VOICE()}says ${nm(k)}, and rolls ${his(k)} sleeve down again. <em>It's ${his(k)} voice, but somebody else is choosing the words. ${Nm(k)} isn't coming back.</em>`, opts: [
+        { t: `Lock ${him(k)} in ${his(k)} cabin`, sub: `${up(he(k))} can't touch anybody there, and will die in about ${Math.max(1, Math.ceil((SPENT - p.v) / 3))} days`, icon: 'door', fn: () => { p.lock = 1; a.travel(`Locked ${nm(k)} in the cabin`); for (const i of ['S', 'I', 'J', 'T']) if (i !== k && L().aboard(i)) a.mood(i, -5); jot(k, 'Is locked in the cabin', -1); a.outcome({ ...P(k), txt: `${up(he(k))} walks there without being asked, and ${he(k)} sits down. You turn the key. "We can wait," says the voice behind the door. <em>"We've got plenty of others."</em>`, then: () => cell(k) }); } },
         { t: 'Ask what they want', fn: () => a.outcome({ ...P(k), txt: `"Room," says ${nm(k)}. "There's so much room beyond the rim, and it's so quiet. You'd like it there. All of you would." ${at ? `${up(he(k))} looks along the corridor. <em>"${nm(at) === 'you' ? 'You' : Nm(at)} ${v2(at, 'is', 'are')} nearly ready."</em>` : '<em>Then the face goes blank, like a screen that somebody has switched off.</em>'}`, then: () => caught(k, quiet) }) },
         { t: `Leave ${him(k)} alone for now`, sub: `${up(he(k))} will go on touching the others`, fn: () => {} } ] });
     }
+    const crewUp = k => ['S', 'I', 'J', 'T'].filter(i => i !== k && L().aboard(i));
+    // Nobody comes back from here. What's left is how it ends, and who gets to say goodbye.
     function cell(k) {
-      const p = row(k); a.card({ close: true, ...P(k), sub: `Locked in · blood ${Math.round(p.v)}%`, html: meter(p.v), q: `"Captain?" says ${nm(k)} through the door. "I feel a lot better. I think it's gone. Could you let me out?" <em>${up(he(k))} says it in exactly the same way every time.</em>`, opts: [
-        ...(RULE.back ? [{ t: `Treat ${nm(k)}`, sub: `Get it under 50, and ${he(k)} will start to fight it`, icon: 'cross', fn: () => treat(k) }] : []),
-        { t: 'Talk through the door', dis: p.talk && S().t - p.talk < D, sub: p.talk && S().t - p.talk < D ? 'You talked today' : '', fn: () => { p.talk = S().t; a.hours(1); const c = a.roll(45); if (c) p.v = Math.max(GONE + 1, p.v - 2); a.outcome({ ...P(k), txt: c ? `You talk about ordinary things for an hour. The voice agrees with all of it. Then, very quietly, somebody else says, <em>"Keep going. I'm still in here."</em>` : 'You talk for an hour. The voice is polite, and it knows everything that you two ever did together. <em>It asks you to touch the door.</em>', then: () => cell(k) }); } },
-        { t: 'Unlock the door', sub: `${up(he(k))} will go on touching the others`, fn: () => { p.lock = 0; a.outcome({ ...P(k), txt: `"Thank you," says ${nm(k)}, and ${he(k)} puts a hand on your shoulder. The coat is thick, so it doesn't matter. <em>You think it doesn't matter.</em>` }); } },
+      const p = row(k), left = Math.max(1, Math.ceil((SPENT - p.v) / 3)), d = doc(k), near = left < 5; a.card({ close: true, ...P(k), sub: `Locked in · blood ${Math.round(p.v)}%`, html: meter(p.v), q: `${near ? `${Nm(k)} doesn't get off the bed now. "Captain?" says the voice, just as cheerful as before.` : `"Captain?" says ${nm(k)} through the door. "I feel a lot better. I think it's gone. Could you let me out?" ${up(he(k))} says it in exactly the same way every time.`} <em>The dust can't reach anybody else, so it's taking the iron out of ${his(k)} blood. ${up(he(k))} has about ${left === 1 ? 'a day' : `${left} days`} left.</em>`, opts: [
+        ...(p.bye ? [] : [{ t: 'Let everybody say goodbye', sub: '2 h · through the door', icon: 'door', fn: () => { p.bye = 1; a.hours(2); for (const i of crewUp(k)) { a.mood(i, 6); L().jot(i, `Said goodbye to ${nm(k)} through the door`, 1); } a.travel(`Said goodbye to ${nm(k)}`); a.outcome({ ...P(k), txt: `They go one at a time, and they talk to the door. Nobody asks what the others said. The voice thanks each of them for coming. <em>It isn't ${nm(k)} who thanks them, and everybody knows that, but it was still good to say it.</em>`, then: () => cell(k) }); } }]),
+        { t: `End it tonight`, sub: `Something in ${his(k)} water, and ${he(k)} goes to sleep`, icon: 'cross', fn: () => a.card({ close: true, who: [d], name: dn(d), sub: 'Infirmary', q: d === 'C' ? `You have counted out enough to be sure. ${Nm(k)} won't feel anything. <em>You can still put it back in the cupboard.</em>` : `"${Nm(k)} won't feel anything," says ${nm(docK(d))}. "I don't think ${he(k)} feels anything now." ${up(HE(docK(d))[0])} has counted it out twice. <em>"I'll do it. But you have to be the one who says so."</em>`, opts: [
+          { t: 'Do it', sub: `${Nm(k)} dies tonight`, fn: () => { a.hours(2); end(k, 'Was over 50 percent, and you ended it', `The voice drinks the water and thanks you for it. It goes on talking, more and more slowly, about how much room there is beyond the rim. Then it stops in the middle of a word. <em>You stay in there with ${him(k)} until it's light.</em>`); } },
+          { t: 'Not yet', fn: () => cell(k) } ] }) },
+        { t: 'Talk through the door', dis: p.talk && S().t - p.talk < D, sub: p.talk && S().t - p.talk < D ? 'You talked today' : '1 h', fn: () => { p.talk = S().t; a.hours(1); const T = [`The voice is polite, and it knows everything that you two ever did together. You ask what ${nm(k)} was afraid of, and it tells you that too. <em>Then it asks you to touch the door.</em>`, `You ask if ${nm(k)} is still in there. "We remember ${him(k)}," says the voice. It sounds as if it wants to be kind. <em>"We remember everybody."</em>`, `You ask how many of them there are now. It tells you at once, down to the last one. "It was fewer when you sat down," says the voice. <em>It isn't trying to frighten you. You only asked.</em>`]; const i = (p.said || 0) % T.length; p.said = i + 1; a.outcome({ ...P(k), txt: T[i], then: () => cell(k) }); } },
+        { t: 'Unlock the door', sub: `${up(he(k))} will live, and will go on touching the others`, fn: () => { p.lock = 0; delete p.ask; if (p.v > 80) p.v = 80; a.outcome({ ...P(k), txt: `"Thank you," says ${nm(k)}, and ${he(k)} puts a hand on your shoulder. The coat is thick, so it doesn't matter. <em>You think it doesn't matter.</em>` }); } },
         { t: 'Back', fn: () => infirmary() } ] });
     }
+    function end(k, why, txt) { const bye = row(k).bye; delete st().p[k]; if (bye) for (const i of crewUp(k)) a.mood(i, 5); G().perish(k, why, txt); }
+    const spent = k => end(k, 'The quickiron took the iron out of the blood', `It's quiet behind the door in the morning. ${Nm(k)} is lying on the bed with both hands open, and ${he(k)} hardly weighs anything. There's grey dust on the pillow, and it isn't moving. <em>There was nothing left for it to use.</em>`);
     function carFound(quiet) {
       const c = st().car, by = a.beyond && a.beyond(); if (!c) return infirmary(); learn(); if (c.id === 'by:dilys' && by && by.test && by.test.dilysFound) return by.test.dilysFound(() => infirmary()); // beyond.js tells what she does next
       a.travel('Found out that a passenger is being controlled'); a.snd.alarm();
       a.card({ who: [], name: up(c.n), sub: 'Passenger', q: `${quiet ? 'The passenger opens the door before you can knock.' : 'The passenger won\'t give you an arm.'} "We paid for the trip," says the passenger, very politely. "We haven't done anything wrong." <em>You think of everybody who has shaken that hand since the last stop.</em>`, opts: [
         { t: 'Lock the cabin until we land', sub: 'You still get paid for the trip', icon: 'door', fn: () => { c.lock = 1; a.travel('Locked a passenger in the cabin'); a.outcome({ txt: 'There\'s no shouting, and nobody bangs on the door. When you listen, you can hear somebody breathing on the other side. <em>They\'re listening to you too.</em>', then: () => infirmary() }); } },
-        ...((S().hold[LEAF] || 0) >= 1 && RULE.back ? [{ t: 'Give them mendleaf', sub: '6 h · three strong cups', icon: 'cross', cost: '10 m³', re: { I: 1 }, fn: () => { a.hours(6); gone1(LEAF); st().car = null; for (const i of ['S', 'I', 'J', 'T']) if (L().aboard(i)) a.mood(i, 4); a.travel('Freed a passenger who was being controlled'); a.outcome({ txt: 'At the third cup the passenger drops it, and looks at the pieces. "Whose ship is this?" <em>The last thing they remember is shaking hands with a nice man at a ticket office.</em>', then: () => infirmary() }); } }] : []),
         { t: 'Say nothing for now', sub: 'They will go on touching people', fn: () => {} } ] });
     }
 
     /* ------------------------------------------------------- the infirmary */
     function infirmary() {
-      const l = all(), sickL = ill(), lk = locked(), c = st().car && st().car.lock && rider(), vis = k => { const p = row(k); return bed(k) || p.seen; };
-      const line = k => { const p = row(k), s = p.seen, v = s ? s.v : 0; return `<li class="s${stage(k)}"><b>${Nm(k)}</b><span>${stage(k) ? NAME[stage(k)] : ''}${s ? `${stage(k) ? ' · ' : ''}${pct(k)} ${when(s.t)}` : stage(k) ? '' : 'Not tested'}</span>${vis(k) && s ? `<div class="bbar sm"><i style="width:${cl(v, 1, 100)}%" class="b${band(v)}"></i><s style="left:10%"></s><s style="left:30%"></s><s style="left:50%"></s></div>` : ''}</li>`; };
+      const l = all(), sickL = sickAll(), lk = locked(), c = st().car && st().car.lock && rider(), vis = k => { const p = row(k); return bed(k) || p.seen; };
+      const line = k => { const p = row(k), s = p.seen, v = s ? s.v : 0; return `<li class="s${stage(k)}"><b>${Nm(k)}</b><span>${stage(k) ? NAME[stage(k)] : ''}${quiet(k) ? 'Feels well, with medicine' : ''}${s ? `${stage(k) || quiet(k) ? ' · ' : ''}${pct(k)} ${when(s.t)}` : stage(k) || quiet(k) ? '' : 'Not tested'}</span>${vis(k) && s ? `<div class="bbar sm"><i style="width:${cl(v, 1, 100)}%" class="b${band(v)}"></i><s style="left:10%"></s><s style="left:30%"></s><s style="left:50%"></s></div>` : ''}</li>`; };
       a.card({ close: true, name: 'Infirmary', html: `<h3 class="shop">Infirmary</h3><p class="dclock">Quickiron in the blood</p><ul class="bpeople">${l.map(line).join('')}${c ? `<li class="s3"><b>${up(st().car.n)}</b><span>Locked in until we land</span></li>` : ''}</ul>${known() ? `<details class="bhow"><summary>What the numbers mean</summary>${RULES}</details>` : ''}`, opts: [
-        ...lk.map(k => ({ t: `Go to ${nm(k)}'s cabin`, sub: 'Locked in', icon: 'door', fn: () => cell(k) })), ...sickL.map(k => ({ t: `Treat ${nm(k)}`, sub: LINE(k), icon: 'cross', fn: () => treat(k) })),
+        ...lk.map(k => ({ t: `Go to ${nm(k)}'s cabin`, sub: 'Locked in', icon: 'door', fn: () => cell(k) })), ...sickL.map(k => ({ t: `Treat ${nm(k)}`, sub: LINE(k) || 'Feels well while the medicine lasts, but isn\'t cured', icon: 'cross', fn: () => treat(k) })),
         { t: 'Test everybody\'s blood', sub: known() ? '' : 'Something is going round', fn: () => tests() },
         ...(st().gloves ? [] : [{ t: 'Make gloves for everybody', sub: 'A handshake in gloves lets in a third as much. They don\'t help aboard, where nobody wears them', icon: 'crate', cost: `1 of ${S().crates}`, dis: !S().crates, fn: () => { S().crates--; st().gloves = 1; a.travel('Made gloves for everybody'); a.outcome({ who: ['T'], name: a.name('T'), txt: 'They\'re made of hull lining, and they smell of glue. Everybody looks like a welder. <em>But nothing gets through them quickly.</em>', then: () => infirmary() }); } }]) ] });
     }
@@ -202,11 +225,11 @@
     /* --------------------------------------------------- a doctor in a town */
     // danger.js puts these on its own doctor's list.
     const clinic = (p, back) => { const heal = a.healers(p), fee = heal ? 100 : 180, o = [];
-      for (const k of all()) { const v = val(k); if (v > GONE ? lock(k) && RULE.back : v > ILL) { const pay = Math.min(fee, S().credits); o.push({ t: `Change ${k === 'C' ? 'your' : nm(k) + '\'s'} blood`, sub: `6 h · takes out about ${heal ? 30 : 20}. Now ${pct(k) || 'not tested'}`, icon: 'cross', cost: `${fee} cr`, dis: S().credits < fee, fn: () => { a.money(-pay); a.hours(6); took(k, (heal ? 28 : 19) + Math.random() * 4, { ...P(k), txt: heal ? '"We see a lot of this now," says the healer. They have a row of beds for it.' : 'The doctor puts on two pairs of gloves before touching anything.' }, () => back()); } }); } }
+      for (const k of all()) { const v = val(k); if (v > ILL && v <= GONE) { const pay = Math.min(fee, S().credits); o.push({ t: `Change ${k === 'C' ? 'your' : nm(k) + '\'s'} blood`, sub: `6 h · takes out about ${heal ? 30 : 20}. Now ${pct(k) || 'not tested'}`, icon: 'cross', cost: `${fee} cr`, dis: S().credits < fee, fn: () => { a.money(-pay); a.hours(6); took(k, (heal ? 28 : 19) + Math.random() * 4, { ...P(k), txt: heal ? '"We see a lot of this now," says the healer. They have a row of beds for it.' : 'The doctor puts on two pairs of gloves before touching anything.' }, () => back()); } }); } }
       if (known() || ill().length) { const n = all().length * 10; o.push({ t: 'Have everybody tested here', sub: '1 h · somebody who doesn\'t live on your ship looks at the blood', cost: `${n} cr`, dis: S().credits < n, fn: () => { a.money(-n); a.hours(1); outside(back); } }); } return o; };
     function outside(back) { const t = S().t, found = all().filter(k => val(k) > GONE && !lock(k)), c = st().car && !st().car.lock && rider(); for (const k of all()) row(k).seen = { v: val(k), t }; learn();
       a.outcome({ name: 'Doctor', who: [], txt: `${found.length || c ? `The doctor looks at one of the tubes, and then at the door, and speaks very quietly. <em>"${found.length ? found[0] === 'C' ? 'You' : Nm(found[0]) : 'Your passenger'}. Don't turn round."</em>` : 'The doctor holds the tubes up to the light, one after another.'}</p><ul class="blist two">${all().map(k => `<li><b>${Nm(k)}</b>${pct(k)}</li>`).join('')}</ul><p>`, then: () => found.length ? caught(found[0]) : c ? carFound() : back() }); }
-    const clinicNeed = () => ill().length > 0 || locked().length > 0 && RULE.back;
+    const clinicNeed = () => ill().length > 0;
 
     /* --------------------------------------------------------- small signs */
     // Somebody aboard has noticed something. w: who tells you. x: who it's about. Some of it is only tiredness.
@@ -261,8 +284,8 @@
     const rows = () => { if (!S().blood) return ''; const l = [...locked(), ...ill()]; return l.map(k => `<p class="${stage(k) > 1 ? 'bad' : 'warn'}">${Nm(k)} ${is(k)} ${NAME[stage(k)].toLowerCase()}. ${LINE(k)}.</p>`).join('') + (known() || l.length ? `<p>${a.A('blood:', 'Go to the infirmary ▸')}</p>` : ''); };
     const card1 = k => { if (!S().blood || !k) return ''; const p = S().blood.p[k], s = p && p.seen, n = stage(k); return n ? `<section class="dhurt l${n}"><h5>${NAME[n]}</h5>${s ? meter(s.v) : ''}<p>Quickiron in the blood. ${LINE(k)}.</p></section>` : s && known() ? `<p class="dnow">Blood tested ${when(s.t)}: ${pct(k)}</p>` : ''; };
     const opts = k => !S().blood || !k ? [] : lock(k) ? [{ t: `Go to ${nm(k)}'s cabin`, sub: 'Locked in', icon: 'door', fn: () => cell(k) }] : stage(k) ? [{ t: `Treat ${nm(k)}`, sub: LINE(k), icon: 'cross', fn: () => treat(k) }] : known() && k !== 'C' ? [{ t: 'Test everybody\'s blood', icon: 'cross', fn: () => tests() }] : [];
-    const clearI = () => !(S().blood && !safe('I') && L().aboard('I') && val('I') > ILL); // her own story waits while she isn't herself
-    return { RULE, st, touch, of, taken, known, learn, risk, carrier, gone, bed: k => !!k && !!S() && !!S().blood && bed(k), stage: k => S().blood && k ? stage(k) : 0, NAME, LINE, ill, locked, daily, moment, stranger, infirmary, treat, cell, clinic, clinicNeed, card1, opts, rows, brief, clearI,
+    const clearI = () => !(S().blood && !safe('I') && L().aboard('I') && (bed('I') || val('I') > GONE)); // her own story waits while she isn't herself
+    return out = { ease: null, brace: null, st, shutdown: finish, cure, cut, eased, lost: (k, why, txt) => end(k, why, txt), val, BANDS: { ILL, BAD, GONE }, touch, of, taken, known, learn, risk, carrier, gone, bed: k => !!k && !!S() && !!S().blood && bed(k), stage: k => S().blood && k ? stage(k) : 0, NAME, LINE, ill, locked, daily, moment, stranger, infirmary, treat, cell, clinic, clinicNeed, card1, opts, rows, brief, clearI,
       test: { ask, sick, night, tests, result, caught, carFound, meet, HANDS, SIGNS, WORRY, evening, give, set, row, outside } };
   };
 })(typeof window !== 'undefined' ? window : globalThis);
