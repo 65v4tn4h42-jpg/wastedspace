@@ -155,7 +155,7 @@ ${pal ? `${api.CREW[pal].name}, aboard the captain's ship, matters to you.` : ''
 You feel ${api.attWord(r.att).toLowerCase()} toward the captain.${c.fav > 0 ? ' You owe them a favour.' : c.fav < 0 ? ' They owe you a favour, and you have not forgotten.' : ''}${api.debtOf(id) ? ` They owe you ${api.debtOf(id)} credits.` : ''}
 ${r.notes.length ? 'You know about each other: ' + r.notes.slice(-4).join('. ') + '.' : ''}
 ${(c.mem || []).length ? 'From earlier calls: ' + c.mem.join(' ') : 'You have not talked at length before.'}
-Today is day ${api.day(s.t)}. Aboard with the captain: ${crew || 'nobody'}.
+Today is day ${api.day(s.t)}. Aboard with the captain: ${crew || 'nobody'}. ${api.capt ? api.capt.said() : ''}
 ${gift ? `YOUR ONE RARE THING: ${gift.what}. ${c.moved ? 'You have already promised it to the captain, for whenever they say.' : able ? `You are content where you are, and you would rather not. What would really move you is ${MOVES[gift.by]}. Never say so outright. Let it show in small ways: ${gift.h}. If the captain asks for help and truly finds that, agree and set moved to 1. Flattery, pressure or a bare request is not enough.` : 'You have done enough of that lately, and need to rest.'}` : ''}
 ${arc}
 ${extra.map(f => { try { return f(id) || ''; } catch (e) { return ''; } }).filter(Boolean).join('\n')}

@@ -165,6 +165,7 @@ function NEW_RES() {
 }
 function newState() {
   return {
+    cap: '', // who the captain is, see captain.js
     v: 2, t: 14 * 24 + 8, phase: 'space', eta: 6, world: 'reach', place: null, party: ['C'], pass: null, deals: {},
     fuel: 62, crates: 3, credits: 1840, startCredits: 1840,
     m3: 1, cargo: { parts: 4.0, cores: 1.2, stores: 1.1, serum: 0, seed: 0, arms: 0, crystal: 0, kessit: 0, quick: 0, gas: 0, ice: 0, oil: 0, pearl: 0 },
@@ -209,6 +210,7 @@ function newState() {
   };
 }
 let S;
+const CAPT = window.RimCaptain({ get S() { return S; }, CREW }); // who the captain is, see captain.js
 let SAVES = null; // the autosave, named saves and backups, see save.js
 let HOLDS = null; // where the cargo is stowed, see holds.js
 let BOARD = null; // the jobs board and the feed, see jobs.js
@@ -1372,7 +1374,7 @@ const MAPS = {
   ] },
   wick: { title: 'Wick system', star: ['Wick', 'Pale yellow star', 'Home. Five days back the way you came.', '255,226,170'], belt: [900, 950], pins: [
     BODY('scald', 'Scald', 'Burnt rock', 'n2-14', 200, .5, .09, 'Too close to Wick. It\'s so hot that it glows at night.'),
-    BODY('harrow', 'Harrow', 'Home port · war-scarred', 'n1-01', 330, -.45, .22, 'You left from here on day 265. Sol grew up here, and so did you. It builds ships for everyone else, but its own people are too poor to buy them.'),
+    BODY('harrow', 'Harrow', 'Home port · war-scarred', 'n1-01', 330, -.45, .22, 'You left from here on day 265. Sol grew up here. It builds ships for everyone else, but its own people are too poor to buy them.'),
     BODY('tinder', 'Tinder', 'Desert world', 'r-tinder@2x', 470, .7, .15, 'A dry world with two dome towns that hate each other. They both sell glass made by lightning.'),
     BODY('moss', 'Moss', 'Swamp world', 'r-moss@2x', 600, -.8, .17, 'Wet, green, and full of things that bite. Harrow buys food from here. It also sells eel leather and swamp gas.'),
     BODY('lark', 'Lark', 'Ocean world', 'n1-12', 740, .2, .19, 'It\'s all sea. The towns float, and move with the seasons. They catch fish, and sell dried roe and salt pearl.'),
@@ -1655,9 +1657,10 @@ function worldPanel(w) {
 }
 
 /* ------------------------------------------------------------ cards */
-const PORTRAIT = new Set(['C', 'S', 'I', 'J', 'T', 'pike', 'dace', 'nell', 'tull', 'varga', 'corwin', 'vask', 'hesper', 'pim', 'daws', 'marn', 'bel', 'teo', 'kesh', 'fen', 'gage', 'pip', 'arden', 'ona', 'mae']);
-Object.keys(GEN_ART.faces).forEach(k => PORTRAIT.add(k));
-const facePath = (id, full) => GEN_ART.faces[id] ? `art/gen/face-${id}.jpg` : `art/faces/${id}${full ? '-full' : ''}.jpg`;
+const PAINTED = new Set(['C', 'S', 'I', 'J', 'T', 'pike', 'dace', 'nell', 'tull', 'varga', 'corwin', 'vask', 'hesper', 'pim', 'daws', 'marn', 'bel', 'teo', 'kesh', 'fen', 'gage', 'pip', 'arden', 'ona', 'mae']);
+Object.keys(GEN_ART.faces).forEach(k => PAINTED.add(k));
+const PORTRAIT = { has: id => PAINTED.has(id) && !CAPT.lent(id) }; // whoever has the captain's face gets a drawn one
+const facePath = (id, full) => id === 'C' ? `art/faces/${CAPT.face()}${full ? '-full' : ''}.jpg` : GEN_ART.faces[id] ? `art/gen/face-${id}.jpg` : `art/faces/${id}${full ? '-full' : ''}.jpg`;
 const pic = id => PORTRAIT.has(id) ? `background-image:url(${facePath(id)});background-size:cover;background-position:center;` : '';
 function face(id, o = {}) {
   if (inCard && CREW[id] && YARD && YARD.off(id)) id = LIFE && LIFE.stand(id) || 'C'; // out with the shuttle: whoever does their work
@@ -1666,7 +1669,7 @@ function face(id, o = {}) {
   if (SELV && SELV.isFace(id)) return SELV.face(id, o);
   if (WINF && WINF.isFace(id)) return WINF.face(id, o);
   if (CREW[id]) return `<div class="face ${o.sm ? 'sm' : ''} ${o.off ? 'off' : ''} ${PORTRAIT.has(id) ? 'pic' : ''}" style="--c:${moodCol(id)};--p:${id === 'C' ? 100 : S.crew[id].c};${pic(id)}" title="${CREW[id].name}">${PORTRAIT.has(id) ? '' : id}</div>`;
-  const ck = GALLEY && GALLEY.pic(id) || MATES && MATES.pic(id) || ''; // a cook, hired or looking for work: a drawn picture, like the people on other ships
+  const ck = CAPT.lent(id) && `background-image:url(${CAPT.spare(id)});background-size:142%;background-position:50% 34%;` || GALLEY && GALLEY.pic(id) || MATES && MATES.pic(id) || ''; // a cook, hired or looking for work: a drawn picture, like the people on other ships
   const r = S.res[id]; const ini = r.name.replace(/^Lt\. /, '').split(' ').map(w => w[0]).join('').slice(0, 2);
   return `<div class="face npc ${o.sm ? 'sm' : ''} ${o.liar ? 'liar' : ''} ${PORTRAIT.has(id) || r.hand || ck ? 'pic' : ''}" style="--p:100;${ck || (r.hand ? RANGE.pic(id) : pic(id))}" title="${r.name}">${PORTRAIT.has(id) || r.hand || ck ? '' : ini}</div>`;
 }
@@ -3420,14 +3423,17 @@ function endRun() {
   ] }); el.style.width = '620px';
   refresh();
 }
-function newRun() { SAVES.keep('backup', 'Before a new run'); S = newState(); aside = []; shopBack = null; closeCard(); if (bigLog) toggleBig(); setView('bridge'); $('#banner').classList.remove('on'); refresh(); showIntro(); }
+function newRun() { SAVES.keep('backup', 'Before a new run'); S = newState(); CAPT.wear(); aside = []; shopBack = null; closeCard(); if (bigLog) toggleBig(); setView('bridge'); $('#banner').classList.remove('on'); refresh(); showIntro(); }
 // Opening shot: John's hauler lifting off, then you take the helm.
 function showIntro() {
   if (S.seen.intro) return;
   const el = $('#intro'), v = el.querySelector('video');
   el.style.display = ''; requestAnimationFrame(() => el.classList.add('on')); v.currentTime = 0; v.play().catch(() => {});
   const tt = setTimeout(() => el.classList.add('txt'), 4500);
-  el.querySelector('button').onclick = () => { clearTimeout(tt); S.seen.intro = 1; save(); snd.start(); el.classList.remove('on', 'txt'); setTimeout(() => { v.pause(); el.style.display = 'none'; }, 900); };
+  // seen.intro is only set once there is a captain, so leaving half way brings the choice back
+  el.classList.remove('pick');
+  el.querySelector('.cap button').onclick = () => { if (S.cap) return go(); clearTimeout(tt); v.pause(); el.classList.add('pick'); CAPT.pick(el.querySelector('.cappick'), k => { CAPT.choose(k); refresh(); go(); }); };
+  const go = () => { clearTimeout(tt); S.seen.intro = 1; save(); snd.start(); el.classList.remove('on', 'txt'); setTimeout(() => { v.pause(); el.style.display = 'none'; el.classList.remove('pick'); }, 900); };
 }
 
 /* menu */
@@ -3494,7 +3500,7 @@ let notice = null;
 // Puts a game on the screen: at the start, or when a save is loaded. False if it breaks.
 function enter(s) {
   try {
-    S = s; aside = []; shopBack = null; for (const k of Object.values(s.later || {}).flat()) delete s.seen[k]; delete s.later; // scenes put aside and never finished play again
+    S = s; CAPT.wear(); aside = []; shopBack = null; for (const k of Object.values(s.later || {}).flat()) delete s.seen[k]; delete s.later; // scenes put aside and never finished play again
     tradeCache = null; ledger = []; lastSide = 'FEED'; if (bigLog) toggleBig(); closeCard(); if (mapLevel) { setView('bridge'); mapLevel = null; $('#mapPanel').innerHTML = ''; $('#mapPins').innerHTML = ''; }
     clearTimeout(alertTimer); $('#banner').classList.remove('on'); snd.burn(false);
     HOLDS.sync();
@@ -3515,21 +3521,21 @@ HOLDS = window.RimHolds({ get S() { return S; }, roll, card, outcome, money, not
 BR = window.RimBridge({ print: PRINT, illegal: () => !!YARD && YARD.illegal(), holds: () => HOLDS, get S() { return S; }, CREW, PARTS, card, outcome, closeCard, refresh, alert, travel, markNew, snd, roll, sec, row, A, day, hh, stamp, onPlanet, inBelt, canLeave, partCard, name: crewName, cardOpen: () => cardOpen, view: () => onPlanet() ? 'scene' : mapLevel ? 'map' : 'bridge', breach: breachCard,
   contacts: () => CONTACTSOK(), life: () => LIFE, aboard: i => LIFEOK() ? LIFE.aboard(i) : true, armed: () => INV.armed(), hood: () => INV.has('hood'), banned: () => PROD.risk(), hear: k => ({ jory: evJory, pump: evPump })[k](),
   where: () => S.flight ? `Bound for ${S.flight.leg === 'out' ? 'open space' : WORLDS[S.flight.to || 'reach'].name}` : S.phase === 'space' ? 'Inbound to Calder' : S.world ? WORLDS[S.world].name : 'Open space',
-  danger: () => DANGER, learned: id => !!GALLEY && !!GALLEY.up(id) || !!MATES && MATES.up(id), figure: id => PORTRAIT.has(id) ? { url: facePath(id, 1), full: !GEN_ART.faces[id] } : GALLEY.figure(id) || MATES.figure(id) || RANGE.figure(id), range: () => RANGE, doing });
+  danger: () => DANGER, learned: id => !!GALLEY && !!GALLEY.up(id) || !!MATES && MATES.up(id), figure: id => PORTRAIT.has(id) ? { url: facePath(id, 1), full: !GEN_ART.faces[id] } : CAPT.lent(id) ? { url: CAPT.spare(id), full: false } : GALLEY.figure(id) || MATES.figure(id) || RANGE.figure(id), range: () => RANGE, doing });
 RANGE = window.RimRange({ pod: () => PODS ? PODS.card() : {}, get S() { return S; }, get HOUR() { return HOUR_MS; }, CREW, PARTS, PLACES, WORLDS, SEC, GEN, sysOf, worldOf, sec, row, card, outcome, closeCard, refresh, alert, travel, note, money, fuel, mood, snd, day, cargoT, attWord, moodWord, onPlanet, inBelt, canLeave, partCard, name: crewName, doing, cardOpen: () => cardOpen, view: () => onPlanet() ? 'scene' : mapLevel ? 'map' : 'bridge',
   aboard: i => LIFEOK() ? LIFE.aboard(i) : true, life: () => LIFE, needs: () => NEEDS, contacts: () => CONTACTS, quiet: () => BR.quiet(), ring: (id, from) => BR.call(id, from) });
 Object.assign(EVENTS, BR.events); BR.wire();
 INV = window.RimInv({ salv: () => MATES ? MATES.salv() : 0, get S() { return S; }, hours, name: i => CREW[i].name, placeName: () => S.place ? PLACES[S.place].name : 'a yard', placeKind: () => S.phase !== 'planet' ? '' : SEC.places[S.place] ? GT(S.place).kind : S.place, card, outcome, mood, fuel, part, money, travel, note, alert, markNew, chance, roll, check, sk, snd, CREW, tip, refresh, sec, A, deep, knows, evFire, danger: () => DANGER, busy: () => !canLeave(), tripNeed, tripHours, people: () => NEEDS.residents().filter(r => !r.out).slice(0, NEEDS.BUNKS).map(r => r.n), leg: tripLeg, span, msg, worldName: w => WORLDS[w].name, day, burn: w => burnSafe(w), dark: () => BR.toggle(), dueAt: w => BOARD.active().filter(j => j.place && PLACES[j.place] && worldOf(j.place) === w).map(j => ({ j, due: (j.r || j.c || j.g || {}).due })).filter(x => x.due > S.t).sort((a, b) => a.due - b.due) });
 Object.assign(EVENTS, INV.events);
-CONTACTS = window.RimContacts({ get S() { return S; }, inCall, callNow: () => callNow, closeCard, save, arc: () => typeof ARC !== 'undefined' && ARC, card, outcome, mood, money, fuel, part, note, travel, alert, chance, roll, check, sk, snd, CREW, PARTS, PLACES, WORLDS, SEC, GEN, ECO, TRUTH, CUR, sysOf, sysName, jumpDays, worldOf, addCond, news, good, meet, att, day, hours, job, markNew, A, sec, row, face, attWord, refresh, cargoT, learn, knows, known, held, heldRisk, gName, cap, hub, gJob, ambush, inBelt,
+CONTACTS = window.RimContacts({ capt: CAPT, get S() { return S; }, inCall, callNow: () => callNow, closeCard, save, arc: () => typeof ARC !== 'undefined' && ARC, card, outcome, mood, money, fuel, part, note, travel, alert, chance, roll, check, sk, snd, CREW, PARTS, PLACES, WORLDS, SEC, GEN, ECO, TRUTH, CUR, sysOf, sysName, jumpDays, worldOf, addCond, news, good, meet, att, day, hours, job, markNew, A, sec, row, face, attWord, refresh, cargoT, learn, knows, known, held, heldRisk, gName, cap, hub, gJob, ambush, inBelt,
   busy: () => !canLeave() || !onPlanet() && !!asideHere().length, needs: () => typeof NEEDS !== 'undefined' && NEEDS, life: () => typeof LIFE !== 'undefined' && LIFE, galley: () => GALLEY, host: id => hired(id), mates: () => MATES });
 RANGE.asks();
 Object.assign(EVENTS, CONTACTS.events); Object.assign(ICON, CONTACTS.icons);
 for (const k in PLACES) (GROUND[k] = GROUND[k] || []).push({ t: 'Hand over', x: 820, y: 1000, show: () => !!CONTACTS.ready(k), hotIf: () => true, fn: () => CONTACTS.handOver(k) }); // goods promised to a contact
-BOARD = window.RimJobs({ courseState, pace: (n, used) => INV.pace(n, used), warp: () => YARD ? YARD.warp() : 1, quick: () => MATES ? MATES.quick() : 1, msg, inBelt, facePic: id => PORTRAIT.has(id) ? facePath(id) : S.res[id] && S.res[id].hand ? RANGE.face1(id) : '', ship: id => RANGE.card1(id), isContact: id => CONTACTS.isContact(id), callContact: (id, from) => CONTACTS.call(id, 0, { from }), planetImg, sysName, secName: w => MAPS[secOf(sysOf(w))].title, stowed, volChip, volRow, fuelMul, get S() { return S; }, PLACES, WORLDS, SEC, GEN, ECO, CREW, RIDERS, card, outcome, money, mood, fuel, part, note, travel, alert, chance, roll, check, sk, snd, hours, day, hh, good, att, meet, hub, cargoT, sysOf, jumpDays, hopH, worldOf, gJob, gName, cap, A, sec, markNew, CUR, ICO, heldRisk, jobKey: 1, risk: () => BR.risk().f });
+BOARD = window.RimJobs({ courseState, pace: (n, used) => INV.pace(n, used), warp: () => YARD ? YARD.warp() : 1, quick: () => MATES ? MATES.quick() : 1, msg, inBelt, facePic: id => PORTRAIT.has(id) ? facePath(id) : CAPT.lent(id) ? CAPT.spare(id) : S.res[id] && S.res[id].hand ? RANGE.face1(id) : '', ship: id => RANGE.card1(id), isContact: id => CONTACTS.isContact(id), callContact: (id, from) => CONTACTS.call(id, 0, { from }), planetImg, sysName, secName: w => MAPS[secOf(sysOf(w))].title, stowed, volChip, volRow, fuelMul, get S() { return S; }, PLACES, WORLDS, SEC, GEN, ECO, CREW, RIDERS, card, outcome, money, mood, fuel, part, note, travel, alert, chance, roll, check, sk, snd, hours, day, hh, good, att, meet, hub, cargoT, sysOf, jumpDays, hopH, worldOf, gJob, gName, cap, A, sec, markNew, CUR, ICO, heldRisk, jobKey: 1, risk: () => BR.risk().f });
 EVENTS.tail = id => BOARD.tail(id);
 for (const k in PLACES) GROUND[k].push({ get t() { return BOARD.label(k); }, board: 1, x: 690, y: 930, show: () => !!BOARD.here(k), hotIf: () => true, fn: () => BOARD.run(k) }); // the next stop of a job from the board
-LIFE = window.RimCrew({ danger: () => DANGER, off: id => !!YARD && YARD.off(id), get S() { return S; }, card, outcome, mood, money, fuel, note, alert, markNew, travel, msg, news, roll, chance, check, sk, good, hours, meet, face, CREW, PLACES, GRADE, moodWord, moodCol, doing, knows, learn, deep, day, snd, hub, has, cargoT, gName,
+LIFE = window.RimCrew({ capt: CAPT, danger: () => DANGER, off: id => !!YARD && YARD.off(id), get S() { return S; }, card, outcome, mood, money, fuel, note, alert, markNew, travel, msg, news, roll, chance, check, sk, good, hours, meet, face, CREW, PLACES, GRADE, moodWord, moodCol, doing, knows, learn, deep, day, snd, hub, has, cargoT, gName,
   feed: d => NEEDS.feed(d), vol: d => NEEDS.vol(d), booming: () => BT.booming(S.world), rich: () => !!WORLDS[S.world].rich || S.world === 'brannock', worldName: w => WORLDS[w].name, portrait: id => PORTRAIT.has(id) ? `<img class="fig" src="${facePath(id)}" alt="">` : face(id), invTags: id => (t => t ? `<div class="tags">${t}</div>` : '')(INV.crewTags(id) + GALLEY.tags(id)), invOpts: id => [...INV.crewOpts(id), ...GALLEY.crewOpts(id)], learnOpt: id => [...GALLEY.learnOpt(id), ...MATES.learnOpt(id)], mates: () => MATES, arc: () => ARC });
 ARC = window.RimArc({ selv: () => SELV, keep: n => SAVES.keep('backup', n), get S() { return S; }, card, outcome, mood, money, fuel, part, note, alert, markNew, travel, msg, news, roll, chance, check, sk, good, hours, day, knows, learn, has, hub, CREW, PLACES, WORLDS, gName, deep, reach, held, heldSet, addCond, sysOf, irow, A, sec, endRun, life: () => LIFE,
   rich: () => !!WORLDS[S.world].rich || S.world === 'brannock', beast: () => S.pet ? gName(S.pet) : (k => k && gName(k))(Object.keys(S.hold).find(g => ['riverox', 'ironcrab', 'woolback', 'longmilk', 'fattail'].includes(g))) });
@@ -3574,7 +3580,7 @@ DANGER = window.RimDanger({ get S() { return S; }, CREW, PLACES, WORLDS, PARTS, 
 Object.assign(EVENTS, DANGER.events); for (const k in PARTS) PARTS[k].fails = DANGER.FAILS[k];
 for (const k in PLACES) (GROUND[k] = GROUND[k] || []).push({ t: 'Doctor', x: 1010, y: 1010, show: () => DANGER.pin(k), hotIf: () => true, fn: () => DANGER.clinic(k) }, { get t() { const d = DANGER.homePin(k); return d ? `Bring ${CREW[d].name} home` : ''; }, x: 560, y: 1000, show: () => !!DANGER.homePin(k), hotIf: () => true, fn: () => DANGER.takeHome(k) });
 CONTACTS.WORDS.extra.push(id => DANGER.grief(id)); CONTACTS.WORDS.dead = () => DANGER.deadNames(); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(() => DANGER.brief());
-window.__rw = { DANGER, get TRADE() { return TRADE; }, get MARKET() { return MARKET; }, courseState, SELV, WINF, PODS, MATES, YARD, SAVES, fitSave, enter, PROD, STORES, GROUND, WORLDS, HOLDS, RANGE, BOARD, BR, GALLEY, ARC, beltLab, endRun, SOLVE, card, LIFE, CONTACTS, NEEDS, BT, ghall, INV, flightTick, evPatrol, ambush, search, liftOff, crewBeat, held, reach, gate, enterBelt, evHeld, heldTown, chart, mapSelect: id => { mapSel = id; renderMap(); }, mapGo, arriveNow: () => scene('pad', arrive), get L() { return L; }, get S() { return S; }, openMap, setCourse: w => { setCourse(w); burnNow(); }, course: setCourse, coreDate, descend, leaveCard, fns: { kesh, iceField, hesper, vaskDeal, cardGame, teo, orchard, marn, raid, villas, yards, dish, eastWood }, burn: startBurn, refresh, newRun, evFire, evStrand, EVENTS, DEEP_IN, ghall, learn, GEN, ECO, fast(ms) { HOUR_MS = ms; }, snd };
+window.__rw = { DANGER, CAPT, get TRADE() { return TRADE; }, get MARKET() { return MARKET; }, courseState, SELV, WINF, PODS, MATES, YARD, SAVES, fitSave, enter, PROD, STORES, GROUND, WORLDS, HOLDS, RANGE, BOARD, BR, GALLEY, ARC, beltLab, endRun, SOLVE, card, LIFE, CONTACTS, NEEDS, BT, ghall, INV, flightTick, evPatrol, ambush, search, liftOff, crewBeat, held, reach, gate, enterBelt, evHeld, heldTown, chart, mapSelect: id => { mapSel = id; renderMap(); }, mapGo, arriveNow: () => scene('pad', arrive), get L() { return L; }, get S() { return S; }, openMap, setCourse: w => { setCourse(w); burnNow(); }, course: setCourse, coreDate, descend, leaveCard, fns: { kesh, iceField, hesper, vaskDeal, cardGame, teo, orchard, marn, raid, villas, yards, dish, eastWood }, burn: startBurn, refresh, newRun, evFire, evStrand, EVENTS, DEEP_IN, ghall, learn, GEN, ECO, fast(ms) { HOUR_MS = ms; }, snd };
 addEventListener('pointerdown', () => snd.start(), { once: true });
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
