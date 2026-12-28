@@ -26,7 +26,9 @@ const HOLD_WORK = {
   pipe:   { to: 'duct', add: .4, cr: 600, h: 10, self: 2, black: 1, n: 'Second coolant duct', d: 'Another empty duct beside the first one. It looks like it belongs there.', ok: 'It even has the right warning labels on it.' },
 };
 let holdWork = () => ({}); // what has been built, from the saved game: { racks: { t, at } }
-for (const h of HOLD_LIST) { const own = h.cap; Object.defineProperty(h, 'cap', { enumerable: true, get: () => { const w = holdWork(); let c = own; for (const k in w) if (HOLD_WORK[k] && HOLD_WORK[k].to === h.id) c += HOLD_WORK[k].add; return +c.toFixed(1); } }); }
+// The ship you fly decides how big each hold is before any work, and how well it hides things (fleet.js).
+for (const h of HOLD_LIST) { const odds = h.odds; Object.defineProperty(h, 'odds', { enumerable: true, get: () => odds.map(n => Math.min(95, Math.round(n * MYSHIP.hide))) });
+  Object.defineProperty(h, 'cap', { enumerable: true, get: () => { const w = holdWork(); let c = MYSHIP.hold[h.id]; for (const k in w) if (HOLD_WORK[k] && HOLD_WORK[k].to === h.id) c += HOLD_WORK[k].add; return +c.toFixed(1); } }); }
 // CAP is always the size of the ship as it is now. Don't copy it into a const.
 Object.defineProperty(window, 'CAP', { get: () => +HOLD_LIST.reduce((a, h) => a + h.cap, 0).toFixed(1) });
 const M3 = t => +(t * 10).toFixed(1);

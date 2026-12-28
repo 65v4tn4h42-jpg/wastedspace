@@ -62,7 +62,7 @@
       if (f && f.no) return a.card({ close: true, html: head('Core store', town) + '<p class="q"><span class="bad">Your ship is on the wanted list. They won\'t sell you anything.</span></p>', opts: [...(o.extra || []).filter(e => e.tab === 'desk' || e.k), { t: 'Leave', fn: a.leave }] });
       const eat = !o.quiet && N.sells(id);
       if (eat) T.food.push(...N.foodOpts({ core: !!o.core, basic: !!o.core || !hasCore(id), x, back: again }));
-      if (o.fuel) buy('ship', 'Fuel', `10 m³ · you have ${Math.round(S().fuel)} of 100`, o.fuel, 'fuel', () => a.fuel(10), 'The tanks are filled.', a.inv().full());
+      if (o.fuel) buy('ship', 'Fuel', `10 m³ · you have ${Math.round(S().fuel)} of ${TANK}`, o.fuel, 'fuel', () => a.fuel(10), 'The tanks are filled.', a.inv().full());
       if (o.crate) buy('ship', 'Spare parts crate', `You have ${S().crates} · takes no hold space`, o.crate, 'crate', () => { S().crates++; a.note('+1 crate', 'p'); a.markNew('SHIP'); }, 'You get one crate of mixed spares.');
       if (o.svc !== false && eat) T.ship.push(...N.service(x, again));
       if (o.fits) T.ship.push(...a.inv().fits(again), ...a.yard().fits(again), ...a.bays(again, 'yard')); else if (o.svc !== false && eat) T.ship.push(...a.bays(again, 'any'));

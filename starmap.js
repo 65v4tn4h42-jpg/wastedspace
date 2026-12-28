@@ -150,7 +150,7 @@
       const box = $('#mapPins'), n = cur, sel = g.sel;
       box.innerHTML = `<div id="chartHit"></div>` + pins(level).map(p => { const a = away(p.id), gate = !!p.gate || p.id === 'tamber' || p.id === 'wayfarer' || p.id === 'driftless';
         return `<button class="star ${p.red ? 'red' : ''} ${gate ? 'gate' : ''} ${sel === p.id ? 'sel' : ''} ${a.here ? 'here' : ''}" data-p="${p.id}" aria-label="${p.t.replace(/[◂▸]/g, '').trim()}"><i></i><span><b>${p.t}</b><small>${p.id === 'driftless' ? p.s : gate && p.go === g.secAt() ? 'You are here' : rowTime(a)}</small></span></button>`; }).join('') +
-        `<div class="ship" style="left:0;top:0"><img src="art/ship-mini.png" alt="Your ship"></div><b class="ax" id="axX">X</b><b class="ax" id="axY">Y</b><b class="ax" id="axZ">Z</b>
+        `<div class="ship" style="left:0;top:0"><img src="${MYSHIP.id === 'hauler' ? 'art/ship-mini.png' : `art/ships/${MYSHIP.id}.png`}" alt="Your ship"></div><b class="ax" id="axX">X</b><b class="ax" id="axY">Y</b><b class="ax" id="axZ">Z</b>
         <div id="chartBtns"><button data-v="top" title="Look straight down" aria-label="Look straight down"><svg viewBox="0 0 32 32"><rect x="7" y="7" width="18" height="18"/><path d="M7 16h18M16 7v18"/></svg></button><button data-v="home" title="Reset the view" aria-label="Reset the view"><svg viewBox="0 0 32 32"><path d="M5 20l11-7 11 7-11 7zM16 13V5"/></svg></button></div>`;
       box.querySelectorAll('.star').forEach(b => {
         b.onclick = () => { if (drag.moved) return; const p = pins(level).find(q => q.id === b.dataset.p); if (b.classList.contains('gate') || g.sel === p.id && p.go) return open(p); hover = null; g.pick(p.id); };

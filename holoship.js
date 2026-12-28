@@ -27,7 +27,7 @@ window.RimShip = (() => {
     [1.2, [1.15, 1.85], [1.85, 1.3], [2.2, .15], [2.05, -1.15], [1.35, -1.75]], [-.4, [1.2, 1.9], [1.9, 1.35], [2.25, .15], [2.1, -1.2], [1.4, -1.8]], [-2.1, [1.15, 1.85], [1.85, 1.3], [2.15, .15], [2.0, -1.1], [1.35, -1.65]], [-3.7, [1.0, 1.5], [1.6, 1.05], [1.8, .1], [1.65, -.85], [1.1, -1.25]], [-4.5, [.8, 1.05], [1.2, .75], [1.35, .1], [1.2, -.6], [.8, -.8]]];
   const hull = loft(ST.map(([z, ...h]) => [...h.map(([x, y]) => [x, y, z]), ...h.slice().reverse().map(([x, y]) => [-x, y, z])]));
   hull.forEach(q => { if (q.m[2] > 2.5 && q.m[2] < 3.95 && q.m[1] > .75 && q.p.length === 4) q.k = 'glass'; });
-  const HULL = [...hull,
+  const HULL0 = [...hull,
     ...both(loft([[1.35, .85, -.62, 2.0], [1.3, .9, -.66, -1.0], [.3, .7, -.4, -2.6]].map(([z0, t, b, zz], i) => { const z = [1.5, -1.0, -2.5][i], x = [3.35, 3.45, 3.1][i]; return [[1.9, t + .1, z], [x, t - .12, z], [x + .1, 0, z], [x - .1, b, z], [1.95, b - .1, z]]; }))), // the shoulders
     ...both(tag(box(2.62, .16, 1.52, .36, .62, .06), 'vent')), ...both(tag(box(3.08, .13, 1.52, .36, .58, .06), 'vent')),
     ...both(turn('x', [3.3, .1, -.3], [[0, .5], [.3, .62], [.55, .5], [.85, .62], [1.15, .5]], 8)), // the collars
@@ -37,12 +37,16 @@ window.RimShip = (() => {
     ...both(tag(turn('y', [1.75, -2.24, 1.5], [[0, .32], [.08, .32]], 8), 'glow')), ...both(tag(turn('y', [1.7, -2.3, -2.4], [[0, .36], [.08, .36]], 8), 'glow')),
     ...turn('y', [0, 1.88, .7], [[0, .75], [.16, .7], [.2, .4], [.38, .36]], 8), ...both(box(1.0, 1.75, -2.7, .55, .45, 1.9, .8)),
   ];
-  const RODS = [[[.85, 1.8, -.9], [.85, 3.2, -.9]], [[1.05, 1.75, -1.5], [1.05, 2.75, -1.5]], [[-.9, 1.8, -1.2], [-.9, 2.5, -1.2]]];
+  const RODS0 = [[[.85, 1.8, -.9], [.85, 3.2, -.9]], [[1.05, 1.75, -1.5], [1.05, 2.75, -1.5]], [[-.9, 1.8, -1.2], [-.9, 2.5, -1.2]]];
+  // The other ships (hulls.js adds them). hull: the solids. rods: lines. eng: where the engines are, one side only, [x, y, z].
+  // fit: how the hauler's insides are squeezed or stretched to sit in this hull, [x, y, z, up, forward]. far: how much further off to look from.
+  const SHIPS = { hauler: { hull: HULL0, rods: RODS0, eng: [[5.05, .05, -.3]], far: 1 } };
+  const shipOf = k => SHIPS[k || window.MYSHIP && window.MYSHIP.id] || SHIPS.hauler;
 
   /* ------------------------------------------------------------- the add-ons. fx(d, t): t is seconds since it came up */
   const loop = (t, n) => (t % n) / n, ease = v => v < 0 ? 0 : v > 1 ? 1 : v * v * (3 - 2 * v);
   const A = [255, 196, 96], R = [255, 104, 72], W = [214, 246, 255], GR = [120, 240, 150];
-  const plume = (d, t, len, col = A) => { for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const u = loop(t * 1.6 + i / 7, 1); d.dot([s * 5.05, .1, -1.4 - u * len], .42 * (1 - u) + .06, col, .55 * (1 - u)); } };
+  const plume = (d, t, len, col = A) => { for (const e of d.eng) for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const u = loop(t * 1.6 + i / 7, 1); d.raw([s * e[0], e[1] + .05, e[2] - 1.1 - u * len], .42 * (1 - u) + .06, col, .55 * (1 - u)); } };
   const claw = (x, z, open) => [...box(x, -2.0, z, .5, .6, .5), ...[-1, 1].flatMap(s => loft([[x + s * .22, -2.25], [x + s * (.6 + open), -3.0], [x + s * (.12 + open * .9), -3.8]].map(([a, y], i) => { const w = [.17, .16, .05][i]; return [[a - w, y, z - .2], [a + w, y, z - .2], [a + w, y, z + .2], [a - w, y, z + .2]]; })))];
   const pipe = (pts, r = .09) => pts.slice(1).flatMap((b, i) => { const a = pts[i], ax = Math.abs(b[0] - a[0]) > .01 ? 0 : Math.abs(b[1] - a[1]) > .01 ? 1 : 2, l = b[ax] - a[ax], o = a.slice(); return turn('xyz'[ax], o, [[0, r], [l, r]], 6); });
   // The hood over the gun: hoops on a rail with plate between them, like the roof of an open car. u: 0 folded away, 1 closed.
@@ -51,15 +55,15 @@ window.RimShip = (() => {
   const hood = t => { const u = shut(t); return [...loft([0, 1, 2, 3, 4].map(i => hoop(-.45 + i * (.12 + .84 * u), i === 4 ? 1 - .18 * u : 1)), u > .97 ? 3 : 1), ...both(box(.88, -1.5, 1.2, .1, .14, 3.6))]; };
   const gunParts = k => [...box(0, -2.0, .3, 1.3, .75, 1.7), ...turn('z', [0, -2.3, .9 - k], [[0, .4], [1.9, .4], [1.95, .55], [2.4, .55]], 8), ...box(.6, -2.3, .8, .22, .4, 1.1)];
   const hooded = t => [...(shut(t) < .97 ? gunParts(0) : []), ...hood(t)], hoodShot = (d, t) => { const u = loop(t, 7); if (u > .64 && u < .84) for (let i = 0; i < 6; i++) { const v = (u - .64) * 5; d.dot([Math.sin(i * 2.4) * .5 * v, -2.3 + Math.cos(i * 1.7) * .5 * v, 3.4 + v * 9 - i * .22], .17, A, 1 - v); } };
-  // The tonic round. Eight cabins, four on each side of the gangway, and the robot stops at every door that has somebody behind it.
-  const CAB = n => [n % 2 ? -1.12 : 1.12, -.1, 2.0 - (n >> 1) * 1.02], STEP = 1.5, trip = (t, o) => { const n = Math.max(1, Math.min(8, (o.names || [1, 1, 1, 1, 1]).length)), all = n * STEP + 1.6, u = t % all, i = Math.floor(u / STEP); return { n, i, k: u / STEP - i }; };
+  // The tonic round. Cabins on both sides of the gangway (o.bunks, eight in the hauler), and the robot stops at every door that has somebody behind it.
+  const CAB = (n, all = 8) => { const k = Math.min(1, 4 / Math.ceil(all / 2)); return [n % 2 ? -1.12 : 1.12, -.1, 2.0 - (n >> 1) * 1.02 * k, k]; }, cabin = (n, all) => { const [x, y, q, k] = CAB(n, all), s = Math.sign(x); return [...box(x + s * .1, y - .42, q, .62, .12, .8 * k), ...box(x + s * .1, y - .3, q - .3 * k, .5, .12, .18 * k), ...box(x + s * .42, y - .1, q, .06, .7, .86 * k), ...box(x, y - .1, q + .43 * k, .8, .7, .04)]; }, STEP = 1.5, trip = (t, o) => { const n = Math.max(1, Math.min(8, (o.names || [1, 1, 1, 1, 1]).length)), all = n * STEP + 1.6, u = t % all, i = Math.floor(u / STEP); return { n, i, k: u / STEP - i }; };
   const doorZ = i => i < 0 ? 3.0 : CAB(Math.min(i, 7))[2], botZ = (t, o) => { const { i, k, n } = trip(t, o); return i >= n ? doorZ(n - 1) - ease(k * 1.2) * 1.2 : doorZ(i - 1) + (doorZ(i) - doorZ(i - 1)) * ease(k * 2.2); };
   // Who sleeps where: o.rooms = [{ n, role }], o.now = the name to begin with. One cabin after the other lights up.
-  const STAY = 2.4, turnAt = (t, o) => { const l = (o.rooms || []).slice(0, 8), n = l.length + (l.length < 8 ? 1 : 0), from = Math.max(0, l.findIndex(x => x.n === o.now)); return { l, i: (from + Math.floor(t / STAY * (o.now && t < STAY * 2 ? .5 : 1))) % Math.max(1, n) }; };
+  const STAY = 2.4, turnAt = (t, o) => { const max = o.bunks || 8, l = (o.rooms || []).slice(0, max), n = l.length + (l.length < max ? 1 : 0), from = Math.max(0, l.findIndex(x => x.n === o.now)); return { l, i: (from + Math.floor(t / STAY * (o.now && t < STAY * 2 ? .5 : 1))) % Math.max(1, n) }; };
   const G = {
-    cabins: { n: 'Living quarters', p: [0, -.3, .5], mid: 1, in: 1, view: [-.62, .72], far: .56, cap: (t, o) => { const { l, i } = turnAt(t, o), x = l[i], f = 8 - l.length; return x ? `${x.n}${x.role ? `, ${x.role[0].toLowerCase() + x.role.slice(1)}` : ''}` : f === 1 ? 'One cabin is free' : `${f} cabins are free`; },
+    cabins: { n: 'Living quarters', p: [0, -.3, .5], mid: 1, in: 1, view: [-.62, .72], far: .56, cap: (t, o) => { const { l, i } = turnAt(t, o), x = l[i], f = (o.bunks || 8) - l.length; return x ? `${x.n}${x.role ? `, ${x.role[0].toLowerCase() + x.role.slice(1)}` : ''}` : f === 1 ? 'One cabin is free' : `${f} cabins are free`; },
       parts: (t, o) => { const { l, i } = turnAt(t, o), L = [];
-        for (let c = 0; c < 8; c++) { const [x, y, q] = CAB(c), s = Math.sign(x), here = c === i || i >= l.length && c >= l.length; L.push(...tag([...box(x + s * .1, y - .42, q, .62, .12, .8), ...box(x + s * .1, y - .3, q - .3, .5, .12, .18), ...box(x + s * .42, y - .1, q, .06, .7, .86), ...box(x, y - .1, q + .43, .8, .7, .04)], here ? 'lit' : 'dim'));
+        for (let c = 0, all = o.bunks || 8; c < all; c++) { const [x, y, q] = CAB(c, all), here = c === i || i >= l.length && c >= l.length; L.push(...tag(cabin(c, all), here ? 'lit' : 'dim'));
           if (c < l.length && !l[c].out) L.push(...tag([...turn('y', [x, y - .36, q], [[0, .13], [.22, .15], [.3, .06]], 6), ...turn('y', [x, y - .05, q], [[0, .05], [.05, .09], [.12, .09], [.17, .04]], 6)], 'bottle')); } return L; } },
     tonic: { n: 'Tonic round', p: [0, -.3, .9], mid: 1, in: 1, view: [-.62, .66], far: .52, cap: (t, o) => { const { i, n } = trip(t, o), w = (o.names || [])[Math.min(i, n - 1)]; return i >= n ? 'Everybody has one' : w ? `A tonic for ${w === 'You' ? 'you' : w}` : 'A tonic for every cabin'; },
       parts: (t, o) => { const z = botZ(t, o || {}), { i, k, n } = trip(t, o || {}), L = [];
@@ -89,7 +93,7 @@ window.RimShip = (() => {
     claw: { n: 'Cargo claws', at: 'Under the belly', p: [0, -2.6, .4], view: [-.7, -.28], parts: t => [...claw(-.2, 1.5, .4 * (.5 - .5 * Math.cos(t * 1.8))), ...claw(.2, -.7, .4 * (.5 - .5 * Math.cos(t * 1.8)))] },
     gun: { n: 'Clamp gun', at: 'Points out of the belly door', p: [0, -2.3, 2.1], view: [-.78, -.22], parts: (t, o) => o && o.hood ? hooded(t) : gunParts(Math.max(0, 1 - loop(t, 2.4) * 5) * .35),
       fx: (d, t, o) => { if (o && o.hood) return hoodShot(d, t); const u = loop(t, 2.4); if (u < .7) for (let i = 0; i < 6; i++) d.dot([Math.sin(i * 2.4) * .35 * u * 2, -2.3 + Math.cos(i * 1.7) * .35 * u * 2, 3.3 + u * 11 - i * .22], .17, A, 1 - u * 1.3); if (u < .08) d.dot([0, -2.3, 3.4], .8, W, .7); } },
-    bypass: { n: 'Governor bypass', at: 'On both engines', p: [3.9, .75, -.3], view: [2.55, .2], parts: () => both([...turn('x', [3.62, .1, -.3], [[0, .74], [.5, .74]], 10), ...box(3.87, .95, -.3, .4, .32, .5)]), fx: (d, t) => plume(d, t, 3 + 2.2 * ease(loop(t, 3) * 2)) },
+    bypass: { eng: 1, n: 'Governor bypass', at: 'On both engines', p: [3.9, .75, -.3], view: [2.55, .2], parts: () => both([...turn('x', [3.62, .1, -.3], [[0, .74], [.5, .74]], 10), ...box(3.87, .95, -.3, .4, .32, .5)]), fx: (d, t) => plume(d, t, 3 + 2.2 * ease(loop(t, 3) * 2)) },
     coast: { n: 'Coast timer', at: 'On the fuel line to the engines', p: [0, .5, -2.6], in: 1, view: [2.6, .3], parts: () => [...turn('z', [0, .5, -2.75], [[0, .62], [.3, .62]], 12), ...pipe([[-3.6, .1, -2.6], [3.6, .1, -2.6]], .1)],
       fx: (d, t) => { const a = t * 2; d.line([0, .5, -3.1], [Math.sin(a) * .5, .5 + Math.cos(a) * .5, -3.1], W, 2); if (loop(t, 4) < .4) plume(d, t, 2.4); } },
     kick: { n: 'Kick bottles', at: 'Strapped to the tail', p: [0, 1.75, -3.3], view: [2.5, .34], parts: () => [-.5, 0, .5].flatMap(x => turn('z', [x, 1.72, -4.3], [[0, .1], [.12, .2], [1.5, .2], [1.7, .08]], 8)).concat(box(0, 1.7, -3.5, 1.5, .5, .14)), fx: (d, t) => { const u = loop(t, 3); if (u < .5) plume(d, t * 2, 7 * (1 - u), W); } },
@@ -113,6 +117,15 @@ window.RimShip = (() => {
     greenhouse: { n: 'Greenhouse', at: 'A long glass room on the upper deck', p: [0, 2.7, -1.6], view: [-.85, .42], col: GR, parts: () => [...loft([-2.9, -2.0, -1.1, -.2].map(z => [[.75, 1.85, z], [.75, 2.3, z], [.4, 2.65, z], [-.4, 2.65, z], [-.75, 2.3, z], [-.75, 1.85, z]]))], fx: (d, t) => { for (let i = 0; i < 8; i++) { const z = -2.7 + i * .33, h = .32 + .12 * Math.sin(i * 2.1); for (const s of [-1, 1]) { d.line([s * .35, 1.95, z], [s * .35 + Math.sin(t + i) * .05, 1.95 + h, z], GR, 1.5); d.dot([s * .35 + Math.sin(t + i) * .05, 1.98 + h, z], .13, GR, .8); } } } },
     water: { n: 'Water maker', at: 'By the engine room, on the steam pipe', p: [-1.0, .5, -1.6], in: 1, view: [-2.3, .28], parts: () => [...turn('y', [-1.0, -1.0, -1.6], [[0, .5], [1.2, .5], [1.4, .25]], 10), ...pipe([[-1.0, .1, -1.6], [-1.0, .1, -3.4]], .09), ...pipe([[-1.0, -.8, -1.6], [-1.0, -.8, .6]], .09)], fx: (d, t) => { for (let i = 0; i < 5; i++) { const u = loop(t * .6 + i / 5, 1); d.dot([-1.0, -.8, -1.1 + u * 1.7], .12, W, 1 - u * .4); } } },
     shuttle: { n: 'Shuttle', at: 'Docks on the ship\'s back', p: [0, 3.0, -1.2], view: [-.7, .32], far: 1.12, parts: t => { const u = ease(loop(t, 6) * 3 - 1) - ease(loop(t, 6) * 3 - 2.2), y = u * 1.9, z = u * 1.4; return [...loft([[.6, .35, 1.3], [.85, .62, .5], [.9, .66, -1.2], [.7, .5, -1.9]].map(([w, h, q]) => [[w, 2.1], [w * .7, 2.1 + h * 1.5], [-w * .7, 2.1 + h * 1.5], [-w, 2.1]].map(([a, b]) => [a, b + y, q - 1.0 + z]))), ...both(box(1.15, 2.4 + y, -2.1 + z, .5, .5, 1.3))]; }, fx: (d, t) => { const u = ease(loop(t, 6) * 3 - 1) - ease(loop(t, 6) * 3 - 2.2); for (const s of [-1, 1]) d.dot([s * 1.15, 2.4 + u * 1.9, -2.9 + u * 1.4], .3 * u, W, .7 * u); } },
+    // The rooms of a ship you can buy (fleet.js). raw: drawn for one hull only, in its own measures.
+    fl_look: { n: 'From outside', view: [-.75, .2], parts: () => [], fx() {} },
+    fl_bridge: { n: 'The bridge', p: [0, .5, 2.7], in: 1, view: [-.75, .5], far: .62, parts: () => [...both([...box(.45, -.1, 2.3, .5, .14, .5), ...box(.45, .3, 2.0, .5, .8, .12)]), ...loft([[3.0, 0], [3.4, .3]].map(([z, y]) => [[-.95, -.3, z], [.95, -.3, z], [.95, .2 + y, z], [-.95, .2 + y, z]]))], fx: (d, t) => { for (let i = 0; i < 5; i++) d.dot([-.7 + i * .35, .5, 3.2], .06, W, .5 + .5 * Math.sin(t * 3 + i * 2)); } },
+    fl_cabins: { n: 'The cabins', p: [0, -.3, .5], mid: 1, in: 1, view: [-.62, .72], far: .6, parts: (t, o) => Array.from({ length: o.bunks || 8 }, (_, c) => tag(cabin(c, o.bunks || 8), Math.floor(t * 1.5) % (o.bunks || 8) === c ? 'lit' : 'dim')).flat(), fx() {} },
+    fl_hold: { n: 'The hold', p: [0, -.2, -.6], in: 1, view: [-.8, .4], far: .7, parts: () => [...box(0, -.85, -.6, 2.6, .08, 3.0), ...both([...box(.7, -.45, .3, .8, .7, .8), ...box(.7, -.45, -.7, .8, .7, .8), ...box(.7, .25, -.7, .7, .6, .7), ...box(.7, -.45, -1.7, .8, .7, .8)])], fx() {} },
+    fl_engine: { n: 'The engine room', p: [0, 0, -3.0], in: 1, view: [2.45, .3], far: .7, parts: () => [...turn('z', [0, 0, -3.9], [[0, .4], [.3, .8], [1.3, .8], [1.7, .4]], 10), ...both(box(1.15, -.3, -3.1, .5, .8, 1.2))], fx: (d, t) => { plume(d, t, 1.6); d.ring([0, 0, -3.1], .95 + .08 * Math.sin(t * 5), 'z', A, .7); } },
+    fl_ring: { n: 'The ring', raw: 1, p: [0, .1, .2], mid: 1, view: [-.7, .22], parts: () => Array.from({ length: 14 }, (_, i) => loft([i, i + 1].map(n => { const u = n / 14 * 6.2832, P = (r, z) => [Math.cos(u) * r, Math.sin(u) * r + .1, z]; return [P(2.78, -.38), P(3.52, -.38), P(3.52, .78), P(2.78, .78)]; }))).flat(), fx() {} },
+    fl_guns: { n: 'The gun deck', raw: 1, p: [0, 1.7, 0], view: [-.7, .45], far: .7, parts: () => [...turn('y', [0, 1.5, -.6], [[0, .92], [.32, .86], [.6, .6]], 8), ...both(turn('z', [.24, 1.87, -.3], [[0, .17], [2.65, .17]], 6)), ...both(turn('z', [3.6, -.75, -.4], [[0, .38], [2.4, .36], [3.65, .2]], 8))], fx() {} },
+    fl_garden: { n: 'The garden', raw: 1, p: [0, 2.1, -.5], in: 1, view: [-.7, .5], far: .5, col: GR, parts: () => [...box(0, 1.95, -.5, 1.1, .1, 2.8), ...[[-.3, .5], [.3, -.1], [-.3, -.9], [.3, -1.5]].flatMap(([x, z]) => [...turn('y', [x, 2.0, z], [[0, .05], [.25, .05]], 5), ...turn('y', [x, 2.22, z], [[0, .1], [.14, .22], [.34, .16], [.44, .04]], 7)])], fx() {} },
   };
   // What is going on round the ship, in red.
   const wedge = (x, y, z, s, f = 1) => loft([[0, 1.5 * f], [.5, .2 * f], [.75, -1.1 * f]].map(([w, q]) => [[x + s * w, y, z + s * q], [x, y + s * w * .6, z + s * q], [x - s * w, y, z + s * q], [x, y - s * w * .4, z + s * q]]));
@@ -137,9 +150,9 @@ window.RimShip = (() => {
   function fig(o, onShow) {
     const gads = [...new Set((o.gads || []).map(k => k === 'up:green' ? 'greenhouse' : k.replace('up:', '')))].filter(k => G[k]), sc = SCENE[o.scene] || null; if (!gads.length && !sc) return null;
     const el = document.createElement('div'); el.className = 'hship'; el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="hscap" aria-live="off"></div>`; const cv = el.firstChild, cap = el.lastChild, g = cv.getContext('2d');
-    let i = 0, since = 0, yaw = 0, tilt = 0, far = 1, sx = 0, sy = 0, held = null, off = [0, 0], own = 0, W0 = 0, H0 = 0, last = 0, first = 1, gone = 0, sized = 0;
+    const me = shipOf(o.hull), HULL = me.hull, RODS = me.rods || [], F = me.fit; let i = 0, since = 0, yaw = 0, tilt = 0, far = 1, sx = 0, sy = 0, held = null, off = [0, 0], own = 0, W0 = 0, H0 = 0, last = 0, first = 1, gone = 0, sized = 0;
     const cur = () => gads.length ? G[gads[i]] : sc; let said = '';
-    const pick = (n, by) => { if (gads.length) i = (n + gads.length) % gads.length; since = performance.now(); off = [0, 0]; own = by ? since + 6000 : own; const c = cur(); cap.innerHTML = `<b>${c.n}</b>${c.at || c.cap ? `<span>${c.cap ? said = c.cap(0, o) : c.at}</span>` : ''}${gads.length > 1 ? `<i>${gads.map((_, q) => `<u class="${q === i ? 'on' : ''}"></u>`).join('')}</i>` : ''}`; if (onShow) onShow(gads[i], i); };
+    const pick = (n, by) => { if (gads.length) i = (n + gads.length) % gads.length; since = performance.now(); off = [0, 0]; own = by ? since + 6000 : own; const c = cur(); cap.innerHTML = `<b>${c.n}</b>${o.say && gads.length === 1 ? `<span>${o.say}</span>` : c.at || c.cap ? `<span>${c.cap ? said = c.cap(0, o) : c.at}</span>` : ''}${gads.length > 1 ? `<i>${gads.map((_, q) => `<u class="${q === i ? 'on' : ''}"></u>`).join('')}</i>` : ''}`; if (onShow) onShow(gads[i], i); };
     el.show = k => { const n = gads.indexOf(k === 'up:green' ? 'greenhouse' : String(k).replace('up:', '')); if (n >= 0 && n !== i) pick(n, 1); else if (n >= 0) own = performance.now() + 6000; };
     cv.addEventListener('pointerdown', e => { held = { x: e.clientX, y: e.clientY, off: [...off], far: 0 }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
     cv.addEventListener('pointermove', e => { if (!held) return; const dx = e.clientX - held.x, dy = e.clientY - held.y; held.far = Math.max(held.far, Math.hypot(dx, dy)); off = [held.off[0] + dx * .012, Math.max(-.9, Math.min(.9, held.off[1] + dy * .008))]; own = performance.now() + 5000; });
@@ -148,12 +161,13 @@ window.RimShip = (() => {
     function draw(now) {
       const c = cur(), t = still.matches ? 1.1 : (now - since) / 1000, view = c.view || (sc && sc.view) || [-.6, .2], w = W0, h = H0;
       const aim = [view[0] + off[0] + (still.matches ? 0 : Math.sin(now / 2600) * .16), view[1] + off[1]]; let dy = (aim[0] - yaw) % 6.2832; if (dy > 3.1416) dy -= 6.2832; if (dy < -3.1416) dy += 6.2832;
-      const k = first ? 1 : held ? .5 : .11, wide = Math.max(c.far || .98, sc && sc.far || 0); yaw += dy * k; tilt += (aim[1] - tilt) * k; far += (wide - far) * k;
+      const k = first ? 1 : held ? .5 : .11, wide = Math.max(c.far || .98, sc && sc.far || 0) * (me.far || 1); yaw += dy * k; tilt += (aim[1] - tilt) * k; far += (wide - far) * k;
       const cy = Math.cos(yaw), syy = Math.sin(yaw), cp = Math.cos(tilt), sp = Math.sin(tilt), D = 24, sc1 = Math.min(w / 11.6, h / 7.4) / far;
       const rot = ([x, y, z]) => { const a = x * cy + z * syy, b = -x * syy + z * cy; return [a, y * cp - b * sp, y * sp + b * cp]; };
       // keep the add-on near the middle
-      const f0 = c.p ? rot(c.p) : [0, 0, 0]; const near = c.mid ? 1 : .3; sx += (-f0[0] * near - sx) * k; sy += (-f0[1] * near - (sc && sc.far ? 0 : .1) - sy) * k; first = 0;
+      const fit = F ? ([x, y, z]) => [x * F[0], y * F[1] + (F[3] || 0), z * F[2] + (F[4] || 0)] : e => e; const f0 = c.p ? rot(c.eng ? me.eng[0] : c.raw ? c.p : fit(c.p)) : [0, 0, 0]; const near = c.mid ? 1 : .3; sx += (-f0[0] * near - sx) * k; sy += (-f0[1] * near - (sc && sc.far ? 0 : .1) - sy) * k; first = 0;
       const pr = p => { const r = rot(p), s = D / (D - r[2]) * sc1; return [w / 2 + (r[0] + sx) * s, h / 2 - (r[1] + sy) * s, r[2], s]; };
+      const put = (q, at) => { if (c.raw && !at) return q; const f = c.eng && !at ? ([x, y, z]) => [x + Math.sign(x) * (me.eng[0][0] - 5.05), y + me.eng[0][1] - .05, z + me.eng[0][2] + .3] : fit; return F ? { ...q, p: q.p.map(f), m: f(q.m) } : q; }; // a solid drawn for the hauler, moved to where it sits in this ship
       const seen = q => { const n = rot(q.n), m = rot(q.m); return n[0] * -m[0] - n[1] * m[1] + n[2] * (D - m[2]) > 0; };
       const lit = q => Math.max(0, q.n[0] * LIGHT[0] + q.n[1] * LIGHT[1] + q.n[2] * LIGHT[2]);
       const path = (pts, close = 1) => { g.beginPath(); pts.forEach((p, n) => n ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); if (close) g.closePath(); };
@@ -162,20 +176,20 @@ window.RimShip = (() => {
       // the hull: solid from outside, glass when the add-on is inside
       g.lineWidth = .8; if (inside) { g.strokeStyle = 'rgba(110,220,235,.13)'; for (const q of HULL) if (!seen(q)) { path(q.p.map(pr)); g.stroke(); } }
       const mv = sc && sc.move, dim = sc && sc.dim; for (const [q] of order(HULL)) { const l = lit(q) * (dim ? .3 : 1), a = inside ? .3 : .88; path(q.p.map(e => pr(mv ? sc.move(e, q.m, still.matches ? 5 : t) : e)));
-        g.fillStyle = q.k === 'glow' && !dim && !mv ? 'rgba(190,245,255,.9)' : q.k === 'vent' ? `rgba(3,16,22,${a})` : q.k === 'glass' ? `rgba(${30 + l * 40},${120 + l * 60},${140 + l * 60},${a * .75})` : c.skin ? `rgba(${60 + l * 120},${48 + l * 90},${24 + l * 30},.9)` : `rgba(${6 + l * 26},${32 + l * 84},${42 + l * 98},${a})`; g.fill();
-        g.strokeStyle = c.skin ? 'rgba(255,205,120,.75)' : q.k === 'glass' ? 'rgba(190,250,255,.8)' : `rgba(110,222,238,${dim ? .22 : inside ? .32 : .5})`; g.stroke(); }
+        g.fillStyle = q.k === 'glow' && !dim && !mv ? 'rgba(190,245,255,.9)' : q.k === 'vent' ? `rgba(3,16,22,${a})` : q.k === 'glass' ? `rgba(${30 + l * 40},${120 + l * 60},${140 + l * 60},${a * .75})` : c.skin || me.skin ? `rgba(${60 + l * 120},${48 + l * 90},${24 + l * 30},${inside ? .35 : .9})` : `rgba(${6 + l * 26},${32 + l * 84},${42 + l * 98},${a})`; g.fill();
+        g.strokeStyle = c.skin || me.skin ? `rgba(255,205,120,${inside ? .4 : .75})` : q.k === 'glass' ? 'rgba(190,250,255,.8)' : `rgba(110,222,238,${dim ? .22 : inside ? .32 : .5})`; g.stroke(); }
       g.lineWidth = 1.2; if (!mv) for (const r of RODS) { path(r.map(pr), 0); g.strokeStyle = 'rgba(110,222,238,.7)'; g.stroke(); }
       const d = {
-        line: (a, b, col = A, wd = 1.5, al = 1) => { path([pr(a), pr(b)], 0); g.lineWidth = Math.max(.6, wd); g.strokeStyle = rgb(col, al); g.stroke(); },
-        dot: (p, r, col = A, al = 1) => { if (r <= 0 || al <= 0) return; const q = pr(p); g.beginPath(); g.arc(q[0], q[1], Math.max(.6, r * q[3]), 0, 6.2832); g.fillStyle = rgb(col, al); g.fill(); },
-        poly: (l, col, al) => { path(l.map(pr)); g.fillStyle = rgb(col, al); g.fill(); },
-        ring: (o1, r, ax, col, al) => { path(Array.from({ length: 28 }, (_, n) => { const a = n / 28 * 6.2832, u = Math.cos(a) * r, v = Math.sin(a) * r; return pr(ax === 'y' ? [o1[0] + u, o1[1], o1[2] + v] : ax === 'x' ? [o1[0], o1[1] + u, o1[2] + v] : [o1[0] + u, o1[1] + v, o1[2]]); })); g.lineWidth = 1.5; g.strokeStyle = rgb(col, al); g.stroke(); },
+        line: (a, b, col = A, wd = 1.5, al = 1) => { path([pr(fit(a)), pr(fit(b))], 0); g.lineWidth = Math.max(.6, wd); g.strokeStyle = rgb(col, al); g.stroke(); },
+        eng: me.eng, dot: (p, r, col, al) => d.raw(fit(p), r, col, al), raw: (p, r, col = A, al = 1) => { if (r <= 0 || al <= 0) return; const q = pr(p); g.beginPath(); g.arc(q[0], q[1], Math.max(.6, r * q[3]), 0, 6.2832); g.fillStyle = rgb(col, al); g.fill(); },
+        poly: (l, col, al) => { path(l.map(e => pr(fit(e)))); g.fillStyle = rgb(col, al); g.fill(); },
+        ring: (o1, r, ax, col, al) => { o1 = fit(o1); if (F) r *= ax === 'z' ? (F[0] + F[1]) / 2 : ax === 'x' ? (F[1] + F[2]) / 2 : (F[0] + F[2]) / 2; path(Array.from({ length: 28 }, (_, n) => { const a = n / 28 * 6.2832, u = Math.cos(a) * r, v = Math.sin(a) * r; return pr(ax === 'y' ? [o1[0] + u, o1[1], o1[2] + v] : ax === 'x' ? [o1[0], o1[1] + u, o1[2] + v] : [o1[0] + u, o1[1] + v, o1[2]]); })); g.lineWidth = 1.5; g.strokeStyle = rgb(col, al); g.stroke(); },
         ghost: (by, al) => { g.lineWidth = .8; g.strokeStyle = rgb(A, al * .5); for (const q of HULL) if (seen(q)) { path(q.p.map(p => pr(add(p, by)))); g.stroke(); } },
       };
       const TINT = { lit: [[120, 240, 150], .5], dim: [[110, 222, 238], .28], bottle: [[255, 176, 60], 1] }; // cabins, and the bottles in them
-      const solid = (faces, c0, a0) => { for (const [q] of order(faces)) { const [col, al] = TINT[q.k] || [c0, a0]; const l = .3 + .7 * lit(q); path(q.p.map(pr)); g.fillStyle = `rgba(${col.map(e => Math.round(e * l * .8)).join()},${al})`; g.fill(); g.lineWidth = 1; g.strokeStyle = rgb(col, Math.min(1, al + .15)); g.stroke(); } };
-      if (sc) { solid(sc.parts(sc.move ? t : now / 1000, o), sc.col || R, .8); sc.fx(d, sc.move ? t : now / 1000, o); }
-      gads.forEach((q, n) => { if (n !== i) solid(G[q].parts(0, o), G[q].col || A, .3); }); // the others wait their turn
+      const solid = (faces, c0, a0, at) => { for (const [q] of order(faces.map(e => put(e, at)))) { const [col, al] = TINT[q.k] || [c0, a0]; const l = .3 + .7 * lit(q); path(q.p.map(pr)); g.fillStyle = `rgba(${col.map(e => Math.round(e * l * .8)).join()},${al})`; g.fill(); g.lineWidth = 1; g.strokeStyle = rgb(col, Math.min(1, al + .15)); g.stroke(); } };
+      if (sc) { solid(sc.parts(sc.move ? t : now / 1000, o), sc.col || R, .8, 1); sc.fx(d, sc.move ? t : now / 1000, o); }
+      gads.forEach((q, n) => { if (n !== i) solid(G[q].parts(0, o), G[q].col || A, .3, 1); }); // the others wait their turn
       if (gads.length) { solid(c.parts(t, o), o.hot ? R : c.col || A, .92); if (c.fx) c.fx(d, t, o); if (c.cap) { const s = c.cap(t, o); if (s !== said) { said = s; cap.querySelector('span').textContent = s; } } }
     }
     function size() { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return 0; const box = cv.getBoundingClientRect(), k = Math.min(2, Math.max(1, (box.width / w || 1) * (devicePixelRatio || 1))); W0 = w; H0 = h; const a = Math.round(w * k), b = Math.round(h * k); if (cv.width !== a || cv.height !== b) { cv.width = a; cv.height = b; } g.setTransform(k, 0, 0, k, 0, 0); return 1; }
@@ -191,5 +205,5 @@ window.RimShip = (() => {
     el.wake = () => { if (card) { lay(); document.body.append(el); } if (el.idle) { el.idle = 0; gone = 0; sized = 0; requestAnimationFrame(tick); } }; el.size = () => { sized = 0; };
     pick(0); requestAnimationFrame(tick); return el;
   }
-  return { fig, G, SCENE, has: k => !!(k && G[k === 'up:green' ? 'greenhouse' : k.replace('up:', '')]) };
+  return { fig, G, SCENE, SHIPS, solids: { loft, box, turn, both, tag, face }, col: { A, R, W, GR }, has: k => !!(k && G[k === 'up:green' ? 'greenhouse' : k.replace('up:', '')]) };
 })();

@@ -36,12 +36,12 @@ window.RimJobs = api => {
 
   /* ------------------------------------------------------------ time and fuel */
   // The same sums the flight itself uses in startBurn() and flightTick().
-  const lace = () => S().seen.laced ? .5 : 1, burn = (c, jump) => (2 + c * .1) / 3 * (jump ? 2 : 1) * api.fuelMul();
-  function leg(a, b, c) { if (a === b) return { h: 0, f: 0 }; const jump = sysOf(a) !== sysOf(b), n = Math.max(1, Math.ceil(hopH(a, b) * lace())), w = jump && !plainShip && api.warp ? api.warp() : 1; return { h: n * (jump ? Math.max(1, Math.round(jumpDays(a, b) * w * (jump && !plainShip && api.quick ? api.quick() : 1) * 24 / n)) : 1), f: n * burn(c, jump) * w }; }
+  const lace = () => S().seen.laced ? .5 : 1, burn = (c, jump) => (2 + c * .1) / 3 * (jump ? 2 : 1) * api.fuelMul() / (plainShip ? MYSHIP.burn : 1);
+  function leg(a, b, c) { if (a === b) return { h: 0, f: 0 }; const jump = sysOf(a) !== sysOf(b), n = Math.max(1, Math.ceil(hopH(a, b) * lace())), w = jump && !plainShip && api.warp ? api.warp() : 1; const sp = plainShip ? 1 : MYSHIP.fast; return { h: jump ? n * Math.max(1, Math.round(jumpDays(a, b) * w * (!plainShip && api.quick ? api.quick() : 1) * sp * 24 / n)) : Math.max(1, Math.ceil(n * sp)), f: n * burn(c, jump) * w }; }
   let plainShip = 0; // set while a price is worked out: a quickiron drive makes the trip shorter, and the pay stays the same
   function route(stops, from, on, now) { // now: with the crew's speed switches as they are. everything still to do, from where the ship is now, or from a given world
     let at = from, c = cargoT() + (on || 0), h = 0, f = 0, r = 0; const legs = [], sw = l => { if (!now || !api.pace) return l; const p = api.pace(l.f, r); r += p.res; return { h: l.h * p.k, f: p.main, r: p.res }; };
-    if (!at) { const F = S().flight; at = base(); if (F && F.leg !== 'out') { const n = F.total - F.h, l = sw({ h: n * (F.step || 1), f: n * burn(c, F.jump) }); h = l.h; f = l.f; } else if (S().phase === 'space') { const l = sw({ h: S().eta, f: S().eta * burn(c, 0) }); h = l.h; f = l.f; } }
+    if (!at) { const F = S().flight; at = base(); if (F && F.leg !== 'out') { const n = F.total - F.h, l = sw({ h: n * (F.step || 1), f: n * burn(c, 0) * (F.mul || 1) }); h = l.h; f = l.f; } else if (S().phase === 'space') { const l = sw({ h: S().eta, f: S().eta * burn(c, 0) }); h = l.h; f = l.f; } }
     for (const s of stops) { const w = worldOf(s.p), l = sw(leg(at, w, c)); h += l.h + 1; f += l.f; c = Math.max(0, c + (s.t || 0)); legs.push({ h: Math.round((legs.length ? l.h : h - 1)), f: Math.round(legs.length ? l.f : f), r: Math.ceil(legs.length ? l.r || 0 : r) }); at = w; }
     return { h: Math.round(h), f: Math.max(0, Math.round(f)), r: Math.ceil(r), legs };
   }

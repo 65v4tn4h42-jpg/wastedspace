@@ -7,7 +7,7 @@ window.RimYard = a => {
   const S = () => a.S, D = 24, r1 = n => +n.toFixed(1), r10 = n => Math.round(n / 10) * 10, cl = (v, x, y) => Math.max(x, Math.min(y, v)), pick = l => l[Math.floor(Math.random() * l.length)];
   const HANDS = ['S', 'I', 'J', 'T'], CREW = a.CREW, vol = u => `${M3(u)} m³`;
   const st = () => S().up = S().up || { fit: {}, crop: 'greens', grew: S().t, water: 0, wet: S().t };
-  const has = k => !!(S() && S().up && S().up.fit[k]);
+  const has = k => !!(S() && S().up && S().up.fit[k]) || k === 'guns' && !!MYSHIP.guns; // some ships come with guns (fleet.js)
   const sh = () => S() && S().up && S().up.sh || null, trip = () => sh() && sh().trip, rent = () => sh() && sh().rent;
   // Anybody aboard can go: the crew under S I J T, hired people and the cook under their own key. A post counts as away while the person hired into it is.
   const M = () => a.mates && a.mates(), off = id => { const t = trip(); return !!t && (t.who.includes(id) || !!CREW[id] && id !== 'C' && !!M() && !!M().at(id) && t.who.includes(M().at(id))); };
@@ -73,13 +73,13 @@ window.RimYard = a => {
   /* --------------------------------------------------------- guns and hull */
   const gunner = () => a.life().aboard('J') ? 'J' : a.life().aboard('S') ? 'S' : 'C';
   function ambushOpts() {
-    if (!has('guns')) return []; const g = gunner(), p = a.chance(has('rail') ? 62 : 48, 9, a.sk(g, 'Shooting')), N = CREW[g].name;
+    if (!has('guns')) return []; const g = gunner(), p = cl(a.chance(has('rail') ? 62 : 48, 9, a.sk(g, 'Shooting')) + (MYSHIP.gun || 0), 5, 95), N = CREW[g].name;
     return [{ t: has('rail') ? 'Fire the rail gun' : 'Fire the deck guns', gad: has('rail') ? 'up:rail' : 'up:guns', need: [g], odds: p, re: { J: 1 }, fn: () => { const r = a.check([g], p, 'gunnery'); if (r.ok) { S().crates++; a.note('+1 spare', 'p'); a.mood('J', 5); a.travel('Drove off scavs with the deck guns'); return a.outcome({ who: [g], name: N, roll: r.txt, txt: 'The first shot takes an engine off one of them. They cut the cables and run. <em>You pick up what they leave behind.</em>' }); }
       if (has('hull')) { a.travel('Scavs shot at the hull and gave up'); return a.outcome({ who: [g], name: N, roll: r.txt, txt: 'Our shots miss, and theirs hit. <em>But they just bounce off the new hull.</em> After a while the scavs give up and leave.' }); }
       S().press = Math.min(S().press, 80); a.part('clamps', -8); a.travel('Lost a gunfight with scavs. The hull is leaking'); a.outcome({ who: [g], name: N, roll: r.txt, txt: 'They\'re faster than our guns. They put a hole in the hold, take some shots back, and leave. We\'re losing air.' }); } }];
   }
   function patrolOpts() {
-    if (!has('rail')) return []; const g = gunner(), p = a.chance(40, 9, a.sk(g, 'Shooting'));
+    if (!has('rail')) return []; const g = gunner(), p = cl(a.chance(40, 9, a.sk(g, 'Shooting')) + (MYSHIP.gun || 0), 5, 95);
     return [{ t: 'Fire the rail gun at them', gad: 'up:rail', sub: 'You\'ll be wanted by the Core, whatever happens', need: [g], odds: p, re: { J: 1, S: -1, I: -1 }, fn: () => { const r = a.check([g], p, 'gunnery'); S().shipDesig = 'Wanted by the Core'; a.note('Ship: Wanted', 'n'); a.mood('I', -8); a.mood('S', -5); a.markNew('SHIP');
       if (r.ok) { a.travel('Shot out the engines of a Core cutter. Wanted'); a.news('A Core cutter was found drifting without engines. The crew are alive, and they have a description of the ship'); return a.outcome({ who: [g], name: CREW[g].name, roll: r.txt, txt: 'One shot goes straight through both of their engines. The cutter goes dark, and its crew are alive. <em>Everyone in the Core will be looking for us now.</em>' }); }
       a.part('reactor', -20); a.part('nav', -15); a.travel('Fired on a Core cutter and missed. Wanted'); a.outcome({ who: [g], name: CREW[g].name, roll: r.txt, txt: 'The shot misses, and they fire back. Sol gets us away, but we\'re badly damaged. <em>They know exactly who we are.</em>' }); } }];
@@ -240,7 +240,7 @@ window.RimYard = a => {
   const state = () => { const s = sh(), x = out(), back = () => S().t >= x.until ? 'coming in' : `back in ${span(x.until - S().t)}`; return !s ? '' : trip() ? a.cap(back()) : rent() ? `Rented, ${back()}` : 'Docked'; };
   // two small buttons under the ships in range
   function foot(b) { const s = sh(), x = out(); return (s ? b('yard:shuttle', SHUT, x ? S().t >= x.until ? '!' : span(x.until - S().t).replace(/ (h|days)/, (m, u) => u[0]) : '', `The ${s.name}. ${state()}`, s.wear < 40 && !x ? 'warn' : '') : '') + b('yard:', PLUS, '', 'Ship upgrades'); }
-  function bar() { const el = document.querySelector('#yardBar'); if (!el || !S()) return; const s = sh(); el.innerHTML = (s ? `<button data-go="yard:shuttle">${SHUT}<b>${s.name}</b><small>${state()}</small></button>` : '') + `<button data-go="yard:">${PLUS}<b>Ship upgrades</b><small>${KEYS.filter(has).length} of ${KEYS.length} fitted</small></button>`; }
+  function bar() { const el = document.querySelector('#yardBar'); if (!el || !S()) return; const s = sh(); el.innerHTML = (s ? `<button data-go="yard:shuttle">${SHUT}<b>${s.name}</b><small>${state()}</small></button>` : '') + `<button data-go="yard:">${PLUS}<b>Ship upgrades</b><small>${KEYS.filter(has).length} of ${KEYS.length} fitted</small></button><button data-go="fleet:">${SHUT}<b>Our ships</b><small>${MYSHIP.id === 'hauler' ? 'Hauler' : MYSHIP.n}${a.fleet() && a.fleet().kept().length ? ` and ${a.fleet().kept().length} more` : ''}</small></button>`; }
   const act = (k, t, no) => `<p>${no ? `<span class="mute">${t}. ${no}</span>` : a.A('up_' + k, t + ' ▸')}</p>`;
   function shuttlePage() {
     const s = sh(), t = trip(), r = rent(); if (!s) return page();
@@ -252,7 +252,7 @@ window.RimYard = a => {
   }
   function page() {
     const s = st(), on = KEYS.filter(has), l = KEYS.filter(k => !has(k) && (!UP[k].late || known())), Y = a.towns().filter(a.yard);
-    return a.sec('Ship upgrades') + (on.length ? on.map(k => k === 'shuttle' ? `<p>▸ ${a.A('yard:shuttle', `The ${sh().name}`)} <span class="mute">${state().toLowerCase()}</span></p>` : `<p>▸ ${a.A('see:up:' + k, UP[k].n)}. <span class="mute">${k === 'water' ? `${vol(s.water)} of ${vol(TANK)} in the tank. Your stores last longer, and dry towns buy the rest.` : k === 'green' ? `Grows ${vol(yields())} of ${CROP[s.crop][0].toLowerCase()} a day${has('water') ? '' : ', or twice that with a water maker'}.` : UP[k].does}</span></p>` + (k === 'green' ? `<p class="crops">${Object.keys(CROP).map(c => c === s.crop ? `<b>${CROP[c][0]}</b>` : a.A('up_crop:' + c, CROP[c][0])).join('')}</p>` : '')).join('') : '<p class="mute">Nothing fitted yet.</p>') +
+    return `<p>${a.A('fleet:', `${MYSHIP.id === 'hauler' ? 'Our hauler' : MYSHIP.n}, and other ships ▸`)}</p>` + a.sec('Ship upgrades') + (on.length ? on.map(k => k === 'shuttle' ? `<p>▸ ${a.A('yard:shuttle', `The ${sh().name}`)} <span class="mute">${state().toLowerCase()}</span></p>` : `<p>▸ ${a.A('see:up:' + k, UP[k].n)}. <span class="mute">${k === 'water' ? `${vol(s.water)} of ${vol(TANK)} in the tank. Your stores last longer, and dry towns buy the rest.` : k === 'green' ? `Grows ${vol(yields())} of ${CROP[s.crop][0].toLowerCase()} a day${has('water') ? '' : ', or twice that with a water maker'}.` : UP[k].does}</span></p>` + (k === 'green' ? `<p class="crops">${Object.keys(CROP).map(c => c === s.crop ? `<b>${CROP[c][0]}</b>` : a.A('up_crop:' + c, CROP[c][0])).join('')}</p>` : '')).join('') : '<p class="mute">Nothing fitted yet.</p>') +
       (l.length ? a.sec('A yard can fit') + l.map(k => `<p>${UP[k].n} <b class="upc">${UP[k].cr} cr${need(k)}</b><br><span class="mute">${UP[k].does}${UP[k].after && !has(UP[k].after) ? ' Needs deck guns first.' : ''}</span></p>`).join('') + a.sec('Yards near here') + (Y.length ? Y.map(k => `<p>▸ ${a.A('place:' + k, a.PLACES[k].name)} <span class="mute">${a.WORLDS[a.worldOf(k)].name}</span></p>`).join('') : '<p class="mute">None in this star system.</p>') : '') + `<p>${a.A('bay:build', 'Make the cargo holds bigger ▸')}</p>`;
   }
   const detail = id => id === 'shuttle' ? shuttlePage() : page();

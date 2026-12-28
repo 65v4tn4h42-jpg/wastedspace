@@ -14,7 +14,7 @@ root.RimNeeds = function (a) {
   const st = () => S().needs = S().needs || { t: S().t, pay: S().t + 5 * 24, owed: 0, half: 0, day: Math.floor(S().t / 24) };
   const crew = () => Object.keys(S().crew).filter(i => i !== 'C' && !S().crew[i].gone);
   const wage = id => S().crew[id] && S().crew[id].wage || WAGE[id] || 11;
-  const payroll = () => crew().reduce((n, i) => n + wage(i), 0) + (gal() ? gal().wages() : 0) + (mt() ? mt().wages() : 0);
+  const payroll = () => crew().reduce((n, i) => n + wage(i), 0) + (gal() ? gal().wages() : 0) + (mt() ? mt().wages() : 0) + MYSHIP.keep; // and what the ship costs to run
   const out = i => !!(a.yard && a.yard() && a.yard().off(i)); // away with the shuttle
   const mouths = () => 1 + crew().filter(i => !out(i)).length + (gal() ? gal().mouths() : 0) + (mt() ? mt().mouths() : 0) + (pd() ? pd().mouths() : 0) + (S().pass ? 1 : 0) + (S().life && S().life.bee ? 1 : 0) + S().jobs.filter(j => j.g && !j.done && j.g.k === 'rider').length;
   const rate = () => mouths() * EAT * (st().half ? .5 : 1) * (gal() ? gal().saves() : 1) * (a.yard && a.yard() ? a.yard().eats() : 1);
@@ -39,7 +39,7 @@ root.RimNeeds = function (a) {
 
   // Who lives aboard, in the order of their bunks: the captain, the crew, a hired cook, then passengers.
   // John, 2026-12-27: no crew contentment number on the console, show the living quarters and who is in them.
-  const BUNKS = 8, EMPTY = '<svg viewBox="0 0 36 46"><path d="M5 33h26v5H5zM8 33v-4h8v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+  const EMPTY = '<svg viewBox="0 0 36 46"><path d="M5 33h26v5H5zM8 33v-4h8v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
   const GUEST = '<svg viewBox="0 0 36 46"><circle cx="18" cy="18" r="7"/><path d="M5 46c0-12 5-18 13-18s13 6 13 18z"/></svg>';
   function residents() {
     const G = S(), g = gal(), ck = g && g.chef(), l = [{ n: 'You', role: 'Captain', face: a.face('C') }];
@@ -54,8 +54,8 @@ root.RimNeeds = function (a) {
     return l;
   }
   const bunk = r => r ? `<i class="bunk ${r.guest ? 'gst' : r.out ? 'gone' : ''}">${r.face || GUEST}</i>` : `<i class="bunk mt">${EMPTY}</i>`;
-  function quarters() { const l = residents(), over = l.length > BUNKS, show = over ? l.slice(0, BUNKS - 1) : l;
-    return `<span class="bunks">${show.map(bunk).join('')}${over ? `<i class="bunk more">+${l.length - show.length}</i>` : Array(BUNKS - l.length).fill(0).map(() => bunk()).join('')}</span>`; }
+  function quarters() { const l = residents(), n = Math.min(8, MYSHIP.bunks), over = l.length > n, show = over ? l.slice(0, n - 1) : l; // eight fit on the glass
+    return `<span class="bunks">${show.map(bunk).join('')}${over ? `<i class="bunk more">+${l.length - show.length}</i>` : Array(n - l.length).fill(0).map(() => bunk()).join('')}</span>`; }
 
   /* ---------------------------------------------------------- the clock */
   function ask(ev) { const f = S().flight, s = st(); if (f && !f.queue.includes(ev)) { f.queue.push(ev); return true; } s.wait = s.wait || []; if (!s.wait.includes(ev)) s.wait.push(ev); return false; }
@@ -133,10 +133,10 @@ root.RimNeeds = function (a) {
         (a.debt() ? row('Debts', `<span class="warn">${a.debt()} cr</span>`) : '') + sec('A week each') + crew().map(i => row(a.name(i), `${wage(i) * 7} cr`)).join('') + (gal() && gal().chef() ? row(gal().nameOf(gal().chef()), `${gal().wages() * 7} cr`) : '') + (mt() ? mt().pays().map(([n, w]) => row(n, `${w * 7} cr`)).join('') : '') +
         (s.owed && G.credits >= s.owed ? `<p>${a.A('need_pay:', 'Pay what is late ▸')}</p>` : ''); }
     if (id === 'crew') { const r = ready();
-      const l = residents(), free = BUNKS - l.length;
+      const l = residents(), free = MYSHIP.bunks - l.length;
       return sec('Living quarters') + (a.danger() ? a.danger().rows() : '') + (mt() ? mt().learned() : '') + r.empty.map(p => `<p class="bad">No ${p} aboard.</p>`).join('') + (starving() ? '<p class="bad">Everyone is hungry. All skills are a grade worse.</p>' : '') +
         l.map(x => `<div class="res">${bunk(x)}<span>${x.go ? a.A(x.go, x.n) : x.n}<small>${x.role}</small></span></div>`).join('') +
-        `<p class="mute">${free > 0 ? `${free} of ${BUNKS} bunks free.` : free ? 'More people than bunks. Some of them sleep in the hold.' : 'Every bunk is taken.'}</p><p>${a.A('see:cabins', 'See who sleeps where ▸')}</p>` + (mt() ? mt().page() : ''); }
+        `<p class="mute">${free > 0 ? `${free} of ${MYSHIP.bunks} bunks free.` : free ? 'More people than bunks. Some of them sleep in the hold.' : 'Every bunk is taken.'}</p><p>${a.A('see:cabins', 'See who sleeps where ▸')}</p>` + (mt() ? mt().page() : ''); }
     return '';
   }
   function click(k) {
@@ -149,11 +149,11 @@ root.RimNeeds = function (a) {
   function gauges() {
     const s = st(), G = S(), r = ready(), n = residents().length, d = days(), wk = payroll() * 7, h = toPay(), b = bill();
     return [
-      { id: 'crew', t: 'Quarters', html: quarters(), say: residents().map(x => x.n).join(', '), cls: r.empty.length || a.danger() && a.danger().worst() ? 'r' : '', line: a.danger() && a.danger().worst() ? a.danger().worst() : r.empty.length ? `No ${r.empty[0]}` : n > BUNKS ? `${n} in ${BUNKS} bunks` : `${n} of ${BUNKS} bunks` },
+      { id: 'crew', t: 'Quarters', html: quarters(), say: residents().map(x => x.n).join(', '), cls: r.empty.length || a.danger() && a.danger().worst() ? 'r' : '', line: a.danger() && a.danger().worst() ? a.danger().worst() : r.empty.length ? `No ${r.empty[0]}` : n > MYSHIP.bunks ? `${n} in ${MYSHIP.bunks} bunks` : `${n} of ${MYSHIP.bunks} bunks` },
       { id: 'food', t: 'Food', big: G.cargo.stores >= 9.95 ? Math.round(G.cargo.stores * 10) : +(G.cargo.stores * 10).toFixed(1), unit: 'm³', pct: Math.min(100, d / 14 * 100), cls: d < 2.5 ? 'r' : d < 5 ? 'a' : '', line: starving() ? 'Nothing left' : `${dayT(Math.floor(d))}${s.half ? ', half rations' : ' left'}`, grade: gal() ? gal().grade() : '' },
       { id: 'money', t: 'Money', big: G.credits.toLocaleString(), unit: '', pct: wk ? Math.min(100, Math.max(0, G.credits / (wk * 6) * 100)) : 100, cls: s.owed || (G.credits < b && h < 48) ? 'r' : G.credits < b ? 'a' : '', line: s.owed ? `Owe crew ${s.owed}` : wk ? `${b} due ${h < 24 ? 'today' : `in ${Math.ceil(h / 24)} d`}` : 'Nobody to pay' },
     ];
   }
-  return { BUNKS, st, crew, wage, rate, room, weigh, m3, vol, free, fed: () => { st().dry = 0; }, foodX, payroll, mouths, days, feed, settle, ready, residents, skill, starving, daily, foodOpts, service, foodHead: () => gal().head(), detail, click, gauges, sells, price, bill, posts, events: { payday, hungry } };
+  return { get BUNKS() { return MYSHIP.bunks; }, st, crew, wage, rate, room, weigh, m3, vol, free, fed: () => { st().dry = 0; }, foodX, payroll, mouths, days, feed, settle, ready, residents, skill, starving, daily, foodOpts, service, foodHead: () => gal().head(), detail, click, gauges, sells, price, bill, posts, events: { payday, hungry } };
 };
 })(typeof window !== 'undefined' ? window : globalThis);

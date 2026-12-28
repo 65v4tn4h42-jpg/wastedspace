@@ -250,7 +250,7 @@ window.RimInv = api => {
   }
   /* the reserve tank and the kick */
   const resMax = () => !has('reserve') ? 0 : good('reserve') ? 40 : 25, resNow = () => has('reserve') ? st().res || 0 : 0, reserve = () => ({ has: has('reserve'), now: Math.round(resNow()), max: resMax() });
-  const room = () => resMax() - resNow(), full = () => S().fuel >= 100;
+  const room = () => resMax() - resNow(), full = () => S().fuel >= TANK;
   // Quickiron is only called by its name once the captain has heard of it.
   const metal = () => api.knows('quick') || S().cargo.quick > 0 || has('reserve') ? 'quickiron' : 'a rare metal';
   // Tobiah can make more from normal fuel and a cubic meter of quickiron. Yards sell it ready made, and ordinary pumps don't.
@@ -312,7 +312,7 @@ window.RimInv = api => {
   }
   function fillGas() { const c = S().cargo; if (!(c.gas >= 1) || bottles() >= 3) return; c.gas = +(c.gas - 1).toFixed(1); st().bottles = 3; travel('Filled the kick bottles from the brightgas in the hold'); alert('Kick bottles full', 3000); refresh(); }
   function dry() { // the main tank is empty in the middle of a burn
-    const S1 = S(), o = [], f = S1.flight, go = n => { S1.fuel = Math.min(100, S1.fuel + n); }; if (S1.fuel > 0 || !f || f.h >= f.total) return;
+    const S1 = S(), o = [], f = S1.flight, go = n => { S1.fuel = Math.min(TANK, S1.fuel + n); }; if (S1.fuel > 0 || !f || f.h >= f.total) return;
     if (resNow() > 0) { const l = api.leg(), p = l && withOn('reserve', () => pace(l.n)); o.push({ t: 'Switch to the reserve', gad: 'reserve', sub: `Half speed. ${p && p.main < .5 ? 'It\'s enough to get us there' : 'It won\'t get us all the way'}`, icon: 'fuel', cost: `${Math.round(resNow())} m³ left`, re: { S: 1, T: 1 }, fn: () => { drive('reserve'); mood('S', 2); travel('Ran dry. Switched to the reserve'); outcome({ who: ['T'], name: api.name('T'), txt: 'There\'s a long wait, and then the engine starts again, much quieter. <em>We\'re moving, at half speed.</em>' }); } }); }
     if (has('burner')) o.push({ t: 'Feed the scrap burner', gad: 'burner', sub: `+${good('burner') ? 12 : 7} m³`, icon: 'crate', cost: `1 of ${S1.crates}`, dis: !S1.crates, fn: () => { S1.crates--; go(good('burner') ? 12 : 7); outcome({ who: ['T'], name: api.name('T'), txt: 'It makes a lot of black smoke, but it works. The galley will smell for a week.' }); } });
     if (!S1.dark) o.push({ t: 'Call for a fuel boat', sub: '+15 m³, and they charge a lot', icon: 'coin', cost: '320 cr', dis: S1.credits < 320, fn: () => { api.money(-320); api.hours(6); go(15); travel('Ran dry. Paid a fuel boat to come out'); outcome({ txt: 'You wait six hours. Then they turn up with a hose and a bill.' }); } });
@@ -443,7 +443,7 @@ window.RimInv = api => {
   function act(k) {
     const s = st(), S1 = S();
     if (KIND[k].startsWith('tog')) { if (SPEED.includes(k)) { if (!on(k) && k === 'reserve' && resNow() <= 0) return alert('The reserve is empty', 2500); drive(on(k) ? '' : k); } else s.on[k] = on(k) ? 0 : 1; alert(`${LABEL[k][0]} ${on(k) ? 'on' : 'off'}`, 2500); }
-    else if (k === 'burner') { if (!S1.crates) alert('No spares to burn', 2500); else if (S1.fuel >= 100) alert('Tank is full', 2500); else { const g = good(k) ? 12 : 7; S1.crates--; S1.fuel = cl(S1.fuel + g, 0, 100); travel('Fed a crate of spares to the scrap burner'); alert(`Fuel +${g} m³`, 2500); } }
+    else if (k === 'burner') { if (!S1.crates) alert('No spares to burn', 2500); else if (S1.fuel >= TANK) alert('Tank is full', 2500); else { const g = good(k) ? 12 : 7; S1.crates--; S1.fuel = cl(S1.fuel + g, 0, TANK); travel('Fed a crate of spares to the scrap burner'); alert(`Fuel +${g} m³`, 2500); } }
     else if (k === 'still') { if (!s.tonic) alert('No tonic. One is ready at each new world', 3000); else pourTonic(); }
     else if (k === 'kick') { const f = S1.flight;
       if (!bottles()) alert('No kick bottles. Yards fill them', 3000); else if (!f || f.hold || api.busy()) alert('Kick only works under way', 2500); else if (f.kick) return;
