@@ -81,7 +81,8 @@ root.RimGalley = function (a) {
 
   /* ------------------------------------------------------------- the cook */
   const chef = () => st().chef && CHEF[st().chef] ? st().chef : '';
-  const cook = () => chef() || (st().cook && on(st().cook) ? st().cook : '');
+  const out = () => !!(chef() && a.yard && a.yard() && a.yard().off(chef())); // the hired cook is away with the shuttle
+  const cook = () => chef() && !out() ? chef() : (st().cook && on(st().cook) ? st().cook : '');
   const nameOf = id => !id ? '' : CHEF[id] ? CHEF[id].n.split(' ')[0] : id === 'C' ? 'You' : a.name(id);
   const skillsOf = id => { const g = st(); return g.sk[id] = g.sk[id] || { ...(CHEF[id] ? CHEF[id].sk : START[id]) }; };
   const lv = k => cook() ? skillsOf(cook())[k] : 0;
@@ -91,7 +92,7 @@ root.RimGalley = function (a) {
   const well = () => meals() === 'A' && st().great >= 2, sick = () => st().dull >= 12;
   const saves = () => 1 - .06 * lv('thrift'); // how much less gets eaten
   const skill = (id, k) => { if (!S().crew[id]) return 0; const m = k && k === main(id); return (m && well() ? 1 : 0) + (m && cook() === id && id !== 'C' ? -1 : 0) + (sick() ? -1 : 0); };
-  const mouths = () => chef() ? 1 : 0, wages = () => chef() ? CHEF[chef()].wage : 0;
+  const mouths = () => chef() && !out() ? 1 : 0, wages = () => chef() ? CHEF[chef()].wage : 0;
   const cooked = n => { const g = st(); if (!cook()) return; g.xp += n; const all = Object.values(skillsOf(cook())).reduce((x, y) => x + y, 0), need = 3 + all * .7; if (g.xp >= need && !g.up && Object.values(skillsOf(cook())).some(v => v < 5)) { g.xp = 0; g.up = cook(); a.alert(`${nameOf(cook())} ${cook() === 'C' ? 'have' : 'has'} learned a cooking skill`); a.markNew('STATUS'); } };
 
   /* ------------------------------------------------------------ each day */
@@ -224,10 +225,10 @@ root.RimGalley = function (a) {
   const isChef = id => !!id && chef() === id, img = k => root.RimPortrait ? root.RimPortrait.uri('cook_' + k, CHEF[k].look) : '', cm = () => st().cm === undefined ? 60 : st().cm;
   const pic = k => CHEF[k] && img(k) ? `background-image:url(${img(k)});background-size:142%;background-position:50% 34%;` : '', figure = k => CHEF[k] && img(k) ? { url: img(k), full: false } : null;
   const col = v => v >= 60 ? '#7fe6f0' : v >= 35 ? '#ffc65a' : '#ff6a4a';
-  const now = () => { const h = S().t % 24; return S().press < 100 ? 'In a suit, waiting for air' : N().starving() ? 'Has nothing to cook' : busyWith(chef()) || (h >= 22 || h < 6 ? 'Asleep' : h < 11 ? 'Checking the stores' : 'Getting supper ready'); };
+  const now = () => { const h = S().t % 24; return out() ? a.yard().doing(chef()) : S().press < 100 ? 'In a suit, waiting for air' : N().starving() ? 'Has nothing to cook' : busyWith(chef()) || (h >= 22 || h < 6 ? 'Asleep' : h < 11 ? 'Checking the stores' : 'Getting supper ready'); };
   const faceOf = k => `<div class="face npc pic" style="--p:${cm()};--c:${col(cm())};${pic(k)}" title="${CHEF[k].n}"></div>`;
   function crewIcon() { const k = chef(); if (!k) return ''; person(k); const up = st().up === k, t = `${CHEF[k].n}, ship's cook. ${now()}. ${up ? 'Learned a skill. Choose which' : a.moodWord(cm())}`;
-    return `<button data-go="crew:${k}" data-crew="${k}" title="${t}" aria-label="${t}">${faceOf(k)}<span ${cm() < 45 ? `style="color:${col(cm())}"` : ''}>${nameOf(k)}</span></button>`; }
+    return `<button data-go="crew:${k}" data-crew="${k}" class="${out() ? 'gone' : ''}" title="${t}" aria-label="${t}">${faceOf(k)}<span ${cm() < 45 ? `style="color:${col(cm())}"` : ''}>${nameOf(k)}</span></button>`; }
   // a skill to choose, for whoever cooks: the sign on their face, and the first line of their profile
   const upFor = id => { const g = st(); return !!g.up && g.up === id && g.up === cook(); }, learnOpt = id => upFor(id) ? [{ t: 'Choose a skill to improve', sub: 'Cooking', icon: 'pot', fn: learned }] : [];
   function profile(k) {
@@ -249,7 +250,7 @@ root.RimGalley = function (a) {
   // The intercom. They are aboard, so it works with the ID off and with no signal.
   // from: where Back goes on the first page. Otherwise it is their profile. Back and End call themselves come from card().
   function call(k, again, from) {
-    if (!isChef(k)) return; person(k); from = from || (() => profile(k)); const c = CHEF[k], first = nameOf(k), g = st(), told = S().t - (g.thx === undefined ? -99 : g.thx) < 24, T = a.talk(), own = txt => a.outcome({ who: [{ id: k }], name: c.n, sub: 'Intercom', txt, nav: 1, then: () => call(k, 1, from) });
+    if (!isChef(k)) return; if (out()) return a.alert(`${nameOf(k)} is away with the shuttle`, 3000); person(k); from = from || (() => profile(k)); const c = CHEF[k], first = nameOf(k), g = st(), told = S().t - (g.thx === undefined ? -99 : g.thx) < 24, T = a.talk(), own = txt => a.outcome({ who: [{ id: k }], name: c.n, sub: 'Intercom', txt, nav: 1, then: () => call(k, 1, from) });
     const W = a.words(), hi = cm() < 30 ? '"Yes, captain?" They don\'t sound happy.' : again ? '"Anything else?"' : W.join(c.hello, W.opener(k)), lacks = Object.keys(GROUP).filter(x => !kinds().includes(x)).map(x => ({ staple: 'bread and grain', meat: 'meat', green: 'greens', fruit: 'fruit', spice: 'spices' })[x]);
     a.card({ call: { id: k, from, back: () => call(k, 1, from) }, back: from, leave: 1, who: [{ id: k }], name: c.n, sub: `Intercom · ${now().toLowerCase()}`, q: hi, close: true, opts: [
       ...(T && T.ready(k) ? [{ t: 'Talk', sub: 'Say anything you like, and they\'ll answer', icon: 'talk', fn: () => T.open(k, hi, 1) }] : []),
@@ -286,7 +287,7 @@ root.RimGalley = function (a) {
   // supper as an answer to somebody's trouble, see solve.js
   const source = () => { const c = cook(); if (!c || !'ABC'.includes(meals()) || total() < .5) return []; const t = lv('table'), q = lv('cook'); return [{ id: 'galley:supper', n: `${c === 'C' ? 'your' : nameOf(c) + '\'s'} cooking`, c: c === 'C' ? 'A hot supper' : `${nameOf(c)}'s cooking`, sub: 'A hot meal for everyone', props: { food: 3, gift: q >= 3 ? 2 : 1, ...(t >= 2 ? { talk: Math.min(3, t - 1), calm: 1 } : {}) }, cost: '4 m³', take: () => { eat(.4); a.note('−4 m³ food', 'n'); cooked(1); } }]; };
 
-  return { CHEF, mood: () => cm(), setMood: (k, d) => { const g = st(); g.cm = cl(cm() + d, 0, 100); }, up: upFor, learnOpt, brief: k => `You are NOT at your home town now. The captain hired you as the ship's cook and you live aboard their ship. This is the ship's intercom, not a radio call from far away, and it is a clear line. You are paid ${CHEF[k].wage} credits a day. You feel ${a.moodWord(cm()).toLowerCase()} about the job. ${CHEF[k].past} The food aboard would last about ${Math.floor(N().days())} days, and the meals are ${N().starving() ? 'nothing, because there is no food' : WORD[meals()].toLowerCase()}. ${lackLine()}`, about, isChef, crewIcon, profile, call, pic, figure, faceOf, st, FOOD, GROUP, CHEF, SKILL, sync, eat, arrive, stock, kinds, score, grade, meals, cook, chef, nameOf, lv, skill, saves, mouths, wages, paid, day, page, pantry, click, line, pill, head, market, pins, crewOpts, assign, hire, supper, learned, open, source, tags, doing: busyWith, plainCost, PLAIN, LOCAL, land, well, sick,
+  return { CHEF, out, mood: () => cm(), setMood: (k, d) => { const g = st(); g.cm = cl(cm() + d, 0, 100); }, up: upFor, learnOpt, brief: k => `You are NOT at your home town now. The captain hired you as the ship's cook and you live aboard their ship. This is the ship's intercom, not a radio call from far away, and it is a clear line. You are paid ${CHEF[k].wage} credits a day. You feel ${a.moodWord(cm()).toLowerCase()} about the job. ${CHEF[k].past} The food aboard would last about ${Math.floor(N().days())} days, and the meals are ${N().starving() ? 'nothing, because there is no food' : WORD[meals()].toLowerCase()}. ${lackLine()}`, about, isChef, crewIcon, profile, call, pic, figure, faceOf, st, FOOD, GROUP, CHEF, SKILL, sync, eat, arrive, stock, kinds, score, grade, meals, cook, chef, nameOf, lv, skill, saves, mouths, wages, paid, day, page, pantry, click, line, pill, head, market, pins, crewOpts, assign, hire, supper, learned, open, source, tags, doing: busyWith, plainCost, PLAIN, LOCAL, land, well, sick,
     icon: '<svg viewBox="0 0 32 32" fill="none" stroke="#ffe6b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14h20v8a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4zM3 15h3M26 15h3M12 10c-1.500-2 1.500-3 0-5.500M20 10c-1.500-2 1.500-3 0-5.500"/></svg>' };
 };
 })(typeof window !== 'undefined' ? window : globalThis);

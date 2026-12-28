@@ -88,6 +88,7 @@
     const inPost = (h, id) => Object.keys(h.on).find(k => h.on[k].post === id) || '';
     const at = id => S() ? inPost(st(), id) : '', is = k => !!k && !!HANDS[k] && !!S() && !!st().on[k], all = () => S() ? Object.keys(st().on).filter(k => HANDS[k]) : [], extra = () => all().filter(k => !st().on[k].post);
     const first = k => HANDS[k] ? HANDS[k].n.split(' ')[0] : k === 'C' ? 'You' : a.name(k);
+    const out = k => !!(a.yard && a.yard() && a.yard().off(k)); // away with the shuttle
     const mood = k => { const o = st().on[k]; return !o ? 60 : o.post ? S().crew[o.post].c : o.c; };
     const setMood = (k, d) => { const o = st().on[k]; if (!o) return; if (o.post) S().crew[o.post].c = cl(S().crew[o.post].c + d, 0, 100); else o.c = cl(o.c + d, 0, 100); };
     const aboard = id => id === 'C' || IDS.includes(id) && L() && L().aboard(id);
@@ -99,14 +100,17 @@
     const grown = (id, k) => (st().grow[id] || {})[k] || 0;
     const base = (id, k) => HANDS[id] ? HANDS[id].sk[k] || 0 : COOK[id] ? COOK[id][k] || 0 : id === k ? CREW[id].skills[main(id)] : CREW[id] && CREW[id].skills[k] || (START[id] || {})[k] || 0;
     const grade = (id, k) => Math.min(5, base(id, k) + (CREW[id] && id === k ? grown(id, main(id)) : grown(id, k)));
-    const cook = () => G() && G().chef() || '', people = () => [...['C', ...IDS].filter(aboard), ...all(), ...(cook() ? [cook()] : [])];
+    const cook = () => G() && G().chef() || '', people = () => [...['C', ...IDS].filter(aboard), ...[...all(), ...(cook() ? [cook()] : [])].filter(k => !out(k))];
     const craft = k => S() ? people().reduce((n, i) => Math.max(n, grade(i, k)), 0) : 0;
     // somebody aboard who knows a post's work without holding the post
     const others = id => people().filter(i => i !== id && i !== 'C' && !(st().on[i] || {}).post && grade(i, id) > 0).sort((x, y) => grade(y, id) - grade(x, id));
     const helper = id => { const h = others(id)[0]; return h && grade(h, id) >= 3 ? h : ''; };
     // What this adds to a skill in CREW. crew.js asks relief() when the usual person isn't here.
     function skill(id, k) { if (!S() || !CREW[id] || !aboard(id)) return 0; return Math.min(5 - (CREW[id].skills[k] || 0), grown(id, k)) + (id !== 'C' && k === main(id) && helper(id) ? 1 : 0); }
-    function relief(id) { const b = CREW[id].skills[main(id)], k = at(id); if (k) return cl(grade(k, id) - b, -2, 1); const h = others(id)[0]; return h ? cl(grade(h, id) - b, -1, 0) : null; }
+    function relief(id) { const b = CREW[id].skills[main(id)], k = at(id); if (k && !out(k)) return cl(grade(k, id) - b, -2, 1); const h = others(id)[0]; return h ? cl(grade(h, id) - b, -1, 0) : null; }
+
+    // How good somebody hired is at one of the skills in CREW, for work away from the ship.
+    function knows(k, skill) { const l = IDS.filter(p => CREW[p].skills[skill] !== undefined && grade(k, p) > 0).map(p => grade(k, p) + CREW[p].skills[skill] - CREW[p].skills[main(p)]); if (skill === 'Charm') l.push(grade(k, 'M')); return cl(Math.max(0, ...l) - (l.length && a.danger() && a.danger().lv(k) ? 1 : 0), 0, 5); }
 
     // everything somebody could improve: [key, name, what it does, grade now]
     const trades = id => Object.keys(TRADE).filter(t => t !== id && grade(id, t) > 0).sort((x, y) => grade(id, y) - grade(id, x));
@@ -167,7 +171,7 @@
     // A post is empty: somebody already aboard, whoever turns up at the ramp, or nobody. crew.js calls this.
     const RAMP = { S: 'dray', I: 'low', J: 'tansey', T: 'fry' };
     function fill(id, then, only) { // only: nobody new can come, as in deep space
-      const role = TRADE[id][2].toLowerCase(), own = extra().filter(k => grade(k, id)).sort((x, y) => grade(y, id) - grade(x, id)), k = RAMP[id], c = HANDS[k], none = only || is(k) || st().lost[k], o = [];
+      const role = TRADE[id][2].toLowerCase(), own = extra().filter(k => grade(k, id) && !out(k)).sort((x, y) => grade(y, id) - grade(x, id)), k = RAMP[id], c = HANDS[k], none = only || is(k) || st().lost[k], o = [];
       for (const x of own) o.push({ t: `Give the job to ${first(x)}`, sub: `Already aboard · ${TRADE[id][0].toLowerCase()} ${LET[grade(x, id)]}`, fn: () => { post(x, id); a.travel(`${HANDS[x].n} took over as ${role}`); a.outcome({ who: [{ id: x }], name: HANDS[x].n, txt: `"All right," says ${first(x)}. "I'll do my best."`, then }); } });
       if (!none) { person(k).known = true; o.push(hireOpt(k, then, { t: `Hire ${c.n}` })); }
       o.push({ t: 'Fly short-handed', sub: 'Someone else has to do the job, and they won\'t be good at it', fn: () => { if (!at(id)) S().crew[id].gone = 1; then(); } });
@@ -177,7 +181,7 @@
     // Somebody hired has died, see danger.js. They are never looking for work again.
     function died(k, why) { person(k); unpost(k); delete st().on[k]; delete st().up[k]; st().lost[k] = S().t; const r = S().res[k]; r.dead = 1; r.known = false; r.notes.push(`Died aboard our ship. ${why}`); }
     // crew.js: somebody came home to their old post. Whoever stood in moves over, if there is a bunk.
-    function back(id) { const k = at(id); if (!k) return ''; unpost(k); S().crew[id].gone = 0; if (bunks() >= 0) return ` <em>${first(k)} hands the job back, and stays on as an extra hand.</em>`; gone(k); return ` <em>There is no bunk left for ${first(k)}, who shakes everyone's hand and leaves.</em>`; }
+    function back(id) { const k = at(id); if (!k) return ''; unpost(k); S().crew[id].gone = 0; if (bunks() >= 0 || out(k)) return ` <em>${first(k)} hands the job back, and stays on as an extra hand.</em>`; gone(k); return ` <em>There is no bunk left for ${first(k)}, who shakes everyone's hand and leaves.</em>`; }
 
     /* ---------------------------------------------------------------- in the towns */
     function pins(id) {
@@ -226,7 +230,7 @@
       if (care) { const lift = Math.ceil(care / 2) * k; for (const i of IDS) if (aboard(i) && s.crew[i].c < 60) s.crew[i].c = Math.min(60, s.crew[i].c + lift); for (const m of all()) if (mood(m) < 60) setMood(m, Math.min(lift, 60 - mood(m))); }
       const t = craft('tend'); if (t && s.flight) { const p = Object.keys(s.parts).sort((x, y) => s.parts[x] - s.parts[y])[0]; if (s.parts[p] < 90) s.parts[p] = Math.min(90, s.parts[p] + Math.ceil(t / 2) * k); }
       for (const i of people()) if (i !== cook()) learn(i, .5 * k);
-      if (s.phase === 'planet') for (const m of all()) if (mood(m) < 15) { a.msg(HANDS[m].n, 'I\'m leaving. <em>I wasn\'t being paid or fed properly.</em> Good luck.'); gone(m, `${HANDS[m].n} quit and left the ship`); }
+      if (s.phase === 'planet') for (const m of all()) if (mood(m) < 15 && !out(m)) { a.msg(HANDS[m].n, 'I\'m leaving. <em>I wasn\'t being paid or fed properly.</em> Good luck.'); gone(m, `${HANDS[m].n} quit and left the ship`); }
       if (s.flight && s.flight.leg === 'hop' && s.seen.jory && s.t - h.t0 > 3 * DAY && s.t - (h.last || -99) > 5 * DAY && !s.flight.queue.length) for (const e of ['stow', 'drift']) if (!h.done[e] && a.roll(22)) { h.last = s.t; s.flight.queue.push('mate:' + e); break; }
     }
     const paid = how => extra().forEach(k => setMood(k, [-10, -4, 4][how]));
@@ -236,24 +240,24 @@
     const pic = k => HANDS[k] && img(k) ? `background-image:url(${img(k)});background-size:142%;background-position:50% 34%;` : '', figure = k => HANDS[k] && img(k) ? { url: img(k), full: false } : null;
     const faceOf = (k, o = {}) => { const m = mood(k); return `<div class="face npc pic ${o.sm ? 'sm' : ''} ${o.off ? 'off' : ''}" style="--p:${m};--c:${col(m)};${pic(k)}" title="${HANDS[k].n}"></div>`; };
     const NOW = { S: 'Checking the course', I: 'In the infirmary', J: 'Checking the hold', T: 'In the engine room', M: 'Going over the accounts' };
-    const doing = k => { if (a.danger() && a.danger().doing(k)) return a.danger().doing(k); const h = S().t % 24, o = st().on[k]; return S().press < 100 ? 'In a suit, waiting for air' : h >= 22 || h < 6 ? 'Asleep' : NOW[o && o.post || trades(k)[0]]; };
+    const doing = k => { if (out(k)) return a.yard().doing(k); if (a.danger() && a.danger().doing(k)) return a.danger().doing(k); const h = S().t % 24, o = st().on[k]; return S().press < 100 ? 'In a suit, waiting for air' : h >= 22 || h < 6 ? 'Asleep' : NOW[o && o.post || trades(k)[0]]; };
     // hires in a post are drawn by the post's own icon, see crewBoard in game.js
-    const icons = () => extra().map(k => { person(k); const t = `${HANDS[k].n}, ${title(k).toLowerCase()}. ${doing(k)}. ${a.danger() && a.danger().flag(k) ? a.danger().flag(k)[0] : up(k) ? 'Learned a skill. Choose which' : a.moodWord(mood(k))}`; return `<button data-go="crew:${k}" data-crew="${k}" title="${t}" aria-label="${t}">${faceOf(k)}<span ${mood(k) < 45 ? `style="color:${col(mood(k))}"` : ''}>${first(k)}</span></button>`; }).join('');
-    const residents = () => extra().map(k => ({ n: first(k), role: title(k), face: faceOf(k), go: 'crew:' + k }));
+    const icons = () => extra().map(k => { person(k); const t = `${HANDS[k].n}, ${title(k).toLowerCase()}. ${doing(k)}. ${a.danger() && a.danger().flag(k) ? a.danger().flag(k)[0] : up(k) ? 'Learned a skill. Choose which' : a.moodWord(mood(k))}`; return `<button data-go="crew:${k}" data-crew="${k}" class="${out(k) ? 'gone' : ''}" title="${t}" aria-label="${t}">${faceOf(k)}<span ${mood(k) < 45 ? `style="color:${col(mood(k))}"` : ''}>${first(k)}</span></button>`; }).join('');
+    const residents = () => extra().map(k => ({ n: first(k), role: out(k) ? 'Away with the shuttle' : title(k), out: out(k), face: faceOf(k), go: 'crew:' + k }));
     const helps = k => { const o = st().on[k]; return o && o.post ? '' : IDS.filter(i => helper(i) === k).map(i => `Helps ${at(i) ? first(at(i)) : a.name(i)}, who works a grade better`).join('. '); };
     function profile(k) {
       if (!is(k)) return; person(k); a.snd.click(); const c = HANDS[k], o = st().on[k], m = mood(k), days = Math.floor((S().t - o.since) / DAY), SEC = (t, b) => b ? `<section><h5>${t}</h5>${b}</section>` : '', p = o.post ? '' : fits(k), orb = S().phase === 'orbit';
       const el = a.card({ raw: 1, close: true, html: `<div class="dos"><aside><img class="fig" src="${img(k)}" alt=""><div class="pn"><b>${c.n}</b><span>${title(k)}</span></div><p class="dnow">${days < 1 ? 'Came aboard today' : `${days} day${days > 1 ? 's' : ''} aboard`}</p><p class="dnow">${doing(k)}</p><div class="meter"><i style="width:${m}%;background:${col(m)}"></i></div><p class="dnow" style="color:${col(m)}">${a.moodWord(m)}</p><p class="dnow">Paid ${c.wage} cr a day</p></aside><main><p class="past">${c.past}</p>`
         + SEC('Skills', work(k)) + SEC('At work', helps(k) ? `<p>${helps(k)}.</p>` : '') + (aboard(c.crew[0]) ? SEC(`${a.name(c.crew[0])} says`, `<p>"${c.crew[1]}"</p>`) : '')
         + SEC('Likes · can\'t stand', `<div class="two"><ul class="plus">${c.likes.map(x => `<li>${x}</li>`).join('')}</ul><ul class="minus">${c.hates.map(x => `<li>${x}</li>`).join('')}</ul></div>`) + '</main></div>',
-        opts: [...learnOpt(k), { t: 'Call', sub: 'On the intercom', icon: 'talk', fn: () => call(k) },
+        opts: [...learnOpt(k), { t: 'Call', sub: out(k) ? 'Away with the shuttle' : 'On the intercom', dis: out(k), icon: 'talk', fn: () => call(k) },
           ...(p ? [{ t: `Make ${first(k)} the ${TRADE[p][2].toLowerCase()}`, sub: 'The post is empty', fn: () => { post(k, p); a.travel(`${c.n} took over as ${TRADE[p][2].toLowerCase()}`); profile(k); } }] : []),
-          { t: `Let ${first(k)} go`, sub: orb ? 'They leave the ship here' : 'Only in orbit around a planet', dis: !orb, fn: () => a.card({ ...who(k), q: `"You want me to leave?" says ${first(k)}.`, close: true, opts: [{ t: 'Yes. I\'m sorry', fn: () => { gone(k); a.outcome({ txt: `"All right," says ${first(k)}. "I'll get my things."` }); } }, { t: 'No, stay', fn: () => profile(k) }] }) }] });
+          { t: `Let ${first(k)} go`, sub: orb ? 'They leave the ship here' : 'Only in orbit around a planet', dis: !orb || out(k), fn: () => a.card({ ...who(k), q: `"You want me to leave?" says ${first(k)}.`, close: true, opts: [{ t: 'Yes. I\'m sorry', fn: () => { gone(k); a.outcome({ txt: `"All right," says ${first(k)}. "I'll get my things."` }); } }, { t: 'No, stay', fn: () => profile(k) }] }) }] });
       el.classList.add('dossier', 'cook'); el.dataset.crew = k; el.scrollTop = 0; a.mark(); return el;
     }
     const about = k => a.row('Role', title(k)) + a.row('Where', 'Aboard your ship') + a.row('Doing', doing(k)) + a.row('Mood', `<span style="color:${col(mood(k))}">${a.moodWord(mood(k))}</span>`) + a.row('Pay', `${HANDS[k].wage} cr a day`) + `<p>▸ ${HANDS[k].was}</p>`;
     function call(k, again, from) {
-      if (!is(k)) return; person(k); from = from || (() => profile(k)); const c = HANDS[k], m = mood(k), T = a.talk(), W = a.words(), own = txt => a.outcome({ who: [{ id: k }], name: c.n, sub: 'Intercom', txt, nav: 1, then: () => call(k, 1, from) });
+      if (!is(k)) return; if (out(k)) return a.alert(`${first(k)} is away with the shuttle`, 3000); person(k); from = from || (() => profile(k)); const c = HANDS[k], m = mood(k), T = a.talk(), W = a.words(), own = txt => a.outcome({ who: [{ id: k }], name: c.n, sub: 'Intercom', txt, nav: 1, then: () => call(k, 1, from) });
       const hi = m < 30 ? '"Yes, captain?" They don\'t sound happy.' : again ? '"Anything else?"' : W.join(c.hello, W.opener(k)), h = st(), told = S().t - (h.done['th' + k] === undefined ? -99 : h.done['th' + k]) < DAY;
       a.card({ call: { id: k, from, back: () => call(k, 1, from) }, back: from, leave: 1, who: [{ id: k }], name: c.n, sub: `Intercom · ${doing(k).toLowerCase()}`, q: hi, close: true, opts: [
         ...(T && T.ready(k) ? [{ t: 'Talk', sub: 'Say anything you like, and they\'ll answer', icon: 'talk', fn: () => T.open(k, hi, 1) }] : []),
@@ -275,10 +279,10 @@
       if (k.slice(0, 7) === 'need_up') { if (!a.busy()) choose(k.slice(7)); return true; } return false;
     }
     const PROPS = { S: { fly: 2, find: 1 }, I: { heal: 2, calm: 1 }, J: { threat: 2, lift: 2 }, T: { fix: 2, build: 1 }, M: { talk: 2, truth: 1 } };
-    const source = () => all().filter(k => !a.near || a.near(st().on[k].post || k)).map(k => ({ id: 'h:' + k, n: HANDS[k].n, c: first(k), sub: title(k), props: Object.assign({}, ...trades(k).filter(t => grade(k, t) >= 2).map(t => PROPS[t])), cost: '', take: () => learn(k, 1) })).filter(x => Object.keys(x.props).length);
+    const source = () => all().filter(k => !out(k) && (!a.near || a.near(st().on[k].post || k))).map(k => ({ id: 'h:' + k, n: HANDS[k].n, c: first(k), sub: title(k), props: Object.assign({}, ...trades(k).filter(t => grade(k, t) >= 2).map(t => PROPS[t])), cost: '', take: () => learn(k, 1) })).filter(x => Object.keys(x.props).length);
 
     for (const k in HANDS) { const W = a.words(); if (W) { W.ABOARD['m_' + k] = HANDS[k].say.map(x => [x]); W.WHO[k] = [`"I'm still looking for work, if you need ${an(TRADE[Object.keys(HANDS[k].sk)[0]][2].toLowerCase())}. <em>You know where I am.</em>"`]; } }
-    return { HANDS, TRADE, CRAFT, st, is, isChef: is, all, extra, at, first, title, mood, setMood, grade, craft, helper, skill, relief, used, up, learnOpt, choose, work, bunks, hire, fill, back, died, pins, lead: () => { const k = lead(); return k ? tell(k) : null; }, canLead: () => !!lead(), an, event, moment, daily, paid, wages: () => extra().reduce((n, k) => n + HANDS[k].wage, 0), mouths: () => extra().length, pays: () => extra().map(k => [first(k), HANDS[k].wage]), pic, figure, faceOf, icons, residents, profile, about, call, brief, page, learned, click, source, doing, gone, sign, spot, person,
+    return { HANDS, TRADE, CRAFT, st, is, isChef: is, all, extra, at, first, title, mood, setMood, grade, knows, out, craft, helper, skill, relief, used, up, learnOpt, choose, work, bunks, hire, fill, back, died, pins, lead: () => { const k = lead(); return k ? tell(k) : null; }, canLead: () => !!lead(), an, event, moment, daily, paid, wages: () => extra().reduce((n, k) => n + HANDS[k].wage, 0), mouths: () => extra().filter(k => !out(k)).length, pays: () => extra().map(k => [first(k), HANDS[k].wage]), pic, figure, faceOf, icons, residents, profile, about, call, brief, page, learned, click, source, doing, gone, sign, spot, person,
       fuel: () => 1 - .03 * craft('fuel'), quick: () => 1 - .04 * craft('route'), wear: () => 1 - .08 * craft('wear'), deal: () => 1 - .02 * craft('deal') - .01 * craft('M'), sell: () => 1 + .03 * craft('sell'), salv: () => 4 * craft('salv'),
       icon: '<svg viewBox="0 0 32 32" fill="none" stroke="#ffe6b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 26V7M8 14l8-8 8 8"/></svg>' };
   };

@@ -44,7 +44,7 @@ root.RimNeeds = function (a) {
   function residents() {
     const G = S(), g = gal(), ck = g && g.chef(), l = [{ n: 'You', role: 'Captain', face: a.face('C') }];
     for (const i of crew()) l.push({ n: a.name(i), role: out(i) ? 'Away with the shuttle' : a.CREW[i] ? a.CREW[i].role : '', out: out(i), face: a.face(i), go: 'crew:' + i });
-    if (ck) l.push({ n: g.nameOf(ck), role: 'Ship\'s cook', face: g.faceOf ? g.faceOf(ck) : a.face(ck), go: (g.faceOf ? 'crew:' : 'person:') + ck });
+    if (ck) l.push({ n: g.nameOf(ck), role: g.out() ? 'Away with the shuttle' : 'Ship\'s cook', out: g.out(), face: g.faceOf ? g.faceOf(ck) : a.face(ck), go: (g.faceOf ? 'crew:' : 'person:') + ck });
     if (mt()) l.push(...mt().residents());
     if (pd()) l.push(...pd().residents());
     if (G.life && G.life.bee) l.push({ n: 'Bee', role: 'Ines\'s daughter', guest: 1 });

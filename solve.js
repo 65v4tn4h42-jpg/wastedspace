@@ -424,7 +424,7 @@ Write title, why, win and lose the way ordinary people talk: everyday words, not
     function failed(id, r) { const x = st().tr[id]; hours(3); if (r.hazard) { good(id, -1); x.pay = Math.max(100, Math.round(x.pay * .7 / 10) * 10); att(whoOf(id), -1); return '<em>They\'ll pay less now, and they don\'t trust you as much.</em>'; } return ''; }
     const pins = id => { const x = open(id); return x && PLACES[id] ? [{ t: TROUBLE[x.k].pin, hotIf: () => !x.met, fn: () => visit(id) }] : []; };
     // A town that was saved by something wants more of it.
-    const trade0 = G.trade; G.trade = p => { const o = trade0(p), b = api.S && st().buys[p.id]; if (b) for (const g of b) if (!o[g] || !o[g].sell) o[g] = { sell: Math.round(GEN.GOODS[g][1] * 1.6 / 5) * 5 }; return o; };
+    const trade0 = G.trade; G.trade = p => { const o = trade0(p), b = api.S && st().buys[p.id]; if (b) for (const g of b) if (!o[g] || !o[g].sell) o[g] = { sell: Math.round(GEN.GOODS[g][1] * G.far(p.world, g) * 1.6 / 5) * 5 }; return o; };
     const why = (id, g) => (st().buys[id] || []).includes(g) ? 'It saved them once' : '';
 
     return { button, bench, things, readings, hints, daily, pins, visit, why, open, start, st, heard, judge, canAsk, fitOf, guess, KIND, TROUBLE, PROP, GOODS, addSource: f => extra.push(f), icons: { idea: '<svg viewBox="0 0 32 32" fill="none" stroke="#ffe6b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 22c-3-2-5-5-5-9a10 10 0 0 1 20 0c0 4-2 7-5 9zM12 26h8M14 29.500h4"/></svg>' } };

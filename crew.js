@@ -57,7 +57,7 @@ window.RimCrew = api => {
   const seen = k => st().seen[k], once = k => { st().seen[k] = S().t || 1; }, days = () => (S().t - st().from) / D;
   const aboard = id => id === 'C' || !st().out[id] && !api.off(id), away = id => id !== 'C' && !!st().out[id]; // away: has left the crew. Out with the shuttle (upgrades.js) is neither
   const cover = id => ({ S: ['T', 'J', 'I'], I: ['S', 'T', 'J'], J: ['T', 'S', 'I'], T: ['S', 'J', 'I'] })[id].find(aboard);
-  const name = id => aboard(id) ? CREW[id].name : st().sub[id] ? st().sub[id].split(' ')[0] : cover(id) ? CREW[cover(id)].name : 'You';
+  const name = id => aboard(id) ? CREW[id].name : st().sub[id] && !api.off(id) ? st().sub[id].split(' ')[0] : cover(id) ? CREW[cover(id)].name : 'You';
   const trust = (id, n) => { if (!n || !aboard(id) || id === 'C') return; const c = st()[id]; c.trust = cl(c.trust + n, 0, 100); };
   const warm = (k, n) => { const s = st(); s.tie[k] = cl((s.tie[k] || 0) + n, -1, 3); const r = S().res[k]; if (r) r.att = cl(s.tie[k], -3, 3); };
   const tie = k => st().tie[k] || 0;

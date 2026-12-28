@@ -55,8 +55,8 @@
 
     /* ---------------------------------------------------------------- people */
     // A person is one of the crew (S I J T), the captain (C), or somebody hired (their key in hands.js). A post is what the cards ask for.
-    const holder = id => id === 'C' ? 'C' : L().aboard(id) ? id : L().away(id) && M().at(id) || '';
-    const everyone = () => ['C', ...IDS.filter(i => L().aboard(i)), ...M().all()], here = k => k && everyone().includes(k);
+    const holder = id => id === 'C' ? 'C' : L().aboard(id) ? id : L().away(id) && !M().out(id) && M().at(id) || '';
+    const everyone = () => ['C', ...IDS.filter(i => L().aboard(i)), ...M().all().filter(k => !M().out(k))], here = k => k && everyone().includes(k);
     const onShip = k => k === 'C' || (IDS.includes(k) ? !L().away(k) : M().is(k));
     const P = k => CREW[k] ? { who: [k], name: CREW[k].name } : { who: [{ id: k }], name: M().HANDS[k].n };
     const nm = k => k === 'C' ? 'you' : M().first(k), Nm = k => k === 'C' ? 'You' : M().first(k), is = k => k === 'C' ? 'are' : 'is';

@@ -9,10 +9,12 @@ window.RimYard = a => {
   const st = () => S().up = S().up || { fit: {}, crop: 'greens', grew: S().t, water: 0, wet: S().t };
   const has = k => !!(S() && S().up && S().up.fit[k]);
   const sh = () => S() && S().up && S().up.sh || null, trip = () => sh() && sh().trip, rent = () => sh() && sh().rent;
-  const off = id => { const t = trip(); return !!t && t.who.includes(id); };
+  // Anybody aboard can go: the crew under S I J T, hired people and the cook under their own key. A post counts as away while the person hired into it is.
+  const M = () => a.mates && a.mates(), off = id => { const t = trip(); return !!t && (t.who.includes(id) || !!CREW[id] && id !== 'C' && !!M() && !!M().at(id) && t.who.includes(M().at(id))); };
+  const nm = i => CREW[i] ? CREW[i].name : a.hiredName(i), she = i => a.sexOf(i) === 'f', lvl = (i, k) => CREW[i] ? a.sk(i, k) : M().knows(i, k), feel = i => CREW[i] ? S().crew[i].c : a.hired(i).mood(i);
   const span = h => h < 48 ? `${Math.max(1, Math.round(h))} h` : `${r1(h / D)} days`, when = t => `day ${a.day(t)}, ${a.hh(t)}`;
-  const both = l => l.map(i => CREW[i].name).join(' and '), HE = { S: 'he', I: 'she', J: 'he', T: 'he' }, HIS = { S: 'his', I: 'her', J: 'his', T: 'his' };
-  const tell = (x, who) => { const [l, m] = who, two = !!m, him = { S: 'him', I: 'her', J: 'him', T: 'him' }[l]; return String(typeof x === 'function' ? x(who) : x).replace(/\{(w|W)e\}'re/g, two ? '$1e\'re' : 'I\'m').replace(/\{(w|W)e\}(?=[ '])/g, two ? '$1e' : 'I').replace(/\{them\}/g, two ? 'them' : him).replace(/\{were\}/g, two ? 'were' : 'was').replace(/\{L\}/g, CREW[l].name).replace(/\{who\}/g, both(who)).replace(/\{they\}/g, two ? 'they' : HE[l]).replace(/\{They\}/g, two ? 'They' : a.cap(HE[l])).replace(/\{their\}/g, two ? 'their' : HIS[l]).replace(/\{are\}/g, two ? 'are' : 'is').replace(/\{have\}/g, two ? 'have' : 'has').replace(/\{us\}/g, two ? 'us' : 'me'); };
+  const both = l => l.map(nm).join(' and '), he = i => she(i) ? 'she' : 'he', his = i => she(i) ? 'her' : 'his';
+  const tell = (x, who) => { const [l, m] = who, two = !!m, him = she(l) ? 'her' : 'him'; return String(typeof x === 'function' ? x(who) : x).replace(/\{(w|W)e\}'re/g, two ? '$1e\'re' : 'I\'m').replace(/\{(w|W)e\}(?=[ '])/g, two ? '$1e' : 'I').replace(/\{them\}/g, two ? 'them' : him).replace(/\{were\}/g, two ? 'were' : 'was').replace(/\{L\}/g, nm(l)).replace(/\{who\}/g, both(who)).replace(/\{they\}/g, two ? 'they' : he(l)).replace(/\{They\}/g, two ? 'They' : a.cap(he(l))).replace(/\{their\}/g, two ? 'their' : his(l)).replace(/\{are\}/g, two ? 'are' : 'is').replace(/\{have\}/g, two ? 'have' : 'has').replace(/\{us\}/g, two ? 'us' : 'me'); };
 
   /* ------------------------------------------------------------ the upgrades */
   // cr: price. q: quickiron it takes, in units of 10 m³. h: hours in the yard. late: only offered once you know what quickiron is.
@@ -108,9 +110,9 @@ window.RimYard = a => {
   const base = () => { const f = S().flight; return f && f.to || S().world || 'reach'; };
   const docked = () => !!sh() && !trip() && !rent();
   const here = () => S().phase === 'orbit' && !S().flight && !a.inBelt();
-  const free = () => HANDS.filter(i => !S().crew[i].gone && a.life().aboard(i) && !(a.danger() && a.danger().down(i)));
+  const free = () => [...HANDS.filter(i => !S().crew[i].gone && a.life().aboard(i)), ...(M() ? M().all() : []), ...(a.cook() ? [a.cook()] : [])].filter(i => !(a.danger() && a.danger().down(i)));
   // why somebody can't be sent, or ''
-  const stay = id => S().ic && S().ic[id] || id === 'J' && !S().seen.jory ? 'Wants to talk to you first' : id === 'I' && S().arc && S().arc.said && !S().arc.lost ? 'Doesn\'t want to leave the ship right now' : S().crew[id].c < 15 ? 'Too unhappy to do you a favour' : '';
+  const stay = id => S().ic && S().ic[id] || id === 'J' && !S().seen.jory ? 'Wants to talk to you first' : id === 'I' && S().arc && S().arc.said && !S().arc.lost ? 'Doesn\'t want to leave the ship right now' : feel(id) < 15 ? 'Too unhappy to do you a favour' : '';
   const ways = w => w === S().world ? 1 : a.hopH(S().world, w);
   const towns = () => a.towns().filter(k => a.PLACES[k].pop !== 'None' && !['flats', 'kettle', 'seam7'].includes(k) && !a.dark(k));
 
@@ -122,7 +124,7 @@ window.RimYard = a => {
   }
   const hoursOf = o => o.k === 'job' ? o.h : 2 * ways(a.worldOf(o.p)) + WORK[o.k].w;
   // The chance it goes well: the leader's skill, some help from the second, and what state the shuttle is in.
-  function odds(o, lead, mate) { const w = o.k === 'job' ? { sk: 'Piloting', hard: -14 } : WORK[o.k], lv = i => a.sk(i, w.sk); return cl(a.chance(34, 11, lv(lead)) + (mate ? 7 + 3 * lv(mate) : 0) - (w.hard || 0) - (sh().wear < 50 ? 10 : 0), 5, 95); }
+  function odds(o, lead, mate) { const w = o.k === 'job' ? { sk: 'Piloting', hard: -14 } : WORK[o.k], lv = i => lvl(i, w.sk); return cl(a.chance(34, 11, lv(lead)) + (mate ? 7 + 3 * lv(mate) : 0) - (w.hard || 0) - (sh().wear < 50 ? 10 : 0), 5, 95); }
   const FUEL = 5, noGo = () => !docked() ? 'The shuttle is out' : !here() ? 'Only from orbit' : S().fuel < FUEL + 5 ? 'Not enough fuel' : sh().wear < 20 ? 'The shuttle needs repairs first' : free().length < 2 ? 'Somebody has to stay aboard' : '';
   const where = p => `${a.PLACES[p].name}, ${a.WORLDS[a.worldOf(p)].name}`;
 
@@ -137,27 +139,27 @@ window.RimYard = a => {
   function leadCard(o) {
     const w = WORK[o.k], ok = !w || !w.stake || S().credits >= w.stake;
     a.card({ raw: 1, name: o.t || w.t, close: true, html: `<h3 class="shop">${o.k === 'job' ? o.t : w.t}<small>${where(o.p)} · back in about ${span(hoursOf(o))}</small></h3><p class="q">${about(o)} <em>Who should lead?</em></p>`, opts: [
-      ...free().map(i => { const no = stay(i) || (ok ? '' : `It costs ${w && w.stake} cr, and you don\'t have it`), k = w ? w.sk : 'Piloting'; return { t: CREW[i].name, sub: no || (v => v > 0 ? `${k} ${a.GRADE[Math.min(v, a.GRADE.length - 1)]}` : `Not trained in ${k.toLowerCase()}`)(a.sk(i, k)), self: 1, need: [i], dis: !!no, odds: no ? null : odds(o, i), fn: () => mateCard(o, i) }; }), { t: 'Back', fn: jobsCard }] });
+      ...free().map(i => { const no = stay(i) || (ok ? '' : `It costs ${w && w.stake} cr, and you don\'t have it`), k = w ? w.sk : 'Piloting'; return { t: nm(i), sub: no || (v => v > 0 ? `${k} ${a.GRADE[Math.min(v, a.GRADE.length - 1)]}` : `Not trained in ${k.toLowerCase()}`)(lvl(i, k)), self: 1, need: [i], dis: !!no, odds: no ? null : odds(o, i), fn: () => mateCard(o, i) }; }), { t: 'Back', fn: jobsCard }] });
   }
   function mateCard(o, lead) {
     const l = free().filter(i => i !== lead && !stay(i)), two = free().length > 2;
-    a.card({ raw: 1, who: [lead], name: CREW[lead].name, sub: 'Leading', close: true, q: 'Should anybody else go?', opts: [
-      { t: `${CREW[lead].name} goes alone`, self: 1, need: [lead], odds: odds(o, lead), fn: () => launch(o, [lead]) },
-      ...(two ? l.map(i => ({ t: `Take ${CREW[i].name}`, self: 1, need: [i], odds: odds(o, lead, i), fn: () => launch(o, [lead, i]) })) : []), { t: 'Back', fn: () => leadCard(o) }] });
+    a.card({ raw: 1, who: [lead], name: nm(lead), sub: 'Leading', close: true, q: 'Should anybody else go?', opts: [
+      { t: `${nm(lead)} goes alone`, self: 1, need: [lead], odds: odds(o, lead), fn: () => launch(o, [lead]) },
+      ...(two ? l.map(i => ({ t: `Take ${nm(i)}`, self: 1, need: [i], odds: odds(o, lead, i), fn: () => launch(o, [lead, i]) })) : []), { t: 'Back', fn: () => leadCard(o) }] });
   }
   function launch(o, who) {
     const s = sh(), w = WORK[o.k], h = hoursOf(o), p = odds(o, ...who); a.fuel(-FUEL); if (w && w.stake) a.money(-w.stake);
     s.trip = { k: o.k, p: o.p, who, odds: p, pay: o.pay || 0, x: 1, good: 0, m: 0, wear: w && w.wear || 0, t0: S().t, until: S().t + h, ask: S().t + Math.max(1, Math.round(h * .5)), to: a.sysOf(a.worldOf(o.p)), t: o.t || w.t, ...(o.k === 'job' ? { job: o.id, stops: o.stops } : {}) };
     if (o.k === 'job') { s.trip.ask = 0; a.board().fly.start(o.id, o.stops); } else s.jobs.l = s.jobs.l.filter(x => x !== o);
     a.snd.click(); a.markNew('SHIP'); a.travel(`${both(who)} took the ${s.name} to ${a.PLACES[o.p].name}`);
-    a.outcome({ ship: { gads: ['up:shuttle'] }, raw: 1, who, name: both(who), sub: `The ${s.name}`, txt: `The clamps let go, and the shuttle turns away towards ${a.WORLDS[a.worldOf(o.p)].name}. <em>${who.length > 1 ? 'They' : a.cap(HE[who[0]])} should be back on ${when(s.trip.until)}.</em> Until then, the rest of you have to cover ${who.length > 1 ? 'their' : HIS[who[0]]} work.` });
+    a.outcome({ ship: { gads: ['up:shuttle'] }, raw: 1, who, name: both(who), sub: `The ${s.name}`, txt: `The clamps let go, and the shuttle turns away towards ${a.WORLDS[a.worldOf(o.p)].name}. <em>${who.length > 1 ? 'They' : a.cap(he(who[0]))} should be back on ${when(s.trip.until)}.</em> Until then, the rest of you have to cover ${who.length > 1 ? 'their' : his(who[0])} work.` });
   }
 
   function restCard() {
     const no = noGo(); if (no) return a.alert(no, 3000); const go = who => { const s = sh(); a.fuel(-FUEL); s.trip = { k: 'rest', p: null, who, t0: S().t, until: S().t + 24, ask: 0, to: a.sysOf(S().world), wear: 0, t: 'A day off' }; a.travel(`${both(who)} took the ${s.name} for a day off`); a.outcome({ raw: 1, who, name: both(who), txt: tell('{They} left before you could change your mind. {They} will be back tomorrow.', who) }); };
     const tired = i => S().up.sh['r' + i] && S().t - S().up.sh['r' + i] < 6 * D, F = free();
-    const second = i => F.length < 3 ? go([i]) : a.card({ raw: 1, who: [i], name: CREW[i].name, close: true, q: 'Should anybody go too?', opts: [{ t: `${CREW[i].name} goes alone`, self: 1, need: [i], fn: () => go([i]) }, ...F.filter(x => x !== i && !stay(x) && !tired(x)).map(x => ({ t: `With ${CREW[x].name}`, self: 1, need: [x], fn: () => go([i, x]) })), { t: 'Back', fn: restCard }] });
-    a.card({ raw: 1, name: 'A day off', close: true, html: `<h3 class="shop">A day off<small>24 h with the ${sh().name}</small></h3><p class="q">Who should have a day away from the ship?</p>`, opts: [...F.map(i => { const x = stay(i) || (tired(i) ? 'Had a day off this week' : ''); return { t: CREW[i].name, sub: x || a.moodWord(S().crew[i].c), self: 1, need: [i], dis: !!x, re: { [i]: 1 }, fn: () => second(i) }; }), { t: 'Back', fn: () => {} }] });
+    const second = i => F.length < 3 ? go([i]) : a.card({ raw: 1, who: [i], name: nm(i), close: true, q: 'Should anybody go too?', opts: [{ t: `${nm(i)} goes alone`, self: 1, need: [i], fn: () => go([i]) }, ...F.filter(x => x !== i && !stay(x) && !tired(x)).map(x => ({ t: `With ${nm(x)}`, self: 1, need: [x], fn: () => go([i, x]) })), { t: 'Back', fn: restCard }] });
+    a.card({ raw: 1, name: 'A day off', close: true, html: `<h3 class="shop">A day off<small>24 h with the ${sh().name}</small></h3><p class="q">Who should have a day away from the ship?</p>`, opts: [...F.map(i => { const x = stay(i) || (tired(i) ? 'Had a day off this week' : ''); return { t: nm(i), sub: x || a.moodWord(feel(i)), self: 1, need: [i], dis: !!x, re: { [i]: 1 }, fn: () => second(i) }; }), { t: 'Back', fn: () => {} }] });
   }
 
   /* ------------------------------------------------------------ renting it out */
@@ -197,20 +199,21 @@ window.RimYard = a => {
   const flown = f => { const d = due(); if (d && !f.queue.includes('yard')) f.queue.push('yard'); };
   function moment() { const d = due(); if (!d) return false; d === 'ask' ? askCard() : home(); return true; }
   function askCard() {
-    const t = trip(), w = WORK[t.k]; t.ask = 0; a.snd.static(); const L = CREW[t.who[0]].name;
+    const t = trip(), w = WORK[t.k]; t.ask = 0; a.snd.static(); const L = nm(t.who[0]);
     a.card({ raw: 1, who: t.who, name: L, sub: `Calling from ${a.PLACES[t.p].name}`, line: 1, q: tell(w.call[0], t.who), opts: w.call[1].map(([x, sub, e]) => ({ t: x, sub, fn: () => { answer(t, e); a.outcome({ raw: 1, line: 1, who: [t.who[0]], name: L, txt: e.quit ? tell('"Good. {We}\'re leaving."', t.who) : '"All right. I\'ll see you soon."' }); } })) });
   }
   function answer(t, e) { t.odds = cl(t.odds + (e.p || 0), 5, 95); t.x *= e.x || 1; t.until += e.h || 0; t.good += e.g || 0; t.m += e.m || 0; t.wear += e.wear || 0; if (e.more) t.more = 1; if (e.quit) t.quit = 1; }
   function home() { return trip() ? tripHome() : rentHome(); }
   function tripHome() {
-    const s = sh(), t = s.trip, who = t.who, w = WORK[t.k], N = both(who); s.trip = null; a.clear();
+    const s = sh(), t = s.trip, who = t.who.filter(i => CREW[i] || a.hired(i)), w = WORK[t.k], N = both(who); s.trip = null; a.clear();
+    if (!who.length) { if (t.k === 'job') a.board().fly.stop(t.job, t.stops); a.markNew('SHIP'); a.travel(`The ${s.name} came back`); return a.outcome({ name: `The ${s.name}`, txt: 'The shuttle flies itself home and docks. There is nobody on it.' }); }
     if (t.k === 'rest') {
-      s.wear = cl(s.wear - 3, 5, 100); const key = [...who].sort().join(''), two = who.length > 1; who.forEach(i => { s['r' + i] = S().t; a.mood(i, two ? 10 : 8); a.life().trust(i, 5); a.life().jot(i, two ? `Had a day off with ${CREW[who.find(x => x !== i)].name}` : 'Had a day off with the shuttle', 1); });
-      a.travel(`${N} came back from a day off`); return a.outcome({ who, name: N, txt: two ? PAIR[key] : REST[who[0]] });
+      s.wear = cl(s.wear - 3, 5, 100); const key = [...who].sort().join(''), two = who.length > 1; who.forEach(i => { s['r' + i] = S().t; a.mood(i, two ? 10 : 8); if (CREW[i]) a.life().trust(i, 5); if (CREW[i]) a.life().jot(i, two ? `Had a day off with ${nm(who.find(x => x !== i))}` : 'Had a day off with the shuttle', 1); });
+      a.travel(`${N} came back from a day off`); return a.outcome({ who, name: N, txt: two ? PAIR[key] || 'They found a warm place by the water. They say nobody talked about work all day.' : REST[who[0]] || tell('{They} slept late, walked round a market and ate far too much. {They} came back smiling.', who) });
     }
     if (t.ask) answer(t, w.call[1][0][2].quit ? {} : { p: w.call[1][0][2].p || 0 }); // they couldn't reach you, so they decided for themselves
     const ok = !t.quit && a.roll(t.odds), wear = Math.round((ok ? 6 : 16) + t.wear + Math.random() * 6); s.wear = cl(s.wear - wear, 5, 100);
-    const roll = t.quit ? '' : `${who.map(i => CREW[i].name).join(' + ')} · ${(w ? w.sk : 'Piloting').toLowerCase()} · ${t.odds}% · ${ok ? 'success' : 'failed'}`; let txt;
+    const roll = t.quit ? '' : `${who.map(nm).join(' + ')} · ${(w ? w.sk : 'Piloting').toLowerCase()} · ${t.odds}% · ${ok ? 'success' : 'failed'}`; let txt;
     if (t.k === 'job') { txt = a.board().fly.end(t.job, t.stops, ok); }
     else if (t.quit) txt = tell('{They} left the metal where it was. Everybody is safe.', who);
     else {
@@ -218,7 +221,7 @@ window.RimYard = a => {
       const pay = r10(t.pay * t.x * (ok ? 1 : w.stake || t.k === 'wreck' ? 0 : .3)); if (pay) a.money(pay);
       if (ok) { if (w.get) { const x = w.get(t); txt += ' ' + tell(x || w.says, who); } if (w.good) a.good(t.p, w.good + t.good); } else if (t.good) a.good(t.p, 1);
     }
-    who.forEach(i => { a.mood(i, (ok ? 5 : -3) + t.m); a.life().jot(i, `${ok ? 'Did well' : 'Had a bad day'}: ${low(t.t)}`, ok ? 1 : -1); });
+    who.forEach(i => { a.mood(i, (ok ? 5 : -3) + t.m); if (CREW[i]) a.life().jot(i, `${ok ? 'Did well' : 'Had a bad day'}: ${low(t.t)}`, ok ? 1 : -1); });
     if (s.wear < 40) txt += ` <em>The ${s.name} needs repairs.</em>`;
     a.markNew('SHIP'); a.travel(`${N} brought the ${s.name} back${t.p ? ` from ${a.PLACES[t.p].name}` : ''}`); a.outcome({ ship: { gads: ['up:shuttle'] }, who, name: N, sub: `Back aboard · ${low(t.t)}`, roll, txt });
   }
@@ -243,7 +246,7 @@ window.RimYard = a => {
     const s = sh(), t = trip(), r = rent(); if (!s) return page();
     const c = s.wear < 40 ? 'bad' : s.wear < 65 ? 'warn' : '';
     return a.sec(`The ${s.name}`) + a.row('Now', state()) + a.row('Condition', `<span class="${c}">${s.wear}%</span>`) +
-      (t ? a.row('Aboard', both(t.who)) + (t.p ? a.row('At', `${a.A('place:' + t.p, a.PLACES[t.p].name)}`) : '') + `<p>${t.t}.</p><p class="mute">Their work here is being covered by the others.</p>`.replace('Their', t.who.length > 1 ? 'Their' : a.cap(HIS[t.who[0]]))
+      (t ? a.row('Aboard', both(t.who)) + (t.p ? a.row('At', `${a.A('place:' + t.p, a.PLACES[t.p].name)}`) : '') + `<p>${t.t}.</p><p class="mute">Their work here is being covered by the others.</p>`.replace('Their', t.who.length > 1 ? 'Their' : a.cap(his(t.who[0])))
         : r ? a.row('With', LEND[r.k].n) + a.row('Still to pay', `${r.left} cr`) : act('jobs:', 'Send somebody on a job', noGo()) + act('rest:', 'Give somebody a day off with it', noGo()) + act('rent:', 'Rent it out', !here() ? 'Only from orbit' : s.wear < 40 ? 'It needs repairs first' : '')) +
       (!t && !r && s.wear < 90 ? act('mend:', `Repair it, 1 of ${S().crates} spares`, S().crates ? '' : 'You have no spares') : '') + (t || r ? '' : `<p>${a.A('see:up:shuttle', 'See it on the ship ▸')}</p>`) + `<p>${a.A('yard:', 'All ship upgrades ▸')}</p>`;
   }

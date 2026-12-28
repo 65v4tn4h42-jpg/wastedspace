@@ -7,6 +7,11 @@
 // Everything follows from S.mkt.seed and the clock, so nothing has to be simulated while nobody is looking. S.mkt: seed, said { event: 1 } (it has been on the news), heard { event: 1 }, asked { town: time }.
 // It wraps RimGen.trade and is asked by askAt in bounty.js, so stores, contacts and lists of buyers all see the same prices.
 //   A new cause: add a line to WHY. Classes are those of market.js.
+// Distance: a good made on one planet costs more the farther it is from there. G.far(world, good) is how many times more, and every price a town pays goes through it.
+//   In a cluster where nobody wanted a good, two towns buy it as a rarity (rare()), so the far side of the galaxy has a price for everything.
+// Gaps: in each cluster one opens about every two weeks and stays for 20 to 35 days. A town pays 3.5 to 5.5 times the price for something made close by, or a planet
+//   sells its own good for less than half. They are never on the news. The player sees them in the price lists, or hears of them. A town that pays too much stops after GAPQ loads.
+//   S.mkt.gap { key: 1 } = the player knows why, S.mkt.sold { key: loads }.
 // The rule that must hold: a town never pays more for a good than it, or its own planet, sells it for. low() is what keeps it.
 (function (root) {
   const G = root.RimGen, ECO = root.RimEco, B = root.RimBounty, M = root.RimMarket, SEC = G.sector, D = 24, EVERY = 48;
@@ -29,7 +34,28 @@
       darkcloth: { need: ['the sun hardly sets on {w} at this time of year, and nobody can sleep'] }, burnlac: { need: ['the yards on {w} have a long line of burnt hulls to repair'] }, patseed: { need: ['they are planting a new forest on {w}'] } },
     full: ['three freighters have landed on {w} with the same cargo', 'a Core supply convoy has filled every store on {w}'],
   };
+  const GAPS = 14 * D, GAPQ = 40, STEEP = .3; // STEEP: how much is added for each day of travel after the first
+  const GAPWHY = {
+    high: ['the only trader who brought it to {t} has retired, and nobody has taken over the route', 'the freight company that supplied {t} has gone out of business', 'somebody printed the wrong price in the Core price list for {t}, and nobody has fixed it yet', 'a rich buyer in {t} wants all of it they can get', 'the last three ships carrying it to {t} never arrived'],
+    low: ['a warehouse on {w} has to be empty before the rent is due', 'a clerk on {w} ordered ten times too much of it', 'two sellers on {w} are trying to put each other out of business'],
+  };
   const cap = s => s[0].toUpperCase() + s.slice(1), r5 = n => Math.round(n / 5) * 5, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const sysAt = w => SEC.worlds[w] ? SEC.worlds[w].sys : 'calder', secAt = w => { const y = SEC.systems.find(s => s.id === sysAt(w)); return y ? y.sec || 'outer' : 'cluster'; };
+  const daysOff = (w, v) => sysAt(w) === sysAt(v) ? 0 : root.RimChart.days(sysAt(w), sysAt(v));
+  G.far = (w, g) => ECO.WHERE[g] ? 1 + STEEP * Math.max(0, daysOff(w, ECO.WHERE[g]) - 1) : 1;
+  const plain = G.trade; let RARE = null;
+  function rare() { // { town: [goods] }
+    if (RARE) return RARE; RARE = {}; const T = Object.values(SEC.places).filter(p => !G.KINDS[p.kind].dark && SEC.worlds[p.world]), secs = [...new Set(T.map(p => secAt(p.world)))], want = {};
+    for (const p of T) { const t = plain(p); for (const g in t) if (t[g].sell) want[secAt(p.world) + g] = 1; }
+    for (const g in ECO.WHERE) for (const s of secs) if (!want[s + g] && s !== secAt(ECO.WHERE[g])) T.filter(p => secAt(p.world) === s).map(p => [(RARE[p.id] || []).length + G.hash('rare' + p.id + g) % 100 / 101, p.id]).sort((x, y) => x[0] - y[0]).slice(0, 2).forEach(([, id]) => (RARE[id] = RARE[id] || []).push(g));
+    return RARE;
+  }
+  G.trade = p => {
+    const o = plain(p); if (G.KINDS[p.kind].dark) return o;
+    for (const g of rare()[p.id] || []) if (!o[g]) o[g] = { sell: r5(G.GOODS[g][1] * (1.5 + G.hash('pay' + p.id + g) % 30 / 100)) };
+    for (const g in o) if (o[g].sell) o[g] = { ...o[g], sell: r5(o[g].sell * G.far(p.world, g)) };
+    return o;
+  };
   root.RimTrade = { ask: () => 1 };
   // a: S, news, addCond, travel, day, away (days to a world), worldOf, hours, outcome, PLACES
   root.RimTradePlay = function (a) {
@@ -39,7 +65,7 @@
     let W = null;
     function worlds() {
       if (W) return W; W = {};
-      for (const p of Object.values(SEC.places)) { if (!open(p) || !SEC.worlds[p.world]) continue; const t = fixed(p), w = W[p.world] = W[p.world] || { buy: new Set(), sell: new Set() }; for (const g in t) w[t[g].buy ? 'buy' : 'sell'].add(g); }
+      for (const p of Object.values(SEC.places)) { if (!open(p) || !SEC.worlds[p.world]) continue; const t = plain(p), w = W[p.world] = W[p.world] || { buy: new Set(), sell: new Set() }; for (const g in t) w[t[g].buy ? 'buy' : 'sell'].add(g); }
       for (const w in W) if (B.isRich(w)) B.goodsOf(w).forEach(g => { W[w].buy.add(g); W[w].sell.delete(g); });
       return W;
     }
@@ -59,13 +85,36 @@
     const force = e => clamp(Math.min((S().t - e.start) / D, (e.end - S().t) / (3 * D)), 0, 1); // a day to take hold, three to die down
     function now() { const t = S().t, key = st().seed + '|' + t; if (now.key !== key) { now.key = key; now.l = span(t - 19 * D, t).filter(e => e.start <= t && e.end > t); } return now.l; }
     const drift = (id, g) => 1 + .05 * Math.sin(S().t / (D * 2.6) + G.hash(id + g) % 628 / 100);
+    /* ------------------------------------------------------- the gaps */
+    let gmemo = {}, gseed = 0, TOWNS = null;
+    const towns = () => TOWNS || (TOWNS = Object.values(SEC.places).filter(p => open(p) && SEC.worlds[p.world]).sort((x, y) => x.id < y.id ? -1 : 1));
+    function gapAt(sec, n) {
+      const seed = st().seed, key = sec + n; if (seed !== gseed) { gseed = seed; gmemo = {}; } if (gmemo[key] !== undefined) return gmemo[key];
+      const r = G.rng(G.hash('gap' + seed + key)), all = worlds(), pick = l => l[Math.floor(r() * l.length)], T = towns().filter(p => secAt(p.world) === sec), start = (n + r() * .6) * GAPS, e = { key, sec, start, end: start + (20 + r() * 15) * D };
+      const made = [...new Set(T.flatMap(p => [...all[p.world].buy]))].sort(), g = pick(made), src = [...new Set(T.filter(p => all[p.world].buy.has(g)).map(p => p.world))];
+      if (r() < .7) { const l = T.filter(p => !all[p.world].buy.has(g)).map(p => [Math.min(...src.map(w => daysOff(w, p.world))), p]).filter(x => x[0] <= 3), p = (pick(l) || [])[1]; if (p) Object.assign(e, { k: 'high', g, id: p.id, w: p.world, x: pick([3.5, 4.5, 5.5]) }); }
+      else Object.assign(e, { k: 'low', g, w: pick(src), x: .4 });
+      if (!e.k) return gmemo[key] = null; e.why = pick(GAPWHY[e.k]).replace('{w}', name(e.w)).replace('{t}', e.id ? SEC.places[e.id].name : ''); return gmemo[key] = e;
+    }
+    const soldTo = e => (st().sold || {})[e.key] || 0;
+    function gaps() { const t = S().t, k = st().seed + '|' + t + '|' + JSON.stringify(st().sold || {}); if (gaps.key !== k) { gaps.key = k; gaps.l = []; for (const sec of new Set(towns().map(p => secAt(p.world)))) for (let n = Math.floor(t / GAPS) - 3; n <= Math.floor(t / GAPS); n++) { const e = gapAt(sec, n); if (e && e.start <= t && e.end > t && soldTo(e) < GAPQ) gaps.l.push(e); } } return gaps.l; }
+    const gforce = e => clamp(Math.min((S().t - e.start) / D, (e.end - S().t) / (2 * D)), 0, 1) * (1 - Math.max(0, soldTo(e) / GAPQ - .5)); // the second half of what they need pays less and less
+    const gapsKnown = e => (st().gap || {})[e.key] || e.id && e.id === S().place || !e.id && e.w === S().world && S().phase === 'planet';
+    const learn = e => { (st().gap || (st().gap = {}))[e.key] = 1; };
+    const TIMES = { 3.5: 'about twice the usual price', 4.5: 'nearly three times the usual price', 5.5: 'more than three times the usual price' };
+    const gapTxt = e => e.k === 'high' ? `They're paying ${TIMES[e.x]} for ${good(e.g)} in ${SEC.places[e.id].name}, on ${name(e.w)}` : `They're selling ${good(e.g)} on ${name(e.w)} for less than half of what it usually costs`;
+    const gapNear = id => { const w = a.worldOf(id), s = secAt(w); return gaps().filter(e => e.sec === s && !gapsKnown(e) && e.end - S().t > (daysOff(w, e.w) + 2) * D && gforce(e) > .5); };
+    // a store has bought n loads of k
+    function sold(id, k, n) { const e = gaps().find(e => e.id === id && 'g-' + e.g === k); if (e) { const m = st().sold || (st().sold = {}); m[e.key] = (m[e.key] || 0) + n; } }
+
     // how far today's price is from the usual one: x for what a town pays, y for what it asks
     function pays(p, g) { let x = drift(p.id, g); for (const e of now()) if (e.g === g) { const f = force(e); if (e.w === p.world) { if (e.k === 'need' || e.k === 'full') x *= 1 + (e.x - 1) * f; } else if (e.k === 'fail') x *= 1 + .22 * f; else if (e.k === 'glut') x *= 1 - .08 * f; } return clamp(x, .6, 1.7); }
-    function asks(id, w, g) { let x = drift(id, g); for (const e of now()) if (e.g === g && e.w === w) { if (e.k === 'fail') x *= 1 + .35 * force(e); if (e.k === 'glut') x *= 1 + (e.x - 1) * force(e); } return clamp(x, .7, 1.45); }
+    function asks(id, w, g) { let x = drift(id, g); for (const e of now()) if (e.g === g && e.w === w) { if (e.k === 'fail') x *= 1 + .35 * force(e); if (e.k === 'glut') x *= 1 + (e.x - 1) * force(e); } x = clamp(x, .7, 1.45); for (const e of gaps()) if (e.k === 'low' && e.g === g && e.w === w) x *= 1 + (e.x - 1) * gforce(e); return x; }
     G.trade = p => {
       const o = fixed(p); if (!a.S || !open(p)) return o; const t = {};
       for (const g in o) t[g] = o[g].buy ? { ...o[g], buy: r5(o[g].buy * asks(p.id, p.world, g)), low: o[g].buy } : { ...o[g], sell: r5(o[g].sell * pays(p, g)) };
-      for (const e of now()) if (e.k === 'new' && e.w === p.world && !t[e.g] && force(e) > .15) t[e.g] = { sell: r5(G.GOODS[e.g][1] * (1.1 + .75 * force(e))) };
+      for (const e of now()) if (e.k === 'new' && e.w === p.world && !(t[e.g] && t[e.g].buy) && force(e) > .15) t[e.g] = { sell: Math.max(t[e.g] ? t[e.g].sell : 0, r5(G.GOODS[e.g][1] * (1.1 + .75 * force(e)) * G.far(p.world, e.g))) };
+      for (const e of gaps()) if (e.id === p.id && !(t[e.g] && t[e.g].buy)) { const was = t[e.g] ? t[e.g].sell : 0, base = G.GOODS[e.g][1] * G.far(p.world, e.g); t[e.g] = { sell: Math.max(was, r5(base * (1.5 + (e.x - 1.5) * gforce(e)))) }; }
       return t;
     };
     root.RimTrade.ask = (id, g) => a.S && SEC.places[id] ? asks(id, SEC.places[id].world, g) : 1;
@@ -82,26 +131,31 @@
     // one thing somebody who lives at `id` may have heard before the news has it. words.js adds it to what people in Contacts say
     const HEAR = { trade: 4, pilot: 4, farm: 2, works: 2, fuel: 3, yard: 3, keeper: 2, fix: 4 };
     function rumor(id) {
-      const r = S().res[id]; if (!r || !r.place || id === 'father') return []; const w = a.worldOf(r.place), far = HEAR[a.kind(id)] || 1;
+      const r = S().res[id]; if (!r || !r.place || id === 'father') return []; const gp = gapNear(r.place).find(e => G.hash(id + e.key) % 3 < 1); if (gp) return [['g' + gp.key, `"I don't think many people know this. ${cap(gp.why)}. <em>${gapTxt(gp)}.</em>"`, 60, () => { learn(gp); a.travel(`Heard: ${gapTxt(gp)}`); }]]; const w = a.worldOf(r.place), far = HEAR[a.kind(id)] || 1;
       const e = coming().filter(e => !st().heard[e.n] && a.hops(w, e.w) <= far && G.hash(id + e.n) % 3 < 2)[0]; return e ? [['r' + e.n, `"This isn't on the news yet, but I've heard ${early(e)}. <em>${soon(e)}.</em>"`, 60, () => { hear(e); a.travel(`Heard: ${soon(e)} (${name(e.w)})`); }]] : [];
     }
     // the last row of a market: what people here are saying
     function ask(back) {
       const id = S().place, s = st(), was = s.asked[id]; return { t: 'Ask around', sub: was && S().t - was < D ? 'You asked today' : 'What people here have heard about prices', icon: 'talk', dis: !!was && S().t - was < D, fn: () => {
         s.asked[id] = S().t; a.hours(1); const w = a.worldOf(id), d = e => a.away(e.w), l = coming().filter(e => !s.heard[e.n]).sort((x, y) => d(x) - d(y) || x.start - y.start), e = l[0], old = now().filter(e => knowsOf(e.w) && force(e) > .3 && e.end - S().t > (d(e) + 1) * D).sort((x, y) => d(x) - d(y))[G.hash(id + a.day(S().t)) % 2];
+        const gp = gapNear(id).sort((x, y) => d(x) - d(y))[0]; if (gp && !(e && d(e) <= 6 && G.hash(id + a.day(S().t)) % 3 === 0)) { learn(gp); a.travel(`Heard: ${gapTxt(gp)}`); return a.outcome({ txt: `"Don't tell everybody," says the stallholder, "but ${gp.why}. <em>${gapTxt(gp)}.</em>"`, then: back }); }
         if (e && d(e) <= 6) { hear(e); a.travel(`Heard: ${soon(e)} (${name(e.w)})`); return a.outcome({ txt: `"It isn't on the news yet," says a woman at the next stall, "but ${early(e)}. <em>${soon(e)}.</em>"`, then: back }); }
         a.outcome({ txt: old ? `"Everybody's talking about ${name(old.w)}," says the stallholder. "${cap(old.why)}. <em>${effect(old)}, ${until(old)}.</em>"` : '"It\'s been quiet," says the stallholder. "Prices are about what they always are."', then: back }); } };
     }
     // what is known about one good: shown under its prices
     function notes(g) {
       const l = now().filter(e => e.g === g && knowsOf(e.w)).map(e => `${cap(e.why)}. ${effect(e)}, ${until(e)}.`), c = coming().filter(e => e.g === g && st().heard[e.n]).map(e => `You heard ${early(e)}. ${soon(e)}.`);
-      return [...l, ...c].map(x => `<p class="mkw">${x}</p>`).join('');
+      const p = gaps().filter(e => e.g === g && gapsKnown(e)).map(e => `${cap(e.why)}. ${gapTxt(e)}.${e.k === 'high' && soldTo(e) > GAPQ / 2 ? ' They have nearly all they need now, so the price is dropping.' : ''}`), m = ECO.WHERE[g] ? [`Made only on ${ECO.whereMade(g)}. The farther away you sell it, the more it's worth.`] : [];
+      return [...p, ...l, ...c, ...m].map(x => `<p class="mkw">${x}</p>`).join('');
     }
     // why this town wants it, when that is news
-    const why = (id, g) => { const p = SEC.places[id], e = p && now().find(e => e.g === g && e.w === p.world && (e.k === 'need' || e.k === 'new')); return e ? cap(e.why) : ''; };
+    const why = (id, g) => { const p = SEC.places[id], e = p && now().find(e => e.g === g && e.w === p.world && (e.k === 'need' || e.k === 'new')); if (e) return cap(e.why); const h = gaps().find(e => e.id === id && e.g === g); return h ? cap(h.why) : ''; };
+    const odd = (id, g) => (rare()[id] || []).includes(g) ? `It comes from ${ECO.whereMade(g)}, and it's hard to get here` : '';
     // called on every refresh: the news, and the line on the planet's page
     function daily() {
       const s = S(), k = st(); if (s.phase === 'ended') return;
+      if (s.phase === 'planet' && s.place) for (const e of gaps()) if (e.id === s.place || !e.id && e.w === s.world) learn(e);
+      for (const m of ['gap', 'sold']) for (const i in k[m] || {}) if (parseInt(i.replace(/^\D+/, '')) < s.t / GAPS - 5) delete k[m][i];
       const n = Math.floor(s.t / EVERY), live = now(), keys = new Set(live.map(e => 'mk' + e.n));
       if ((s.cond || []).some(c => /^mk-?\d/.test(c.k) && !keys.has(c.k))) s.cond = s.cond.filter(c => !/^mk-?\d/.test(c.k) || keys.has(c.k));
       const fresh = live.filter(e => knowsOf(e.w) && !(k.said || (k.said = {}))[e.n]); if (!fresh.length) return;
@@ -110,6 +164,6 @@
       near.sort((x, y) => a.away(x.w) - a.away(y.w)).slice(0, 2).forEach(e => a.news(`${cap(e.why)}. <em>${effect(e)}, ${until(e)}.</em>`));
       for (const m of ['said', 'heard']) for (const i in k[m]) if (+i < n - 12) delete k[m][i];
     }
-    return { now, coming, ev, st, pays, asks, rumor, ask, notes, why, daily, force };
+    return { gaps, sold, odd, now, coming, ev, st, pays, asks, rumor, ask, notes, why, daily, force };
   };
 })(window);
