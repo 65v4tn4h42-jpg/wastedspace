@@ -534,7 +534,7 @@ function tick(dt) {
   if (L.scene.visible) shipTick(dt);
   runTweens();
   if (L.map.visible && chartObj) chartObj.tick(T);
-  if (L.map.visible && L.mapCur) for (const s of L.mapCur.tw) if (s.swell) s.scale.set(s.swell * (1 + .018 * Math.sin(T * Math.PI / 2))); else s.alpha = s.beat ? .4 + .6 * (.5 + .5 * Math.sin(T * .8)) : s.lo ? s.lo + .12 * Math.sin(T * 2 + s.ph) : .55 + .35 * Math.sin(T * 2 + s.ph);
+  if (L.map.visible && L.mapCur) for (const s of L.mapCur.tw) if (s.swell) { const b = Math.sin(T * Math.PI / 2); s.scale.set(s.swell * (1 + (s.spin ? .03 : .018) * b)); if (s.spin) { s.rotation = T * s.spin; s.alpha = .72 + .28 * b; } } else s.alpha = s.beat ? .4 + .6 * (.5 + .5 * Math.sin(T * .8)) : s.lo ? s.lo + .12 * Math.sin(T * 2 + s.ph) : .55 + .35 * Math.sin(T * 2 + s.ph);
   L.grain.tilePosition.set(rnd(0, 256), rnd(0, 256));
 }
 
@@ -922,7 +922,7 @@ function logDetail(d) {
   }
   if (d.type === 'truth') {
     const got = (S.truth || []).filter(k => !TRUTH[k].m), far = (S.truth || []).filter(k => TRUTH[k].m);
-    if (d.id === 'driftless') return back + sec('The Driftless') + `<button class="beltpic" data-go="belt:" aria-label="See the Driftless on the map"><img src="art/${beltOpen() ? 'belt-open' : 'belt'}-strip.jpg" alt=""></button>` + heldLine() + (BEYOND ? BEYOND.line() : '') + (SPHERE ? SPHERE.page() : '') + (FALL ? FALL.page() + RETURN.page() : '') + (S.belt && S.belt.end ? `<p>${BELT_END[S.belt.end][1]}</p>` : '') + far.map(k => `<p>${proofMark(k)} ${TRUTH[k].t}. <span class="mute">${TRUTH[k].w}</span></p>`).join('') + `<p class="mute">${DRIFT_N - far.length ? DRIFT_N - far.length + ' more pieces to find, in the places where the strange goods come from.' : 'You know all of it now.'}</p>`;
+    if (d.id === 'driftless') return back + sec('The Driftless') + `<button class="beltpic" data-go="belt:" aria-label="See the Driftless on the map"><img ${SPHERE && SPHERE.over() ? 'style="filter:saturate(.3) brightness(.65)"' : ''} src="art/${beltOpen() ? 'belt-open' : 'belt'}-strip.jpg" alt=""></button>` + heldLine() + (BEYOND ? BEYOND.line() : '') + (SPHERE ? SPHERE.page() : '') + (FALL ? FALL.page() + RETURN.page() : '') + (S.belt && S.belt.end ? `<p>${BELT_END[S.belt.end][1]}</p>` : '') + far.map(k => `<p>${proofMark(k)} ${TRUTH[k].t}. <span class="mute">${TRUTH[k].w}</span></p>`).join('') + `<p class="mute">${DRIFT_N - far.length ? DRIFT_N - far.length + ' more pieces to find, in the places where the strange goods come from.' : 'You know all of it now.'}</p>`;
     return back + sec('What the Core hid') + got.map(k => `<p>${proofMark(k)} ${TRUTH[k].t} <span class="mute">${TRUTH[k].w}</span></p>`).join('') +
       `<p class="mute">${TRUTH_N - got.length} more pieces to find, on other worlds and from your crew.</p>` +
       (S.seen.told ? `<p class="${S.seen.told === 'rim' ? '' : 'warn'}">${S.seen.told === 'rim' ? 'You told the rim, on every Core channel.' : 'The Core paid you to keep quiet.'}</p>` : proven() && !(FALL && FALL.fallen()) ? '<p class="warn">You have enough to prove it. The dish on Hollin can broadcast on Core channels. The Core would also pay you to keep quiet.</p>' : '');
@@ -1042,6 +1042,7 @@ function onLogClick(e) {
   else if (type === 'call') { if (canLeave()) { const big = !!bigLog, d = S.detail; if (bigLog) toggleBig(); if (hired(id)) { snd.click(); hired(id).call(id, 0, big ? () => openLog('CONTACTS', d) : () => {}); refresh(); } else BR.call(id, big ? () => openLog('CONTACTS', d) : null); } return; }
   else if (type === 'wait') return CONTACTS.waitFor();
   else if (type === 'belt') return openMap('driftless');
+  else if (type === 'film') { snd.click(); return (id === 'tape' ? FALL : SPHERE).look(); } // a picture on a page that opens over the whole screen
   else if (type === 'guest') { if (canLeave()) { if (bigLog) toggleBig(); PODS.guest(id); } return; }
   else if (/^need_/.test(type)) { NEEDS.click(type); refresh(); return; }
   else if (/^fl_/.test(type) || type === 'see' && /^see:fl:/.test(a.dataset.go)) { if (canLeave()) { if (bigLog) toggleBig(); type === 'see' ? FLEET.see(a.dataset.go.slice(7)) : FLEET.click(type, id); } return; }
@@ -1479,7 +1480,8 @@ SEC.systems.forEach((y, i) => {
 // The Driftless: John's paintings of worlds the glitter is eating. You see the light first and learn what it is later.
 const knows = k => (S.truth || []).includes(k), beltOpen = () => knows('tenders') || deep() >= 5;
 // Once the new planet has been seen, it is what you see where the laboratory was.
-const labPin = p => { const n = SPHERE && SPHERE.pin(); return n ? { ...p, ...(beltOpen() ? {} : { x: 950, y: 330 }), t: n.t, s: n.s, info: n.info + (knows('question') ? '' : ' There\'s a square corner on it in one photograph. <em>The Core asked for that photograph back.</em>') } : p; };
+const labWide = () => 88 + 187 * SPHERE.size(); // how wide it is drawn. Its name goes next to it, and a tap on the world itself works too
+const labPin = p => { const n = SPHERE && SPHERE.pin(); return n ? { ...p, ...(beltOpen() ? {} : { x: 950, y: 330 }), ox: labWide() / 2 + 16, hit: labWide(), t: n.t, s: n.s, info: n.info + (knows('question') ? '' : ' There\'s a square corner on it in one photograph. <em>The Core asked for that photograph back.</em>') } : p; };
 MAPS.driftless = { title: 'The Driftless', belt: 1, pic: () => beltOpen() ? 'belt-open' : 'belt', get pins() { const o = beltOpen(); return [
   { id: 'edge', x: o ? 1430 : 270, y: o ? 330 : 190, t: 'The near edge', s: 'Eleven crews went in', red: 1, site: 'edge', info: 'The Core had towns past here once. This is as far in as the cameras can see now. Everywhere else, rocks tumble and slide. <em>In here they don\'t move at all.</em> Nine of the eleven ships came home. They all flew perfectly straight, and nobody on board was steering.' },
   { id: 'lit', x: o ? 760 : 520, y: o ? 480 : 600, t: o ? 'The opened world' : 'A lit world', s: o ? 'Eaten from the inside' : 'Nobody lives there', red: 1, site: 'lit', info: o
@@ -1551,10 +1553,10 @@ function buildMapLayer(level) {
   if (!pic) ct.addChild(new PIXI.Sprite(PIXI.Texture.from(mapCache[level])));
   else {
     const lay = f => { const sp = new PIXI.Sprite(PIXI.Texture.from(`art/${f}.jpg`)); ct.addChild(sp); return sp; };
-    if (MAPS[level].belt) { lay(pic + '-cold'); const lit = lay(pic); lit.beat = 1; ct.tw.push(lit);
+    if (MAPS[level].belt) { lay(pic + '-cold'); if (!SPHERE || !SPHERE.over()) { const lit = lay(pic); lit.beat = 1; ct.tw.push(lit); } // the gold goes out when the glitter stops
       const big = SPHERE ? SPHERE.size() : 0, p = MAPS[level].pins.find(q => q.site === 'lab'); // the living world, as big as it is today. It breathes every four seconds
-      if (big && FALL.sky()) { const r = glow(p.x, p.y, 0x8fd0ff, 2.2 + 3.6 * big, .55, ct); r.ph = 0; r.lo = .4; ct.tw.push(r); } // the air it was given
-      if (big) { const b = new PIXI.Sprite(PIXI.Texture.from('art/sphere.png')); b.anchor.set(.5); b.position.set(p.x, p.y); b.swell = .16 + .34 * big; b.scale.set(b.swell); ct.addChild(b); ct.tw.push(b); } } else lay(pic);
+      if (big) { const k = SPHERE.stage(), wide = labWide(), ball = (f, px) => { const b = new PIXI.Sprite(PIXI.Texture.from(`art/sphere-${f}.webp`)); b.anchor.set(.5); b.position.set(p.x, p.y); b.swell = wide / px; b.scale.set(b.swell); ct.addChild(b); ct.tw.push(b); return b; };
+        ball(k, 512); if (k === 'web' || k === 'full') { const g = ball('glitter', 460); g.spin = .02; g.blendMode = PIXI.BLEND_MODES.ADD; } } } else lay(pic); // the number is how wide the world is in that picture
   }
   if (level === 'planet') {
     const w = WORLDS[mapWorld], sp = planetSprite(w.art); sp.anchor.set(.5); sp.position.set(470, 600); sp.scale.set(2.1); ct.addChild(sp);
@@ -1585,7 +1587,7 @@ function shipOnMap(level) {
 }
 // The 3D sector chart (starmap.js), and what it needs from the game.
 let chartObj = null;
-const chart = () => chartObj || (chartObj = CH.init({ sphere: () => SPHERE ? SPHERE.size() : 0, W, H, MAPS, $, glow, sysOf, isGen, planetImg, get S() { return S; }, get level() { return mapLevel; }, get sel() { return mapSel; },
+const chart = () => chartObj || (chartObj = CH.init({ sphere: () => SPHERE ? SPHERE.size() : 0, sky: () => !!FALL && FALL.sky(), W, H, MAPS, $, glow, sysOf, isGen, planetImg, get S() { return S; }, get level() { return mapLevel; }, get sel() { return mapSel; },
   backdrop: l => mapCache[l] || (mapCache[l] = paintMap(l)), legDone: () => (S.flight.h + S.flight.acc / HOUR_MS) / S.flight.total,
   pick: id => { mapSel = mapSel === id ? null : id; mapTown = null; renderMap(); }, go: (l, x, y, w) => mapGo(l, x, y, false, w), known: w => cap(gName(ECO.sig(w))), secAt: () => secOf(sysOf(S.world || 'reach')),
   jumpFuel: w => jumpFuel(w), pace: n => INV.pace(n), warp: () => (YARD ? YARD.warp() : 1) * MYSHIP.fast }));
@@ -1640,7 +1642,7 @@ function drawMap() {
   const ship = shipOnMap(mapLevel);
   const here = p => isSys(mapLevel) && p.id === S.world && mapLevel === sysOf(S.world);
   $('#mapPins').innerHTML = (isSys(mapLevel) ? `<button class="pin sun ${mapSel === 'sun' ? 'sel' : ''}" data-p="sun" style="left:${SYS.cx + 70}px;top:${SYS.cy}px"><i></i><span>${M.star[0]}<small>${M.star[1]}</small></span></button>` : '') +
-    M.pins.map(p => `<button class="pin ${p.red ? 'red' : ''} ${p.go || p.world ? 'gp' : ''} ${mapSel === p.id ? 'sel' : ''} ${p.left ? 'lft' : ''} ${isSys(mapLevel) && !p.world ? 'dim' : ''}" data-p="${p.id}" style="${p.left ? `right:${W - p.x + (p.ox || 34)}px` : `left:${p.x + (p.ox || (isSec(mapLevel) ? 34 : 0))}px`};top:${p.y}px"><i></i><span>${p.t}${here(p) ? ' ◂' : ''}<small>${pinSub(p)}</small></span></button>`).join('') +
+    M.pins.map(p => `<button class="pin ${p.red ? 'red' : ''} ${p.go || p.world ? 'gp' : ''} ${mapSel === p.id ? 'sel' : ''} ${p.left ? 'lft' : ''} ${isSys(mapLevel) && !p.world ? 'dim' : ''}" data-p="${p.id}" style="${p.hit ? `--hit:${Math.round(p.hit)}px;` : ''}${p.left ? `right:${W - p.x + (p.ox || 34)}px` : `left:${p.x + (p.ox || (isSec(mapLevel) ? 34 : 0))}px`};top:${p.y}px"><i></i><span>${p.t}${here(p) ? ' ◂' : ''}<small>${pinSub(p)}</small></span></button>`).join('') +
     (ship ? `<div class="ship" style="left:${ship[0]}px;top:${ship[1]}px" title="Your ship"><img src="${MYSHIP.id === 'hauler' ? 'art/ship-mini.png' : `art/ships/${MYSHIP.id}.png`}" alt=""></div>` : '');
   if (mapLevel === 'planet') {
     const W2 = WORLDS[mapWorld];
@@ -2046,7 +2048,7 @@ function startBurn(to) {
 function holdBurn() { if (owed()) return; if (S.flight) { S.flight.hold = !S.flight.hold; snd.burn(!S.flight.hold); refresh(); } }
 function flightTick(ms) {
   const f = S.flight; if (!f) return;
-  if (cardOpen || S.fire || S.stranded || DANGER.lost() || asideHere().some(a => !a.late)) return;
+  if (cardOpen || RimFilm.on || S.fire || S.stranded || DANGER.lost() || asideHere().some(a => !a.late)) return;
   if (f.queue.length) { const id = f.queue.shift(); EVENTS[id.split(':')[0]](id.split(':')[1]); save(); return; }
   if (f.hold || mapLevel || bigLog) return;
   f.acc += ms;
@@ -3404,7 +3406,7 @@ function beltLit() {
 function beltLab() {
   const b = S.belt, leaf = S.hold.mendleaf || 0, gone = ARC.after(), kp = gone ? ARC.keeper() : 'I', KN = kp === 'C' ? 'You' : CREW[kp].name, me = kp === 'C', on = [...['S', 'T', 'J'].filter(i => LIFE.aboard(i)).map(i => CREW[i].name)], VO = on.length > 1 ? `say ${on.slice(0, -1).join(', ')} and ${on[on.length - 1]}, all together` : on.length ? `says ${on[0]}, in his voice` : 'says the radio';
   const talk = clamp((gone ? 24 + Math.max(sk(kp, 'Empathy'), sk(kp, 'Lead')) * 8 : chance(5, 9, sk('I', 'Empathy'))) + (b.sang ? 18 : 0) + (b.heard ? 18 : 0) + (b.burnt ? 8 : 0) + (gone ? 0 : Math.round((S.crew.I.c - 50) / 4)) - Math.round(reach() * 2), 5, 92), med = clamp(chance(15, 11, sk('I', 'Medicine')) + (b.burnt ? 10 : 0) - Math.round(reach() * 2), 5, 92);
-  if (!b.landed) { b.landed = 1; return outcome({ who: [], her: 1, name: 'The laboratory', pic: 'sphere-skin-strip', txt: 'There isn\'t any rock here. The ground is soft and warm, all the way to the horizon, and it goes slowly up and down. In some places there\'s hair on it. The beds are still in their rows, <em>and every seven is crossed.</em> Bed one is empty, with the blanket turned back.', then: () => { if (inBelt()) beltLab(); } }); }
+  if (!b.landed) { b.landed = 1; outcome({ who: [], her: 1, name: 'The laboratory', pic: 'sphere-skin-strip', txt: 'There isn\'t any rock here. The ground is soft and warm, all the way to the horizon, and it goes slowly up and down. In some places there\'s hair on it. The beds are still in their rows, <em>and every seven is crossed.</em> Bed one is empty, with the blanket turned back.', then: () => { if (inBelt()) beltLab(); } }); return SPHERE.land(); }
   const again = b.stood; b.stood = 1; SPHERE.reveal();
   const end = (k, o) => { b.did_lab = 1; b.end = k; S.seen.beltEnd = k; if (k !== 'carried') { FALL.mark(k); FALL.st().f.far = 1; } beltOut(o); };
   const child = ARC.labOpt({ squeeze, end: (k, o) => { heldSet(0); end(k, o); }, done: n => n ? beltOut(gone ? { who: [kp], name: KN, txt: '"You\'re tired," he says. The words come out of everybody\'s mouth at once.' } : { who: ['I'], name: 'Ines', txt: '"You\'re tired," he says. The words come out of Ines\'s mouth.' }) : inBelt() && beltLab() });
@@ -3576,7 +3578,7 @@ const CONTROLS = '#side,#log,#helm,#needs,#hold,#core,#lights,#life,#warnLamp,#r
   const holo = $('#jobHolo'), job = () => holo.offsetParent && holo.classList.contains('on') && holo; // the open job, over the windshield
   const box = () => bigLog || cardOpen || job(), shut = b => b === bigLog ? toggleBig() : b === cardOpen ? dismiss(b) : b === holo && (S.detail = null, refresh());
   addEventListener('pointerdown', e => {
-    down = null; const b = box(), t = e.target; if (!b || !(t instanceof Element) || t.closest('.card,.hfig,.hship,.logbig,#jobHolo,#later,#sndBtn,#pkSwap,#intro') || e.button) return;
+    down = null; const b = box(), t = e.target; if (!b || !(t instanceof Element) || t.closest('.card,.hfig,.hship,.logbig,#jobHolo,#later,#sndBtn,#pkSwap,#intro,#film') || e.button) return;
     const typing = b.contains(document.activeElement) && document.activeElement.matches('input,textarea'), press = t.closest(CONTROLS) && t.closest('button,a,[data-go],[data-crew],[data-part],[data-c],[role=button]');
     const r = b === holo && b.getBoundingClientRect(), on = r && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom; if (r && (press || t.closest('#side'))) return; // the left screen goes with the job
     down = { b, typing, press, on, x: e.clientX, y: e.clientY }; if (!press) e.stopPropagation(); if (typing) document.activeElement.blur(); // the first tap only puts the keyboard away

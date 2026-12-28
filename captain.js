@@ -1,13 +1,13 @@
 // The captain: who a new player can be, and the screen where they choose. S.cap is the key of the one they picked.
 // '' is a game from before there was a choice: it keeps the captain it always had, with no name and no past added.
-//   face: which of John's painted people this is (art/faces/<face>.jpg and -full.jpg, plus cap-<...>.jpg for the choice).
-//   Somebody else in the game may have that face. In a game where the captain wears it, they get a drawn picture from `spare`.
+//   face: which of John's painted people this is (art/faces/<face>.jpg and -full.jpg, plus cap-<...>.jpg for the choice). All four have a painting of their own.
+//   A new captain without one can borrow somebody's: in a game where the captain wears that face, the other person gets a drawn picture from `spare`.
 //   skills: Read, Lead and Nerve, nine points between them. start: what is different on the first day. ask: a talk with one of the crew.
-// A new captain is an entry in CAPS and a cap-<key>.jpg, 480 x 576.
+// A new captain is an entry in CAPS and the three pictures that art-source/captains/captains.py cuts.
 window.RimCaptain = api => {
   const S = () => api.S, C = api.CREW.C, OLD = { name: C.name, skills: { ...C.skills }, home: C.home, loyal: C.loyal, values: C.values };
   const CAPS = {
-    vega: { name: 'Catalina Vega', she: 1, age: 36, face: 'hesper', pic: 'cap-hesper', spare: 'f curly tan black', line: 'Ran food through the blockade',
+    vega: { name: 'Catalina Vega', she: 1, age: 36, face: 'vega', pic: 'cap-vega', line: 'Ran food through the blockade',
       home: 'Greyhaven', loyal: 'The rim', values: 'Nobody gets left behind', skills: { Read: 2, Lead: 4, Nerve: 3 }, file: 'Rim sympathizer',
       past: 'In the war she led food convoys past the Core\'s blockade. She made forty-one trips and lost two ships. After the war the others were sold for scrap, but she kept this one.',
       plus: ['The crew starts out happier', 'Old resistance people like her'], minus: ['The Core has a file on her'],
@@ -24,7 +24,7 @@ window.RimCaptain = api => {
         ['I was tired of waiting', 1, 6, 7, '"Yes," says Ines. "I know what that\'s like." She empties the bucket and puts it back under the pipe.', 'Asked why you bought this ship, and liked the answer'],
         ['It has four good cabins', 1, 6, 6, '"So you wanted a crew before you had one," says Ines. She smiles for the rest of the afternoon.', 'Asked why you bought this ship, and liked the answer'],
         ['It was cheap', 0, 1, 1, 'A drop of water lands on her nose. "I can see that," says Ines.', ''] ] } },
-    callan: { name: 'Nora Callan', she: 1, age: 35, face: 'arden', pic: 'cap-arden', spare: 'f short pale brown', line: 'Used to be a Core customs officer',
+    callan: { name: 'Nora Callan', she: 1, age: 35, face: 'callan', pic: 'cap-callan', line: 'Used to be a Core customs officer',
       home: 'Port Ashby', loyal: 'Nobody, any more', values: 'Do the right thing, even late', skills: { Read: 4, Lead: 2, Nerve: 3 }, file: 'Resigned Core officer',
       past: 'She commanded a Core customs cutter for nine years. Then she was told to turn away a ship with sick children on board. She let it land, and she resigned the same day. She bought this ship at a customs auction. She had searched it twice herself.',
       plus: ['Starts with a transponder spoofer, to pass a patrol as another ship', 'Lt. Varga at Ferrow customs used to work with her'], minus: ['Sol doesn\'t trust her yet'],
@@ -33,7 +33,7 @@ window.RimCaptain = api => {
         ['It could have been. I\'m sorry', 1, 9, 10, 'He\'s quiet for a long time. "I flew for them for nine years too," says Sol. "I suppose neither of us gets to be angry." He passes you the coffee.', 'Asked you about the cutters, and got an honest answer'],
         ['I never fired on a ship that was running', 1, 6, 6, '"No?" says Sol. He thinks about it. "Then it wasn\'t you. They all fired."', 'Asked you about the cutters'],
         ['That was my job, and I left it', 0, 0, -2, '"So did I," says Sol. "I still think about it, though." He goes back to flying.', ''] ] } },
-    grant: { name: 'Isaiah Grant', age: 44, face: 'daws', pic: 'cap-daws', spare: 'm bald stubble dark', line: 'Went back into the mine nine times',
+    grant: { name: 'Isaiah Grant', age: 44, face: 'grant', pic: 'cap-grant', line: 'Went back into the mine nine times',
       home: 'Rookstack', loyal: 'Working people', values: 'Listen to the people who do the work', skills: { Read: 3, Lead: 2, Nerve: 4 }, file: 'Dismissed for cause',
       past: 'He was the safety engineer at a mine on Pell. He warned the company that a shaft was going to fall, and nobody listened. When it fell, he went in nine times and brought out thirty people. The company fired him. The families put their money together and bought him this ship.',
       plus: ['Three extra crates of spare parts', 'Tobiah and the Rookstack miners respect him'], minus: ['Starts with 600 fewer credits'],

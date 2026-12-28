@@ -74,7 +74,7 @@
         const a = R() * 6.28, r = Math.sqrt(R()), P = POS.driftless, lit = R() < .16, s = glow(0, 0, lit ? 0xffc040 : 0xc0644a, lit ? .05 + R() * .07 : .025 + R() * .04, .5, dustC);
         s.p = [P[0] + Math.cos(a) * r * 190, P[1] + Math.sin(a) * r * 520, P[2] + (R() + R() - 1) * 210]; s.b = s.scale.x; s.a = lit ? .6 : .5; n.dust.push(s); }
       const big = level === 'outer' && g.sphere ? g.sphere() : 0; // the new planet in there, and it keeps growing (sphere.js)
-      if (big) for (const [col, b, al] of [[0xff7a3a, 1.1, .5], [0xffd890, .42, .95]]) { const s = glow(0, 0, col, b * (.35 + .65 * big), al, dustC), P = POS.driftless; s.p = [P[0] - 110, P[1] - 60, P[2] + 60]; s.b = s.scale.x; s.a = al; n.dust.push(s); }
+      if (big) for (const [col, b, al] of g.sky() ? [[0x5aa8ff, 1.1, .5], [0xd8ecff, .42, .95]] : [[0xff7a3a, 1.1, .5], [0xffd890, .42, .95]]) { const s = glow(0, 0, col, b * (.35 + .65 * big), al, dustC), P = POS.driftless; s.p = [P[0] - 110, P[1] - 60, P[2] + 60]; s.b = s.scale.x; s.a = al; n.dust.push(s); }
       if (level === 'outer') for (let i = 0; i < 12; i++) { const P = POS.driftless, s = glow(0, 0, i % 3 ? 0x8a3a22 : 0xc08020, 2 + R() * 1.6, .1, dustC); s.p = [P[0] + (R() - .5) * 240, P[1] + (R() - .5) * 820, P[2] + (R() - .5) * 200]; s.b = s.scale.x; s.a = .1; n.dust.push(s); }
       for (const p of pins(level)) {
         if (p.id === 'driftless') continue;
