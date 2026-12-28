@@ -768,7 +768,7 @@ function setView(v) {
   if (v === 'bridge' && S && onPlanet()) v = 'scene'; // while you are in a town, the town is home: closing a map comes back to it, not to the bridge
   if (app) { L.bridge.visible = v === 'bridge'; L.scene.visible = v === 'scene'; L.map.visible = v === 'map'; }
   $('#bgimg').style.visibility = v === 'bridge' ? 'visible' : 'hidden';
-  for (const id of ['#banner', '#helm', '#log', '#side', '#lights', '#comLamp', '#warnLamp', '#idSw', '#core', '#life', '#rigs', '#needs', '#hold', '#hots', '#cues', '#jobHolo']) { const e = $(id); if (e) e.style.display = v === 'bridge' ? '' : 'none'; }
+  for (const id of ['#banner', '#helm', '#log', '#side', '#lights', '#comLamp', '#warnLamp', '#coreBox', '#life', '#rigs', '#needs', '#hold', '#hots', '#cues', '#jobHolo']) { const e = $(id); if (e) e.style.display = v === 'bridge' ? '' : 'none'; }
   $('#scene').classList.toggle('on', v === 'scene');
   $('#map').classList.toggle('on', v === 'map');
   $('#menuBtn').style.display = $('#sndBtn').style.display = v === 'map' ? 'none' : '';
@@ -3492,7 +3492,7 @@ ICON.idea = SOLVE.icons.idea;
 SAVES = window.RimSaves({ get S() { return S; }, fit: fitSave, enter, card, close: () => { closeCard(); refresh(); }, alert, later: (...a) => { notice = a; }, money: money$, free: () => !cardOpen && !aside.length && !mapLevel && !bigLog && $('#intro').style.display === 'none' && !(S.flight && S.flight.queue.length),
   sum: s => ({ d: day(s.t), w: s.phase === 'planet' && s.place && PLACES[s.place] ? PLACES[s.place].name : s.phase === 'ended' ? 'Run over' : s.flight ? 'In flight' : s.phase === 'space' ? 'On the way in' : s.world && WORLDS[s.world] ? WORLDS[s.world].name : 'Open space', cr: s.credits }) });
 HOLDS = window.RimHolds({ get S() { return S; }, roll, card, outcome, money, note, hours, mood, travel, markNew, sec, A, hand: i => !LIFE || LIFE.aboard(i), placeName: () => PLACES[S.place].name, shut: () => { closeCard(); refresh(); } });
-BR = window.RimBridge({ illegal: () => !!YARD && YARD.illegal(), holds: () => HOLDS, get S() { return S; }, CREW, PARTS, card, outcome, closeCard, refresh, alert, travel, markNew, snd, roll, sec, row, A, day, hh, stamp, onPlanet, inBelt, canLeave, partCard, name: crewName, cardOpen: () => cardOpen, view: () => onPlanet() ? 'scene' : mapLevel ? 'map' : 'bridge', breach: breachCard,
+BR = window.RimBridge({ print: PRINT, illegal: () => !!YARD && YARD.illegal(), holds: () => HOLDS, get S() { return S; }, CREW, PARTS, card, outcome, closeCard, refresh, alert, travel, markNew, snd, roll, sec, row, A, day, hh, stamp, onPlanet, inBelt, canLeave, partCard, name: crewName, cardOpen: () => cardOpen, view: () => onPlanet() ? 'scene' : mapLevel ? 'map' : 'bridge', breach: breachCard,
   contacts: () => CONTACTSOK(), life: () => LIFE, aboard: i => LIFEOK() ? LIFE.aboard(i) : true, armed: () => INV.armed(), banned: () => PROD.risk(), hear: k => ({ jory: evJory, pump: evPump })[k](),
   where: () => S.flight ? `Bound for ${S.flight.leg === 'out' ? 'open space' : WORLDS[S.flight.to || 'reach'].name}` : S.phase === 'space' ? 'Inbound to Calder' : S.world ? WORLDS[S.world].name : 'Open space',
   learned: id => !!GALLEY && !!GALLEY.up(id) || !!MATES && MATES.up(id), figure: id => PORTRAIT.has(id) ? { url: facePath(id, 1), full: !GEN_ART.faces[id] } : GALLEY.figure(id) || MATES.figure(id) || RANGE.figure(id), range: () => RANGE, doing });

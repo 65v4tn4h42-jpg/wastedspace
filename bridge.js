@@ -180,6 +180,9 @@ window.RimBridge = api => {
     const b = $('#idSw'); if (b) { b.classList.toggle('on', !S().dark); b.setAttribute('aria-pressed', !S().dark); b.title = S().dark ? 'ID off. Hidden from radar, no calls. A cutter can still see you, or read your heat' : 'ID on. Calls and jobs reach you, and the Core knows where you are'; }
   }
   function render() { core(); sync(); }
-  function wire() { $('#comLamp').onclick = commPress; $('#warnLamp').onclick = warnPress; $('#idSw').onclick = toggle; $('#core').onclick = () => { const s = S(); s.detail = s.detail && s.detail.type === 'core' ? null : { type: 'core' }; api.refresh(); }; }
+  function wire() { $('#comLamp').onclick = commPress; $('#warnLamp').onclick = warnPress; // the ID reader: a finger on the glass, like Burn and the star map
+    const id = $('#idSw'); id.innerHTML = `<span class="glass">${api.print}<i></i></span>`;
+    id.onclick = () => { if (id.classList.contains('read')) return; api.snd.click(); id.classList.add('read'); setTimeout(() => { id.classList.remove('read'); toggle(); }, calm ? 60 : 450); };
+    $('#core').onclick = () => { const s = S(); s.detail = s.detail && s.detail.type === 'core' ? null : { type: 'core' }; api.refresh(); }; }
   return { risk, reg, papers, coreDetail, wave, plan, seen, toggle, held, inside, comm, quiet, call, lamps, trouble, want, wants, sign, tap, overdue, holo, sync, render, wire, events: { ic: id => { const w = ic()[id]; if (w) { delete ic()[id]; api.hear(w.k); } } } };
 };

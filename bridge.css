@@ -5,12 +5,6 @@
 .plamp:hover{box-shadow:0 0 0 2px rgba(255,235,200,.3)}.plamp:active{transform:translateY(1px)}
 #comLamp.ring svg{color:#ff9a86}#comLamp.live svg{color:#8ef59a}#warnLamp.bad svg{color:#ffc65a}
 /* the ID switch: a fat square button somebody bolted over the old panel */
-#idSw{position:absolute;left:434px;top:92px;width:104px;height:66px;border-radius:6px;display:flex;align-items:center;justify-content:center;gap:12px;background:linear-gradient(170deg,#4b4336,#2a251d 60%,#1a1712);box-shadow:inset 0 1px 0 rgba(255,235,200,.28),inset 0 -3px 5px rgba(0,0,0,.6),0 0 0 3px #0c0a07,0 4px 9px #000}
-#idSw::before{content:"";position:absolute;inset:5px;pointer-events:none;background:radial-gradient(circle at 2px 2px,#a99b80 0 1.500px,#17130d 1.700px 3px,transparent 3.200px) 0 0/90px 52px}
-#idSw b{font:400 31px/1 'Share Tech Mono',monospace;letter-spacing:.06em;color:#e6dbc0;text-shadow:0 -1px 0 rgba(0,0,0,.85),0 1px 0 rgba(255,235,200,.16)}
-#idSw i{width:26px;height:34px;border-radius:4px;border:1px solid rgba(0,0,0,.7);background:radial-gradient(circle at 50% 38%,#ffd2c8,#ff3a20 50%,#7a1408);box-shadow:0 0 14px rgba(255,60,30,.8),inset 0 0 3px #000}
-#idSw.on i{background:radial-gradient(circle at 50% 38%,#e0ffe0,#3fd65a 50%,#17602a);box-shadow:0 0 14px rgba(80,240,110,.75),inset 0 0 3px #000}
-#idSw:hover{filter:brightness(1.2)}#idSw:active{transform:translateY(2px)}
 #lights{width:312px}#life{width:112px}
 /* the Core's own screen, cold and tidy, screwed to somebody else's ship */
 #core{--c:#b9f2d0;position:absolute;left:107px;top:1041px;width:369px;height:105px;padding:9px 13px 7px;border-radius:5px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;text-align:left;font-family:'Share Tech Mono',monospace;color:#dbe9f2;background:radial-gradient(ellipse at 50% 20%,#14222c,#070d12 90%);box-shadow:inset 0 0 18px rgba(150,200,230,.12)}

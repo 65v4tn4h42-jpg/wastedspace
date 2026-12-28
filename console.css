@@ -2,9 +2,9 @@
    Type on the glass: 60 numbers, 24 labels on controls, 19 names, 17 notes. */
 
 /* ---- overhead: three matching plates. The ID and life support sit the same distance from the red and amber lights */
-#lights,#life,#idSw{top:92px;height:66px;border-radius:6px;background:linear-gradient(170deg,#4b4336,#2a251d 60%,#1a1712);box-shadow:inset 0 1px 0 rgba(255,235,200,.28),inset 0 -3px 5px rgba(0,0,0,.6),0 0 0 3px #0c0a07,0 4px 9px #000}
+#lights,#life{top:92px;height:66px;border-radius:6px;background:linear-gradient(170deg,#4b4336,#2a251d 60%,#1a1712);box-shadow:inset 0 1px 0 rgba(255,235,200,.28),inset 0 -3px 5px rgba(0,0,0,.6),0 0 0 3px #0c0a07,0 4px 9px #000}
 #lights,#life{align-items:center;justify-content:space-evenly;padding:0 8px}
-#lights{left:92px;width:318px}#life{left:1334px;width:104px}
+#lights{left:220px;width:318px}#life{left:1334px;width:104px}
 #lights::before,#life::before{content:"";position:absolute;inset:5px;pointer-events:none;background:radial-gradient(circle at 2px 2px,#a99b80 0 1.5px,#17130d 1.7px 3px,transparent 3.2px) 0 0/calc(100% - 4px) 52px}
 .lamp,#life .lamp{width:58px;gap:7px;padding:4px 0 3px}#life .lamp{width:42px}.lamp i{border-color:rgba(0,0,0,.75)}
 .lamp span{color:#e6dbc0;text-shadow:0 -1px 0 rgba(0,0,0,.85)}
@@ -89,3 +89,8 @@ body:not(.pk) .need[data-go="need:food"] .nb b.l4{font-size:46px}
 /* the reserve tank: its own amber bar and line under the fuel, once one is fitted */
 .need .bar3{height:9px;margin-top:5px;padding:1px;border:1px solid rgba(255,198,90,.5);background:rgba(255,198,90,.08)}
 .need .rsv{position:absolute;top:181px;left:-8px;right:-8px;font-size:17px;color:#ffc65a}.need .rsv.mt{opacity:.75}.need .rsv small{font-size:14px}
+/* the Core's broadcast, with the ID reader on it: green on, red off (John, 2026-12-28) */
+#coreBox{position:absolute;left:107px;top:1041px;width:369px;height:105px}#coreBox #core{left:0;top:0;width:100%;height:100%}
+#core .ch,#core .cm,#core .cl{margin-right:74px}
+#idSw{--p:255,84,58;position:absolute;right:9px;top:28px;width:62px;height:71px;padding:5px;border-radius:9px}#idSw.on{--p:104,236,134}
+#idSw svg{width:38px;height:48px}#idSw .glass{border-radius:5px}

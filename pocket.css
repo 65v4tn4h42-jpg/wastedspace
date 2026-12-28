@@ -18,9 +18,8 @@
 .pk #banner .now{display:flex;flex-direction:column;gap:5px}.pk #banner .dt{font-size:14px!important}
 .pk #banner{font-family:'Share Tech Mono',monospace}.pk .trip{grid-template-columns:auto 40px auto;justify-content:space-between;gap:5px;font-size:14px;letter-spacing:-.03em;padding-top:4px}.pk .trip .lt b{font-size:14px}.pk .trip .lt i{width:42px}
 .pk #banner .al{font-size:15px}
-.pk #comLamp,.pk #idSw{position:relative;left:0;top:0;width:46px;height:60px;flex:none;border-radius:6px;background:linear-gradient(170deg,#4b4336,#2a251d 60%,#1a1712)}
+.pk #comLamp{position:relative;left:0;top:0;width:46px;height:60px;flex:none;border-radius:6px;background:linear-gradient(170deg,#4b4336,#2a251d 60%,#1a1712)}
 .pk #comLamp svg,.pk #warnLamp svg{position:static;margin:0;width:26px;height:26px;color:#e6dbc0}.pk #comLamp.ring{animation:blink 1s infinite;background:#7a1c10}.pk #comLamp.live{background:#1d5a2a}
-.pk #idSw{flex-direction:column;gap:5px}.pk #idSw::before{display:none}.pk #idSw b{font-size:18px}.pk #idSw i{width:26px;height:16px}
 .pk #pkRun{flex:none;padding:0 10px}
 .pk #needs{position:static;width:auto;height:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 .pk .need{padding:4px 0;min-height:58px;justify-content:flex-start}
@@ -44,7 +43,7 @@
 .pk #range{padding-bottom:6px}.pk .rs{min-height:40px}.pk .lfoot button{height:44px;min-width:40px}.pk .lfoot .grow,.pk .lfoot .ftxt{display:none}
 .pk #pkShip{flex-wrap:wrap;align-content:flex-start;gap:14px 12px;padding:12px 12px 24px}
 .pk #hold{position:relative;left:0;top:0;width:454px;height:204px;zoom:.8;flex:none;margin:0 auto}
-.pk #core,.pk #rigs,.pk #rigs.many{position:relative;left:0;top:0;width:100%;max-width:420px;flex:none}
+.pk #coreBox,.pk #rigs,.pk #rigs.many{position:relative;left:0;top:0;width:100%;max-width:420px;flex:none}
 .pk #lights,.pk #life,.pk #warnLamp{position:relative;left:0;top:0;height:66px;flex:none}.pk #lights{width:300px}.pk #life{width:104px}
 .pk #warnLamp{width:52px;background:linear-gradient(170deg,#4b4336,#2a251d 60%,#1a1712)}.pk #warnLamp.bad{background:#8a5a10;animation:blink 1s infinite}
 .pk #rigs:not(:has(.rig)){display:none}
