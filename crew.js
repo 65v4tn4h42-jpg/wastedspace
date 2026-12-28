@@ -66,7 +66,7 @@ window.RimCrew = api => {
   const both = (id, m, t) => { mood(id, m); trust(id, t); };
   // Would they turn down a better offer? In percent.
   const stays = (id, pull = 0) => { const c = st()[id], done = c.step >= BIO[id].steps.length; if (done || id === 'I' && api.arc && api.arc() && (api.arc().carrying() || api.arc().born())) return 97; let v = 8 + S().crew[id].c * .42 + c.trust * .48 + c.step * 5 - pull; if (id === 'S' || id === 'I') v += st().pair.SI > 0 ? 10 : 0; if (id === 'I' && st().bee) v += 30; return Math.round(cl(v, 5, 97)); };
-  const loyal = id => { const v = stays(id); return v >= 85 ? ['Would follow you anywhere', 'g'] : v >= 62 ? ['Staying', 'g'] : v >= 42 ? ['Staying for now', 'a'] : ['Would leave for a better offer', 'r']; };
+  const loyal = id => { const f = api.jump && api.jump() && api.jump().flag(id), v = stays(id); if (f) return [f, 'r']; return v >= 85 ? ['Would follow you anywhere', 'g'] : v >= 62 ? ['Staying', 'g'] : v >= 42 ? ['Staying for now', 'a'] : ['Would leave for a better offer', 'r']; };
 
   // Swaps a missing crew member's name on any card for whoever is doing the job.
   function say(h, keep) { // keep: a name this card means, though they are gone
@@ -402,16 +402,17 @@ window.RimCrew = api => {
   function die(id, why) { const s = st(), c = S().crew[id]; if (away(id)) return; delete s.wait[id]; s.out[id] = { at: '', t: S().t, why, c: c.c, dead: 1 }; c.gone = 1; S().party = S().party.filter(i => i !== id); markNew('STATUS'); }
   const hire = (id, then) => MT().fill(id, then); // who could take the job, see hands.js
   function winBack(id) {
+    if (api.jump && api.jump() && api.jump().meet(id)) return; // on a settler ship, or waiting for us
     const s = st(), o = s.out[id], hub = api.hub, wait = o.asked ? 3 - (S().t - o.asked) / D : 0, odds = Math.round(cl((o.wrote ? 60 : 22) + s[id].trust * .4, 5, 97)), n = CREW[id].name;
     card({ raw: 1, html: api.portrait(id), name: n, close: true, q: { S: 'He has oil on his collar and a new badge on his jacket. "The ship\'s pulling to one side," says Sol. "I heard you come in."', I: 'She takes your pulse before she even says hello. "You\'re not sleeping enough," says Ines.', J: '"Captain!" says Jory, much too loudly. Then, more quietly, "How\'s the ship?"', T: 'He wipes his hands for a long time. "How\'s the engine?" says Tobiah. "Is it still making that noise?"' }[id], opts: [
       { t: 'Come home', odds, dis: wait > 0, sub: wait > 0 ? 'You already asked. Give it a few days' : '', fn: () => { o.asked = S().t; if (roll(odds)) return comeBack(id, hub); outcome({ raw: 1, name: n, txt: { S: '"I like it here," says Sol. He doesn\'t look at you when he says it.', I: '"Ask me again," says Ines. "But not today."', J: '"I\'m retired," says Jory. "I\'m having a lovely time." He looks lonely.', T: '"They need me here," says Tobiah. He sounds surprised.' }[id], then: hub }); } },
       { t: 'I just came to say hello', sub: '2 h, and a drink', dis: wait > 1.5, fn: () => { hours(2); s[id].trust = cl(s[id].trust + 10, 0, 100); outcome({ raw: 1, name: n, txt: 'You talk about nothing much. It\'s the best two hours of your week.', then: hub }); } },
       { t: 'Leave', fn: hub } ] });
   }
-  function comeBack(id, then) {
+  function comeBack(id, then, txt) { // txt: how they come aboard, when jump.js knows
     const s = st(), o = s.out[id], moved = MT() ? MT().back(id) : '', n = s.sub[id]; delete s.out[id]; delete s.sub[id]; const c = S().crew[id]; c.gone = 0; c.c = cl(Math.max(o.c, 62), 0, 100); s[id].trust = cl(s[id].trust + 18, 0, 100); if (o.bee) s.bee = o.bee; if (!S().party.includes(id)) S().party.push(id); S().party = S().party.slice(0, 3);
     travel(`${CREW[id].name} came home`); jot(id, 'Came home', 1); for (const i of IDS) if (i !== id && aboard(i)) mood(i, 8); markNew('STATUS');
-    outcome({ who: [id], name: CREW[id].name, txt: `${{ S: 'He pats the side of the ship before he gets in.', I: 'She goes straight to the infirmary. "Who\'s been moving things on my shelves?" says Ines.', J: '"I only came back for my postcard," says Jory. But he has brought both his bags.', T: 'He stands in the engine room and listens to the engine. "I missed that," says Tobiah.' }[id]}${moved}`, then });
+    outcome({ who: [id], name: CREW[id].name, txt: `${txt || { S: 'He pats the side of the ship before he gets in.', I: 'She goes straight to the infirmary. "Who\'s been moving things on my shelves?" says Ines.', J: '"I only came back for my postcard," says Jory. But he has brought both his bags.', T: 'He stands in the engine room and listens to the engine. "I missed that," says Tobiah.' }[id]}${moved}`, then });
   }
 
   /* ---------------------------------------------------------- the profile */

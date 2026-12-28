@@ -148,7 +148,7 @@
     /* ------------------------------------------------------------------- hiring */
     // Where somebody is looking for work. They move on every nine days, until you have met them. Then they stay where you met.
     const spot = k => st().at[k] || (h => h.at[Math.floor(S().t / DAY / 9 + Object.keys(HANDS).indexOf(k)) % h.at.length])(HANDS[k]);
-    const free = () => Object.keys(HANDS).filter(k => !st().lost[k]).filter(k => !HANDS[k].how && !is(k) || HANDS[k].how && st().at[k] && !is(k)), title = k => { const o = st().on[k] || {}, t = trades(k)[0]; return o.post ? TRADE[o.post][2] : TRADE[t][1]; };
+    const free = () => Object.keys(HANDS).filter(k => !st().lost[k] && !((st().rest || {})[k] > S().t)).filter(k => !HANDS[k].how && !is(k) || HANDS[k].how && st().at[k] && !is(k)), title = k => { const o = st().on[k] || {}, t = trades(k)[0]; return o.post ? TRADE[o.post][2] : TRADE[t][1]; };
     function person(k) { const R = S().res, h = HANDS[k]; if (!R[k]) R[k] = { name: h.n, role: `${TRADE[trades(k)[0]][2]} looking for work`, place: spot(k), known: false, att: 0, k: 'friend', notes: [h.was] }; return R[k]; }
     const stay = (k, p) => { st().at[k] = p; person(k).place = p; };
     const vacant = () => L() ? IDS.filter(id => L().away(id) && !at(id)) : [];
@@ -170,8 +170,8 @@
     }
     // A post is empty: somebody already aboard, whoever turns up at the ramp, or nobody. crew.js calls this.
     const RAMP = { S: 'dray', I: 'low', J: 'tansey', T: 'fry' };
-    function fill(id, then, only) { // only: nobody new can come, as in deep space
-      const role = TRADE[id][2].toLowerCase(), own = extra().filter(k => grade(k, id) && !out(k)).sort((x, y) => grade(y, id) - grade(x, id)), k = RAMP[id], c = HANDS[k], none = only || is(k) || st().lost[k], o = [];
+    function fill(id, then, only, left) { // only: nobody new can come, as in deep space. left: who just walked out of this job
+      const role = TRADE[id][2].toLowerCase(), own = extra().filter(k => grade(k, id) && !out(k)).sort((x, y) => grade(y, id) - grade(x, id)), k = RAMP[id], c = HANDS[k], none = only || is(k) || k === left || st().lost[k] || (st().rest || {})[k] > S().t, o = [];
       for (const x of own) o.push({ t: `Give the job to ${first(x)}`, sub: `Already aboard · ${TRADE[id][0].toLowerCase()} ${LET[grade(x, id)]}`, fn: () => { post(x, id); a.travel(`${HANDS[x].n} took over as ${role}`); a.outcome({ who: [{ id: x }], name: HANDS[x].n, txt: `"All right," says ${first(x)}. "I'll do my best."`, then }); } });
       if (!none) { person(k).known = true; o.push(hireOpt(k, then, { t: `Hire ${c.n}` })); }
       o.push({ t: 'Fly short-handed', sub: 'Someone else has to do the job, and they won\'t be good at it', fn: () => { if (!at(id)) S().crew[id].gone = 1; then(); } });
@@ -230,7 +230,7 @@
       if (care) { const lift = Math.ceil(care / 2) * k; for (const i of IDS) if (aboard(i) && s.crew[i].c < 60) s.crew[i].c = Math.min(60, s.crew[i].c + lift); for (const m of all()) if (mood(m) < 60) setMood(m, Math.min(lift, 60 - mood(m))); }
       const t = craft('tend'); if (t && s.flight) { const p = Object.keys(s.parts).sort((x, y) => s.parts[x] - s.parts[y])[0]; if (s.parts[p] < 90) s.parts[p] = Math.min(90, s.parts[p] + Math.ceil(t / 2) * k); }
       for (const i of people()) if (i !== cook()) learn(i, .5 * k);
-      if (s.phase === 'planet') for (const m of all()) if (mood(m) < 15 && !out(m)) { a.msg(HANDS[m].n, 'I\'m leaving. <em>I wasn\'t being paid or fed properly.</em> Good luck.'); gone(m, `${HANDS[m].n} quit and left the ship`); }
+      if (s.phase === 'planet') for (const m of all()) if (mood(m) < 15 && !out(m)) { a.msg(HANDS[m].n, 'I\'m leaving. <em>I wasn\'t being paid or fed properly.</em> Good luck.'); gone(m, `${HANDS[m].n} quit and left the ship`); if (a.jump && a.jump()) a.jump().quit(m, 'a job that pays'); }
       if (s.flight && s.flight.leg === 'hop' && s.seen.jory && s.t - h.t0 > 3 * DAY && s.t - (h.last || -99) > 5 * DAY && !s.flight.queue.length) for (const e of ['stow', 'drift']) if (!h.done[e] && a.roll(22)) { h.last = s.t; s.flight.queue.push('mate:' + e); break; }
     }
     const paid = how => extra().forEach(k => setMood(k, [-10, -4, 4][how]));
@@ -247,7 +247,7 @@
     const helps = k => { const o = st().on[k]; return o && o.post ? '' : IDS.filter(i => helper(i) === k).map(i => `Helps ${at(i) ? first(at(i)) : a.name(i)}, who works a grade better`).join('. '); };
     function profile(k) {
       if (!is(k)) return; person(k); a.snd.click(); const c = HANDS[k], o = st().on[k], m = mood(k), days = Math.floor((S().t - o.since) / DAY), SEC = (t, b) => b ? `<section><h5>${t}</h5>${b}</section>` : '', p = o.post ? '' : fits(k), orb = S().phase === 'orbit';
-      const el = a.card({ raw: 1, close: true, html: `<div class="dos"><aside><img class="fig" src="${img(k)}" alt=""><div class="pn"><b>${c.n}</b><span>${title(k)}</span></div><p class="dnow">${days < 1 ? 'Came aboard today' : `${days} day${days > 1 ? 's' : ''} aboard`}</p><p class="dnow">${doing(k)}</p><div class="meter"><i style="width:${m}%;background:${col(m)}"></i></div><p class="dnow" style="color:${col(m)}">${a.moodWord(m)}</p><p class="dnow">Paid ${c.wage} cr a day</p></aside><main><p class="past">${c.past}</p>`
+      const el = a.card({ raw: 1, close: true, html: `<div class="dos"><aside><img class="fig" src="${img(k)}" alt=""><div class="pn"><b>${c.n}</b><span>${title(k)}</span></div><p class="dnow">${days < 1 ? 'Came aboard today' : `${days} day${days > 1 ? 's' : ''} aboard`}</p><p class="dnow">${doing(k)}</p><div class="meter"><i style="width:${m}%;background:${col(m)}"></i></div><p class="dnow" style="color:${col(m)}">${a.moodWord(m)}</p>${a.jump && a.jump() && a.jump().flag(k) ? `<p class="dnow"><i class="dot r"></i>${a.jump().flag(k)}</p>` : ''}<p class="dnow">Paid ${c.wage} cr a day</p></aside><main><p class="past">${c.past}</p>`
         + SEC('Skills', work(k)) + SEC('At work', helps(k) ? `<p>${helps(k)}.</p>` : '') + (aboard(c.crew[0]) ? SEC(`${a.name(c.crew[0])} says`, `<p>"${c.crew[1]}"</p>`) : '')
         + SEC('Likes · can\'t stand', `<div class="two"><ul class="plus">${c.likes.map(x => `<li>${x}</li>`).join('')}</ul><ul class="minus">${c.hates.map(x => `<li>${x}</li>`).join('')}</ul></div>`) + '</main></div>',
         opts: [...learnOpt(k), { t: 'Call', sub: out(k) ? 'Away with the shuttle' : 'On the intercom', dis: out(k), icon: 'talk', fn: () => call(k) },
