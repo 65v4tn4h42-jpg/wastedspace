@@ -97,7 +97,7 @@ window.RimJobs = api => {
   // Two kinds of entry. A job: somebody offers it and pays for it, in money or a favour. A task: a promise, an errand or a question to find an answer to, with no pay.
   // They have a tab each. Anything pushed to S.jobs is sorted here by itself, so other files don't have to say which it is.
   const task = j => !(j.st || j.r || j.c || j.pay || j.id === 'cores' || j.id === 'med' || j.id.startsWith('tr-')), ask1 = j => /^(find out|see)\b/i.test(j.short), tabOf = i => { const j = find(i); return j && task(j) ? 'TASKS' : 'JOBS'; };
-  const RANK = { on: 0, new: 1, read: 2, no: 3 }, WORD = { on: 'Accepted', new: 'Unread', read: 'Read, not answered', no: 'Refused', done: 'Finished' }, MARK = { on: '✓', new: '●', read: '○', no: '×', done: '✓' };
+  const RANK = { on: 0, new: 1, read: 2, no: 3 }, rank = j => RANK[state(j)] + (j.why ? .5 : 0), WORD = { on: 'Accepted', new: 'Unread', read: 'Read, not answered', no: 'Refused', done: 'Finished' }, MARK = { on: '✓', new: '●', read: '○', no: '×', done: '✓' };
   const all = () => [...S().jobs, ...st().offers];
   const unread = () => all().filter(j => state(j) === 'new').length, active = () => S().jobs.filter(j => state(j) === 'on');
   // the pair on the Jobs tab and the town button: accepted / open offers. The second is white while any of them is unread.
@@ -159,12 +159,28 @@ window.RimJobs = api => {
   const openN = () => st().offers.filter(o => o.st !== 'no').length;
   function add(j, quiet) { if (!j) return; st().offers.push(j); markNew('JOBS'); if (!quiet) alert(`New work · ${client(j)}`, 4000); return j; }
   const client = j => j.from && S().res[j.from] ? S().res[j.from].name : j.by || 'Nobody';
+  // Other carriers want the same work. While an offer is out, somebody else can start to negotiate for it, and in the end they get it or they don't.
+  // j.bid: { by, at, end } the carrier who negotiates, from hour at to hour end. j.gone + j.why: the offer is closed for good. live(j) says which it is.
+  const RIVALS = ['Corbett Freight', 'Captain Mina Delacroix', 'The Hesketh sisters', 'Three Rivers Haulage', 'Captain Moss Ansell', 'Blue Door Carriers', 'Captain Joss Lathbury', 'Oakley & Daughter'];
+  function bid(j, from) { const len = Math.round(rnd(10, 36)), end = Math.min(from + len, j.exp - 1); j.bid = end - from >= 6 ? { by: pick((L => L.length ? L : RIVALS)(RIVALS.filter(n => n !== (j.bid && j.bid.by) && !st().offers.some(o => o !== j && o.bid && o.bid.by === n)))), at: from, end } : { end: 0 }; }
+  const bidding = j => !!(j.st && !j.gone && j.bid && j.bid.end && S().t >= j.bid.at && S().t < j.bid.end);
+  // They keep it for a captain who is already flying there, or whom the Watcher has announced.
+  const awaited = j => { const f = S().flight, w = S().sand && S().sand.w && S().sand.w.run; return !!(f && f.to === worldOf(j.r.home)) || !!(w && w.k === 'job' && !w.id && w.a === j.r.home); };
+  function close(j, at, why) { j.gone = 1; j.why = why; j.shut = at; if (j.st !== 'no') { j.st = 'no'; j.no = at; } if (j.bucket != null) (S().gj = S().gj || {})[j.r.home] = j.bucket; }
+  function market(t) {
+    for (const j of st().offers) {
+      if (j.gone || !j.r) continue; if (awaited(j)) { j.exp = Math.max(j.exp, t + 6); if (j.bid && j.bid.end && t >= j.bid.at) j.bid.end = Math.max(j.bid.end, t + 6); continue; }
+      if (!j.bid) { const x = Math.random(); if (x < .25 && t >= D) bid(j, t); else if (x < .7) bid(j, t + Math.round(rnd(12, Math.max(13, j.exp - t - 12)))); else j.bid = { end: 0 }; }
+      while (!j.gone && j.bid.end && t >= j.bid.end) { const e = j.bid.end; if (Math.random() < .5) close(j, e, `Went to ${j.bid.by}`); else if (Math.random() < .4) bid(j, e + Math.round(rnd(12, 30))); else j.bid.end = 0; }
+      if (!j.gone && t >= j.exp) close(j, j.exp, 'They stopped looking');
+    }
+  }
   function tick() { // from refresh(): cheap, and safe to run many times in the same hour
     if (!st().on) { st().on = 1; add(simple(), 1); add(wide(), 1); add(simple(), 1); st().next = S().t + 10; }
     const s = st(), t = S().t, p0 = S().phase === 'planet' && S().place, lp = s.lp = s.lp || {}, n4 = Math.floor(t / 96);
     if (p0 && lp[p0] !== n4) { lp[p0] = n4; if (!s.offers.some(o => o.st !== 'no' && o.r.home === p0)) add(isG(p0) ? SEC.places[p0].who && fromTown(p0) : simple(p0), 1); } // every town with work has some on its own wall, ID or no ID
-    if (S().phase === 'ended' || s.at === t) return; s.at = t; mailbag();
-    s.offers = s.offers.filter(o => { const keep = o.st === 'no' ? t < o.no + 6 * D : t < o.exp; if (!keep && S().detail && S().detail.type === 'job' && S().detail.id === o.id) S().detail = null; return keep; });
+    if (S().phase === 'ended' || s.at === t) return; s.at = t; mailbag(); market(t);
+    s.offers = s.offers.filter(o => { const keep = o.st !== 'no' || t < (o.shut ? o.shut + 3 * D : o.no + 6 * D); if (!keep && S().detail && S().detail.type === 'job' && S().detail.id === o.id) S().detail = null; return keep; });
     for (const j of S().jobs) if (j.r && !j.done && !j.r.stops.some(x => x.done) && t > j.r.due + 3 * D) { j.done = 1; j.status = 'Never started. They found somebody else'; if (j.from) att(j.from, -1); alert(`Too late · ${j.short}`); }
     if (S().dark) return; // with the ID off nobody can offer you anything
     const w = S().world; if ((S().phase === 'orbit' || S().phase === 'planet') && w && WORLDS[w] && WORLDS[w].gen) for (const p of WORLDS[w].towns) if (SEC.places[p] && SEC.places[p].who && openN() < 9) add(fromTown(p));
@@ -175,13 +191,13 @@ window.RimJobs = api => {
   /* ------------------------------------------------------------ yes, no, more */
   const mute = j => S().dark && !(S().phase === 'planet' && j.r && j.r.home === S().place) && 'Turn the ID on to answer'; // face to face needs no radio
   function take(i) {
-    const j = find(i); if (!j) return; if (!j.st) { j.ok = 1; j.no = 0; return; } if (mute(j)) return;
-    const w = st(); w.offers = w.offers.filter(o => o !== j); delete j.st; j.r.due = S().t + j.r.days * D; if (j.bucket != null) (S().gj = S().gj || {})[j.r.home] = j.bucket;
-    S().jobs.push(j); if (j.from) meet(j.from); sync(j); api.snd.click(); travel(`Accepted: ${j.short}, for ${client(j)}`); alert(`Accepted · ${j.short}`, 3500);
+    const j = find(i); if (!j) return; if (!j.st) { j.ok = 1; j.no = 0; return; } if (j.gone || mute(j)) return;
+    const w = st(), rival = bidding(j) && j.bid.by; delete j.bid; w.offers = w.offers.filter(o => o !== j); delete j.st; j.r.due = S().t + j.r.days * D; if (j.bucket != null) (S().gj = S().gj || {})[j.r.home] = j.bucket;
+    S().jobs.push(j); if (j.from) meet(j.from); sync(j); api.snd.click(); travel(`Accepted: ${j.short}, for ${client(j)}${rival ? `, before ${rival} could` : ''}`); alert(`Accepted · ${j.short}`, 3500);
   }
   function refuse(i) { const j = find(i); if (!j) return; if (!j.st) { j.no = 1; j.ok = 0; } else { if (mute(j)) return; j.st = 'no'; j.no = S().t; } api.snd.click(); S().detail = null; }
   function again(i) { const j = find(i); if (!j) return; if (!j.st) { j.no = 0; j.seen = 1; } else if (!j.gone) { j.st = 'read'; delete j.no; } }
-  function more(i) { const j = find(i); if (!j || !j.st || j.asked || mute(j)) return; j.asked = 1; if (roll(haggle())) { const p = r10(j.pay * 1.15), m = p / j.pay; j.pay = p; j.r.stops.forEach(s => { if (s.cut) s.cut = r10(s.cut * m); }); j.said = 'They raise their offer. They won\'t go any higher.'; } else j.said = '"The price is the price." They sound offended.'; }
+  function more(i) { const j = find(i); if (!j || !j.st || j.asked || j.gone || bidding(j) || mute(j)) return; j.asked = 1; if (roll(haggle())) { const p = r10(j.pay * 1.15), m = p / j.pay; j.pay = p; j.r.stops.forEach(s => { if (s.cut) s.cut = r10(s.cut * m); }); j.said = 'They raise their offer. They won\'t go any higher.'; } else j.said = '"The price is the price." They sound offended.'; }
   const haggle = () => chance(30, 11, sk('C', 'Lead'));
   function quit(i) { // only before anything is aboard or done
     const j = find(i); if (!j || !j.r || j.r.stops.some(s => s.done)) return; S().jobs = S().jobs.filter(x => x !== j); if (j.from) att(j.from, -1); delete j.g; delete j.hue; delete j.place; j.st = 'no'; j.no = S().t; j.gone = 1; st().offers.push(j); S().detail = null; travel(`Backed out: ${j.short}`); }
@@ -326,6 +342,14 @@ window.RimJobs = api => {
   const meter = n => `<span class="thr" title="Threat ${n} of 4">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? 'f' : ''}"></i>`).join('')}</span>`;
   const payT = j => j.pay ? `${CUR}${j.pay}` : j.id === 'cores' && S().cargo.cores ? `~${CUR}${r10(S().cargo.cores * 440)}` : j.id === 'med' ? `~${CUR}${S().job.pay}` : '<span title="No pay named">–</span>';
   const pips = j => j.r && j.r.stops.some(x => x.done) ? `<span class="prog">✓ ${tally(j)} done</span>` : j.r && j.r.stops.length > 2 ? `<span class="pips" title="${j.r.stops.length} stops">${j.r.stops.map(s => `<i class="${s.done ? 'f' : ''}"></i>`).join('')}</span>` : '';
+  // The live status of an offer, in its header: open, bid (another carrier is negotiating) or closed. It is worked out again whenever the clock moves.
+  const LIVE = { open: 'Open', bid: 'Bid', closed: 'Closed' };
+  const live = j => { const s = state(j); return task(j) || s === 'on' || s === 'done' ? '' : j.gone ? 'closed' : bidding(j) ? 'bid' : 'open'; };
+  const until = t => { const n = t - S().t; return n < 48 ? `${Math.max(1, Math.round(n))} h left` : `until day ${day(t)}`; };
+  const liveTxt = j => ({ open: j.st && j.exp ? until(j.exp) : '', bid: j.bid && `${j.bid.by}, ${until(j.bid.end)}`, closed: j.why || 'You backed out' })[live(j)];
+  const livePill = j => { const l = live(j); return l ? `<span class="lv ${l}"><b>${LIVE[l]}</b>${liveTxt(j) ? `<span>${liveTxt(j)}</span>` : ''}</span>` : ''; };
+  // On the job's own page: all three steps, with the one it is at lit.
+  const liveBar = j => { const l = live(j); return l ? `<div class="lvb ${l}" role="status"><span class="lvs">${Object.keys(LIVE).map(k => `<i class="${k === l ? 'on' : ''}">${LIVE[k]}</i>`).join('')}</span><span>${l === 'bid' ? until(j.bid.end) : liveTxt(j)}</span></div>${l === 'bid' ? `<p class="lvn">${j.bid.by} ${/^The /.test(j.bid.by) ? 'are' : 'is'} negotiating for this job. ${state(j) === 'no' ? '' : 'It\'s yours if you accept first, but they won\'t raise the pay now.'}</p>` : ''}` : ''; };
   // The due date, in the job's header. Orange: under two days, or less time than the trip takes. Red: past it. A new offer shows how long you would have.
   const CAL = '<svg viewBox="0 0 20 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.500"><path d="M4 3h12v11H4zM4 6.500h12M7.500 1v3.500M12.500 1v3.500"/></svg>';
   const dueOf = j => (j.r && j.r.due) || (j.c && j.c.due) || (j.g && j.g.due) || j.due || 0;
@@ -408,7 +432,7 @@ window.RimJobs = api => {
     return { L, i, x, w, W,
       globe: `<div class="hglobe" ${open ? `data-go="mapat:${x.p}" tabindex="0" title="Show ${W.name} on the star map"` : ''}>${g}</div>`,
       name: open ? `<button class="gjw" data-go="mapat:${x.p}" aria-label="Show ${W.name} on the star map">${PLANET}${W.name}${MAPICO}</button>` : `<b class="gjw">${PLANET}${W.name}</b>`,
-      away: h || (w === base() ? here : ''), aim: aim(w) };
+      away: h || (w === base() ? here : ''), aim: j.gone ? '' : aim(w) };
   }
   // The same planet as a picture inside the page, in towns and in the large log.
   function holo(j) {
@@ -476,21 +500,21 @@ window.RimJobs = api => {
   }
   function item(j) {
     if (task(j) && state(j) !== 'done') { const w = j.by && j.by !== 'You' ? j.by : j.from ? client(j) : '', e = cost(j); return `<div class="jb task ${openId() === j.id ? 'sel' : ''}" data-go="job:${j.id}" tabindex="0" title="Task"><i class="jm">${ask1(j) ? '?' : '•'}</i><span class="jt">${j.g ? chip(j) : ''}${j.short}</span><span class="jl2">${locate(j)}${dueLine(j)}${needChip(j)}</span>${w && w !== 'Nobody' ? `<span class="jc">${w}</span>` : ''}${e ? `<span class="je"><span title="Total travel time">${CLOCK}${dur(e.h)}</span><span title="Total fuel" class="${e.f > S().fuel ? 'lo' : ''}">${ICO.fuel}${fuels(e)}</span></span>` : ''}</div>`; }
-    const s = state(j), n = threat(j).n, e = s === 'done' ? null : cost(j);
-    return `<div class="jb ${s} ${openId() === j.id ? 'sel' : ''}" style="--j:${hue(j)}" data-go="job:${j.id}" tabindex="0" title="${WORD[s]}"><i class="jm">${MARK[s]}</i><span class="jt">${chip(j)}${j.short}</span><span class="jp">${payT(j)}</span>${s === 'done' ? '' : `<span class="jl2">${locate(j)}${dueLine(j)}${needChip(j)}</span>`}<span class="jc t${n}">${client(j)}${meter(n)}</span>` +
+    const s = state(j), n = threat(j).n, e = s === 'done' || j.gone ? null : cost(j);
+    return `<div class="jb ${s} ${j.gone ? 'gone' : ''} ${openId() === j.id ? 'sel' : ''}" style="--j:${hue(j)}" data-go="job:${j.id}" tabindex="0" title="${WORD[s]}"><i class="jm">${MARK[s]}</i><span class="jt">${chip(j)}${j.short}</span><span class="jp">${payT(j)}</span>${s === 'done' ? '' : j.gone ? `<span class="jl2">${livePill(j)}</span>` : `<span class="jl2">${livePill(j)}${locate(j)}${dueLine(j)}${needChip(j)}</span>`}<span class="jc t${n}">${client(j)}${meter(n)}</span>` +
       (e ? `<span class="je"><span title="Total travel time">${CLOCK}${dur(e.h)}</span><span title="Total fuel" class="${e.f > S().fuel ? 'lo' : ''}">${ICO.fuel}${fuels(e)}</span>${api.volChip(need(j))}${pips(j)}</span>` : '') + '</div>';
   }
   // In a town, whatever starts, stops or ends there comes first. Refused work stays at the very bottom.
   const local = (j, p) => state(j) !== 'no' && (at(j, p) || (j.r && j.st && j.r.home === p));
   // While a job is open the list keeps the order it had, so nothing moves under your finger as jobs are read, accepted or refused.
   let order = [], group = {}; const openId = () => { const d = S().detail; return d && d.type === 'job' ? d.id : ''; }, kept = j => { const i = order.indexOf(j.id); return i < 0 ? 1e6 : i; };
-  const secOf = j => task(j) ? ask1(j) ? 'Find out' : 'To do' : state(j) === 'on' ? 'Accepted' : 'Offers';
+  const secOf = j => task(j) ? ask1(j) ? 'Find out' : 'To do' : state(j) === 'on' ? 'Accepted' : state(j) === 'no' ? 'Rejected' : 'Offers';
   function list(p, kind = 'JOBS') { // p: the board in that town, with everything on it. Otherwise one tab: JOBS or TASKS
-    const mine = j => p || (kind === 'TASKS') === task(j), still = !p && !!openId() && order.length, L = all().filter(j => state(j) !== 'done' && mine(j)).map((j, i) => [j, i]).sort((a, b) => still ? kept(a[0]) - kept(b[0]) || a[1] - b[1] : RANK[state(a[0])] - RANK[state(b[0])] || (b[0].t || 0) - (a[0].t || 0) || a[1] - b[1]).map(x => x[0]), old = S().jobs.filter(j => j.done && mine(j));
+    const mine = j => p || (kind === 'TASKS') === task(j), still = !p && !!openId() && order.length, L = all().filter(j => state(j) !== 'done' && mine(j)).map((j, i) => [j, i]).sort((a, b) => still ? kept(a[0]) - kept(b[0]) || a[1] - b[1] : rank(a[0]) - rank(b[0]) || (b[0].t || 0) - (a[0].t || 0) || a[1] - b[1]).map(x => x[0]), old = S().jobs.filter(j => j.done && mine(j));
     if (!p) { order = L.map(j => j.id); group = Object.fromEntries(L.map(j => [j.id, still && group[j.id] || secOf(j)])); }
     const block = (t, l) => l.length ? `<h4 class="jsec">${t}</h4>${l.map(item).join('')}` : '', here = p ? L.filter(j => local(j, p)) : [], away = L.filter(j => !here.includes(j));
-    const body = p ? `<h4 class="jsec">${ADR.head(p)}</h4>${here.map(item).join('') || '<p class="mute">Nothing posted here today.</p>'}` + block('Elsewhere', away.filter(j => !task(j))) + block('Tasks', away.filter(task))
-      : ['', ...(kind === 'TASKS' ? ['To do', 'Find out'] : ['Accepted', 'Offers'])].map(t => !t ? kind === 'TASKS' && window.RimHauls ? RimHauls.tasks() : '' : block(t, L.filter(j => group[j.id] === t))).join('') || `<p class="mute">${kind === 'TASKS' ? 'Nothing to do right now.' : 'No work right now.'}</p>`;
+    const body = p ? `<h4 class="jsec">${ADR.head(p)}</h4>${here.map(item).join('') || '<p class="mute">Nothing posted here today.</p>'}` + block('Elsewhere', away.filter(j => !task(j) && state(j) !== 'no')) + block('Rejected', away.filter(j => !task(j) && state(j) === 'no')) + block('Tasks', away.filter(task))
+      : ['', ...(kind === 'TASKS' ? ['To do', 'Find out'] : ['Accepted', 'Offers', 'Rejected'])].map(t => !t ? kind === 'TASKS' && window.RimHauls ? RimHauls.tasks() : '' : block(t, L.filter(j => group[j.id] === t))).join('') || `<p class="mute">${kind === 'TASKS' ? 'Nothing to do right now.' : 'No work right now.'}</p>`;
     return (S().dark && kind === 'JOBS' ? '<p class="mute">ID off. No new work can reach you.</p>' : '') + body + (old.length ? `<div class="jold" data-go="jb_past:x" tabindex="0">${st().past ? '▾' : '▸'} ${old.length} finished</div>` + (st().past ? [...old].reverse().map(j => `<div class="jb done ${openId() === j.id ? 'sel' : ''}" data-go="job:${j.id}" tabindex="0"><i class="jm">✓</i><span class="jt">${j.short}</span><span class="je">${j.status}</span></div>`).join('') : '') : '');
   }
   // Every stop in order: the town, planet and cluster, what you do there, and the time and fuel to get to it.
@@ -498,18 +522,18 @@ window.RimJobs = api => {
   // What a job is, on the card of whoever offers it, before you answer: card({ job: draft }) in game.js puts it under what they say.
   // A draft is a job that isn't on the list yet: id, from, pay (null: none), place or legs [{ p, a, t }], days, g.k 'sealed', on.
   function offer(d) {
-    const j = { st: 'read', ...d }, L = todo(j), e = L.length ? cost(j) : null, T = threat(j), here = L.every(s => S().phase === 'planet' && s.p === S().place);
-    return `<div class="jo">${L.length > 1 ? '' : `<div class="jl2">${locate(j)}</div>`}${L.length > 1 ? stopsList(L, e, (_, n) => `<b>${n}</b>`) : ''}` +
+    const same = d.key && st().offers.find(o => o.key === d.key), j = { st: 'read', ...d }, L = todo(j), e = L.length ? cost(j) : null, T = threat(j), here = L.every(s => S().phase === 'planet' && s.p === S().place);
+    return `<div class="jo">${same && !same.gone ? `<div class="jl2">${livePill(same)}</div>` : ''}${L.length > 1 ? '' : `<div class="jl2">${locate(j)}</div>`}${L.length > 1 ? stopsList(L, e, (_, n) => `<b>${n}</b>`) : ''}` +
       `<div class="jot">${j.pay ? `<b>${payT(j)}</b>` : '<span>No pay</span>'}${!e ? '' : here ? '<span>No travel</span>' : `<span title="Total travel time">${CLOCK}${dur(e.h)}</span><span title="Total fuel" class="${e.f > S().fuel ? 'lo' : ''}">${ICO.fuel}${fuels(e)}</span>`}${dueLine(j)}</div>` + (j.plus ? `<p class="mute">${Math.round(j.plus * 100)}% more than usual, because they trust you.</p>` : '') +
       (e && !here && e.f > S().fuel ? `<p class="jn">You have ${Math.round(S().fuel)} m³ of fuel. Refuel on the way.</p>` : '') + (j.legs ? '' : sources(j, 1)) + `<div class="jor t${T.n}">${meter(T.n)}<span>${T.why.join('. ')}</span></div></div>`;
   }
   const btn = (k, j, t, c = '') => `<button class="jbtn ${c}" data-go="jb_${k}:${j.id}">${t}</button>`;
   // The pieces of a job's page. detail() puts them in one column, panel() on the hologram.
-  const statusLine = j => { const s = state(j), R = j.r; return task(j) && s !== 'done' ? `<p class="jw task">${ask1(j) ? '? Something to find out' : '• Task, no pay'}</p>` : `<p class="jw ${s}">${MARK[s]} ${WORD[s]}${R && !j.gone && s !== 'done' && s !== 'on' ? ` · open until day ${day(j.exp)}` : ''}</p>${s === 'on' && R && R.stops.some(x => x.done) ? `<p class="jprog">${steps(j)}${tally(j)} done</p>` : ''}`; };
+  const statusLine = j => { const s = state(j), R = j.r; return liveBar(j) + (task(j) && s !== 'done' ? `<p class="jw task">${ask1(j) ? '? Something to find out' : '• Task, no pay'}</p>` : `${j.why ? '' : `<p class="jw ${s}">${MARK[s]} ${WORD[s]}</p>`}${s === 'on' && R && R.stops.some(x => x.done) ? `<p class="jprog">${steps(j)}${tally(j)} done</p>` : ''}`); };
   const words = j => { const s = state(j); return (j.q ? `<p class="jq">"${j.q}"</p>` : '') + (s === 'done' ? '' : asked(j)) + ((!j.r && !(j.c && s === 'on')) || s === 'done' ? (t => t ? `<p>${t}${/[.?!]$/.test(t) ? '' : '.'}</p>` : '')(s === 'on' && dueOf(j) ? plain(j.status).replace(/( · )?due day \d+( of Y\d+)?\.?\s*/i, '') : plain(j.status)) : '') + (s === 'done' ? '' : ADR.said(`${j.q || ''} ${j.r ? '' : j.status || ''}`, [j.place, j.loc, ...(j.r ? j.r.stops.map(x => x.p) : []), spotOf(j)].filter(Boolean).map(p => ADR.of(p)).join(''))); };
   const payLine = j => { if (task(j)) return ''; const n = j.r && state(j) !== 'done' ? j.r.stops.reduce((a, x) => a + (x.done ? 0 : x.cut || 0), 0) : 0; return `<div class="jpay"><b>${payT(j)}</b>${n ? `<span>${n} cr of it along the way</span>` : ''}${j.plus && state(j) !== 'done' ? `<span>${Math.round(j.plus * 100)}% more, because they trust you</span>` : ''}</div>`; };
   const tripLine = (j, e) => (e ? `<div class="jtot"><span title="Total travel time">${CLOCK}${dur(e.h)}</span><span title="Total fuel" class="${e.f > S().fuel ? 'lo' : ''}">${ICO.fuel}${fuels(e)}${e.f ? `<small>about ${r10(e.f * FUEL_CR)} cr</small>` : ''}</span></div>${e.f > S().fuel ? `<p class="jn">You have ${Math.round(S().fuel)} m³. Refuel on the way.</p>` : ''}` : '') + api.volRow(need(j));
-  const actions = j => { const s = state(j), R = j.r; return s === 'new' || s === 'read' ? (j.st && mute(j) ? `<p class="jn">${mute(j)}.</p>` : `<div class="jbs">${btn('take', j, 'Accept terms', 'yes')}${btn('refuse', j, 'Refuse', 'no')}${j.st && !j.asked ? btn('more', j, `Ask for more · ${haggle()}%`, 'ask') : ''}</div>`)
+  const actions = j => { const s = state(j), R = j.r; return s === 'new' || s === 'read' ? (j.st && mute(j) ? `<p class="jn">${mute(j)}.</p>` : `<div class="jbs">${btn('take', j, 'Accept terms', 'yes')}${btn('refuse', j, 'Refuse', 'no')}${j.st && !j.asked && !bidding(j) ? btn('more', j, `Ask for more · ${haggle()}%`, 'ask') : ''}</div>`)
     : s === 'no' && !j.gone ? `<div class="jbs">${btn('again', j, 'Reconsider', 'ask')}</div>` : s === 'on' && R && !R.stops.some(x => x.done) ? `<div class="jbs">${btn('quit', j, 'Back out', 'no')}</div>` : ''; };
   const title = j => task(j) && !j.done ? `<h4 class="jh task">${j.g ? chip(j) : ''}${j.short}</h4>` : `<h4 class="jh ${state(j)}" style="--j:${hue(j)}">${chip(j)}${j.short}</h4>`;
   const by = (j, n, T) => task(j) ? j.by === 'You' || n === 'Nobody' ? '' : `<p class="jf">${n}</p>` : `<p class="jf t${T.n}">${n}${meter(T.n)}</p>`; // who it is for, and on a job how dangerous it looks
@@ -579,6 +603,6 @@ window.RimJobs = api => {
     const L = [...S().msgs.map((m, i) => ({ t: m.t, m, i })), ...S().travel.map((e, i) => ({ t: e.t, e, i }))].sort((a, b) => b.t - a.t || (a.m && b.m || a.e && b.e ? b.i - a.i : a.m ? -1 : 1)).slice(0, 140); let d = null;
     return L.map(x => { const n = day(x.t), h = n !== d ? `<p class="fd">Day ${d = n}</p>` : ''; return h + (x.m ? `<div class="fm ${x.m.prod ? 'fcore ' : ''}${x.m.read ? '' : 'unread'}" data-go="msg:${x.i}" tabindex="0"><span class="fh">${hh(x.t)}</span>${mark(x.m)}<span><b>${x.m.from}</b><span class="fx">${x.m.txt}</span>${ADR.said(`at ${x.m.from}. ${x.m.txt}`, '', { all: 1 })}</span></div>` : `<div class="fv"><span class="fh">${hh(x.t)}</span>${mark(x.e)}<span>${x.e.x}</span></div>`); }).join('');
   }
-  return { course, stopAt, waiting, marks, mark, kindOf, task, tabOf, tasks, wants, lacking, near, sources, sellers, panel, offer, dueLine, fly, item1: item, holo, locate, contact, clientOf, questions, count, hue, chip, tick, list, detail, feed, find, state, threat, cost, read, act, unread, active, here, at, run, plan, tail, add, complex, simple, take, st, TPL, COMPLEX, RUN, sync, route,
+  return { live, market, bid, course, stopAt, waiting, marks, mark, kindOf, task, tabOf, tasks, wants, lacking, near, sources, sellers, panel, offer, dueLine, fly, item1: item, holo, locate, contact, clientOf, questions, count, hue, chip, tick, list, detail, feed, find, state, threat, cost, read, act, unread, active, here, at, run, plan, tail, add, complex, simple, take, st, TPL, COMPLEX, RUN, sync, route,
     label: p => { const x = here(p); return x ? x[1].a : 'Job'; }, badge: p => S().jobs.filter(j => at(j, p)).map(j => `<span class="badge job">${chip(j)}Job: ${j.short}</span>`).join('') };
 };

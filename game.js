@@ -3373,7 +3373,7 @@ function gwho() {
     markNew('JOBS'); if (o.k === 'rider') for (const [i, v] of Object.entries(RIDERS[o.rider][1])) mood(i, v * 3); travel(`Took a job from ${P.name}`);
     outcome({ who: [{ id: w }], name: P.name, txt: half ? '"All right, half now." The money is real.' : `"${away}. ${o.days} days."`, then: hub }); };
   const full = cargoT() + o.t > CAP;
-  card({ who: [{ id: w, liar: d.read === 2 && P.liar }], name: r.name, sub: r.role, html: d.txt ? `<div class="roll">${d.txt}</div>` : '', q: jobQ(o), job: { id: 'g0', from: w, place: o.to, pay: o.pay, plus: o.plus, days: o.days, on: o.t, g: { k: o.k, t: o.t } }, vol: o.t ? { t: o.t, hot: o.k === 'sealed', whole: o.k === 'sealed' } : null, close: true, opts: [
+  card({ who: [{ id: w, liar: d.read === 2 && P.liar }], name: r.name, sub: r.role, html: d.txt ? `<div class="roll">${d.txt}</div>` : '', q: jobQ(o), job: { id: 'g0', key: id + ':' + o.bucket, from: w, place: o.to, pay: o.pay, plus: o.plus, days: o.days, on: o.t, g: { k: o.k, t: o.t } }, vol: o.t ? { t: o.t, hot: o.k === 'sealed', whole: o.k === 'sealed' } : null, close: true, opts: [
     { t: 'Take it', sub: full ? 'Hold full' : '', dis: full, icon: o.k === 'rider' ? 'door' : 'crate', cost: `+${o.pay} cr`, re: o.k === 'rider' ? RIDERS[o.rider][1] : o.k === 'sealed' ? { S: -1, J: 1 } : null, fn: () => { if (o.k === 'sealed') { mood('S', -2); mood('J', 2); } take(false); } },
     { t: 'Half up front', sub: full ? 'Hold full' : '', dis: full || d.asked, need: ['C'], odds: lead, fn: () => { d.asked = 1; const c = check(['C'], lead, 'lead'); if (c.ok) return take(true); att(w, -1); outcome({ who: [{ id: w }], name: P.name, roll: c.txt, txt: '"No. You get paid when it gets there."', then: gwho }); } },
     ...TRUST.talkOpt(w, gwho),
