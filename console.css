@@ -171,3 +171,12 @@ body:not(.pk) #feedHolo .fhb.one.d-need{display:grid;grid-template-columns:repea
 body:not(.pk) #feedHolo .fhb.one.d-need>*{grid-column:1/-1}body:not(.pk) #feedHolo .fhb.one.d-need>.row,body:not(.pk) #feedHolo .fhb.one.d-need>p:has(>a:only-child){grid-column:auto;margin:0;align-content:center}
 body:not(.pk) #feedHolo .fhb.one.d-need>p{margin:5px 0}
 .pk #feedHolo:not(:has(.fback)) .fhb.one{margin-right:0;padding-right:10px}.pk #feedHolo:not(:has(.fback)) .fhb.one::before{content:"";float:right;width:54px;height:46px}
+
+/* Holograms hang from the top of the windshield, above the planet (John, 2026-12-29: hard to read over the bright planet, move the detail up).
+   A short one ends above the brightness. A tall one still reaches down over it, so all of them are nearly solid, right to the bottom. */
+body:not(.pk) #cards .card.holo{top:206px!important;bottom:auto!important}
+#cards .card.holo{background:repeating-linear-gradient(0deg,rgba(var(--h),.04) 0 1px,transparent 1px 4px),linear-gradient(180deg,rgba(3,16,22,.95),rgba(5,24,32,.97))!important}
+#cards .card.holo.alarm{background:repeating-linear-gradient(0deg,rgba(var(--h),.04) 0 1px,transparent 1px 4px),linear-gradient(180deg,rgba(28,12,7,.95),rgba(32,14,8,.97))!important}
+body:not(.pk) :is(#feedHolo,#jobHolo,#holdHolo){background:repeating-linear-gradient(0deg,rgba(var(--h),.04) 0 1px,transparent 1px 4px),linear-gradient(180deg,rgba(3,16,22,.95),rgba(5,24,32,.98) 60%)}
+body:not(.pk) .beam{top:520px;height:178px;z-index:14;background:linear-gradient(0deg,rgba(var(--h),.5),rgba(var(--h),.1) 26%,rgba(var(--h),.05) 75%,transparent)}
+body:not(.pk) :is(#jobHolo,#holdHolo) .hbeam{bottom:-10px;height:10px} /* no light over the news strip */
