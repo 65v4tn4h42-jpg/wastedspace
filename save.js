@@ -147,7 +147,7 @@ window.RimSaves = api => {
   let asking = false;
   function ask() {
     if (!remote || asking || !ready || !api.free()) return; asking = true;
-    const r = remote, line = s => s ? `Day ${s.d} · ${esc(s.w)} · ${s.cr} cr` : '', done = f => () => { asking = false; if (remote) f(); };
+    const r = remote, line = s => s ? `Day ${s.d}${s.at ? '' : ` · ${esc(s.w)}`} · ${s.cr} cr${where(s)}` : '', done = f => () => { asking = false; if (remote) f(); };
     api.card({ raw: 1, must: 1, html: '<p class="q">You have a different game from another device. Which one do you want to play?</p>', opts: [
       { t: 'The one from the other device', sub: line(r.sum), fn: done(() => { keep('backup', 'Before switching games'); const s = take(); if (s) { api.enter(s); auto(); } }) },
       { t: 'The one on this device', sub: line(api.sum(api.S)), fn: done(() => { keep('backup', 'From your other device', remote.json); follow(remote); meta.l = Math.max(Date.now(), meta.seen + 1); put(META, JSON.stringify(meta)); push(); }) },
@@ -178,6 +178,8 @@ window.RimSaves = api => {
   }
 
   /* --------------------------------------------------------------- screens */
+  // Where the ship was: at holds the kinds and names of that day, 'town:Ferrow|planet:...' (address.js draws them). Older saves only have the name, w.
+  const where = s => s.at ? `<br>${s.w === 'In flight' ? 'In flight to ' : ''}${window.ADR.show(String(s.at).split('|').map(x => [x.split(':')[0], x.slice(x.indexOf(':') + 1)]))}` : '';
   const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const when = at => { const d = new Date(at), t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), n = new Date(); return d.toDateString() === n.toDateString() ? `today ${t}` : `${d.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${t}`; };
   function status() {
@@ -197,7 +199,7 @@ window.RimSaves = api => {
     const el = api.card({ raw: 1, close: true, html: `<p class="q">Load game</p><div class="svlist"></div><p class="svnote">${status()}</p><button class="svmove">Paste a copied game</button>` }), box = el.querySelector('.svlist'); let sure = null;
     const draw = () => {
       const all = list(), rank = e => e.kind === 'named' ? 0 : 1; all.sort((a, b) => rank(a) - rank(b) || b.at - a.at);
-      box.innerHTML = all.length ? all.map((e, i) => `${i && rank(e) !== rank(all[i - 1]) || !i && rank(e) ? '<p class="svh">Saved for you</p>' : ''}<div class="svrow"><button class="opt" data-load="${esc(e.id)}"><span class="lb">${esc(e.name)}<small>${e.sum ? `Day ${esc(e.sum.d)} · ${esc(e.sum.w)} · ${api.money(`${esc(e.sum.cr)} cr`)} · ` : ''}${when(e.at)}</small></span></button><button class="svx" data-del="${esc(e.id)}" aria-label="Delete ${esc(e.name)}">${sure === e.id ? 'Delete?' : '×'}</button></div>`).join('') : '<p class="svnote">No saves yet.</p>';
+      box.innerHTML = all.length ? all.map((e, i) => `${i && rank(e) !== rank(all[i - 1]) || !i && rank(e) ? '<p class="svh">Saved for you</p>' : ''}<div class="svrow"><button class="opt" data-load="${esc(e.id)}"><span class="lb">${esc(e.name)}<small>${e.sum ? `Day ${esc(e.sum.d)}${e.sum.at ? '' : ` · ${esc(e.sum.w)}`} · ${api.money(`${esc(e.sum.cr)} cr`)} · ` : ''}${when(e.at)}${e.sum ? where(e.sum) : ''}</small></span></button><button class="svx" data-del="${esc(e.id)}" aria-label="Delete ${esc(e.name)}">${sure === e.id ? 'Delete?' : '×'}</button></div>`).join('') : '<p class="svnote">No saves yet.</p>';
     };
     box.addEventListener('click', async ev => {
       const d = ev.target.closest('[data-del]'), l = ev.target.closest('[data-load]'); ev.stopPropagation();

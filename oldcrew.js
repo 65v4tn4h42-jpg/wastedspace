@@ -19,7 +19,7 @@ window.RimOld = a => {
   const all = () => [...IDS, ...Object.keys(S().res).filter(k => hand(k) || chef(k))].filter(is), four = () => IDS.filter(is);
   const full = k => own(k) ? a.CREW[k].name : (M().HANDS[k] || G().CHEF[k]).n, nm = k => full(k).split(' ')[0], f = k => own(k) ? k === 'I' : (M().HANDS[k] || G().CHEF[k]).look[0] === 'f', he = k => f(k) ? 'she' : 'he', him = k => f(k) ? 'her' : 'him', his = k => f(k) ? 'her' : 'his';
   const place = k => own(k) ? rec(k).at : (S().res[k] || {}).place, LAST = () => window.RimLast, fled = k => { const l = LAST(), p = PL[place(k)]; return !!(l && l.gone && p && l.gone(p.world)); }, // nobody lives on that planet any more
-    where = k => fled(k) ? `Got away from ${PL[place(k)].name}` : (PL[place(k)] || {}).name || 'Somewhere on the ground', world = k => PL[place(k)] && !fled(k) ? a.worldName(PL[place(k)].world) : '';
+    home = (k, o) => PL[place(k)] && !fled(k) ? window.ADR.of(place(k), o) : where(k), where = k => fled(k) ? `Got away from ${PL[place(k)].name}` : (PL[place(k)] || {}).name || 'Somewhere on the ground', world = k => PL[place(k)] && !fled(k) ? a.worldName(PL[place(k)].world) : '';
   const job = k => own(k) ? { S: 'pilot', I: 'doctor', J: 'guard', T: 'mechanic' }[k] : chef(k) ? 'cook' : M().title(k).toLowerCase();
   const T = (k, s) => s.replace(/\{(\w+)\}/g, (m, w) => ({ n: nm(k), he: he(k), him: him(k), his: his(k), He: up(he(k)), town: where(k) })[w] || m);
 
@@ -91,14 +91,14 @@ window.RimOld = a => {
     const wk = n => ({ t: n ? `${n} cr every week` : 'Stop the weekly money', icon: n ? 'coin' : 'talk', sub: n ? why(k, n) : `${up(he(k))} gets ${p.wk} cr a week now`, dis: n ? !!why(k, n) : false, fn: () => { weekly(k, n); again('send'); } });
     const send = [...[100, 300, 1000].map((n, i) => i ? one(n) : { h: 'Once', ...one(n) }), ...(p.wk ? [{ h: 'Every week', ...wk(0) }, ...[25, 50, 100].filter(n => n !== p.wk).map(wk)] : [25, 50, 100].map((n, i) => i ? wk(n) : { h: 'Every week, starting today', ...wk(n) }))];
     return a.dossier.open({ id: 'was:' + k, first: nm(k), page: pg, again, cls: own(k) ? [] : ['cook'],
-      side: `${face(k)}<div class="pn"><b>${full(k)}</b><span>Was our ${job(k)}</span></div><p class="dnow">${where(k)}${world(k) ? ` · ${world(k)}` : ''}</p><p class="dnow"><i class="dot ${c}"></i>${w}</p>${p.wk ? `<p class="dnow">${p.wk} cr a week from you</p>` : ''}`,
+      side: `${face(k)}<div class="pn"><b>${full(k)}</b><span>Was our ${job(k)}</span></div><p class="dnow">${home(k, { go: 1 })}</p><p class="dnow"><i class="dot ${c}"></i>${w}</p>${p.wk ? `<p class="dnow">${p.wk} cr a week from you</p>` : ''}`,
       main: `${short ? `<p class="bwhy"><i class="dot r"></i>Is nearly out of money</p>` : ''}<p>${got ? `${T(k, got[1])}.` : left(k)}</p>`,
       now: help && !help.dis ? [{ ...help, g: 'gone' }] : [],
       groups: [{ k: 'send', t: 'Send credits', icon: 'coin', hot: short, sub: p.sum ? `${num(p.sum)} cr so far` : 'Once, or every week', html: `<p>${up(he(k))} has about ${num(Math.round(has(k) / 10) * 10)} cr${p.sum ? `. You have sent ${num(p.sum)} cr in all` : ''}.</p>`, opts: send },
         { k: 'gone', t: `How ${nm(k)} is doing`, icon: 'person', sub: p.j.length ? 'What happened since' : 'Where, and since when', html: `<section><h5>Lately</h5>${p.j.length ? `<ul class="jots">${p.j.map(x => `<li class="${x.d > 0 ? 'up' : x.d < 0 ? 'dn' : ''}"><i>${a.day(x.t)}</i><span>${x.x}</span></li>`).join('')}</ul>` : '<p class="dim">No news yet.</p>'}</section><section><h5>Since then</h5><p>${left(k)}${own(k) && rec(k).why !== 'retired' && !fled(k) ? ` You can ask ${him(k)} to come back when you're in ${where(k)}.` : ''}</p></section>`, opts: help && help.dis ? [help] : [] }] });
   }
   // for the page of an empty post, and for the card in their town
-  const opt = k => is(k) ? [{ t: `Send ${nm(k)} credits`, icon: 'coin', sub: `${state(k)[0]} · ${where(k)}`, g: 'gone', fn: () => page(k, 'send') }] : [];
-  const line = k => `${state(k)[1] === 'r' ? `<span class="warn">${state(k)[0]}</span> · ` : ''}${where(k)}`;
+  const opt = k => is(k) ? [{ t: `Send ${nm(k)} credits`, icon: 'coin', sub: `${state(k)[0]}<br>${home(k)}`, g: 'gone', fn: () => page(k, 'send') }] : [];
+  const line = k => `${state(k)[1] === 'r' ? `<span class="warn">${state(k)[0]}</span><br>` : ''}${home(k)}`;
   return { st, is, all, four, page, opt, give, weekly, daily, state, line, name: full, test: { P, week, has, stopped, favour, dreams, why } };
 };

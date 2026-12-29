@@ -46,9 +46,6 @@
   if (STOCK && root.RimHerdArt) for (const g of root.RimHerdArt.keys) B.icons['b_g_' + g] = root.RimHerdArt.pic(g);
   const icon = k => own(k) ? 'b_g_' + own(k) : 'b_' + kind(k), mini = k => `<span class="gki ${own(k) ? 'gkp' : ''}" title="${(KIND[kind(k)] || { n: 'Goods' }).n}">${own(k) ? root.RimHerdArt.pic(own(k)) : svgOf(kind(k))}</span>`;
 
-  const PLANET = '<svg class="mki" viewBox="0 0 20 16" role="img" aria-label="Planet" fill="none" stroke="currentColor" stroke-width="1.500"><circle cx="10" cy="8" r="4.600" fill="currentColor" fill-opacity=".35"/><ellipse cx="10" cy="8" rx="9" ry="2.600" transform="rotate(-18 10 8)"/></svg>';
-  const CLUSTER = '<svg class="mki" viewBox="0 0 20 16" role="img" aria-label="Star cluster" fill="currentColor"><path d="M8 2.200l1.300 4 4 1.300-4 1.300-1.300 4-1.300-4-4-1.300 4-1.300z"/><circle cx="15.500" cy="3.500" r="1.700"/><circle cx="16.500" cy="10" r="1.300"/><circle cx="13.300" cy="13.500" r="1.500"/><circle cx="3" cy="2.800" r="1.200"/><circle cx="3.600" cy="13" r="1.200"/></svg>';
-
   // a: what game.js hands over
   const TEN = .8, WORD = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
   function play(a) {
@@ -72,7 +69,7 @@
     const dist = x => x.id === S().place && S().phase === 'planet' ? 'here' : x.w === home() ? 'this planet' : x.d < 1 ? 'this star' : `${x.d} day${x.d > 1 ? 's' : ''}`;
     const L = t => `<span class="mkl">${t}</span>`;
     const avgTxt = A => `average ${per(A.v)}${A.near ? '' : ' elsewhere'}`;
-    const bestTxt = x => `Best ${per(x.v)}, ${a.PLACES[x.id].name}${x.d >= 1 ? `, ${x.d} d` : ''}`;
+    const bestTxt = x => `Best ${per(x.v)}${x.d >= 1 ? `, ${x.d} d` : ''} ${ADR.of(x.id)}`;
     // the two short lines under a good you could sell here for v
     function sellLine(k, v) { const l = buyers(k), A = average(k); if (!l.length) return L(`${per(v)} a m³. Nobody is looking for it`); return L(`${tag(v, A.v)} a m³, ${avgTxt(A)}`) + L(v >= l[0].v - .5 ? 'Best price today' : bestTxt(l[0])); }
     // and under a good you could buy here for v: green when towns pay more for it than it costs
@@ -80,8 +77,8 @@
     // the whole picture, one block for each cluster: the average, and the town that pays the most
     function table(k) {
       const l = buyers(k), me = secOf(home()), secs = [...new Set([me, ...l.map(x => x.sec)])]; if (!l.length) return '<p class="mute">No town is looking for this. Any market will take it, but they won\'t pay much.</p>' + notes(k);
-      return `<div class="mkt">${secs.map(s => { const q = l.filter(x => x.sec === s), x = q[0], n = x ? secName(x.w) : secName(home()), boom = x && a.boomEnd(x.w);
-        return `<div class="${x && x === l[0] ? 'top' : ''}"><p class="mkh"><span>${CLUSTER}${n}</span><em>${x ? `average ${per(mean(q))}` : 'nobody wants it'}</em></p>` + (x ? `<p class="mkb"><span><b>${a.PLACES[x.id].name}</b><i>${PLANET}${a.worldName(x.w)}</i></span><em>${per(x.v)}<small>${dist(x)}</small></em></p>${x === l[0] || boom ? `<p class="mkn">${[x === l[0] ? 'Highest price today' : '', boom ? `booming until day ${boom}` : ''].filter(Boolean).join(', ')}</p>` : ''}` : '') + '</div>'; }).join('')}</div>${notes(k)}`;
+      return `<div class="mkt">${secs.map(s => { const q = l.filter(x => x.sec === s), x = q[0], boom = x && a.boomEnd(x.w);
+        return `<div class="${x && x === l[0] ? 'top' : ''}"><p class="mkh">${ADR.of(s)}<em>${x ? `average ${per(mean(q))}` : 'nobody wants it'}</em></p>` + (x ? `<p class="mkb">${ADR.of(x.id, { to: 'star' })}<em>${per(x.v)}<small>${dist(x)}</small></em></p>${x === l[0] || boom ? `<p class="mkn">${[x === l[0] ? 'Highest price today' : '', boom ? `booming until day ${boom}` : ''].filter(Boolean).join(', ')}</p>` : ''}` : '') + '</div>'; }).join('')}</div>${notes(k)}`;
     }
     const notes = k => a.notes ? a.notes(bare(k)) : '';
     const title = (k, name) => `<h3 class="shop mkt1">${mini(k)}<span>${name[0].toUpperCase() + name.slice(1)}<small>${(KIND[kind(k)] || { n: 'Goods' }).n}</small></span></h3>`;

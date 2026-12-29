@@ -112,7 +112,7 @@ const GEN_ART = window.GEN_ART || { towns: {}, planets: {}, faces: {} }; // writ
 const CW = window.RimCore; // the Core Sector: the Sun, Earth and four other stars, see core.js
 const isGen = w => !!(WORLDS[w] && WORLDS[w].gen);
 const sysOf = w => (WORLDS[w] && WORLDS[w].sys) || 'calder';
-const sysName = w => isGen(w) ? SEC.systems.find(s => s.id === sysOf(w)).name : 'Calder';
+const sysName = w => { const m = MAPS[sysOf(w)]; return m && m.star ? m.star[0] : 'Calder'; };
 const gName = g => GEN.GOODS[g][0];
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const GPIN = [[420, 470], [560, 610], [350, 690], [600, 790]];
@@ -932,14 +932,14 @@ function logDetail(d) {
   }
   if (d.type === 'person') {
     const r = S.res[d.id];
-    return back + sec(r.name) + row('Role', r.role) + row('Where', r.where || A('place:' + r.place, PLACES[r.place].name)) +
+    return back + sec(r.name) + row('Role', r.role) + row('Where', r.where || ADR.of(r.place, { go: 1 })) +
       row('Stance', `<span class="${r.att < 0 ? 'bad' : r.att > 0 ? '' : 'mute'}">${attWord(r.att)}</span>`) +
       r.notes.map(n => `<p class="${/lying|lied|hostile/i.test(n) ? 'warn' : ''}">▸ ${n}</p>`).join('') + (CONTACTS.isContact(d.id) ? `<p>${A('contact:' + d.id, 'Call ▸')}</p>` : '');
   }
   if (d.type === 'place') {
     const p = PLACES[d.id], info = PLACE_INFO[d.id];
     const ppl = peopleAt(d.id), jobs = S.jobs.filter(j => BOARD.at(j, d.id));
-    return back + sec(p.name) + row('Kind', p.short) + row('People', p.pop) + row('Mood', info.mood()) + FAC.rows(worldOf(d.id), info.rows).map(([k, v]) => row(k, v)).join('') +
+    return back + sec(ADR.head(d.id)) + ADR.line(d.id) + row('Kind', p.short) + row('People', p.pop) + row('Mood', info.mood()) + FAC.rows(worldOf(d.id), info.rows).map(([k, v]) => row(k, v)).join('') +
       (S.good[d.id] !== undefined ? row('Standing', standing(d.id)) : '') + `<p>${info.about}</p>` +
       (ppl.length ? sec('Known here') + ppl.map(([k, r]) => `<p>▸ ${A('person:' + k, r.name)}</p>`).join('') : '') + SHOPS.place(d.id) +
       (jobs.length ? sec('Jobs here') + jobs.map(j => `<p>▸ ${BOARD.chip(j)}${A('job:' + j.id, j.short)}</p>`).join('') : '');
@@ -950,21 +950,21 @@ function logDetail(d) {
   if (d.type === 'msg') {
     const m = S.msgs[d.id]; if (!m) return back;
     const who = Object.entries(S.res).find(([, r]) => r.known && m.from.includes(r.name.replace(/^Lt\. /, '').split(' ').pop()));
-    return back + sec(m.from) + `<p class="mute sub">${stamp(m.t)}</p>${m.prod ? PROD.plaque(m.prod) : ''}${BEYOND ? BEYOND.advert(m) : ''}<p>${m.txt}</p>` + (m.prod ? PROD.page(m) : '') + (who ? `<p>${A('person:' + who[0], 'About ' + who[1].name + ' ▸')}</p>` : '') + (m.job && BOARD.find(m.job) ? `${m.offer && !BOARD.find(m.job).done ? BOARD.offer(BOARD.find(m.job)) : ''}<p>${A('job:' + m.job, 'Open the job ▸')}</p>` : '');
+    return back + sec(m.from) + `<p class="mute sub">${stamp(m.t)}</p>${m.prod ? PROD.plaque(m.prod) : ''}${BEYOND ? BEYOND.advert(m) : ''}<p>${m.txt}</p>${ADR.said(`at ${m.from}. ${m.txt}`, '', { all: 1, go: 1 })}` + (m.prod ? PROD.page(m) : '') + (who ? `<p>${A('person:' + who[0], 'About ' + who[1].name + ' ▸')}</p>` : '') + (m.job && BOARD.find(m.job) ? `${m.offer && !BOARD.find(m.job).done ? BOARD.offer(BOARD.find(m.job)) : ''}<p>${A('job:' + m.job, 'Open the job ▸')}</p>` : '');
   }
   if (d.type === 'truth') {
     const got = (S.truth || []).filter(k => !TRUTH[k].m), far = (S.truth || []).filter(k => TRUTH[k].m);
-    if (d.id === 'driftless') return back + sec('The Driftless') + `<button class="beltpic" data-go="belt:" aria-label="See the Driftless on the map"><img ${SPHERE && SPHERE.over() ? 'style="filter:saturate(.3) brightness(.65)"' : ''} src="art/${beltOpen() ? 'belt-open' : 'belt'}-strip.jpg" alt=""></button>` + heldLine() + (BEYOND ? BEYOND.line() : '') + (SPHERE ? SPHERE.page() : '') + (FALL ? FALL.page() + RETURN.page() : '') + (S.belt && S.belt.end ? `<p>${BELT_END[S.belt.end][1]}</p>` : '') + far.map(k => `<p>${proofMark(k)} ${TRUTH[k].t}. <span class="mute">${TRUTH[k].w}</span></p>`).join('') + `<p class="mute">${DRIFT_N - far.length ? DRIFT_N - far.length + ' more pieces to find, in the places where the strange goods come from.' : 'You know all of it now.'}</p>`;
-    return back + FAC.page() + EXPO.page() + LAW.page() + sec('What the Core hid') + got.map(k => `<p>${proofMark(k)} ${TRUTH[k].t} <span class="mute">${TRUTH[k].w}</span></p>`).join('') +
+    if (d.id === 'driftless') return back + sec('The Driftless') + `<button class="beltpic" data-go="belt:" aria-label="See the Driftless on the map"><img ${SPHERE && SPHERE.over() ? 'style="filter:saturate(.3) brightness(.65)"' : ''} src="art/${beltOpen() ? 'belt-open' : 'belt'}-strip.jpg" alt=""></button>` + heldLine() + (BEYOND ? BEYOND.line() : '') + (SPHERE ? SPHERE.page() : '') + (FALL ? FALL.page() + RETURN.page() : '') + (S.belt && S.belt.end ? `<p>${BELT_END[S.belt.end][1]}</p>` : '') + far.map(k => `<p>${proofMark(k)} ${TRUTH[k].t}.${foundAt(TRUTH[k].w)}</p>`).join('') + `<p class="mute">${DRIFT_N - far.length ? DRIFT_N - far.length + ' more pieces to find, in the places where the strange goods come from.' : 'You know all of it now.'}</p>`;
+    return back + FAC.page() + EXPO.page() + LAW.page() + sec('What the Core hid') + got.map(k => `<p>${proofMark(k)} ${TRUTH[k].t}${foundAt(TRUTH[k].w)}</p>`).join('') +
       `<p class="mute">${TRUTH_N - got.length} more pieces to find, on other worlds and from your crew.</p>` +
       (S.seen.told ? `<p class="${S.seen.told === 'rim' ? '' : 'warn'}">${S.seen.told === 'rim' ? 'You told the rim, on every Core channel.' : 'The Core paid you to keep quiet. The dish on Hollin still works.'}</p>` : proven() && !(FALL && FALL.fallen()) ? '<p class="warn">You have enough to prove it. The dish on Hollin can broadcast on Core channels. The Core would also pay you to keep quiet.</p>' : '');
   }
   if (d.type === 'planet' && d.id && d.id !== 'reach') {
     const W2 = WORLDS[d.id];
-    return back + sec(W2.name) + TRUST.planet(d.id) + HERD.planet(d.id) + (FAC.on() ? FAC.chip(d.id) : EXPO.flag(d.id) ? `<p>${EXPO.flag(d.id)}.</p>` : '') + FAC.rows(d.id, W2.rows).map(([k, v]) => row(k, v)).join('') + `<p>${W2.about}</p>` + (W2.covert && S.seen['cov_' + d.id] ? `<p class="warn">◈ Hidden: ${W2.covert}</p>` : '') + sec(W2.towns.length > 1 ? 'Settlements' : 'Settlement') + W2.towns.map(k => `<p>▸ ${A('place:' + k, PLACES[k].name)}</p>`).join('') + `<p>${A('map:' + d.id, 'Show on the star map ▸')}</p>`;
+    return back + sec(ADR.head(d.id)) + ADR.line(d.id) + TRUST.planet(d.id) + HERD.planet(d.id) + (FAC.on() ? FAC.chip(d.id) : EXPO.flag(d.id) ? `<p>${EXPO.flag(d.id)}.</p>` : '') + FAC.rows(d.id, W2.rows).map(([k, v]) => row(k, v)).join('') + `<p>${W2.about}</p>` + (W2.covert && S.seen['cov_' + d.id] ? `<p class="warn">◈ Hidden: ${W2.covert}</p>` : '') + sec(W2.towns.length > 1 ? 'Settlements' : 'Settlement') + W2.towns.map(k => `<p>${ADR.of(k, { to: 'town', go: 1 })}</p>`).join('') + `<p>${A('map:' + d.id, 'Show on the star map ▸')}</p>`;
   }
   if (d.type === 'planet') {
-    return back + sec("Calder's Reach") + FAC.chip('reach') + FAC.rows('reach', PLANET_ROWS).map(([k, v]) => row(k, v)).join('') +
+    return back + sec(ADR.head('reach')) + ADR.line('reach') + FAC.chip('reach') + FAC.rows('reach', PLANET_ROWS).map(([k, v]) => row(k, v)).join('') +
       sec('History') + '<p>Settled 61 years ago by brine co-ops from Harrow.</p><p>The Core Republic cut terraform funding when the war ended, four years ago. The south domes are failing.</p><p>A salt company bought Saltmere 6 years ago.</p><p>Ferrow\'s customs post opened 3 years ago.</p>' +
       `<p>${A('map:', 'Show on the star map ▸')}</p>`;
   }
@@ -990,9 +990,9 @@ function kitRows() {
 const clueRows = () => (known() ? irow('truth', A('truth:', `What the Core hid, ${known()} / ${TRUTH_N} ▸`) + (proven() && !S.seen.told && !(FALL && FALL.fallen()) ? ' <span class="warn">enough to prove it</span>' : ''), 'What the Core hid') : '') +
       (deep() ? irow('truth', A('truth:driftless', `The Driftless, ${deep()} / ${DRIFT_N} ▸`) + (knows('first') && held() ? ` <span class="bad">${about(held())} held</span>` : ''), 'The Driftless') : '');
 function worldBody() {
-  if (S.world && S.world !== 'reach') { const W2 = WORLDS[S.world]; return sec(W2.name) + `<p>${A('planet:' + S.world, W2.sub)}</p>` + sec(W2.towns.length > 1 ? 'Settlements' : 'Settlement') + W2.towns.map(k => `<p>▸ ${A('place:' + k, PLACES[k].name)} <span class="mute">${PLACES[k].short.toLowerCase()}</span></p>`).join('') + (S.cond.some(c => c.w === S.world) ? sec('Conditions') + S.cond.filter(c => c.w === S.world).map(c => `<p class="${c.cls}">▸ ${c.txt}</p>`).join('') : '') + `<p>${A('map:', 'Star map ▸')}</p>`; }
-  return sec("Calder's Reach") + `<p>${A('planet:', 'Rim world, terraform half done')}</p>` +
-    sec('Settlements') + ['saltmere', 'ferrow', 'kettle'].map(k => `<p>▸ ${A('place:' + k, PLACES[k].name)} <span class="mute">${{ saltmere: 'job board, market', ferrow: 'clinic, yard, Core store, market', kettle: 'no signal' }[k]}</span></p>`).join('') +
+  if (S.world && S.world !== 'reach') { const W2 = WORLDS[S.world]; return sec(ADR.head(S.world)) + ADR.line(S.world) + `<p>${A('planet:' + S.world, W2.sub)}</p>` + sec(W2.towns.length > 1 ? 'Settlements' : 'Settlement') + W2.towns.map(k => `<p>${ADR.of(k, { to: 'town', go: 1 })} <span class="mute">${PLACES[k].short.toLowerCase()}</span></p>`).join('') + (S.cond.some(c => c.w === S.world) ? sec('Conditions') + S.cond.filter(c => c.w === S.world).map(c => `<p class="${c.cls}">▸ ${c.txt}</p>`).join('') : '') + `<p>${A('map:', 'Star map ▸')}</p>`; }
+  return sec(ADR.head('reach')) + ADR.line('reach') + `<p>${A('planet:', 'Rim world, terraform half done')}</p>` +
+    sec('Settlements') + ['saltmere', 'ferrow', 'kettle'].map(k => `<p>${ADR.of(k, { to: 'town', go: 1 })} <span class="mute">${{ saltmere: 'job board, market', ferrow: 'clinic, yard, Core store, market', kettle: 'no signal' }[k]}</span></p>`).join('') +
     sec('Conditions') + S.cond.map(c => `<p class="${c.cls}">▸ ${c.txt}</p>`).join('') + `<p>${A('map:', 'Star map ▸')}</p>`;
 }
 // The rest of what the right screen's foot used to hold (John, 2026-12-28: no foot there, he looks things up under Cargo). Top of the Items page.
@@ -1160,30 +1160,30 @@ function topPage(kind, id) {
   const way = w => { if (!here || w === here || S.phase === 'space') return w === here ? '<em>We are here</em>' : ''; const l = tripLeg(w); if (S.flight || !l) return ''; const p = INV.pace(l.n), n = tripNeed(w); return `<em>${span(l.h * p.k)}</em><em class="${n > S.fuel ? 'no' : ''}">${m.fuel}${n} m³</em>`; };
   const planet = w => tp('world|' + w, `<span class="tpi">${planetImg(WORLDS[w].art)}</span><span><b>${WORLDS[w].name}</b><small>${WORLDS[w].sub || 'Rim world'}</small></span><span class="tpw">${way(w)}</span>`);
   const goTo = w => { if (w === here || w === courseTo() || S.flight) return ''; const [ok, lab] = courseState(w); return `<button class="hvb set" data-go="tp:go|${w}" ${ok || INV.helps(w) ? '' : 'disabled'}>${ok ? 'Set course' : lab}</button>`; };
-  const head = (t, s) => `<h4>${t}</h4>${s ? `<p class="tps">${s}</p>` : ''}`;
+  const head = (t, s, at) => `<h4>${t}</h4>${at || ''}${s ? `<p class="tps">${s}</p>` : ''}`;
   if (kind === 'sides') return FAC.sheet(id);
   if (kind === 'world') {
     const reach = id === 'reach', towns = reach ? ['saltmere', 'ferrow', 'kettle'] : W2.towns, rows = FAC.rows(id, reach ? PLANET_ROWS : W2.rows), cond = S.cond.filter(c => c.w === id || reach && !c.w).slice(0, 4), w8 = BOARD.waiting(id);
-    return `<div class="tpg"><div class="hglobe">${planetImg(W2.art)}</div><div class="tpw big">${way(id)}</div>${goTo(id)}${star(id)}</div><div class="tpx">${head(W2.name, W2.sub || 'Rim world, terraform half done')}${FAC.chip(id)}${W2.about ? `<p>${W2.about}</p>` : ''}${W2.covert && S.seen['cov_' + id] ? `<p class="warn">◈ Hidden: ${W2.covert}</p>` : ''}${cond.map(c => `<p class="${c.cls}">▸ ${c.txt}</p>`).join('')}` +
+    return `<div class="tpg"><div class="hglobe">${planetImg(W2.art)}</div><div class="tpw big">${way(id)}</div>${goTo(id)}${star(id)}</div><div class="tpx">${head(ADR.head(id), W2.sub || 'Rim world, terraform half done', ADR.line(id))}${FAC.chip(id)}${W2.about ? `<p>${W2.about}</p>` : ''}${W2.covert && S.seen['cov_' + id] ? `<p class="warn">◈ Hidden: ${W2.covert}</p>` : ''}${cond.map(c => `<p class="${c.cls}">▸ ${c.txt}</p>`).join('')}` +
       `<div class="tpt">${towns.map(k => `<button class="tpr" data-go="place:${k}"><span class="ic">${ICON[PLACES[k].icon] || ''}</span><span><b>${PLACES[k].name}</b><small>${PLACES[k].short}</small></span><span class="tpw">${w8.filter(([, p]) => p === k).map(([j]) => BOARD.chip(j) + j.short).join('<br>')}</span></button>`).join('')}</div><div class="tpk">${rows.map(([k, v]) => row(k, v)).join('')}${HERD.planet(id)}</div></div>`;
   }
   if (kind === 'sys') {
     const s = sysOf(id), M = MAPS[s], live = M.pins.filter(p => WORLDS[p.id]);
-    return `<div class="tpx wide">${head(M.title, M.star[1])}<p>${M.star[2]}</p><div class="tpt">${live.map(p => planet(p.id)).join('')}</div></div>`;
+    return `<div class="tpx wide">${head(ADR.head(s, M.title), M.star[1], ADR.line(s))}<p>${M.star[2]}</p><div class="tpt">${live.map(p => planet(p.id)).join('')}</div></div>`;
   }
   if (kind === 'sec') {
     const c = secOf(sysOf(id)), g = MAPS.galaxy.pins.find(p => p.sec === c) || {}, from = here ? sysOf(here) : 'calder', far = s => s === from ? 0 : CH.ly(from, s), L = Object.keys(MAPS).filter(s => isSys(s) && secOf(s) === c).sort((a, b) => far(a) - far(b)), sun = c => /^#/.test(c || '') ? c : (/\d+, ?\d+, ?\d+/.exec(c || '') || [''])[0] && `rgb(${/\d+, ?\d+, ?\d+/.exec(c)[0]})` || '#ffd23e';
-    return `<div class="tpx wide">${head(MAPS[c].title, g.s)}<div class="tpt">${L.map(s => { const w = MAPS[s].pins.filter(p => WORLDS[p.id]), d = far(s); const t = `<span class="tpi sun" style="--s:${sun(MAPS[s].star[3])}"></span><span><b>${MAPS[s].star[0]}</b><small>${w.length ? `${w.length} settled world${w.length === 1 ? '' : 's'}` : 'Nowhere to land'}</small></span><span class="tpw">${d ? `<em>${m.way}${CH.lyT ? CH.lyT(d) : d.toFixed(1)} ly</em>` : '<em>We are here</em>'}</span>`; return w.length ? tp('sys|' + w[0].id, t) : `<div class="tpr off">${t}</div>`; }).join('')}</div></div>`;
+    return `<div class="tpx wide">${head(ADR.head(c, MAPS[c].title), g.s)}<div class="tpt">${L.map(s => { const w = MAPS[s].pins.filter(p => WORLDS[p.id]), d = far(s); const t = `<span class="tpi sun" style="--s:${sun(MAPS[s].star[3])}"></span><span><b>${MAPS[s].star[0]}</b><small>${w.length ? `${w.length} settled world${w.length === 1 ? '' : 's'}` : 'Nowhere to land'}</small></span><span class="tpw">${d ? `<em>${m.way}${CH.lyT ? CH.lyT(d) : d.toFixed(1)} ly</em>` : '<em>We are here</em>'}</span>`; return w.length ? tp('sys|' + w[0].id, t) : `<div class="tpr off">${t}</div>`; }).join('')}</div></div>`;
   }
-  if (kind === 'jobs') return `<div class="tpx wide">${head('Waiting on ' + W2.name)}<div class="tpt">${BOARD.waiting(id).map(([j, p]) => `<button class="tpr" data-go="job:${j.id}"><span>${BOARD.chip(j)}</span><span><b>${j.short}</b><small>${PLACES[p].name}</small></span></button>`).join('')}</div></div>`;
+  if (kind === 'jobs') return `<div class="tpx wide">${head('Waiting here', '', ADR.line(id, { up: 0 }))}<div class="tpt">${BOARD.waiting(id).map(([j, p]) => `<button class="tpr" data-go="job:${j.id}"><span>${BOARD.chip(j)}</span><span><b>${j.short}</b><small>${ADR.of(p, { to: 'town' })}</small></span></button>`).join('')}</div></div>`;
   if (kind === 'alert') return `<div class="tpx wide">${head('Notices')}${notes.slice(0, 12).map((n, i) => `<p class="${i ? 'mute' : 'now'}"><small>Day ${day(n.t)} ${hh(n.t)}</small>${n.x}</p>`).join('')}</div>`;
   const f = S.flight, to = courseTo(), l = f || S.phase === 'space' ? tripLeg() : to ? tripLeg(to) : null; // the trip
-  if (!l) { const [can, n] = inReach(); return `<div class="tpx wide">${head(inShip() && L.ship ? 'Landed at ' + PLACES[S.place].name : here ? 'In orbit round ' + WORLDS[here].name : 'No destination')}<p>${S.phase === 'planet' ? 'Lift off before you set a course.' : 'No destination yet. Pick a world here or on the star map.'}</p>${here ? `<p class="tps">${can} of ${n} worlds in this system are in reach</p><div class="tpt">${Object.keys(WORLDS).filter(w => w !== here && sysOf(w) === sysOf(here)).map(planet).join('')}</div>${star(here)}` : ''}</div>`; }
+  if (!l) { const [can, n] = inReach(); return `<div class="tpx wide">${inShip() && L.ship ? head('Landed', '', ADR.line(S.place, { up: 0 })) : here ? head('In orbit', '', ADR.line(here, { up: 0 })) : head('No destination')}<p>${S.phase === 'planet' ? `${L.ship ? '' : 'The shuttle is on the ground. '}Lift off before you set a course.` : 'No destination yet. Pick a world here or on the star map.'}</p>${here ? `<p class="tps">${can} of ${n} worlds in this system are in reach</p><div class="tpt">${Object.keys(WORLDS).filter(w => w !== here && sysOf(w) === sysOf(here)).map(planet).join('')}</div>${star(here)}` : ''}</div>`; }
   const p = INV.pace(l.n), left = Math.max(1, Math.round(l.h * p.k)), need = Math.ceil(p.main - 1e-6), from = f ? f.from : S.phase === 'space' ? null : here, R = [];
-  if (from) R.push(['From', WORLDS[from].name]); if (to) R.push(['To', `${WORLDS[to].name}, ${sysName(to)}`]); if (f) R.push(['Done', `${Math.min(100, Math.round(100 * f.h / f.total))}%${f.hold ? ', engine off' : ''}`]);
+  if (from) R.push(['From', ADR.of(from, { go: 1, loud: 1 })]); if (to) R.push(['To', ADR.of(to, { go: 1, loud: 1 })]); if (f) R.push(['Done', `${Math.min(100, Math.round(100 * f.h / f.total))}%${f.hold ? ', engine off' : ''}`]);
   if (from && to) R.push(['Distance', farT(from, to)]); R.push([f ? 'Time left' : 'Travel time', span(left)], ['Arrival', `Day ${day(S.t + left)}, ${hh(S.t + left)}`]);
   R.push(['Fuel needed', `${need} m³`], ['Fuel aboard', `${Math.round(S.fuel)} m³`], ['Left on arrival', `<span class="${S.fuel - need <= 3 ? 'bad' : ''}">${Math.max(0, Math.round(S.fuel - need))} m³</span>`]); if (p.res > 0) R.push(['From the reserve', `${Math.ceil(p.res)} m³`]); R.push(['Load', `${M3(cargoT())} of ${M3(CAP)} m³`]);
-  return `${to ? `<div class="tpg"><div class="hglobe">${planetImg(WORLDS[to].art)}</div>${star(to)}</div>` : ''}<div class="tpx">${head(f ? f.hold ? 'Engine off' : 'Under way' : 'Course set', !f && to ? 'Press Burn to go' : '')}<div class="tpk">${R.map(([k, v]) => row(k, v)).join('')}</div>${to && BOARD.waiting(to).length ? `<div class="tpt">${BOARD.waiting(to).map(([j, q]) => `<button class="tpr" data-go="job:${j.id}"><span>${BOARD.chip(j)}</span><span><b>${j.short}</b><small>Waiting at ${PLACES[q].name}</small></span></button>`).join('')}</div>` : ''}</div>`;
+  return `${to ? `<div class="tpg"><div class="hglobe">${planetImg(WORLDS[to].art)}</div>${star(to)}</div>` : ''}<div class="tpx">${head(f ? f.hold ? 'Engine off' : 'Under way' : 'Course set', !f && to ? 'Press Burn to go' : '')}<div class="tpk">${R.map(([k, v]) => row(k, v)).join('')}</div>${to && BOARD.waiting(to).length ? `<div class="tpt">${BOARD.waiting(to).map(([j, q]) => `<button class="tpr" data-go="job:${j.id}"><span>${BOARD.chip(j)}</span><span><b>${j.short}</b><small>${ADR.of(q, { to: 'town' })}</small></span></button>`).join('')}</div>` : ''}</div>`;
 }
 let notes = []; // what the top screen has flashed since the game was opened, newest first
 function renderFeedHolo() {
@@ -1246,7 +1246,7 @@ function fuelDetail() {
   const need = burnLeft(), [can, n] = inReach(), at = townsHere().map(k => [k, (PLACE_INFO[k].rows.find(r => r[0] === 'Fuel') || [])[1]]).filter(x => x[1] && !/None/.test(x[1])).slice(0, 5);
   const rs = INV.reserve();
   return sec('Fuel') + row('Main tank', `${Math.round(S.fuel)} of ${TANK} m³`) + (rs.has ? row('Reserve', `${rs.now} of ${rs.max} m³${S.inv.on.reserve ? ', in use' : ''}`) : '') + row('Burning', `${(burnRate() * INV.hourly() * (S.flight ? S.flight.mul || 1 : 1)).toFixed(1)} m³ an hour`) + (need || tripPace().res ? row('This trip', `${need} m³`) + (tripPace().res ? row('From the reserve', `${Math.ceil(tripPace().res)} m³`) : '') : row('In reach', `${can} of ${n} worlds`)) +
-    row('Load', `${M3(cargoT())} m³`) + `<p class="mute">With every hold full, the ship burns ${Math.round(CAP * 5)}% more fuel.</p>` + (at.length ? sec('Sold near here') + at.map(([k, v]) => `<p>▸ ${A('place:' + k, PLACES[k].name)} ${v}</p>`).join('') : '');
+    row('Load', `${M3(cargoT())} m³`) + `<p class="mute">With every hold full, the ship burns ${Math.round(CAP * 5)}% more fuel.</p>` + (at.length ? sec('Sold near here') + ADR.line(sysOf(S.world), { up: 0 }) + at.map(([k, v]) => `<div class="adrow">${ADR.of(k, { to: 'planet', go: 1 })}<b>${v.replace(/^(\S+ cr\/m³),? (.+)$/, '$1<small>$2</small>')}</b></div>`).join('') : '');
 }
 const townsHere = () => Object.keys(WORLDS).filter(w => sysOf(w) === sysOf(S.world)).sort((a, b) => (b === S.world) - (a === S.world)).flatMap(w => WORLDS[w].towns || []).filter(k => PLACES[k] && PLACE_INFO[k] && !PLACES[k].stl);
 function renderNeeds() {
@@ -1367,7 +1367,7 @@ function cargoDetail(id) {
     (g && HERD.B[g] ? `<p>${A('herd:k-' + g, 'What they need, and where they could live ▸')}</p>` : '') + (id === 'pet' ? `<p>${A('hold:', 'Move it to the hold ▸')}</p>` : g && BT.effect(g) ? `<p>Aboard: ${BT.effect(g)}</p>${BTY.GOODS[g][1] === 'hoof' && !(BTY.GOODS[g][4] || {}).pet ? '' : `<p>${A('use:' + g, 'Use it ▸')}</p>`}` : '') +
     (c.hot ? `<p class="${w.some(h => !h.hid) ? 'bad' : 'warn'}">${HOT_ICO} Contraband. ${w.some(h => !h.hid) ? 'If a patrol boards, they\'ll find this. You should hide it.' : 'A patrol probably won\'t find this here.'}</p>` : '') +
     (w.length ? sec('Stowed') + w.map(h => `<p class="cw">${h.hid ? HIDE_ICO : ''}${A('bay:' + h.id, h.n)}<em>${vol(h.t)}</em></p>`).join('') + (to.length ? `<div class="mv"><span>Move to</span>${to.map(([h, n]) => `<button data-go="stow:${id}|${h.id}" class="${h.hid ? 'hid' : ''}">${h.s}<small>${vol(n)}</small></button>`).join('')}</div>` : '<p class="mute">None of the other holds have room for it.</p>') : '') +
-    c.parts.map(p => { const j = p.job, due = j.r ? j.r.due : j.c ? j.c.due : j.g ? j.g.due : 0; return sec('Promised') + row('For', BOARD.chip(j) + A('job:' + j.id, j.short)) + (p.t < c.t - .001 ? row('Of this', vol(p.t)) : '') + (j.place ? row('To', A('place:' + j.place, PLACES[j.place].name)) : '') + (due ? row('Due', `<span class="${due - S.t < 48 ? 'bad' : ''}">Day ${day(due)}</span>`) : '') + (j.pay ? row('Pay', j.pay + ' cr') : ''); }).join('') +
+    c.parts.map(p => { const j = p.job, due = j.r ? j.r.due : j.c ? j.c.due : j.g ? j.g.due : 0; return sec('Promised') + row('For', BOARD.chip(j) + A('job:' + j.id, j.short)) + (p.t < c.t - .001 ? row('Of this', vol(p.t)) : '') + (j.place ? row('To', ADR.of(j.place, { go: 1 })) : '') + (due ? row('Due', `<span class="${due - S.t < 48 ? 'bad' : ''}">Day ${day(due)}</span>`) : '') + (j.pay ? row('Pay', j.pay + ' cr') : ''); }).join('') +
     (c.buy.length ? sec('What towns pay for a m³') + MARKET.table(id)
       : c.own || c.job ? '' : '<p class="mute">Nobody has offered a price yet.</p>') + (c.own || c.count || c.job && c.parts.reduce((t, p) => t + p.t, 0) > c.t - .001 && c.job !== 'cores' ? '' : '<p class="mute">If you need the room, any market will take it for less.</p>');
 }
@@ -1426,16 +1426,16 @@ function tripTime() {
 function renderPlate() {
   renderFeed();
   const f = S.flight, to = courseTo(), l = f || S.phase === 'space' ? tripLeg() : to ? tripLeg(to) : null, from = f ? f.from : S.phase === 'space' ? null : S.world, m = BOARD.marks;
-  const name = w => w && WORLDS[w] ? WORLDS[w].name : inBelt() ? 'The Driftless' : 'Deep space', where = w => w && WORLDS[w] ? BOARD.course(w) : `<b class="cw">${name(w)}</b>`, lost = f || S.phase === 'depart';
+  const name = w => w && WORLDS[w] ? WORLDS[w].name : inBelt() ? 'The Driftless' : 'Deep space', sign = w => w && WORLDS[w] ? ADR.head(w) : name(w), where = w => w && WORLDS[w] ? BOARD.course(w) : `<b class="cw">${name(w)}</b>`, lost = f || S.phase === 'depart';
   const fresh = S.newTabs.includes('WORLD') ? 'new' : '', trip = 'data-go="tp:trip|" role="button" tabindex="0"', here = (cls, x, w = S.world) => w && WORLDS[w] ? `<button class="lh ${cls}" data-go="tp:world|${w}" title="About ${name(w)}">${x}</button>` : `<span class="${cls}">${x}</span>`; let h;
-  if (!to && !lost) h = `<div class="cto ${fresh}">${where(S.world)}</div><div class="cbar none" ${trip} title="Where to go from here"><span class="cend">${inShip() && L.ship ? 'Landed' : 'In orbit'}</span><i class="cline"></i><span class="cend">${inShip() && L.ship ? PLACES[S.place].name : 'No destination'}</span></div>`;
+  if (!to && !lost) h = `<div class="cto ${fresh}">${where(S.world)}</div><div class="cbar none" ${trip} title="Where to go from here"><span class="cend">${inShip() && L.ship ? 'Landed' : 'In orbit'}</span><i class="cline"></i><span class="cend">${inShip() && L.ship ? ADR.head(S.place) : 'No destination'}</span></div>`;
   else {
     const p = l ? INV.pace(l.n) : null, left = l ? Math.max(1, Math.round(l.h * p.k)) : 0, gone = f ? Math.min(1, (f.h + (f.jump ? Math.min(1, f.acc / stepMs()) : 0)) / f.total) : 0, pct = Math.round(100 * gone), end = to ? BOARD.stopAt(to) : '';
     const ly = f && f.jump && f.from && to ? CH.ly(sysOf(f.from), sysOf(to)) * (1 - gone) : !f && to && S.world && jumps(to) ? CH.ly(sysOf(S.world), sysOf(to)) : 0;
-    h = `<div class="cto">${where(to)}</div><div class="cbar ${f ? f.hold ? 'held' : 'fly' : ''}" ${trip} title="About this trip">${here('cend', name(from), from)}<i class="cline" role="progressbar" aria-valuenow="${pct}"><u style="width:${pct}%"></u><s style="left:${pct}%"></s></i>${f ? `<b class="cpct">${pct}%</b>` : ''}${end ? `<button class="lh cend ct" data-go="${BOARD.waiting(to).length > 1 ? 'tp:jobs|' + to : 'job:' + BOARD.waiting(to)[0][0].id}" title="The job that waits there">${end}</button>` : ''}</div>` +
+    h = `<div class="cto">${where(to)}</div><div class="cbar ${f ? f.hold ? 'held' : 'fly' : ''}" ${trip} title="About this trip">${here('cend', sign(from), from)}<i class="cline" role="progressbar" aria-valuenow="${pct}"><u style="width:${pct}%"></u><s style="left:${pct}%"></s></i>${f ? `<b class="cpct">${pct}%</b>` : ''}${end ? `<button class="lh cend ct" data-go="${BOARD.waiting(to).length > 1 ? 'tp:jobs|' + to : 'job:' + BOARD.waiting(to)[0][0].id}" title="The job that waits there">${ADR.sign('town', end)}</button>` : ''}</div>` +
       `<div class="cst" ${trip} title="About this trip">${f && f.hold ? '<span class="chold">Engine off</span>' : ''}${l ? `<span title="${f ? 'Time left' : 'Travel time'}">${m.clock}<b>${span(left)}</b></span>${ly > .05 && !(f && f.hold) ? `<span title="Distance${f ? ' left' : ''}">${m.way}${ly < 10 ? ly.toFixed(1) : Math.round(ly)} ly</span>` : ''}<span title="Arrival">${m.cal}Day ${day(S.t + left)} ${hh(S.t + left)}</span>${p.main > 0 ? `<span title="Fuel ${f ? 'still ' : ''}needed">${m.fuel}${Math.ceil(p.main - 1e-6)} m³</span>` : ''}` : ''}</div>`;
   }
-  const n = $('#banner .clock'); if (n.dataset.k !== h) { n.dataset.k = h; n.innerHTML = h; }
+  const n = $('#banner .clock'); if (n.dataset.k !== h) { n.dataset.k = h; n.innerHTML = h; } ADR.fit(n.querySelector('.cto'));
 }
 // The newest entries of the feed run along the strip, each behind the mark of its kind. The line only starts again when there is something new.
 const brief = x => { const t = String(x).replace(/<[^>]+>/g, ''); return t.length > 120 ? t.slice(0, 110).replace(/\s+\S*$/, '') + '…' : t; }; // tap for the rest
@@ -1614,6 +1614,8 @@ MAPS.driftless = { title: 'The Driftless', belt: 1, pic: () => beltOpen() ? 'bel
 const isSys = l => !!(MAPS[l] && MAPS[l].star);
 const secOf = l => MAPS[l] && MAPS[l].gen ? MAPS[l].sec || 'outer' : 'cluster';
 const isSec = l => l === 'cluster' || l === 'outer' || l === 'selvage' || l === 'windfall' || l === 'core' || l === 'acres';
+// where something is, with the same icons on every screen (address.js)
+const ADR = window.ADR = window.RimAddress({ PLACES, WORLDS, MAPS, worldOf, sysOf, secOf, isSec, get S() { return S; }, flat: () => inTown() || !!bigLog });
 const pinSub = p => p.world && isSys(mapLevel) && mapLevel === sysOf(S.world) && p.id !== S.world && S.phase !== 'space' && !S.flight ? `${hopH(S.world, p.id)} h · ${farT(S.world, p.id)}` : p.go && (p.id === sysOf(S.world) || (p.sec && p.sec === secOf(sysOf(S.world)))) ? (p.sec ? 'You are here' : p.s + ' · you are here') : p.s;
 let mapLevel = null, mapSel = null, mapTown = null, mapPick = [], mapPrev = 'bridge', tweens = [], mapWorld = 'reach';
 function tween(obj, to, ms, done) { tweens.push({ obj, from: Object.fromEntries(Object.keys(to).map(k => [k, k === 'scale' ? obj.scale.x : obj[k]])), to, t0: performance.now(), ms, done }); }
@@ -1758,7 +1760,7 @@ function renderMap() { drawMap(); RimPocket.map(mapLevel, mapLevel === 'planet' 
 function drawMap() {
   const M = MAPS[mapLevel], sysL = isSys(mapLevel) ? mapLevel : sysOf(mapWorld), secL = isSec(mapLevel) ? mapLevel : secOf(sysL);
   const order = mapLevel === 'driftless' ? inBelt() ? ['driftless'] : ['galaxy', 'driftless'] : ['galaxy', secL, sysL, 'planet'], title = l => l === 'planet' ? WORLDS[mapWorld].name : MAPS[l].title;
-  $('#crumbs').innerHTML = order.slice(0, order.indexOf(mapLevel) + 1).map((l, i, a) => `<button class="tool ${i === a.length - 1 ? 'cur' : ''}" data-l="${l}">${title(l)}</button>`).join('<span class="sep">›</span>');
+  $('#crumbs').innerHTML = order.slice(0, order.indexOf(mapLevel) + 1).map((l, i, a) => `<button class="tool ${i === a.length - 1 ? 'cur' : ''}" data-l="${l}">${ADR.head(l === 'planet' ? mapWorld : l, title(l))}</button>`).join('<span class="sep">›</span>');
   $('#crumbs').querySelectorAll('[data-l]').forEach(b => b.onclick = () => { const l = b.dataset.l; if (l !== mapLevel) mapGo(l, W / 2, H / 2, true); });
   if (isSec(mapLevel)) { $('#mapClose').style.display = ''; return chart().render(mapLevel); }
   const ship = shipOnMap(mapLevel);
@@ -1795,13 +1797,13 @@ function drawMap() {
   if (sel.world) {
     const [ok, lab] = courseState(sel.id), W2 = WORLDS[sel.id];
     panel.className = 'mapPanel small';
-    panel.innerHTML = `<h3>${W2.name}</h3><p class="sub">${W2.sub}</p><p>${W2.about || 'Rim world, terraform half done. Saltmere, Ferrow Crossing and Kettle Rock.'}</p>${FAC.chip(sel.id, 1)}
+    panel.innerHTML = `<h3>${ADR.head(sel.id)}</h3><p class="sub">${W2.sub}</p><p>${W2.about || 'Rim world, terraform half done. Saltmere, Ferrow Crossing and Kettle Rock.'}</p>${FAC.chip(sel.id, 1)}
       <div class="mbtns"><button class="go" data-zoom>Towns ▸</button><button class="go ${ok ? '' : 'ghost'}" data-course ${ok ? '' : 'disabled'}>${lab}</button></div>`;
     panel.querySelector('[data-zoom]').onclick = () => mapGo('planet', sel.x, sel.y, false, sel.id);
     panel.querySelector('[data-course]').onclick = () => setCourse(sel.id);
     return;
   }
-  panel.className = 'mapPanel small'; panel.innerHTML = `<h3>${sel.t}</h3><p class="sub">${sel.s}</p><p>${sel.info}</p>`;
+  panel.className = 'mapPanel small'; panel.innerHTML = `<h3>${isSys(mapLevel) ? ADR.sign(mapSel === 'sun' ? 'star' : 'planet', sel.t) : sel.t}</h3><p class="sub">${sel.s}</p><p>${sel.info}</p>`;
 }
 function landButton(w, p) {
   const orbit = S.phase === 'orbit' && S.world === w;
@@ -1831,7 +1833,7 @@ function planetPanel() {
       ${sel ? `<p class="about">${PLACE_INFO[t.k].about}${ppl ? `<br><span class="sub">Known: ${ppl}</span>` : ''}</p>${S.phase === 'orbit' && S.world === 'reach' ? picker() : ''}${landButton('reach', p)}` : ''}
     </div>`;
   }).join('');
-  return `<h3>Calder's Reach</h3><p class="sub">Rim world · terraform half done</p><p class="facts">${chips}</p>${FAC.chip('reach', 1)}
+  return `<h3>${ADR.head('reach')}</h3>${ADR.line('reach', { go: 0 })}<p class="sub">Rim world · terraform half done</p><p class="facts">${chips}</p>${FAC.chip('reach', 1)}
     <ul class="conds">${conds}</ul><p class="sub" style="margin:14px 0 0">Settlements</p>${tiles}
     <p style="margin-top:14px"><button class="linkish" data-log>Full record in the log ▸</button></p>`;
 }
@@ -1849,7 +1851,7 @@ function worldPanel(w) {
     </div>`;
   }).join('');
   const [ok, lab] = courseState(w);
-  return `<h3>${W2.name}</h3><p class="sub">${W2.sub}</p>${W2.stl && SETTLE ? SETTLE.signs1(w) : `<p class="facts">${chips}</p>`}${FAC.on() ? FAC.chip(w, 1) : EXPO.flag(w) ? `<p class="free">${EXPO.flag(w)}</p>` : ''}${BT.row(w)}
+  return `<h3>${ADR.head(w)}</h3>${ADR.line(w, { go: 0 })}<p class="sub">${W2.sub}</p>${W2.stl && SETTLE ? SETTLE.signs1(w) : `<p class="facts">${chips}</p>`}${FAC.on() ? FAC.chip(w, 1) : EXPO.flag(w) ? `<p class="free">${EXPO.flag(w)}</p>` : ''}${BT.row(w)}
     ${W2.covert && S.seen['cov_' + w] ? `<p class="covert">◈ ${W2.covert}</p>` : ''}
     ${conds ? `<ul class="conds">${conds}</ul>` : ''}${S.world !== w && !mapTown ? `<p style="margin:12px 0"><button class="go" data-course ${ok ? '' : 'disabled'}>${lab}</button></p>` : ''}
     <p class="sub" style="margin:14px 0 0">${W2.stl && SETTLE ? SETTLE.head(w) : W2.towns.length > 1 ? 'Settlements' : 'One settlement'}</p>${tiles}
@@ -1976,7 +1978,7 @@ function card(o) {
   const fig = (o.ship || gads.length) && window.RimShip ? RimShip.fig({ hull: o.ship && o.ship.hull, bunks: (SHIPS[o.ship && o.ship.hull] || MYSHIP).bunks, say: o.ship && o.ship.say, gads: o.ship && o.ship.gads || gads, scene: o.ship && o.ship.scene || SHIP_SCENE[o.prob && o.prob.k], names: o.ship && o.ship.names, beds: o.ship && o.ship.names && QUARTERS && o.ship.names.map(n => (QUARTERS.rooms().find(r => r.n === n) || { bed: -1 }).bed), hot: o.ship && o.ship.hot, rooms: o.ship && o.ship.rooms, hood: INV.has('hood'), ...(o.ship && String(o.ship.gads) === 'cabins' ? { rooms: QUARTERS.rooms(), now: o.ship.now, at: o.ship.at, onbed: o.ship.onbed, guest: NEEDS.GUEST } : {}) }, mark) : null;
   inCard = !o.raw;
   const who = o.who ? `<div class="who">${o.who.map(w => typeof w === 'string' ? face(w) : face(w.id, w)).join('')}<div class="nm"><b>${o.name || ''}</b>${o.sub || ''}</div></div>` : '';
-  el.innerHTML = money$(`${o.must ? '' : `<button class="x ${o.close ? '' : 'fold'}" aria-label="Close">×</button>`}${purse(o)}${who}${o.html || ''}${o.q ? `<p class="q">${o.q}</p>` : ''}${o.job ? BOARD.offer(o.job) : ''}${o.needs ? `<div class="jo">${BOARD.sources(o.needs, 1)}</div>` : ''}${volRow(o.vol)}` +
+  el.innerHTML = money$(`${o.must ? '' : `<button class="x ${o.close ? '' : 'fold'}" aria-label="Close">×</button>`}${purse(o)}${who}${o.html || ''}${o.q ? `<p class="q">${o.q}</p>` : ''}${ADR.said(o.q || (String(o.html || '').match(/<p class="q">[\s\S]*?<\/p>/g) || []).join(' '), (o.html || '') + (o.job ? BOARD.offer(o.job) : '') + (o.opts || []).map(p => (p.t || '') + (p.sub || '')).join(' '))}${o.job ? BOARD.offer(o.job) : ''}${o.needs ? `<div class="jo">${BOARD.sources(o.needs, 1)}</div>` : ''}${volRow(o.vol)}` +
     (o.opts || []).map((p, i) => {
       const missing = (p.need || []).filter(id => !(id === 'C' || !inTown() || has(id)));
       const dis = p.dis || missing.length;
@@ -2024,7 +2026,7 @@ function outcome(o) {
   // an answer in a call goes back to the call. nav: then() is only the step before, not more story
   const call = o.call === undefined ? callNow : o.call, step = call && (!o.then || o.nav || o.then === refresh);
   if (HUSH && HUSH.outcome(o, ledger.map(l => l.txt).join(', '))) { ledger = []; return save(); }
-  const el = card({ big: 1, ...(step ? { call: { ...call, must: 0 }, close: true, ...(o.nav ? { back: o.then } : {}) } : { call: null }), raw: o.raw, her: o.her, ship: o.ship, line: o.line, talk: o.talk, who: o.who, name: o.name, sub: o.sub, html: `${o.roll ? `<div class="roll">${o.roll}</div>` : ''}${o.pic ? `<img class="cardpic" src="art/${o.pic}.jpg" alt="">` : ''}<p class="outcome">${o.txt}</p>${o.job ? BOARD.offer(o.job) : ''}${deltas}${step ? '' : `<button class="go">${o.go || 'Continue'}</button>`}` });
+  const el = card({ big: 1, ...(step ? { call: { ...call, must: 0 }, close: true, ...(o.nav ? { back: o.then } : {}) } : { call: null }), raw: o.raw, her: o.her, ship: o.ship, line: o.line, talk: o.talk, who: o.who, name: o.name, sub: o.sub, html: `${o.roll ? `<div class="roll">${o.roll}</div>` : ''}${o.pic ? `<img class="cardpic" src="art/${o.pic}.jpg" alt="">` : ''}<p class="outcome">${o.txt}</p>${ADR.said(o.txt, o.job ? BOARD.offer(o.job) : '')}${o.job ? BOARD.offer(o.job) : ''}${deltas}${step ? '' : `<button class="go">${o.go || 'Continue'}</button>`}` });
   if (!step) el.querySelector('.go').addEventListener('click', () => { ledger = []; closeCard(); inCall(call, () => within(el.flow || null, () => (o.then || (() => {}))())); refresh(); });
   ledger = []; save();
 }
@@ -3015,7 +3017,7 @@ function shipPin() {
 }
 function renderScene() {
   const p = PLACES[S.place];
-  $('#sPlate').innerHTML = `${p.name}<small>${coreDate(S.t)} · ${hh(S.t)} · ${p.short}</small><small class="pn"><span>You have <b class="cash">${money$(creds())}</b></span><span title="Cargo space used">${ICO.cargo}Cargo <b class="load ${loadCls()}">${loadNow()}</b></span></small>`;
+  $('#sPlate').innerHTML = `${ADR.head(S.place)}<small class="adl">${ADR.of(S.place, { up: 1, loud: 1 })}</small><small>${coreDate(S.t)} · ${hh(S.t)} · ${p.short}</small><small class="pn"><span>You have <b class="cash">${money$(creds())}</b></span><span title="Cargo space used">${ICO.cargo}Cargo <b class="load ${loadCls()}">${loadNow()}</b></span></small>`;
   $('#party').innerHTML = S.party.map(id => `<button data-c="${id}" aria-label="${id === 'C' ? CREW.C.name : crewName(id)}">${face(id)}</button>`).join('') + INV.chip();
   $('#party').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { if (canLeave()) crewCard(b.dataset.c); });
   $('#sTools').innerHTML = (S.job.stage === 3 ? '<button class="tool amb" id="sSerum">Serum crate: decide</button>' : '') +
@@ -3487,10 +3489,10 @@ function gate() {
   const n = S.gear.lamp || 0, leaf = S.hold.mendleaf || 0, story = knows('first');
   return [
     { ok: knows('lattice'), t: 'A bearing', s: knows('lattice') ? 'Three still lamps, to show the way' : `${n} of 3 still lamps. The flames lean towards the middle. You can buy them in rim markets, harbours and smugglers' stops` },
-    { ok: story, t: 'A reason to go', s: story ? 'Ines\'s father is in there' : knows('question') ? 'Ines has something to tell you. Go into orbit somewhere and give her a chance to talk' : 'One survivor came back and can still talk. Go to Lucky Ridge, on Ashlar' + (ARC.after() ? '' : ', and bring Ines') },
-    ...(LIFE.away('I') && !ARC.after() ? [{ ok: false, t: 'Ines', s: `He won't talk to anyone else. She is at ${PLACES[S.life.out.I.at].name}` }] : []),
-    { ok: S.cargo.kessit >= 1, t: 'A hull the glitter won\'t eat', s: S.cargo.kessit >= 1 ? 'You have kessit in the hold, and Tobiah can put it on the hull' : '10 m³ of kessit. They harvest it at the Weep, on Ichor' },
-    { ok: leaf >= 1, t: 'Protection from his control', s: leaf >= 1 ? `${M3(leaf)} m³ of mendleaf. More is safer` : '10 m³ of mendleaf. The healers at Stray Fork, on Thistle, grow it' },
+    { ok: story, t: 'A reason to go', s: story ? 'Ines\'s father is in there' : knows('question') ? 'Ines has something to tell you. Go into orbit somewhere and give her a chance to talk' : 'One survivor came back and can still talk. Go there' + (ARC.after() ? '' : ' with Ines'), at: knows('question') ? '' : 'g10p4t0' },
+    ...(LIFE.away('I') && !ARC.after() ? [{ ok: false, t: 'Ines', s: 'He won\'t talk to anyone else. She\'s at', at: S.life.out.I.at }] : []),
+    { ok: S.cargo.kessit >= 1, t: 'A hull the glitter won\'t eat', s: S.cargo.kessit >= 1 ? 'You have kessit in the hold, and Tobiah can put it on the hull' : '10 m³ of kessit. They harvest it at', at: 'weep' },
+    { ok: leaf >= 1, t: 'Protection from his control', s: leaf >= 1 ? `${M3(leaf)} m³ of mendleaf. More is safer` : '10 m³ of mendleaf. The healers grow it at', at: 'g7p4t0' },
   ];
 }
 const inBelt = () => !!(S.belt && S.belt.in), BELT_FUEL = 40, beltDays = () => Math.max(2, Math.round((S.seen.laced || YARD && YARD.warp() < 1 ? 6 : 11) * MYSHIP.fast));
@@ -3514,7 +3516,7 @@ function beltPanel(panel, sel) {
   if (b.end) { panel.innerHTML = `<h3>The Driftless</h3><p class="sub">${BELT_END[b.end][0]}</p><p>${FIN && (FIN.up() || FIN.won()) ? BELT_END[b.end][1].replace(LIVES, ' There\'s a round hole in the dust where the living world used to be.') : BELT_END[b.end][1]}</p>${heldLine()}${FALL.goWorld() && !(FIN && (FIN.up() || FIN.won())) ? `<div class="mbtns"><button class="go" data-world ${S.phase === 'orbit' && !S.flight && secOf(sysOf(S.world)) === 'outer' && S.fuel >= 12 ? '' : 'disabled'}>${S.phase === 'planet' ? 'Lift off first' : S.flight || S.phase !== 'orbit' ? 'Make orbit first' : secOf(sysOf(S.world)) !== 'outer' ? 'Too far. Start from the Wayfarer Sector' : S.fuel < 12 ? 'Not enough fuel · needs 12 m³' : 'Fly to the living world · 2 days · 12 m³ of fuel'}</button></div>` : ''}`; const go = panel.querySelector('[data-world]'); if (go) go.onclick = () => { if (!canLeave() || owed()) return; hours(48); fuel(-12); closeMap(); travel('Flew to the living world'); FALL.visit(); }; return; }
   const far = secOf(sysOf(S.world)) !== 'outer', busy = S.flight ? 'Under way' : S.phase === 'planet' ? 'Lift off first' : S.phase !== 'orbit' && S.phase !== 'depart' ? 'Make orbit first' : far ? 'Too far. Start from the Wayfarer Sector' : S.fuel < BELT_FUEL ? `Not enough fuel · needs ${BELT_FUEL} m³` : '';
   panel.innerHTML = `<h3>${all ? 'The way in is open' : 'What it takes to go in'}</h3><p class="sub">${beltDays()} days deep</p>${heldLine()}
-    <ul class="gate">${G.map(g => `<li class="${g.ok ? 'ok' : ''}"><i>${g.ok ? '◆' : '◇'}</i><span><b>${g.t}</b>${g.s}</span></li>`).join('')}</ul>
+    <ul class="gate">${G.map(g => `<li class="${g.ok ? 'ok' : ''}"><i>${g.ok ? '◆' : '◇'}</i><span><b>${g.t}</b>${g.s}${g.at && !g.ok ? '<br>' + ADR.of(g.at) : ''}</span></li>`).join('')}</ul>
     ${all && ironHull() ? `<p class="warn">There is quickiron in ${ironAt()}. He'll be able to feel you coming.</p>` : ''}
     ${all ? `<div class="mbtns"><button class="go" data-enter ${busy ? 'disabled' : ''}>${busy || `Go in · ${beltDays()} days · ${BELT_FUEL / 2} m³ fuel each way`}</button></div>` : ''}`;
   panel.querySelector('[data-enter]')?.addEventListener('click', enterBelt);
@@ -3788,8 +3790,10 @@ function enter(s) {
 SOLVE = window.RimSolve({ get S() { return S; }, card, outcome, money, mood, fuel, part, good, att, meet, note, travel, news, msg, alert, addCond, roll, sk, hours, day, markNew, job, hub, has, cap, learn, CREW, PLACES, WORLDS, SEC, GEN, ECO, BTY, worldOf, sysOf, sysName, jumpDays,
   cr: money$, clear: () => { ledger = []; }, shut: () => { ledger = []; closeCard(); }, dirty: () => { tradeCache = null; }, inv: () => INV, contacts: () => CONTACTSOK(), life: () => LIFEOK() });
 ICON.idea = SOLVE.icons.idea;
+ADR.named('');
+const foundAt = w => { const id = ADR.named(w); return `<br>${id ? ADR.of(id, { go: 1 }) : w === 'Fringe' ? ADR.show([['sector', 'The Fringe']]) : `<span class="mute">${w}</span>`}`; };
 SAVES = window.RimSaves({ get S() { return S; }, fit: fitSave, enter, card, close: () => { closeCard(); refresh(); }, alert, later: (...a) => { notice = a; }, money: money$, free: () => !cardOpen && !aside.length && !mapLevel && !bigLog && $('#intro').style.display === 'none' && !(S.flight && S.flight.queue.length),
-  sum: s => ({ d: day(s.t), w: s.phase === 'planet' && s.place && PLACES[s.place] ? PLACES[s.place].name : s.phase === 'ended' ? 'Run over' : s.flight ? 'In flight' : s.phase === 'space' ? 'On the way in' : s.world && WORLDS[s.world] ? WORLDS[s.world].name : 'Open space', cr: s.credits }) });
+  sum: s => ({ d: day(s.t), w: s.phase === 'planet' && s.place && PLACES[s.place] ? PLACES[s.place].name : s.phase === 'ended' ? 'Run over' : s.flight ? 'In flight' : s.phase === 'space' ? 'On the way in' : s.world && WORLDS[s.world] ? WORLDS[s.world].name : 'Open space', cr: s.credits, at: s.phase === 'ended' ? '' : ADR.names(s.phase === 'planet' && s.place || s.flight && s.flight.to || s.world).map(x => x.join(':')).join('|') }) });
 HOLDVIEW = window.RimHoldView.play({ get S() { return S; }, away: () => !!bigLog || inTown(), get holds() { return HOLDS; }, good: GOOD, market: () => MARKET, galley: () => GALLEY, hue: j => BOARD.hue(j), PLACES, manifest, vol, M3, day, worldOf, HOT: HOT_ICO, money: money$,
   course: w => { const c = courseState(w); return !c[0] && INV.helps(w) ? [true, ''] : c; }, flagged: () => /Flagged|Forged|Wanted/.test(S.shipDesig), use: k => /^g-/.test(k) && BT.effect(k.slice(2)) && (BTY.GOODS[k.slice(2)][1] !== 'hoof' || !!(BTY.GOODS[k.slice(2)][4] || {}).pet), click: () => snd.click(),
   dist: x => x.w === S.world ? 'this planet' : x.d < 1 ? 'this star' : `${x.d} day${x.d > 1 ? 's' : ''} away`, sum: (n, v) => { let s = 0; for (let i = 0; i < n - .001; i++) s += v * Math.min(1, n - i) * Math.max(.6, 1 - .04 * i); return Math.round(s / 5) * 5 || Math.round(s); }, // buyers() already counts what a town has bought lately
@@ -3809,7 +3813,7 @@ CONTACTS = window.RimContacts({ old: () => OLDCREW, coin: ICON.coin, bonds: () =
 RANGE.asks();
 Object.assign(EVENTS, CONTACTS.events); Object.assign(ICON, CONTACTS.icons);
 for (const k in PLACES) (GROUND[k] = GROUND[k] || []).push({ t: 'Hand over', x: 820, y: 1000, show: () => !!CONTACTS.ready(k), hotIf: () => true, fn: () => CONTACTS.handOver(k) }); // goods promised to a contact
-BOARD = window.RimJobs({ desk: n => SHOPS ? SHOPS.desk(n) : null, ours: l => HERD ? HERD.where(l) : '', sellers: sellersOf, buyers: k => MARKET.buyers(k), trouble: id => SOLVE.asked(id), leads: () => LAB ? LAB.leads() : [], mini: g => GOOD.mini(g), courseState, pace: (n, used) => INV.pace(n, used), warp: () => YARD ? YARD.warp() : 1, quick: () => MATES ? MATES.quick() : 1, msg, inBelt, facePic: id => PORTRAIT.has(id) ? facePath(id) : CAPT.lent(id) ? CAPT.spare(id) : S.res[id] && S.res[id].hand ? RANGE.face1(id) : '', ship: id => RANGE.card1(id), isContact: id => CONTACTS.isContact(id), callContact: (id, from) => CONTACTS.call(id, 0, { from }), planetImg, sysName, secName: w => MAPS[secOf(sysOf(w))].title, stowed, volChip, volRow, fuelMul, get S() { return S; }, PLACES, WORLDS, SEC, GEN, ECO, CREW, RIDERS, card, outcome, money, mood, fuel, part, note, travel, alert, chance, roll, check, sk, snd, hours, day, hh, good, att, meet, hub, cargoT, sysOf, jumpDays, hopH, worldOf, gJob, gName, cap, A, sec, markNew, CUR, ICO, heldRisk, jobKey: 1, risk: () => BR.risk().f });
+BOARD = window.RimJobs({ havens: () => FIN ? FIN.havens() : [], offices: () => Object.keys(PLACES).filter(p => SECTOR.post(p) && !EXPO.isLeft(worldOf(p))), outposts: () => Object.keys(PLACES).filter(p => p === 'ashby' || PLACES[p].gen && PLACES[p].gen.kind === 'post'), desk: n => SHOPS ? SHOPS.desk(n) : null, ours: l => HERD ? HERD.where(l) : '', sellers: sellersOf, buyers: k => MARKET.buyers(k), trouble: id => SOLVE.asked(id), leads: () => LAB ? LAB.leads() : [], mini: g => GOOD.mini(g), courseState, pace: (n, used) => INV.pace(n, used), warp: () => YARD ? YARD.warp() : 1, quick: () => MATES ? MATES.quick() : 1, msg, inBelt, facePic: id => PORTRAIT.has(id) ? facePath(id) : CAPT.lent(id) ? CAPT.spare(id) : S.res[id] && S.res[id].hand ? RANGE.face1(id) : '', ship: id => RANGE.card1(id), isContact: id => CONTACTS.isContact(id), callContact: (id, from) => CONTACTS.call(id, 0, { from }), planetImg, sysName, secName: w => MAPS[secOf(sysOf(w))].title, stowed, volChip, volRow, fuelMul, get S() { return S; }, PLACES, WORLDS, SEC, GEN, ECO, CREW, RIDERS, card, outcome, money, mood, fuel, part, note, travel, alert, chance, roll, check, sk, snd, hours, day, hh, good, att, meet, hub, cargoT, sysOf, jumpDays, hopH, worldOf, gJob, gName, cap, A, sec, markNew, CUR, ICO, heldRisk, jobKey: 1, risk: () => BR.risk().f });
 EVENTS.tail = id => BOARD.tail(id);
 for (const k in PLACES) GROUND[k].push({ get t() { return BOARD.label(k); }, board: 1, x: 690, y: 930, show: () => !!BOARD.here(k), hotIf: () => true, fn: () => BOARD.run(k) }); // the next stop of a job from the board
 const DOS = window.RimDossier({ card, ICON, projects: id => HUSH ? HUSH.projects(id) : [], post: id => typeof SETTLE !== 'undefined' && SETTLE && SETTLE.crewOpt ? SETTLE.crewOpt(id) : null, busy: id => { const f = typeof FAC !== 'undefined' && FAC, s = f && (f.sides ? f.sides() : f); return s && s.busy ? s.busy(id) : ''; } }); // lays out the profile of anybody aboard, see dossier.js

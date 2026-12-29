@@ -127,19 +127,19 @@ window.RimYard = a => {
   // The chance it goes well: the leader's skill, some help from the second, and what state the shuttle is in.
   function odds(o, lead, mate) { const w = o.k === 'job' ? { sk: 'Piloting', hard: -14 } : WORK[o.k], lv = i => lvl(i, w.sk); return cl(a.chance(34, 11, lv(lead)) + (mate ? 7 + 3 * lv(mate) : 0) - (w.hard || 0) - (sh().wear < 50 ? 10 : 0), 5, 95); }
   const FUEL = 5, noGo = () => !docked() ? 'The shuttle is out' : !here() ? 'Only from orbit' : S().fuel < FUEL + 5 ? 'Not enough fuel' : sh().wear < 20 ? 'The shuttle needs repairs first' : free().length < 2 ? 'Somebody has to stay aboard' : '';
-  const where = p => `${a.PLACES[p].name}, ${a.WORLDS[a.worldOf(p)].name}`;
+  const where = p => ADR.of(p);
 
   function jobsCard() {
     const no = noGo() || (S().dark ? 'The ID is off, so nobody can offer us work' : ''); if (no) return a.alert(no, 3000);
     const mine = a.board().fly.list(ways), l = offers();
     a.card({ name: `The ${sh().name}`, close: true, html: `<h3 class="shop">Work for the ${sh().name}<small>One or two of the crew go. ${vol(FUEL / 10)} of fuel</small></h3>${mine.length + l.length ? '' : '<p class="q">Nobody in this star system needs a shuttle today.</p>'}`, opts: [
-      ...mine.map(j => ({ k: 'job', ...j })).map(o => ({ t: `${o.whole ? 'Do' : o.load ? 'Fetch' : 'Finish'}: ${o.t}`, sub: `Your own job · ${where(o.p)} · ${span(o.h)}`, icon: 'crate', cost: o.pay ? `+${o.pay} cr` : '', fn: () => leadCard(o) })),
-      ...l.map(o => ({ t: WORK[o.k].t, sub: `${where(o.p)} · ${span(hoursOf(o))} · ${WORK[o.k].sk}`, icon: 'coin', cost: o.pay ? `+${o.pay} cr` : '', fn: () => leadCard(o) })), { t: 'Back', fn: () => {} }] });
+      ...mine.map(j => ({ k: 'job', ...j })).map(o => ({ t: `${o.whole ? 'Do' : o.load ? 'Fetch' : 'Finish'}: ${o.t}`, sub: `${where(o.p)}<br>Your own job · ${span(o.h)}`, icon: 'crate', cost: o.pay ? `+${o.pay} cr` : '', fn: () => leadCard(o) })),
+      ...l.map(o => ({ t: WORK[o.k].t, sub: `${where(o.p)}<br>${span(hoursOf(o))} · ${WORK[o.k].sk}`, icon: 'coin', cost: o.pay ? `+${o.pay} cr` : '', fn: () => leadCard(o) })), { t: 'Back', fn: () => {} }] });
   }
   const about = o => o.k === 'job' ? o.load && !o.whole ? 'They\'ll load it onto the shuttle and bring it back to the hold.' : 'They\'ll do it with the shuttle, and you get paid when they\'re back.' : WORK[o.k].b;
   function leadCard(o) {
     const w = WORK[o.k], ok = !w || !w.stake || S().credits >= w.stake;
-    a.card({ raw: 1, name: o.t || w.t, close: true, html: `<h3 class="shop">${o.k === 'job' ? o.t : w.t}<small>${where(o.p)} · back in about ${span(hoursOf(o))}</small></h3><p class="q">${about(o)} <em>Who should lead?</em></p>`, opts: [
+    a.card({ raw: 1, name: o.t || w.t, close: true, html: `<h3 class="shop">${o.k === 'job' ? o.t : w.t}<small>${where(o.p)}</small><small>Back in about ${span(hoursOf(o))}</small></h3><p class="q">${about(o)} <em>Who should lead?</em></p>`, opts: [
       ...free().map(i => { const no = stay(i) || (ok ? '' : `It costs ${w && w.stake} cr, and you don\'t have it`), k = w ? w.sk : 'Piloting'; return { t: nm(i), sub: no || (v => v > 0 ? `${k} ${a.GRADE[Math.min(v, a.GRADE.length - 1)]}` : `Not trained in ${k.toLowerCase()}`)(lvl(i, k)), self: 1, need: [i], dis: !!no, odds: no ? null : odds(o, i), fn: () => mateCard(o, i) }; }), { t: 'Back', fn: jobsCard }] });
   }
   function mateCard(o, lead) {
@@ -201,7 +201,7 @@ window.RimYard = a => {
   function moment() { const d = due(); if (!d) return false; d === 'ask' ? askCard() : home(); return true; }
   function askCard() {
     const t = trip(), w = WORK[t.k]; t.ask = 0; a.snd.static(); const L = nm(t.who[0]);
-    a.card({ raw: 1, who: t.who, name: L, sub: `Calling from ${a.PLACES[t.p].name}`, line: 1, q: tell(w.call[0], t.who), opts: w.call[1].map(([x, sub, e]) => ({ t: x, sub, fn: () => { answer(t, e); a.outcome({ raw: 1, line: 1, who: [t.who[0]], name: L, txt: e.quit ? tell('"Good. {We}\'re leaving."', t.who) : '"All right. I\'ll see you soon."' }); } })) });
+    a.card({ raw: 1, who: t.who, name: L, sub: `Calling from ${where(t.p)}`, line: 1, q: tell(w.call[0], t.who), opts: w.call[1].map(([x, sub, e]) => ({ t: x, sub, fn: () => { answer(t, e); a.outcome({ raw: 1, line: 1, who: [t.who[0]], name: L, txt: e.quit ? tell('"Good. {We}\'re leaving."', t.who) : '"All right. I\'ll see you soon."' }); } })) });
   }
   function answer(t, e) { t.odds = cl(t.odds + (e.p || 0), 5, 95); t.x *= e.x || 1; t.until += e.h || 0; t.good += e.g || 0; t.m += e.m || 0; t.wear += e.wear || 0; if (e.more) t.more = 1; if (e.quit) t.quit = 1; }
   function home() { return trip() ? tripHome() : rentHome(); }
@@ -248,14 +248,14 @@ window.RimYard = a => {
     const s = sh(), t = trip(), r = rent(); if (!s) return page();
     const c = s.wear < 40 ? 'bad' : s.wear < 65 ? 'warn' : '';
     return a.sec(`The ${s.name}`) + a.row('Now', state()) + a.row('Condition', `<span class="${c}">${s.wear}%</span>`) +
-      (t ? a.row('Aboard', both(t.who)) + (t.p ? a.row('At', `${a.A('place:' + t.p, a.PLACES[t.p].name)}`) : '') + `<p>${t.t}.</p><p class="mute">Their work here is being covered by the others.</p>`.replace('Their', t.who.length > 1 ? 'Their' : a.cap(his(t.who[0])))
+      (t ? a.row('Aboard', both(t.who)) + (t.p ? a.row('At', ADR.of(t.p, { go: 1 })) : '') + `<p>${t.t}.</p><p class="mute">Their work here is being covered by the others.</p>`.replace('Their', t.who.length > 1 ? 'Their' : a.cap(his(t.who[0])))
         : r ? a.row('With', LEND[r.k].n) + a.row('Still to pay', `${r.left} cr`) : act('jobs:', 'Send somebody on a job', noGo()) + act('rest:', 'Give somebody a day off with it', noGo()) + act('rent:', 'Rent it out', !here() ? 'Only from orbit' : s.wear < 40 ? 'It needs repairs first' : '')) +
       (!t && !r && s.wear < 90 ? act('mend:', `Repair it, 1 of ${S().crates} spares`, S().crates ? '' : 'You have no spares') : '') + (t || r ? '' : `<p>${a.A('see:up:shuttle', 'See it on the ship ▸')}</p>`) + `<p>${a.A('yard:', 'All ship upgrades ▸')}</p>`;
   }
   function page() {
     const s = st(), on = KEYS.filter(has), l = KEYS.filter(k => !has(k) && (!UP[k].late || known())), Y = a.towns().filter(a.yard);
     return `<p>${a.A('fleet:', `${MYSHIP.id === 'hauler' ? 'Our hauler' : MYSHIP.n}, and other ships ▸`)}</p><p>${a.A('fitted:', 'What mechanics have built into her ▸')}</p>` + a.sec('Ship upgrades') + (on.length ? on.map(k => k === 'shuttle' ? `<p>▸ ${a.A('yard:shuttle', `The ${sh().name}`)} <span class="mute">${state().toLowerCase()}</span></p>` : `<p>▸ ${a.A('see:up:' + k, UP[k].n)}. <span class="mute">${k === 'water' ? `${vol(s.water)} of ${vol(TANK)} in the tank. Your stores last longer, and dry towns buy the rest.` : k === 'green' ? `Grows ${vol(yields())} of ${CROP[s.crop][0].toLowerCase()} a day${has('water') ? '' : ', or twice that with a water maker'}.` : UP[k].does}</span></p>` + (k === 'green' ? `<p class="crops">${Object.keys(CROP).map(c => c === s.crop ? `<b>${CROP[c][0]}</b>` : a.A('up_crop:' + c, CROP[c][0])).join('')}</p>` : '')).join('') : '<p class="mute">Nothing fitted yet.</p>') +
-      (l.length ? a.sec('A yard can fit') + l.map(k => `<p>${UP[k].n} <b class="upc">${UP[k].cr} cr${need(k)}</b><br><span class="mute">${UP[k].does}${UP[k].after && !has(UP[k].after) ? ' Needs deck guns first.' : ''}</span></p>`).join('') + a.sec('Yards near here') + (Y.length ? Y.map(k => `<p>▸ ${a.A('place:' + k, a.PLACES[k].name)} <span class="mute">${a.WORLDS[a.worldOf(k)].name}</span></p>`).join('') : '<p class="mute">None in this star system.</p>') : '') + `<p>${a.A('bay:build', 'Make the cargo holds bigger ▸')}</p>`;
+      (l.length ? a.sec('A yard can fit') + l.map(k => `<p>${UP[k].n} <b class="upc">${UP[k].cr} cr${need(k)}</b><br><span class="mute">${UP[k].does}${UP[k].after && !has(UP[k].after) ? ' Needs deck guns first.' : ''}</span></p>`).join('') + a.sec('Yards near here') + (Y.length ? ADR.line(ADR.levels(Y[0])[2][1], { up: 0 }) + Y.map(k => `<p>${ADR.of(k, { to: 'planet', go: 1 })}</p>`).join('') : '<p class="mute">None in this star system.</p>') : '') + `<p>${a.A('bay:build', 'Make the cargo holds bigger ▸')}</p>`;
   }
   const detail = id => id === 'shuttle' ? shuttlePage() : page();
   function click(type, id) {

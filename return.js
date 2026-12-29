@@ -59,7 +59,7 @@
 
     const ARC = {
       /* ---------------------------------------------------- the children's one */
-      school: { job: 'Stop what the children have been teaching', where: () => at('millbrook'), go: 'Go to the old mill', goSub: () => at('millbrook'), cr: 3500, good: [['millbrook', 6], ['ferrow', 2]],
+      school: { job: 'Stop what the children have been teaching', where: () => at('millbrook'), go: 'Go to the old mill', goSub: () => ADR.of('millbrook'), cr: 3500, good: [['millbrook', 6], ['ferrow', 2]],
         w: () => (ff().strake === 'sold' ? 4 : 1.6),
         plan: () => 'It lives in the old mill at Millbrook, and it\'s as big as a church. It learned everything that it knows from nine children. It thinks that this is a game.',
         over: { any: 'The dust in the mill has gone to sleep.', bell: 'It went home when the bell rang.', page: 'It has forgotten the game.', burn: 'The mill burned, and everything in it.' },

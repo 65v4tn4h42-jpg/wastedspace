@@ -137,7 +137,7 @@ root.RimNeeds = function (a) {
     if (id === 'food') { const l = near(sells).sort((x, y) => foodX(x) - foodX(y)).slice(0, 4);
       return sec('Food') + row('Aboard', m3(G.cargo.stores)) + row('Lasts', `${dayT(Math.floor(days()))} for ${mouths()}`) + row('Eaten', `${m3(rate())} a day`) + row('Hold free', free()) + (gal() ? gal().page() : '') + row('Rations', s.half ? '<span class="warn">Half</span>' : 'Full') +
         `<p>${a.A('need_half:', s.half ? 'Back to full rations ▸' : 'Go to half rations ▸')}</p><p class="mute">${s.half ? 'The food lasts twice as long. The crew get unhappier every day.' : 'Half rations last twice as long, and the crew will hate it.'}</p>` + (gal() ? gal().pantry() : '') +
-        (l.length ? sec(`${vol(5)} of food, 5 days, at`) + l.map(k => `<p>▸ ${a.A('place:' + k, a.PLACES[k].name)} ${price(k, 5)} cr</p>`).join('') : ''); }
+        (l.length ? sec(`${vol(5)} of food, 5 days, at`) + ADR.line(ADR.levels(l[0]).find(x => x[0] === 'star')[1], { up: 0 }) + l.map(k => `<div class="adrow">${ADR.of(k, { to: 'planet', go: 1 })}<b>${price(k, 5)} cr</b></div>`).join('') : ''); }
     if (id === 'money') { const wk = payroll() * 7;
       return sec('Money') + row('Aboard', `${G.credits.toLocaleString()} cr`) + row('Payday', `Day ${a.day(s.pay)}`) + row('Due', `${bill()} cr`) + (s.owed ? row('Late', `<span class="bad">${s.owed} cr</span>`) : '') + (wk ? row('Covers', `${Math.max(0, Math.floor((G.credits - s.owed) / wk))} paydays`) : '') +
         (a.debt() ? row('Debts', `<span class="warn">${a.debt()} cr</span>`) : '') + sec('A week each') + crew().map(i => row(a.name(i), `${wage(i) * 7} cr`)).join('') + (gal() && gal().chef() ? row(gal().nameOf(gal().chef()), `${gal().wages() * 7} cr`) : '') + (mt() ? mt().pays().map(([n, w]) => row(n, `${w * 7} cr`)).join('') : '') +
@@ -145,7 +145,7 @@ root.RimNeeds = function (a) {
     if (id === 'crew') { const r = ready();
       const l = residents(), free = MYSHIP.bunks - l.length;
       return sec('Living quarters') + (a.danger() ? a.danger().rows() : '') + (a.lab ? a.lab() : '') + (mt() ? mt().learned() : '') + r.empty.map(p => `<p class="bad">No ${p} aboard.</p>`).join('') + (starving() ? '<p class="bad">Everyone is hungry. All skills are a grade worse.</p>' : '') +
-        l.map(x => `<div class="res">${bunk(x)}<span>${x.go ? a.A(x.go, x.n) : x.n}<small>${x.role}</small></span></div>`).join('') +
+        l.map(x => `<div class="res">${bunk(x)}<span>${x.go ? a.A(x.go, x.n) : x.n}<small>${x.to ? `Going to ${window.ADR.of(x.to)}` : x.role}</small></span></div>`).join('') +
         `<p class="mute">${free > 0 ? `${free} of ${MYSHIP.bunks} bunks free.` : free ? 'More people than bunks. Some of them sleep in the hold.' : 'Every bunk is taken.'}</p><p>${a.A('see:cabins', 'See the cabins in 3D ▸')}</p>` + (mt() ? mt().page() : ''); }
     return '';
   }

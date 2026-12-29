@@ -209,7 +209,7 @@
     const welcome = (k, then, m = 0) => home(k, () => { if (m) warm(k, m); then && then(); }, own(k) ? HOME[k] : '');
     function phone(k) {
       const j = st(), at = PL[where(k)], w = at.world, no = room(k), fare = 150; j.call[k] = S().t; j.last = S().t;
-      const on = `At ${at.name}${w ? `, on ${a.worldName(w)}` : ''}`; a.snd && a.snd.click && a.snd.click();
+      const on = ADR.of(where(k)) || `At ${at.name}`; a.snd && a.snd.click && a.snd.click();
       say(k, on, CALL[k] || `"Captain? It's {n}," says a voice you know. ${bored(k)}{he} says. <em>"Have you given my bunk away?"</em>`, [
         { t: 'Come home. I\'ll send you the fare', sub: no || `${up(he(k))} will be waiting at a town you land in`, cost: `${fare} cr`, icon: 'coin', dis: !!no || S().credits < fare, fn: () => { a.money(-fare); j.ride[k] = S().t; a.travel(`${full(k)} is on the way back to us`); tell(k, '"Really?" says {n}. "I\'ll pack. I\'ve packed. I packed yesterday." <em>{He} will find you.</em>'); } },
         { t: 'Stay there. We\'ll come and get you', sub: on, fn: () => { j.want[k] = 1; a.msg(full(k), `I'll be at ${at.name}. I'll listen for the engine.`); tell(k, '"I\'ll be here," says {n}. "Don\'t rush." <em>You can hear that {he} hopes you will.</em>'); } },

@@ -48,12 +48,13 @@
     const FACTS = ['towns', 'swarm', 'taught', 'minute', 'order'], nFacts = () => FACTS.filter(knows).length;
     const proof = () => nFacts() * 7; // what each one adds when you talk to people who don't want to believe you
     const JOB = 'by-stop', openJob = () => S().jobs.find(x => x.id === JOB && !x.done);
+    const see = () => [!knows('towns') && ['Rosamund Teale', 'greyhaven'], !knows('swarm') && ['Cyril Beamish', 'haddon'], !knows('taught') && alive('arden') && ['Lise Arden', 'glasslight'], !knows('minute') && alive('fen') && ['Fen', 'deep'], !f().file && ['Osric Fairweather', 'ashby']].filter(Boolean); // the job lists them, with their addresses
     function lead() {
-      const l = [!knows('towns') && `Rosamund Teale, at ${at('greyhaven')}`, !knows('swarm') && `Cyril Beamish, at ${at('haddon')}`, !knows('taught') && alive('arden') && `Lise Arden, at ${at('glasslight')}`, !knows('minute') && alive('fen') && `Fen, at ${at('deep')}`, !f().file && `Osric Fairweather, at the Office of Settlement in ${at('ashby')}`].filter(Boolean);
-      return `${st().back} settler ship${st().back === 1 ? '' : 's'} turned back so far. ${l.length ? `To find out more, ask ${l.slice(0, 2).join(', or ')}.` : knows('order') ? 'You know who is behind it. Tell every settler ship you meet, and tell the captains.' : 'You need to find out who writes the orders.'}`;
+      const l = see();
+      return `${st().back} settler ship${st().back === 1 ? '' : 's'} turned back so far. ${l.length ? '' : knows('order') ? 'You know who is behind it. Tell every settler ship you meet, and tell the captains.' : 'You need to find out who writes the orders.'}`;
     }
-    const jobText = () => { const j = openJob(); if (j) j.status = lead(); };
-    function start() { if (S().jobs.some(x => x.id === JOB)) return; S().jobs.push({ id: JOB, pay: null, by: 'You', short: 'Find out what is beyond the rim', where: 'Wherever the settlers are', status: lead() }); a.markNew('JOBS'); }
+    const jobText = () => { const j = openJob(); if (j) { j.status = lead(); j.see = see(); } };
+    function start() { if (S().jobs.some(x => x.id === JOB)) return; S().jobs.push({ id: JOB, pay: null, by: 'You', short: 'Find out what is beyond the rim', where: 'Wherever the settlers are', status: lead(), see: see() }); a.markNew('JOBS'); }
     function clue(k, w, txt, o = {}) { a.learn(k); start(); jobText(); tell(w, txt, o.then, { ...(o.roll && { roll: o.roll }), ...(o.pic && { pic: o.pic }) }); }
 
     // Rosamund was five when the last ship left Long Meadow.

@@ -151,7 +151,7 @@ window.RimHoldView = (() => {
     const way = town => { const w = a.worldOf(town); if (!w) return ''; if (w === S().world && S().phase !== 'space') return go('mapat:' + town, 'On the map'); const [ok, why] = a.course(w); return ok ? go('aim:' + w, 'Set course') : `<small class="hvn">${why}</small>`; };
     function prices(l, c) {
       const b = a.market().buyers(l.k); if (!b.length) return row('Worth', 'No town is looking for it') + '<p class="hvm">Any market will take it, for less.</p>';
-      const best = b[0], near = [...b].sort((x, y) => x.d - y.d || y.v - x.v)[0], line = (x, t) => `<div class="hvs"><span><i>${t}</i><b>${a.PLACES[x.id].name}</b><small>${a.dist(x)} · about ${a.sum(l.t, x.v)} cr for all of it</small></span><em>${+(x.v / 10).toFixed(1)} cr<small>a m³</small></em>${way(x.id)}</div>`;
+      const best = b[0], near = [...b].sort((x, y) => x.d - y.d || y.v - x.v)[0], line = (x, t) => `<div class="hvs"><span><i>${t}</i>${ADR.of(x.id)}<small>${a.dist(x)} · about ${a.sum(l.t, x.v)} cr for all of it</small></span><em>${+(x.v / 10).toFixed(1)} cr<small>a m³</small></em>${way(x.id)}</div>`;
       return line(best, near.id === best.id ? 'Best price, and the nearest' : 'Best price') + (near.id === best.id ? '' : line(near, 'Nearest'));
     }
     function more(l, h) {
@@ -161,7 +161,7 @@ window.RimHoldView = (() => {
       } else {
         if (c.d) o += `<p>${c.d}</p>`;
         if (l.hot) o += `<p class="${h.hid ? 'warn' : 'bad'}">${a.HOT} Contraband. ${h.hid ? `A patrol finds it here ${h.odds[a.flagged() ? 1 : 0]}% of the time.` : 'If a patrol boards, they\'ll find this. You should hide it.'}</p>`;
-        if (l.job) { const j = l.job, due = (j.r || j.c || j.g || {}).due; o += (j.place && a.PLACES[j.place] ? `<div class="hvs"><span><i>Take it to</i><b>${a.PLACES[j.place].name}</b>${due ? `<small class="${due - S().t < 48 ? 'warn' : ''}">By day ${a.day(due)}</small>` : ''}</span>${j.pay ? `<em>${j.pay} cr</em>` : '<em></em>'}${way(j.place)}</div>` : '') + `<div class="hvg">${go('job:' + j.id, 'Open the job')}</div>`; }
+        if (l.job) { const j = l.job, due = (j.r || j.c || j.g || {}).due; o += (j.place && a.PLACES[j.place] ? `<div class="hvs"><span><i>Take it to</i>${ADR.of(j.place)}${due ? `<small class="${due - S().t < 48 ? 'warn' : ''}">By day ${a.day(due)}</small>` : ''}</span>${j.pay ? `<em>${j.pay} cr</em>` : '<em></em>'}${way(j.place)}</div>` : '') + `<div class="hvg">${go('job:' + j.id, 'Open the job')}</div>`; }
         else if (!/^j-/.test(l.k)) o += prices(l, c) + (a.use(l.k) ? `<div class="hvg">${go('use:' + l.k.slice(2), 'Use it')}</div>` : '');
       }
       return `<div class="hvd">${o}<div class="hvmv"><span>${to.length ? l.food ? 'Move all the food to' : 'Move to' : 'No other hold has room for it'}</span>${to.map(([x, n]) => `<button data-go="stow:${l.k}|${x.id}" class="${x.hid ? 'hid' : ''}">${x.s}<small>${a.vol(n)}</small></button>`).join('')}</div></div>`;

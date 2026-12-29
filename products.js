@@ -156,7 +156,7 @@ root.RimProducts = function (a) {
   /* ------------------------------------------------------------ the screens */
   const state = () => '<span class="bad">Withdrawn</span>';
   // the Core stores near enough to name: the ones in this system, or else a few of the others
-  const near = () => { const h = a.towns().filter(a.stores().hasCore), l = h.length ? h : Object.keys(a.PLACES).filter(a.stores().hasCore); return l.slice(0, 3).map(p => a.A('place:' + p, a.PLACES[p].name)).join(', '); };
+  const near = () => { const h = a.towns().filter(a.stores().hasCore), l = h.length ? h : Object.keys(a.PLACES).filter(a.stores().hasCore); return l.slice(0, 3).map(p => `<div>${ADR.of(p, { go: 1 })}</div>`).join(''); };
   const plaque = k => `<div class="prp${off(k) ? ' off' : ''}"><span class="pri">${ic(P[k].ic)}</span><span><b>${P[k].n}</b><small>${P[k].does}</small></span></div>`;
   function page(m) {
     const k = m.prod, p = P[k]; if (!p) return '';

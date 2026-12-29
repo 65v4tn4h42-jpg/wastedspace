@@ -143,6 +143,9 @@
       const els = [...box.querySelectorAll('.star')], items = els.map(e => { const p = project(c, at(e.dataset.p)); return { e, p, id: e.dataset.p, ...size(e) }; });
       const rank = i => (i.id === g.sel ? 1e6 : 0) + (i.id === ship.star ? 1e5 : 0) + i.p.near; items.sort((a, b) => rank(b) - rank(a));
       const pn = $('#mapPanel'), sp = project(c, ship.p), hit = (r, id) => taken.some(t => t.id !== id && r.x < t.x + t.w && t.x < r.x + r.w && r.y < t.y + t.h && t.y < r.y + r.h); let taken = [{ x: pn.offsetLeft - 16, y: pn.offsetTop - 16, w: pn.offsetWidth + 32, h: pn.offsetHeight + 32 }, { x: sp.x - 44, y: sp.y - 68, w: 88, h: 44 }, ...items.map(i => ({ x: i.p.x - 10, y: i.p.y - 10, w: 20, h: 20, id: i.id }))];
+      // the living world and its name (final.js) come first, and the names of the stars keep away from them
+      const wl = box.querySelector('.wakeL'), wk = wl && g.wake && g.wake(), wr = wl && !wk && g.rest && g.rest(), wp = wk ? wk.p : wr && POS[wr.s] ? [POS[wr.s][0] + 34, POS[wr.s][1] - 20, POS[wr.s][2] + 14] : null;
+      if (wp) { const q = project(c, wp), w = wl.offsetWidth, h = wl.offsetHeight, B = [[-w / 2, -h - 16], [24, -h / 2], [-24 - w, -h / 2], [-w / 2, 18]], k = [wl._k, 0, 1, 2, 3].find(k => B[k] && !hit({ x: q.x + B[k][0] - 4, y: q.y + B[k][1] - 4, w: w + 8, h: h + 8 })) || 0, [x, y] = B[wl._k = k]; wl.style.margin = 0; wl.style.transform = `translate(${q.x + x}px,${q.y + y}px)`; taken.push({ x: q.x - 16, y: q.y - 16, w: 32, h: 32 }, { x: q.x + x - 6, y: q.y + y - 4, w: w + 12, h: h + 8 }); }
       const O = i => 20 * clamp(i.p.s, .7, 1.5), fits = (i, [x, y], w, h) => { const r = { x: i.p.x + x, y: i.p.y + y, w, h }; return r.x > 8 && r.x + w < W - 8 && r.y > 90 && r.y + h < H - 8 && !hit(r, i.id); };
       const take = (i, [x, y], w, h) => { taken = taken.filter(t => !(t.name && t.id === i.id)); taken.push({ x: i.p.x + x, y: i.p.y + y, w, h, id: i.id, name: 1 }); };
       const around = (i, w, h) => { const o = O(i); return { r: [o, -i.h / 2], l: [-o - w, -i.h / 2], br: [o * .7, o * .5], tr: [o * .7, -o * .5 - h], bl: [-o * .7 - w, o * .5], tl: [-o * .7 - w, -o * .5 - h], b: [-w / 2, o], t: [-w / 2, -o - h] }; };
@@ -163,7 +166,6 @@
         i.e.lastElementChild.style.transform = `translate(${i.at[0]}px,${i.at[1]}px)`; i.e.lastElementChild.style.opacity = i.id === g.sel ? 1 : clamp(.88 + i.p.near / 2600, .72, 1);
       }
       for (const t of n.rings) t.visible = !hit({ x: t.x - 20, y: t.y - 11, w: 40, h: 22 });
-      const wl = box.querySelector('.wakeL'), wk = wl && g.wake && g.wake(), wr = wl && !wk && g.rest && g.rest(), wp = wk ? wk.p : wr && POS[wr.s] ? [POS[wr.s][0] + 34, POS[wr.s][1] - 20, POS[wr.s][2] + 14] : null; if (wp) { const q = project(c, wp); wl.style.transform = `translate(${q.x}px,${q.y}px) translate(-50%,-100%)`; } // its name (final.js)
       const sh = box.querySelector('.ship'); if (sh) { sh.style.transform = `translate(${sp.x}px,${sp.y - 46}px) translate(-50%,-50%)`; }
     }
     // John, 2026-12-28: under each star, the planets people live on and one dot for each settlement. The number is the one the planet's own page shows.
@@ -193,7 +195,7 @@
       if (!p) { el.className = 'mapPanel hint chartHint'; el.innerHTML = `${g.sides && g.sides() ? g.sides().key() : ''}<p>Drag to turn the chart. Pinch or scroll to zoom.</p>`; return; }
       const a = away(p.id), M = MAPS[p.go], worlds = M ? M.pins.filter(b => b.world) : [], gen = M && M.gen, fuel = !a.here && worlds.length && !g.S.flight ? g.jumpFuel(worlds[0].id) : null, P = fuel ? g.pace(fuel - 3) : null, days = P ? +(a.days * P.k).toFixed(1) : a.days, main = P && (P.main < .5 ? 0 : Math.round(P.main) + 3), q = cur && project(cur.c, at(p.id));
       el.className = 'mapPanel small chartPanel';
-      el.innerHTML = `<h3>${p.t}</h3><p class="sub">${M ? `${M.star[1]} · ${M.pins.length} worlds` : p.s}</p>
+      el.innerHTML = `<h3>${M ? ADR.head(p.go, p.t) : p.t}</h3><p class="sub">${M ? `${M.star[1]} · ${M.pins.length} worlds` : p.s}</p>
         ${a.here ? '<p class="hereline">You are here</p>' : `<div class="leg"><div><b>${days}</b> day${days > 1 ? 's' : ''}<small>${lyT(a.ly)} light-years</small></div>${fuel ? `<div class="${main > g.S.fuel ? 'warn' : ''}"><b>${main || Math.ceil(P.res)}</b> m³ ${main ? 'fuel' : 'reserve'}<small>${main && P.res ? `and ${Math.ceil(P.res)} m³ of reserve` : `${Math.round(main ? g.S.fuel : g.S.inv.res)} m³ in the tank`}</small></div>` : ''}</div>`}
         ${p.info ? `<p>${p.info}</p>` : !worlds.length && M ? `<p>${M.star[2]}</p>` : ''}
         ${gen ? `<ul class="wlist">${worlds.map(w => `<li><button data-w="${w.id}">${g.planetImg(w.art)}<span>${g.sides && g.sides() && g.sides().mark(w.id) ? `<i class="sddot" style="--c:${g.sides().mark(w.id).col}"></i>` : ''}${w.t}<small>${g.sides && g.sides() && g.sides().mark(w.id) ? g.sides().mark(w.id).n : g.known(w.id)}</small></span>${rich(w.id)}</button></li>`).join('')}</ul>` : ''}

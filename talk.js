@@ -138,7 +138,7 @@ feel: -1, 0 or 1, only if what the captain just said truly changed how you feel.
       try {
         const out = await ask(talk, { modelTier: 'default', cache: false, signal: me.ctl.signal, onText: ({ text }) => { const d = parse(text.replace(/@$/, '')).say; if (d && d !== 'Thinking...' && el.isConnected) { p.className = 'them'; p.textContent = d; log.scrollTop = 1e6; } } });
         if (me.done) return; const { say, m } = parse(out.text || ''); if (!say) throw { code: 'empty' };
-        p.className = 'them'; p.textContent = say; log.scrollTop = 1e6; talk.push({ role: 'assistant', content: out.text }); effects(m, left <= 0);
+        p.className = 'them'; p.textContent = say; p.insertAdjacentHTML('afterend', window.ADR.said(say)); log.scrollTop = 1e6; talk.push({ role: 'assistant', content: out.text }); effects(m, left <= 0);
       } catch (e) { if (me.done) return; talk.pop(); me.n--; p.remove(); mine.remove(); inp.value = txt; trouble(e && e.code); }
       finally { me.busy = false; el.classList.remove('wait'); if (el.isConnected && !me.ended) inp.focus({ preventScroll: true }); }
     }

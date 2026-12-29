@@ -45,9 +45,9 @@
       voices: () => 'Other people talk behind Ines\'s father when he calls. One of them is a settler who went out on Captain Adler\'s ship',
     }, ORDER = Object.keys(CLUES), n = () => st().got.length;
     const JOB = 'sp-what', openJob = () => S().jobs.find(x => x.id === JOB && !x.done);
-    function lead() { const l = [!got('beat') && alive('fen') && `Fen can listen to it, at ${at('deep')}`, !got('weight') && 'The survey ship Deep Interest has gone to look at it', !got('ground') && 'Somebody must fly the settler ships home again', got('ground') && !got('mud') && 'Have the boots looked at'].filter(Boolean);
+    function lead() { const l = [!got('beat') && alive('fen') && 'Fen can listen to it', !got('weight') && 'The survey ship Deep Interest has gone to look at it', !got('ground') && 'Somebody must fly the settler ships home again', got('ground') && !got('mud') && 'Have the boots looked at'].filter(Boolean);
       return known() ? 'You know what it is.' : l.length ? `${l.slice(0, 2).join('. ')}.` : 'You have everything you need. Talk it over with the crew.'; }
-    const jobText = () => { const j = openJob(); if (j) j.status = lead(); };
+    const jobText = () => { const j = openJob(); if (j) { j.status = lead(); j.see = !known() && !got('beat') && alive('fen') ? [['Fen', 'deep']] : 0; } };
     function learn(k) { if (got(k)) return; st().got.push(k); a.note('Something about the new planet', 'p'); a.markNew('WORLD'); a.travel(CLUES[k]()); jobText(); }
     const clue = (k, w, txt, then, o) => { learn(k); tell(w, txt, then, o); };
 

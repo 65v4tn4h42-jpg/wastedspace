@@ -131,7 +131,7 @@
     const good = g => ({ kessit: 'Kessit', oil: 'Mireback oil', pearl: 'Still pearl', pullstone: 'Pull stone', eeloil: 'Old eel oil', blackmoss: 'Black moss', deafcoral: 'Deaf coral', rustlily: 'Rust lily', ironworm: 'Iron worms', longroot: 'Long root', snailmilk: 'Snail milk' })[g] || up(a.gName(g)), stock = g => (S().hold[g] || 0) + (typeof S().cargo[g] === 'number' ? S().cargo[g] : 0);
     const tier = g => ING[g] ? ING[g].r : 0, unit = g => UNIT[tier(g)], inS = g => (st().box[g] || 0) > 0 || stock(g) >= unit(g), m3 = g => `${Math.round(unit(g) * 10)} m³`;
     const price = g => { const x = ING[g], l = st(); return Math.round(x.cr * l.prop[g].c * (l.friends.includes(x.w) ? .75 : 1) / 10) * 10; }, again = g => { const t = st().found[g]; return t === undefined || S().t - t > AGAIN[ING[g].r] * D; };
-    const src = g => ING[g].wild ? `${RARE[ING[g].r]}. Only an expedition can bring more` : `${RARE[ING[g].r]}. ${at(ING[g].p)}${price(g) ? `, about ${price(g).toLocaleString()} cr` : ''}`;
+    const src = g => ING[g].wild ? `${RARE[ING[g].r]}. Only an expedition can bring more` : `${RARE[ING[g].r]}${price(g) ? `, about ${price(g).toLocaleString()} cr` : ''}<br>${ADR.of(ING[g].p)}`;
     const at = p => `${PL[p].name}, on ${a.worldName(PL[p].world || a.worldOf(p))}`;
     const spend = (g, n) => { for (const h of [S().hold, S().cargo]) if (n > 0 && h[g] > 0) { const x = Math.min(h[g], n); h[g] = +(h[g] - x).toFixed(3); n -= x; if (h[g] < .001) { if (h === S().hold) delete h[g]; else h[g] = 0; } } };
 
@@ -326,7 +326,7 @@
     function visits(b) {
       const l = st(), T = Object.keys(TEACH).filter(canTeach).sort((x, y) => lv(TEACH[x].k) - lv(TEACH[y].k) || dist(TEACH[x].p) - dist(TEACH[y].p)), I = l.leads.filter(g => !seen(g) && !l.box[g] && !l.found[g]), F = l.ver > 1 && !l.first ? Object.keys(FIRST).filter(k => person(FIRST[k].w)) : [];
       const near = SK.map(k => T.filter(t => TEACH[t].k === k).slice(0, 2)).flat(), row = (h, x) => `<li><b>${h}</b><span>${x}</span></li>`;
-      a.card({ close: true, html: `<h3 class="shop">Worth a visit</h3><ul class="blist lab">${F.map(k => row('Old dust', FIRST[k].hint)).join('')}${I.map(g => row(good(g), src(g))).join('')}${near.map(t => row(SUBJ[TEACH[t].k].n, `${S().res[TEACH[t].w].name}, at ${at(TEACH[t].p)}`)).join('')}</ul>${F.length || I.length || near.length ? '' : '<p class="q">You\'ve asked everybody you can think of.</p>'}`, opts: [{ t: 'Back', fn: b }] });
+      a.card({ close: true, html: `<h3 class="shop">Worth a visit</h3><ul class="blist lab">${F.map(k => row('Old dust', FIRST[k].hint)).join('')}${I.map(g => row(good(g), src(g))).join('')}${near.map(t => row(SUBJ[TEACH[t].k].n, `${S().res[TEACH[t].w].name}<br>${ADR.of(TEACH[t].p)}`)).join('')}</ul>${F.length || I.length || near.length ? '' : '<p class="q">You\'ve asked everybody you can think of.</p>'}`, opts: [{ t: 'Back', fn: b }] });
     }
     const dist = p => { const w = PL[p].world || a.worldOf(p); return !S().world ? 1 : w === S().world ? 0 : a.sys(w) === a.sys(S().world) ? 1 : 2; };
     const N = id => ({ who: [{ id }], name: S().res[id].name });
@@ -352,7 +352,7 @@
     }
     function funds(b) {
       const l = st(), T = Object.keys(TEACH).filter(t => { const p = person(TEACH[t].w); return p && (p.known || l.friends.includes(TEACH[t].w)) && !l.out.some(o => o.t === t); }).sort((x, y) => lv(TEACH[x].k) - lv(TEACH[y].k)).slice(0, 6);
-      a.card({ close: true, html: '<h3 class="shop">Pay for research</h3>', q: T.length ? 'Who should get the money?' : 'You don\'t know anybody who could use the money. <em>Meet the people on the list first.</em>', opts: [...T.map(t => ({ t: S().res[TEACH[t].w].name, sub: `${SUBJ[TEACH[t].k].n}, ${lv(TEACH[t].k)} of 4. ${PL[TEACH[t].p].name}`, icon: 'eye', fn: () => fund(t, b) })), { t: 'Back', fn: b }] });
+      a.card({ close: true, html: '<h3 class="shop">Pay for research</h3>', q: T.length ? 'Who should get the money?' : 'You don\'t know anybody who could use the money. <em>Meet the people on the list first.</em>', opts: [...T.map(t => ({ t: S().res[TEACH[t].w].name, sub: `${SUBJ[TEACH[t].k].n}, ${lv(TEACH[t].k)} of 4<br>${ADR.of(TEACH[t].p)}`, icon: 'eye', fn: () => fund(t, b) })), { t: 'Back', fn: b }] });
     }
     function fund(t, b) {
       const w = TEACH[t].w, k = TEACH[t].k, n = S().res[w].name, F = (big, cr, days, sub, txt) => ({ t: big ? 'Pay for a whole team' : 'Pay for a few weeks of work', sub, icon: 'coin', cost: money(cr), dis: S().credits < cr, fn: () => { friend(w); a.att(w, big ? 2 : 1); sendOut({ k: 'fund', t, big }, cr, days, txt, b); } });
