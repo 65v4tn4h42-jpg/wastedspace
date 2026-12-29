@@ -169,7 +169,7 @@ root.RimGalley = function (a) {
     for (const i of CREWS) if (on(i)) { const y = likes(i), d = DISH[i]; o.push({ t: `Make ${a.name(i)} ${d.n}`, sub: y ? `${a.name(i)}\'s favourite. You have the ingredients` : `${a.name(i)}\'s favourite, but you have no ${d.want}`, re: { [i]: 1 }, fn: () => { spend(); a.mood(i, y ? 8 + 2 * lv('cook') : 3); if (L) { L.trust(i, y ? 6 + tb : 1); if (y) L.jot(i, `The cook made ${d.n}, a favourite`, 1); } a.outcome({ who: [i], name: a.CREW[i].name, txt: d[y ? 'yes' : 'no'] }); } }); }
     a.card({ ...who(), close: true, q: 'Cook a special supper. It takes 2 hours and ' + N().vol(1) + ' of food, an extra day\'s worth. <em>Who is it for?</em>', opts: o });
   }
-  const supperNo = () => !cook() ? 'Needs a cook' : S().phase === 'planet' ? 'Once you are aboard again' : total() < mouthsT(2) ? 'Not enough food' : rest() ? `Again in ${Math.ceil(rest() / 24)} d` : '';
+  const supperNo = () => !cook() ? 'Needs a cook' : S().phase === 'planet' ? 'After you lift off' : total() < mouthsT(2) ? 'Not enough food' : rest() ? `Again in ${Math.ceil(rest() / 24)} d` : '';
 
   // cargo worth eating
   const edible = () => Object.keys(S().hold || {}).filter(k => OPEN[k] && S().hold[k] > 0);

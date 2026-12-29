@@ -142,16 +142,17 @@ window.RimBridge = api => {
   function want(id, k) { if (!api.aboard(id)) return; if (!ic()[id]) { ic()[id] = { k, t: S().t }; api.snd.ping(); api.alert(`${api.name(id)} · intercom`, 5000); } sync(); }
   const unread = id => S().msgs.filter(m => !m.read && crewOf(m.from) === id);
   const scene = id => (api.life() && api.life().waiting ? api.life().waiting(id) : '');
-  const wants = id => !!ic()[id] || !!scene(id); // a real call: they have something to say now, and a tap lets them say it
+  const landed = () => S().phase === 'planet'; // on the bridge of a landed ship nobody calls: what they want to say is about the flight or the landing, and keeps
+  const wants = id => !landed() && (!!ic()[id] || !!scene(id)); // a real call: they have something to say now, and a tap lets them say it
   const SIGN = { call: '<path d="M3.500 2l2.300 3.300-1.300 1.900a9 9 0 0 0 4.300 4.300l1.900-1.300L14 12.500c-.6 1.200-1.600 1.700-3 1.500C6 13.300 2.700 10 2 5c-.2-1.400.3-2.400 1.500-3z" fill="currentColor" stroke="none"/>', mail: '<path d="M2 4h12v8.500H2zM2 4.500l6 4.500 6-4.500"/>', skill: '<path d="M8 13.500V3M3.500 7.500L8 3l4.500 4.500"/>', post: '<path d="M8 3v6.500M8 12v1.500"/>', hurt: '<path d="M8 3v10M3 8h10"/>', bad: '<path d="M8 3v10M3 8h10"/>' };
   function sign(id) { // [kind, words]. Only 'call' may ever move or look like a call
     const f = api.life() && api.life().flag ? api.life().flag(id) : '', h = api.danger() && api.danger().flag(id);
     return wants(id) ? ['call', 'Calling you'] : h ? [h[2] > 1 ? 'bad' : 'hurt', `${h[0]}. ${h[1]}`] : unread(id).length ? ['mail', 'Left you a message'] : api.learned(id) ? ['skill', 'Learned a skill. Choose which'] : f === 'empty post' ? ['post', 'Empty post'] : ['', ''];
   }
   function tap(id) { // a call: answer it. A message: read it. Otherwise who they are, and again, with their picture open: the intercom
-    if (!api.canLeave()) return; const w = ic()[id];
+    if (!api.canLeave()) return; const w = !landed() && ic()[id];
     if (w) { delete ic()[id]; api.hear(w.k); return api.refresh(); }
-    if (scene(id)) { api.snd.click(); api.life().hear(id); return api.refresh(); }
+    if (!landed() && scene(id)) { api.snd.click(); api.life().hear(id); return api.refresh(); }
     const m = unread(id)[0]; if (!m) { if (!api.range().again(id)) return api.life().profile(id); api.snd.click(); return api.range().intercom(id); }
     m.read = true; api.card({ who: [id], name: api.name(id), sub: `Message · ${api.stamp(m.t)}`, q: m.txt, close: true, opts: [...(unread(id).length ? [{ t: 'Next message', fn: () => tap(id) }] : []), { t: `Call ${api.name(id)}`, sub: 'On the intercom', icon: 'talk', fn: () => api.range().intercom(id) }, { t: 'Understood', fn: () => {} }] }); api.refresh();
   }
