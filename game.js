@@ -222,6 +222,7 @@ let PROD = null; // Core products, see products.js
 const fuelMul = () => (S.seen.plated ? .7 : 1) * (YARD ? YARD.fuel() : 1) * (PROD ? PROD.fuel() : 1) * (MATES ? MATES.fuel() : 1) * (DANGER ? DANGER.nav() : 1) * MYSHIP.burn; // how much of the normal fuel this ship burns
 let HERD = null; // animals, see herds.js. Prices ask for it before it is there
 let FLEET = null; // the ships you can own, see fleet.js
+let HAUL = null; // the big transporters that fly by themselves, see haul.js
 let SHOPS = null; // mechanics, and the parts that they build into the ship, see shops.js
 let YARD = null; // ship upgrades and the second shuttle, see upgrades.js
 let BLOOD = null; // quickiron in the blood of people who touched the controlled, see blood.js
@@ -1013,7 +1014,7 @@ function belongings() {
       ...one(l.charter > S.t, 'Courier papers', `From Cassian Wray. Core patrols wave us through until day ${day(l.charter)}.`), ...one(S.seen.letter && on('letter'), 'Letter for Mother Kesh', 'Sealed. She lives at Hollin Deep.'), ...one(on('sample'), 'Jar of moving dust', 'Somebody will pay to know what this is. Be careful who.'),
       ...one(S.cargo.pearl, 'Mireback pearl', CARGO.pearl.d), ...one(v.tonic, 'Tonic', 'One bottle is enough for the whole crew. The switch is on the bridge.')]],
     ['Core products', 'prods:', PROD.items()],
-    ['Ships', 'fleet:', FLEET.kept().map(k => ({ ic: ICO.sig, n: SHIPS[k].n, c: 1, d: FLEET.where(k) }))],
+    ['Ships', 'fleet:', FLEET.kept().map(k => ({ ic: ICO.sig, n: SHIPS[k].n, c: 1, d: FLEET.where(k) })).concat(HAUL ? HAUL.items().map(x => ({ ic: ICO.sig, ...x })) : [])],
     ['Built into the ship', 'fitted:', SHOPS.items().map(x => ({ ic: ICO.spare, n: x.n, c: 1, d: x.d }))],
     ['Field book', '', ACRES ? ACRES.items().map(x => ({ ic: ICO.sig, ...x })) : []],
     ['Your settlements', '', SETTLE ? SETTLE.items().map(x => ({ ic: ICO.sig, ...x })) : []],
@@ -1092,6 +1093,7 @@ function onLogClick(e) {
   else if (/^wr_/.test(type)) { if (!canLeave()) return; if (bigLog) toggleBig(); snd.click(); WAR.click(type.slice(3), id); refresh(); return; }
   else if (/^hd_/.test(type)) { if (!canLeave()) return; if (type === 'hd_pen' && bigLog) toggleBig(); if (HERD.click(type, id)) snd.click(); renderLog(); save(); return; }
   else if (/^sh_/.test(type)) { if (!canLeave()) return; if (bigLog) toggleBig(); snd.click(); SHOPS.click(type, id); refresh(); return; }
+  else if (/^hl_/.test(type)) { if (!canLeave()) return; if (bigLog) toggleBig(); snd.click(); HAUL.click(type, id); refresh(); return; }
   else if (/^fl_/.test(type) || type === 'see' && /^see:fl:/.test(a.dataset.go)) { if (canLeave()) { if (bigLog) toggleBig(); type === 'see' ? FLEET.see(a.dataset.go.slice(7)) : FLEET.click(type, id); } return; }
   else if (type === 'see') { if (canLeave()) { if (bigLog) toggleBig(); seeCard(a.dataset.go.slice(4)); } return; }
   else if (type === 'stow') { const [k, h] = id.split('|'); if (HOLDS.move(k, h)) snd.crate(); }
@@ -1711,7 +1713,7 @@ function shipOnMap(level) {
 }
 // The 3D sector chart (starmap.js), and what it needs from the game.
 let chartObj = null;
-const chart = () => chartObj || (chartObj = CH.init({ supply: () => SETTLE && S && S.stl ? SETTLE.lines.map() : [], sphere: () => SPHERE ? SPHERE.size() : 0, sky: () => !!FALL && FALL.sky(), wake: () => FIN && FIN.spot(), rest: () => FIN && FIN.sleep(), W, H, MAPS, $, glow, sysOf, isGen, planetImg, get S() { return S; }, get level() { return mapLevel; }, get sel() { return mapSel; },
+const chart = () => chartObj || (chartObj = CH.init({ supply: () => [...(SETTLE && S && S.stl ? SETTLE.lines.map() : []), ...(HAUL && S && S.haul ? HAUL.map() : [])], sphere: () => SPHERE ? SPHERE.size() : 0, sky: () => !!FALL && FALL.sky(), wake: () => FIN && FIN.spot(), rest: () => FIN && FIN.sleep(), W, H, MAPS, $, glow, sysOf, isGen, planetImg, get S() { return S; }, get level() { return mapLevel; }, get sel() { return mapSel; },
   backdrop: l => mapCache[l] || (mapCache[l] = paintMap(l)), legDone: () => (S.flight.h + S.flight.acc / stepMs()) / S.flight.total,
   pick: id => { mapSel = mapSel === id ? null : id; mapTown = null; renderMap(); }, go: (l, x, y, w) => mapGo(l, x, y, false, w), known: w => cap(gName(ECO.sig(w))), settled: y => ((MAPS[y] || {}).pins || []).filter(b => WORLDS[b.id]).map(b => [b.t, WORLDS[b.id].towns.length + (b.id === 'reach' && S.job.stage === 2 ? 1 : 0), b.id]), sides: () => FAC && FAC.on() ? FAC : null, openTop: id => openTop(id), secAt: () => secOf(sysOf(S.world || 'reach')),
   jumpFuel: w => jumpFuel(w), pace: n => INV.pace(n), warp: () => (YARD ? YARD.warp() : 1) * MYSHIP.fast }));
@@ -2076,7 +2078,7 @@ function partCard(k) {
 function refresh() {
   fitParty();
   CONTACTS.tick(); BOARD.tick();
-  LIFE.daily(); ARC.daily(); BT.daily(); NEEDS.daily(); QUARTERS.tick(); MATES.daily(); PODS.daily(); SELV.daily(); WINF.daily(); SOLAR.daily(); ACRES.daily(); WEAVE.daily(); BEYOND.daily(); SPHERE.daily(); FALL.daily(); RETURN.daily(); EXPO.daily(); LAW.daily(); FAC.daily(); JUMP.daily(); VOYAGE.daily(); SOLVE.daily(); if (!FALL.down()) PROD.daily(); TRADE.daily(); TRUST.daily(); YARD.tick(); FLEET.daily(); HERD.daily(); SHOPS.daily(); if (SETTLE) SETTLE.daily();
+  LIFE.daily(); ARC.daily(); BT.daily(); NEEDS.daily(); QUARTERS.tick(); MATES.daily(); PODS.daily(); SELV.daily(); WINF.daily(); SOLAR.daily(); ACRES.daily(); WEAVE.daily(); BEYOND.daily(); SPHERE.daily(); FALL.daily(); RETURN.daily(); EXPO.daily(); LAW.daily(); FAC.daily(); JUMP.daily(); VOYAGE.daily(); SOLVE.daily(); if (!FALL.down()) PROD.daily(); TRADE.daily(); TRUST.daily(); YARD.tick(); FLEET.daily(); if (HAUL) { HAUL.tick(); HAUL.daily(); } HERD.daily(); SHOPS.daily(); if (SETTLE) SETTLE.daily();
   renderHelm();
   if (!FALL.unheard()) BLOOD.daily(); LAB.daily(); BONDS.daily(); OLDCREW.daily(); DANGER.tick(); if (S.fire || S.stranded) alert(S.fire ? DANGER.trouble().replace('Fire in the', 'Fire ·') : `${DANGER.trouble()} · stranded`, 0);
   else if (/Fire ·|· stranded/.test($('#banner .al').textContent)) $('#banner').classList.remove('on');
@@ -2240,7 +2242,7 @@ function arriveLeg() {
     quickHold(); INV.arrived(); if (f.leg === 'hop') { FLEET.arrived(f.jump); SHOPS.arrived(f.jump); }
     if (S.parts.coolant < 50 && roll((100 - S.parts.coolant) * PARTS.coolant.w * RimFit('fire'))) return evFire(askJory);
     if (crewBeat()) return;
-    if ((S.seen.jory || S.fall && S.fall.core || LIFE.away('J')) && HUSH.by(() => LAW.moment() || !FALL.unheard() && BLOOD.moment() || LAB.moment() || BLOOD.clearI() && ARC.moment() || JUMP.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || SELV.moment() || WINF.moment() || SOLAR.moment() || ACRES.moment() || WEAVE.moment() || BEYOND.moment() || SPHERE.moment() || FALL.moment() || RETURN.moment() || FAC.moment() || EXPO.moment() || HERD.moment() || MATES.moment() || FLEET.moment()) && cardOpen) return;
+    if ((S.seen.jory || S.fall && S.fall.core || LIFE.away('J')) && HUSH.by(() => LAW.moment() || !FALL.unheard() && BLOOD.moment() || LAB.moment() || BLOOD.clearI() && ARC.moment() || JUMP.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || SELV.moment() || WINF.moment() || SOLAR.moment() || ACRES.moment() || WEAVE.moment() || BEYOND.moment() || SPHERE.moment() || FALL.moment() || RETURN.moment() || FAC.moment() || EXPO.moment() || HERD.moment() || MATES.moment() || FLEET.moment() || HAUL && HAUL.moment()) && cardOpen) return;
     return askJory();
   }
   S.phase = 'orbit'; travel(`Turned back to ${WORLDS[S.world].name}`); refresh(); // only an older save can still be on its way out of the system
@@ -3934,10 +3936,13 @@ SETTLE = window.RimSettle(Object.assign(Object.create(SECTOR), { fleet: () => FL
   heal: lv => { const l = DANGER.list().filter(k => DANGER.lv(k) <= lv + 1), n = l.map(k => k === 'C' ? 'you' : DANGER.nm(k)); l.forEach(k => DANGER.better(k, 0)); return n; }, cure: () => { if (!S.blood || !BLOOD.known()) return ''; const l = BLOOD.ill(); l.forEach(k => BLOOD.cut(k, 25)); const n = l.map(k => k === 'C' ? 'you' : crewName(k)); return n.length ? `They clean the blood of ${n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}` : n[0]} for a whole day, and most of the dust comes out.` : ''; },
   hear: () => { const e = TRADE.coming().find(e => !TRADE.heard(e)); if (!e) return ''; TRADE.hear(e); travel(`Heard: ${TRADE.soon(e)} (${(WORLDS[e.w] || {}).name})`); return `"This isn't on the news yet," they tell you. "But ${TRADE.early(e)}." <em>${TRADE.soon(e)}.</em>`; }, fresh: n => { for (const [k, q] of [['greens', .4], ['roots', .4], ['orchard', .2]]) GALLEY.stock(k, +(n * q).toFixed(2)); note(`+${M3(n)} m³ fresh food`, 'p'); markNew('SHIP'); } }));
 SECTOR.settle = () => SETTLE; // for factions.js, war.js, jump.js, expose.js
+SECTOR.haul = () => HAUL; // for settle.js and shops.js. Other files use window.RimHauls
+HAUL = window.RimHaul(Object.assign(Object.create(SECTOR), { A, sec, CREW, WORLDS, face, worldOf, sysOf, day, roll, snd, close: () => { ledger = []; closeCard(); refresh(); }, keep: n => SAVES.keep('backup', n), hub: () => { ledger = []; hub(); refresh(); }, mates: () => MATES, life: () => LIFE, bonds: () => BONDS, sides: () => FAC,
+  card: o => card({ raw: 1, purse: 1, ...o }), outcome: o => outcome({ raw: 1, ...o }), hops: (x, y) => sysOf(x) === sysOf(y) ? 0 : jumpDays(x, y) }));
 for (const k in RimSettleView.icons) if (!ICON[k]) ICON[k] = RimSettleView.icons[k];
 CONTACTS.WORDS.extra.push(id => SETTLE.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => SETTLE.brief(id));
 
 window.__rw = { get OLDCREW() { return OLDCREW; }, get FIN() { return FIN; }, BONDS,
-  get SETTLE() { return SETTLE; }, get SHOPS() { return SHOPS; }, get HERD() { return HERD; }, EXPO, LAW, FAC, AHEAD, WAR, topPage: (k, i) => topPage(k, i), arrive: () => arrive(), PL: PLACES, get HUSH() { return HUSH; }, msg: (...x) => msg(...x), outcome: o => outcome(o), get QUARTERS() { return QUARTERS; }, get HOLDVIEW() { return HOLDVIEW; }, get LAB() { return LAB; }, FLEET, VOYAGE, get TRUST() { return TRUST; }, SPHERE, FALL, RETURN, JUMP, BLOOD, BEYOND, WEAVE, DANGER, CAPT, get TRADE() { return TRADE; }, get MARKET() { return MARKET; }, courseState, SELV, WINF, SOLAR, get ACRES() { return ACRES; }, PODS, MATES, YARD, SAVES, fitSave, enter, PROD, STORES, GROUND, WORLDS, HOLDS, RANGE, BOARD, BR, GALLEY, ARC, beltLab, endRun, SOLVE, card, LIFE, CONTACTS, NEEDS, BT, ghall, INV, flightTick, evPatrol, ambush, search, liftOff, crewBeat, held, reach, gate, enterBelt, evHeld, heldTown, chart, mapSelect: id => { mapSel = id; renderMap(); }, mapGo, arriveNow: () => scene('pad', arrive), get L() { return L; }, get S() { return S; }, openMap, setCourse: w => { setCourse(w); burnNow(); }, course: setCourse, coreDate, descend, fns: { kesh, iceField, hesper, vaskDeal, cardGame, teo, orchard, marn, raid, villas, yards, dish, eastWood }, burn: startBurn, refresh, newRun, evFire, evStrand, EVENTS, DEEP_IN, ghall, learn, GEN, ECO, fast(ms) { HOUR_MS = ms; }, snd };
+  get HAUL() { return HAUL; }, get SETTLE() { return SETTLE; }, get SHOPS() { return SHOPS; }, get HERD() { return HERD; }, EXPO, LAW, FAC, AHEAD, WAR, topPage: (k, i) => topPage(k, i), arrive: () => arrive(), PL: PLACES, get HUSH() { return HUSH; }, msg: (...x) => msg(...x), outcome: o => outcome(o), get QUARTERS() { return QUARTERS; }, get HOLDVIEW() { return HOLDVIEW; }, get LAB() { return LAB; }, FLEET, VOYAGE, get TRUST() { return TRUST; }, SPHERE, FALL, RETURN, JUMP, BLOOD, BEYOND, WEAVE, DANGER, CAPT, get TRADE() { return TRADE; }, get MARKET() { return MARKET; }, courseState, SELV, WINF, SOLAR, get ACRES() { return ACRES; }, PODS, MATES, YARD, SAVES, fitSave, enter, PROD, STORES, GROUND, WORLDS, HOLDS, RANGE, BOARD, BR, GALLEY, ARC, beltLab, endRun, SOLVE, card, LIFE, CONTACTS, NEEDS, BT, ghall, INV, flightTick, evPatrol, ambush, search, liftOff, crewBeat, held, reach, gate, enterBelt, evHeld, heldTown, chart, mapSelect: id => { mapSel = id; renderMap(); }, mapGo, arriveNow: () => scene('pad', arrive), get L() { return L; }, get S() { return S; }, openMap, setCourse: w => { setCourse(w); burnNow(); }, course: setCourse, coreDate, descend, fns: { kesh, iceField, hesper, vaskDeal, cardGame, teo, orchard, marn, raid, villas, yards, dish, eastWood }, burn: startBurn, refresh, newRun, evFire, evStrand, EVENTS, DEEP_IN, ghall, learn, GEN, ECO, fast(ms) { HOUR_MS = ms; }, snd };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

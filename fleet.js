@@ -274,6 +274,7 @@ window.RimFleet = a => {
     a.card({ ...h, close: true, opts: [
       ...(k ? [{ t: SHIPS[k].n, sub: `${SHIPS[k].kind} · ${M3(sizeOf(k))} m³ · ${SHIPS[k].good[0].toLowerCase()}`, icon: 'ship2', cost: `${price(k)} cr`, dis: false, fn: () => sale(k, back) }] : []),
       ...mine.map(x => ({ t: cap(SHIPS[x].the), sub: own()[x].work ? `Working with ${CAPTS[own()[x].work.c].n}` : 'Yours. Waiting here', icon: 'ship2', fn: () => berth(x, back) })),
+      ...(window.RimHauls ? RimHauls.rows(p, back) : []), // the big transporters, see haul.js
       { t: 'Bulk freight', sub: CAP >= BIG ? 'For big ships' : `Only for ships that hold ${M3(BIG)} m³ or more`, icon: 'crate', dis: CAP < BIG, fn: () => bulk(back) },
       ...(a.shops && a.shops() ? a.shops().rows(back) : []), { t: 'Leave', fn: a.hub }] });
   }
@@ -294,7 +295,7 @@ window.RimFleet = a => {
     const l = Object.keys(SHIPS).filter(x => !has(x) && sellerOf(x)), K = kept();
     return a.sec('Our ship') + row(me(), `${SHIPS[me()].kind} · ${M3(CAP)} m³ · ${MYSHIP.bunks} bunks`) + `<p>${a.A('fitted:', 'What we\'ve built into her, and who builds more ▸')}</p>` + (K.length ? a.sec('Other ships we own') + K.map(x => row(x, own()[x].work ? `${ROUTES[own()[x].work.r].n}, with ${CAPTS[own()[x].work.c].n}` : whereIs(own()[x].at), own()[x].work ? `${cr(own()[x].work.sum || 0)} cr` : '')).join('') : '') +
       (waiting() ? `<p>${a.A('fl_call:', `${CAPTS[own()[waiting().k].work.c].n} is waiting for an answer ▸`)}</p>` : '') +
-      a.sec('Ships for sale') + l.map(x => row(x, `${SHIPS[x].kind} · ${M3(sizeOf(x))} m³<br>${whereIs(sellerOf(x))}`, `${cr(price(x))} cr`)).join('') + '<p class="mute">Go to the shipyard in that town to look round one. You can trade in your ship, or keep it and let it earn money.</p>';
+      (window.RimHauls ? RimHauls.html() : '') + a.sec('Ships for sale') + l.map(x => row(x, `${SHIPS[x].kind} · ${M3(sizeOf(x))} m³<br>${whereIs(sellerOf(x))}`, `${cr(price(x))} cr`)).join('') + '<p class="mute">Go to the shipyard in that town to look round one. You can trade in your ship, or keep it and let it earn money.</p>';
   }
   function click(type) { if (type === 'fl_call') { const e = waiting(); if (!e) return; if (S().dark) return a.alert('The ID is off, so nobody can hear us', 3000); event(e); } }
   function see(k) { a.card({ close: true, ship: { gads: ['fl_look', ...RimShip.rooms(k).filter((r, i, l) => r !== 'fl_cabins' || !l.includes('fl_ring')), ...(a.shops && a.shops() ? a.shops().gads(k) : [])], hull: k, say: SHIPS[k].kind }, html: `<h3 class="shop">${SHIPS[k].n}</h3><p class="q">${SHIPS[k].does}</p>`, opts: [] }); }

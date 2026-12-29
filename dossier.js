@@ -20,7 +20,7 @@ window.RimDossier = api => {
   const has = g => g && (g.html || (g.opts || []).length);
   function open(d) {
     const can = o => !o.dis, now = (d.now || []).filter(can), first = now.slice(0, 3), spare = [...now.slice(3), ...(d.now || []).filter(o => o.dis)];
-    let groups = d.groups.filter(Boolean).map(g => ({ ...g, opts: [...(g.opts || [])] })); const post = api.post(d.id); if (post) spare.push({ icon: 'badge', ...post, g: 'work' });
+    let groups = d.groups.filter(Boolean).map(g => ({ ...g, opts: [...(g.opts || [])] })); const post = api.post(d.id); if (post) spare.push({ icon: 'badge', ...post, g: 'work' }); const hl = window.RimHauls && RimHauls.crewOpt(d.id); if (hl) spare.push({ ...hl, g: 'work' });
     for (const o of spare) (groups.find(g => g.k === o.g) || groups[0]).opts.unshift(o);
     const pro = api.projects ? api.projects(d.id) : []; if (pro.length) groups.splice(Math.min(2, groups.length), 0, { k: 'projects', t: 'Projects', icon: 'wrench', sub: `${pro.length} thing${pro.length > 1 ? 's' : ''} you could talk about`, html: '<p class="dim">Only if you want to. Nobody will ask you again about something you said no to.</p>', opts: pro });
     const busy = api.busy(d.id); groups = groups.filter(has); const g = d.page && groups.find(x => x.k === d.page);

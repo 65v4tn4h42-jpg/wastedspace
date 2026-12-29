@@ -225,6 +225,7 @@
     }
     // Somebody you left, in the town where they live now. True if this file has something for them to say.
     function meet(k) {
+      if (window.RimHauls && RimHauls.meet(k)) return true; // works on one of our big transporters, see haul.js
       if (a.settle && a.settle() && a.settle().meet(k)) return true; // lives in one of our settlements, see settle.js
       const j = st(), x = j.set[k], hub = a.hub, no = room(k); if (!away(k)) return false;
       if (x && x.n > 1) { say(k, 'By the settler ship', '"Captain," says {n}, and takes your hand. {His} hand is very warm. "I\'m so glad you came. I\'m happy here. Everybody is. <em>But I could come with you, if you like. I\'d like to see everybody again.</em>"', [

@@ -399,6 +399,7 @@ window.RimCrew = api => {
   }
   // Somebody died. Their post is empty for good, or until somebody new takes it. See danger.js.
   function die(id, why) { const s = st(), c = S().crew[id]; if (away(id)) return; delete s.wait[id]; s.out[id] = { at: '', t: S().t, why, c: c.c, dead: 1 }; c.gone = 1; S().party = S().party.filter(i => i !== id); markNew('STATUS'); }
+  const hauls = id => window.RimHauls ? RimHauls.says(id) : ''; // works on one of our big transporters, see haul.js
   const hire = (id, then) => MT().fill(id, then); // who could take the job, see hands.js
   function winBack(id) {
     if (api.jump && api.jump() && api.jump().meet(id)) return; // on a settler ship, or waiting for us
@@ -409,9 +410,9 @@ window.RimCrew = api => {
       ...(api.old && api.old() ? api.old().opt(id) : []),
       { t: 'Leave', fn: hub } ] });
   }
-  function comeBack(id, then, txt) { // txt: how they come aboard, when jump.js knows
+  function comeBack(id, then, txt, quiet) { // txt: how they come aboard, when jump.js knows
     const s = st(), o = s.out[id], moved = MT() ? MT().back(id) : '', n = s.sub[id]; delete s.out[id]; delete s.sub[id]; const c = S().crew[id]; c.gone = 0; c.c = cl(Math.max(o.c, 62), 0, 100); s[id].trust = cl(s[id].trust + 18, 0, 100); if (o.bee) s.bee = o.bee; if (!S().party.includes(id)) S().party.push(id); S().party = S().party.slice(0, 3);
-    travel(`${CREW[id].name} came home`); jot(id, 'Came home', 1); for (const i of IDS) if (i !== id && aboard(i)) mood(i, 8); markNew('STATUS');
+    travel(`${CREW[id].name} came home`); jot(id, 'Came home', 1); for (const i of IDS) if (i !== id && aboard(i)) mood(i, 8); markNew('STATUS'); if (quiet) return;
     outcome({ who: [id], name: CREW[id].name, txt: `${txt || { S: 'He pats the side of the ship before he gets in.', I: 'She goes straight to the infirmary. "Who\'s been moving things on my shelves?" says Ines.', J: '"I only came back for my postcard," says Jory. But he has brought both his bags.', T: 'He stands in the engine room and listens to the engine. "I missed that," says Tobiah.' }[id]}${moved}`, then });
   }
 
@@ -481,13 +482,13 @@ window.RimCrew = api => {
       return show({ side: api.portrait('C') + pn + (me ? `<p class="dnow">${me.age} · ${me.home}</p>` : ''), main: hurt ? health : `<p>${g ? `You're out here for: ${low(g[0])}.` : 'Nobody has asked you yet what you\'re out here for.'}</p>${g ? `<p class="dim">${g[2]() ? 'You have what you want, for now.' : `${g[1]}.`}</p>` : ''}`,
         now: [...(hurt ? care : []), ...learn, ...(g ? [] : [{ t: 'Decide what you are out here for', g: 'about', icon: 'idea', fn: () => goalCard() }])],
         groups: [G.health([]), G.work,
-          { k: 'people', t: 'How is everybody?', icon: 'people', sub: [bad ? `${bad} not happy` : unsure ? `${unsure} not sure about staying` : 'Everybody is all right', away1 ? `${away1} gone` : ''].filter(Boolean).join(', '), opts: hol ? [hol] : [], html: (BD ? BD.crewList() : '') + `<ul class="who2">${IDS.filter(i => !BD || !aboard(i)).map(i => aboard(i) ? `<li><i class="dot ${loyal(i)[1]}"></i><b>${CREW[i].name}</b><span>${loyal(i)[0]}</span></li>` : `<li><i class="dot r"></i><b>${CREW[i].name}</b><span>${s.out[i].dead ? `Died on day ${day(s.out[i].t)}` : `${s.out[i].why === 'settled' ? 'Moved away' : `Left for ${s.out[i].why}`}<br>${ADR.of(s.out[i].at)}`}</span></li>`).join('')}</ul>` },
+          { k: 'people', t: 'How is everybody?', icon: 'people', sub: [bad ? `${bad} not happy` : unsure ? `${unsure} not sure about staying` : 'Everybody is all right', away1 ? `${away1} gone` : ''].filter(Boolean).join(', '), opts: hol ? [hol] : [], html: (BD ? BD.crewList() : '') + `<ul class="who2">${IDS.filter(i => !BD || !aboard(i)).map(i => aboard(i) ? `<li><i class="dot ${loyal(i)[1]}"></i><b>${CREW[i].name}</b><span>${loyal(i)[0]}</span></li>` : `<li><i class="dot r"></i><b>${CREW[i].name}</b><span>${s.out[i].dead ? `Died on day ${day(s.out[i].t)}` : `${hauls(i) || s.out[i].why === 'settled' ? hauls(i) || 'Moved away' : `Left for ${s.out[i].why}`}<br>${ADR.of(s.out[i].at)}`}</span></li>`).join('')}</ul>` },
           { k: 'about', t: 'About you', icon: 'person', sub: 'Your past, and your file', html: (me ? `<p class="past">${me.past}</p>` : '') + SEC('File', `<p>${S().desig.C || cr.desig}. The ship: ${low(S().shipDesig)}.</p>`) }] });
     }
     if (away(id)) {
       const o = s.out[id], n = s.sub[id]; return show({ side: (n ? faceOf(id) : api.portrait(cover(id) || 'C')) + pn, main: `<p>${name(id)} is doing the job, but not very well.</p>${o.dead ? '<p class="dim">Any town may have somebody looking for work.</p>' : ''}`, now: [],
-        groups: [{ k: 'gone', t: `What happened to ${cr.name}`, icon: 'person', sub: o.dead ? `Died on day ${day(o.t)}` : `${o.why === 'retired' ? 'Retired' : o.why === 'settled' ? 'Moved away' : 'Left'} on day ${day(o.t)}<br>${ADR.of(o.at)}`,
-          html: o.dead ? `<p>Died on day ${day(o.t)}. ${o.why}.</p><p class="dim">${b0(id)}</p>` : `<p>${o.why === 'retired' ? 'Retired' : o.why === 'settled' ? 'Went to live and work there' : `Left for ${o.why}`}, on day ${day(o.t)}.</p><p>${ADR.of(o.at)}</p><p class="dim">${o.why === 'settled' ? 'You can ask for them back when you\'re there.' : o.wrote ? 'Wrote to say that everything is fine there. It didn\'t sound true.' : 'You could go and ask.'}</p>`, opts: api.old && api.old() ? api.old().opt(id) : [] },
+        groups: [{ k: 'gone', t: `What happened to ${cr.name}`, icon: 'person', sub: o.dead ? `Died on day ${day(o.t)}` : `${o.why === 'retired' ? 'Retired' : hauls(id) ? 'Went to work on our transporter' : o.why === 'settled' ? 'Moved away' : 'Left'} on day ${day(o.t)}<br>${ADR.of(o.at)}`,
+          html: o.dead ? `<p>Died on day ${day(o.t)}. ${o.why}.</p><p class="dim">${b0(id)}</p>` : `<p>${o.why === 'retired' ? 'Retired' : o.why === 'settled' ? 'Went to live and work there' : `Left for ${o.why}`}, on day ${day(o.t)}.</p><p>${hauls(id) ? `${hauls(id)}.` : ADR.of(o.at)}</p><p class="dim">${hauls(id) ? 'You can call them, or ask for them back at any time.' : o.why === 'settled' ? 'You can ask for them back when you\'re there.' : o.wrote ? 'Wrote to say that everything is fine there. It didn\'t sound true.' : 'You could go and ask.'}</p>`, opts: [...(hauls(id) ? [{ t: `See how ${cr.name} is doing`, icon: 'talk', g: 'gone', fn: () => window.RimHauls.meet(id) }] : []), ...(api.old && api.old() ? api.old().opt(id) : [])] },
           ...(n ? [{ ...G.work, opts: [] }] : [])] });
     }
     const c = s[id], b = BIO[id], [lw, lc] = loyal(id), m = S().crew[id].c, BD = api.bonds && api.bonds(), l = [...(BD ? BD.opts(id) : []), ...acts(id), ...(A ? A.opts(id) : [])], of = g => l.filter(o => o.g === g), j = c.jots[0], who = people(id);
@@ -504,7 +505,7 @@ window.RimCrew = api => {
 
   /* -------------------------------------------------------- the last page */
   function epilogue() {
-    const s = st(), L = id => { if (away(id)) return s.out[id].dead ? `Died on day ${day(s.out[id].t)}${id === 'I' && api.arc && api.arc() ? api.arc().epilogue() : ''}` : s.out[id].why === 'retired' ? 'Retired. Living at the bar in Low Bluff' : s.out[id].why === 'settled' ? `Lives in ${PLACES[s.out[id].at].name}` : `Left for ${s.out[id].why}`; const c = s[id];
+    const s = st(), L = id => { if (away(id)) return s.out[id].dead ? `Died on day ${day(s.out[id].t)}${id === 'I' && api.arc && api.arc() ? api.arc().epilogue() : ''}` : s.out[id].why === 'retired' ? 'Retired. Living at the bar in Low Bluff' : hauls(id) || s.out[id].why === 'settled' ? hauls(id) || `Lives in ${PLACES[s.out[id].at].name}` : `Left for ${s.out[id].why}`; const c = s[id];
       return { S: c.step >= 3 ? 'Owns a fifth of the ship' : c.step >= 2 ? 'Steady hands' : 'Still flying, but the hand is getting worse', I: api.arc && api.arc() && api.arc().epilogue() || (s.bee ? 'Is teaching Bee to stitch wounds, on oranges' : 'Still hasn\'t fixed the crooked picture'), J: s.bar ? 'Owns half a bar' : s.owe ? `Owes Cade ${s.owe} cr` : s.tea <= 0 ? 'Remembers everyone from the Ring' : 'Still drinks the tea', T: s.farm.crops ? 'The farm is growing' : s.farm.t ? 'Wants to start planting' : 'Still wants to start a farm' }[id]; }, g = GOALS[s.goal];
     return `<ul class="who2 end">${IDS.map(i => `<li><b>${CREW[i].name}</b><span>${L(i)}${ADR.said(L(i), '', { all: 1 })}</span></li>`).join('')}${g ? `<li><b>You</b><span>${g[0]}: ${g[2]() ? 'done' : 'not this time'}</span></li>` : ''}</ul>`;
   }

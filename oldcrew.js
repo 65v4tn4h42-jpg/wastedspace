@@ -84,7 +84,7 @@ window.RimOld = a => {
   /* ------------------------------------------------------------- the page */
   const card1 = k => own(k) ? { raw: 1, who: [{ id: 'was:' + k }], name: full(k) } : { who: [{ id: k }], name: full(k) };
   const face = k => own(k) ? a.portrait(k) : (g => g ? `<img class="fig" src="${g.url}" alt="">` : a.face(k))(M().figure(k) || G().figure(k));
-  const left = k => { const o = rec(k); return !o ? 'Used to work aboard your ship.' : o.why === 'retired' ? `Retired on day ${a.day(o.t)}.` : o.why === 'settled' ? `Went to live and work there on day ${a.day(o.t)}.` : `Left for ${o.why}, on day ${a.day(o.t)}.`; };
+  const left = k => { const o = rec(k); return window.RimHauls && RimHauls.on(k) ? `${RimHauls.says(k)}.` : !o ? 'Used to work aboard your ship.' : o.why === 'retired' ? `Retired on day ${a.day(o.t)}.` : o.why === 'settled' ? `Went to live and work there on day ${a.day(o.t)}.` : `Left for ${o.why}, on day ${a.day(o.t)}.`; };
   function page(k, pg, from) {
     if (!is(k)) return; a.snd.click(); const p = P(k), [w, c] = state(k), again = x => page(k, x), short = c === 'r', got = [...dreams(k)].reverse().find(d => p.j.some(j => j.x === T(k, d[1]))), help = favour(k);
     const one = n => ({ t: `Send ${num(n)} cr`, icon: 'coin', dis: !!why(k, n), sub: why(k, n), fn: () => { give(k, n); again('send'); } });
