@@ -104,16 +104,17 @@
 
   // Earth and its delicacies (core.js). Its four towns sell different things (R.at), and only so much of each in a week: the seventh entry of a good.
   if (root.RimCore) { Object.assign(GOODS, root.RimCore.GOODS); Object.assign(RICH, root.RimCore.RICH); }
+  const WILD = root.RimAcres; if (WILD) Object.assign(GOODS, WILD.GOODS); // what you can gather on the empty planets of Far Acres (acres.js)
   const STOCK = root.RimStock; if (STOCK) { Object.assign(KIND, STOCK.KIND); Object.assign(GOODS, STOCK.GOODS); } // animals, and what they give (herd-goods.js). Always last, so that the prices of older goods stay as they were
   const goodsAt = (id, w) => !RICH[w] ? [] : RICH[w].at ? RICH[w].at[id] || [] : RICH[w].goods; // what one town of a rich world sells
 
-  const worldName = w => SEC.worlds[w] ? SEC.worlds[w].name : 'Brannock', starName = w => SEC.worlds[w] ? ECO.starOf(w) : 'Calder';
+  const worldName = w => SEC.worlds[w] ? SEC.worlds[w].name : WILD && WILD.WILD[w] ? WILD.WILD[w].name : 'Brannock', starName = w => SEC.worlds[w] ? ECO.starOf(w) : WILD && WILD.WILD[w] ? WILD.STARS[WILD.WILD[w].sys].n : 'Calder';
   const FROM = {};
   for (const [w, R] of Object.entries(RICH)) [...R.goods, ...(R.more || [])].forEach(g => { FROM[g] = w; });
-  if (STOCK) Object.assign(FROM, STOCK.HOME);
+  if (WILD) Object.assign(FROM, WILD.HOME); if (STOCK) Object.assign(FROM, STOCK.HOME);
   for (const [g, d] of Object.entries(GOODS)) { G.GOODS[g] = [d[0], d[2]]; Object.defineProperty(ECO.HOW, g, { enumerable: true, configurable: true, get: () => GOODS[g][3] }); if (FROM[g]) ECO.WHERE[g] = FROM[g]; }
   const oldMade = ECO.whereMade; ECO.whereMade = g => FROM[g] ? `${worldName(FROM[g])}, ${starName(FROM[g]).replace(/^The /, 'the ')}` : oldMade(g);
-  const lean = Object.keys(SEC.worlds).filter(w => !RICH[w] && !/^g[234]\d/.test(w)).sort();
+  const lean = Object.keys(SEC.worlds).filter(w => !RICH[w] && !/^g[2345]\d/.test(w)).sort();
   const strikeAt = t => { const n = Math.floor(t / 240), r = G.rng(G.hash('strike' + n)), w = lean[Math.floor(r() * lean.length)]; return { n, w, txt: STRIKE[Math.floor(r() * STRIKE.length)](G.GOODS[ECO.sig(w)][0]), end: (n + 1) * 240 }; };
   const buyersOf = g => Object.entries(GOODS[g][5]);
   // what each world pays for the rich goods. Fixed per town, like the other prices.

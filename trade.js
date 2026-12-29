@@ -46,7 +46,7 @@
   const sysAt = w => SEC.worlds[w] ? SEC.worlds[w].sys : (/^(g\d+)p\d+$/.exec(w) || [])[1] || 'calder', secAt = w => { const y = SEC.systems.find(s => s.id === sysAt(w)); return y ? y.sec || 'outer' : 'cluster'; };
   const daysOff = (w, v) => sysAt(w) === sysAt(v) ? 0 : root.RimChart.days(sysAt(w), sysAt(v));
   G.far = (w, g) => ECO.WHERE[g] ? 1 + STEEP * Math.max(0, daysOff(w, ECO.WHERE[g]) - 1) : 1;
-  const C = root.RimCore, X = root.RimStock, late = g => X && X.good(g) ? 2 : C && C.good(g) ? 1 : 0, inCore = w => /^g4\d/.test(w); // the Core Sector came last (core.js). What it added must not move the prices, the news and the gaps that a saved game already has
+  const C = root.RimCore, X = root.RimStock, A5 = root.RimAcres, late = g => A5 && A5.good(g) ? 3 : X && X.good(g) ? 2 : C && C.good(g) ? 1 : 0, inCore = w => /^g[45]\d/.test(w); // the Core Sector came last (core.js). What it added must not move the prices, the news and the gaps that a saved game already has
   const plain = G.trade; let RARE = null;
   function rare() { // { town: [goods] }
     if (RARE) return RARE; RARE = {}; const T = Object.values(SEC.places).filter(p => !G.KINDS[p.kind].dark && SEC.worlds[p.world]), secs = [...new Set(T.map(p => secAt(p.world)))], want = {};

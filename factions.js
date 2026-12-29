@@ -97,13 +97,13 @@
 
     /* ================================================================ the first day: who gets what */
     const LV = () => X() ? X().left() : {}, told = k => !!(X() && X().how(k)), sel = () => ((S().sel || {}).f || {}), win = () => ((S().win || {}).f || {}), own = w => !!(a.trust && a.trust() && a.trust().owns(w)) || !!(a.settle && a.settle() && a.settle().at(w));
-    const sector = w => { const m = /^g(\d+)p/.exec(w), n = m ? +m[1] : -1; return n < 0 ? 'calder' : n < 20 ? 'wayfarer' : n < 30 ? 'selvage' : n < 40 ? 'windfall' : 'core'; };
+    const sector = w => { const m = /^g(\d+)p/.exec(w), n = m ? +m[1] : -1; return n < 0 ? 'calder' : n < 20 ? 'wayfarer' : n < 30 ? 'selvage' : n < 40 ? 'windfall' : n < 50 ? 'core' : 'acres'; };
     const peopled = () => Object.keys(a.worlds()).filter(w => w !== 'reach' ? towns(w).length > 0 : true);
     const FIVE = ['g40p2', 'g40p3', 'g40p4', 'g42p0', 'g43p1']; // the worlds that a small Core has kept
     function first(w) {
       if (own(w)) return 'you'; const L = LV(), s = sector(w), r = Math.random(), P1 = pikeOn(), boss = rule() === 'pike' ? .15 : 0;
       if (s === 'calder') return { brannock: 'free', pell: L.pell || S().seen.strike ? 'free' : 'pike', reach: 'pike', hob: L.hob || told('rusk') ? 'free' : '', hollin: met('kesh') ? 'free' : '' }[w] || '';
-      if (s === 'selvage') return 'gate';
+      if (s === 'selvage') return 'gate'; if (s === 'acres') return ''; // Far Acres belongs to nobody (acres.js)
       if (s === 'core') return line() ? FIVE.includes(w) ? 'core' : '' : w === 'g44p1' ? '' : w === 'g40p2' ? told('naples') ? 'free' : 'core' : w === 'g43p1' ? told('school') ? 'free' : 'core' : w === 'g41p0' ? '' : ['g40p3', 'g40p4', 'g42p0'].includes(w) || r < .6 ? 'core' : '';
       if (s === 'windfall') return w === 'g31p2' && win().strike === 'windows' ? 'free' : ['g35p1', 'g30p1', 'g34p1'].includes(w) ? '' : 'pike';
       if (L[w]) return 'free'; if (towns(w).some(t => a.post(t))) return r < .8 ? 'core' : '';

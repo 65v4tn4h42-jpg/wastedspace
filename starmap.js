@@ -20,7 +20,7 @@
     while (rest.length) { let b = null; for (const p of inn) for (const q of rest) if (!b || dist(p, q) < b[2]) b = [p, q, dist(p, q)]; LANES.outer.push([b[0], b[1]]); inn.push(b[1]); rest.splice(rest.indexOf(b[1]), 1); } }
   // One lane leads into each sector past Wayfarer (selvage.js, windfall.js). It joins the two nearest stars. The Core Sector (core.js) hangs on Wick, on the other side of Tamber.
   const GATE = {};
-  for (const sec of ['selvage', 'windfall', 'core']) {
+  for (const sec of ['selvage', 'windfall', 'core', 'acres']) {
     const IN = SEC.systems.filter(s => s.sec === sec); if (!IN.length) continue;
     const [near, door] = (sec === 'core' ? [{ id: 'wick' }] : OUT).flatMap(a => IN.map(b => [a.id, b.id])).sort((p, q) => dist(...p) - dist(...q))[0];
     GATE[sec] = door; GATE['back' + sec] = near; LANES[sec === 'core' ? 'cluster' : 'outer'].push([near, door]); LANES[sec] = [[near, door]];
@@ -169,7 +169,7 @@
     // John, 2026-12-28: under each star, the planets people live on and one dot for each settlement. The number is the one the planet's own page shows.
     // Worlds in Wick and Sallow can't be landed on: their pages give no number, except Tinder's, so the others have no dots.
     const HOMES = { wick: [['Harrow', 0], ['Tinder', 2], ['Moss', 0], ['Lark', 0]], sallow: [['Lowmoor', 0], ['Fallow', 0], ['Reed', 0]] };
-    const homes = id => { const l = HOMES[id] || g.settled(id); return l.length ? `<small class="wl ${l.length > 4 ? 'two' : ''}">${l.map(([t, k, w]) => `<span>${w && g.sides && g.sides() && g.sides().mark(w) ? `<i class="sddot" style="--c:${g.sides().mark(w).col}"></i>` : ''}${t}${k ? `<i aria-label="${k} settlement${k > 1 ? 's' : ''}">${'<u></u>'.repeat(k)}</i>` : ''}</span>`).join('')}</small>` : ''; };
+    const homes = id => { const far = root.RimAcres && root.RimAcres.is(id) ? root.RimAcres.wild.filter(w => w.startsWith(id + 'p') && !((((g.S.stl || {}).w || {})[w] || {}).on)) : [], fn = far.map(w => root.RimAcres.WILD[w].name), l = [...(HOMES[id] || g.settled(id)).filter(x => !fn.includes(x[0])), ...fn.map(n => [n, 0])]; /* empty planets that you could live on, without a dot */ return l.length ? `<small class="wl ${l.length > 4 ? 'two' : ''}">${l.map(([t, k, w]) => `<span>${w && g.sides && g.sides() && g.sides().mark(w) ? `<i class="sddot" style="--c:${g.sides().mark(w).col}"></i>` : ''}${t}${k ? `<i aria-label="${k} settlement${k > 1 ? 's' : ''}">${'<u></u>'.repeat(k)}</i>` : ''}</span>`).join('')}</small>` : ''; };
     const rowTime = a => a.here ? 'You are here' : `${a.days} d<em>${lyT(a.ly)} ly</em>`;
     function render(level) {
       const box = $('#mapPins'), n = cur, sel = g.sel;
