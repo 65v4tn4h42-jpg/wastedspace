@@ -10,7 +10,7 @@
   root.RimTrust = a => {
     const S = () => a.S, D = 24, K = a.contacts, { card, say, ring, firstOf: first } = K, { note, travel, alert, mood, chance, roll, check, sk, CREW, SEC, GEN, WORLDS, PLACES, gName, cap, good, A, sec, row } = a;
     const CLOSE = 4, INTIMATE = 10, HEIR = 14, pick = l => l[Math.floor(Math.random() * l.length)], r10 = n => Math.round(n / 10) * 10, clamp = (v, x, y) => Math.max(x, Math.min(y, v));
-    const st = () => { const s = S(); if (!s.tr) s.tr = {}; const t = s.tr; for (const k of ['b', 'at', 'cap', 'eve', 'sh', 'w', 'big', 'gift', 'left']) t[k] = t[k] || {}; if (!t.on) { t.on = 1; for (const id in s.res) if (s.res[id].att >= 3 && K.isContact(id)) t.b[id] = 2 + Math.max(0, (K.st().c[id] || {}).fav || 0); } return t; };
+    const st = () => { const s = S(); if (!s.tr) s.tr = {}; const t = s.tr; for (const k of ['b', 'at', 'cap', 'eve', 'sh', 'w', 'big', 'gift', 'left', 'wm', 'tk', 'gv', 'jb', 'f']) t[k] = t[k] || {}; if (!t.on) { t.on = 1; for (const id in s.res) if (s.res[id].att >= 3 && K.isContact(id)) t.b[id] = 2 + Math.max(0, (K.st().c[id] || {}).fav || 0); } return t; };
     const R = id => S().res[id], nm = id => R(id).name, noCore = () => !!(root.RimCore && !root.RimCore.lawful('')), kind = id => { const k = K.kindOf(id); return k === 'was' ? 'friend' : k; }, aboard = i => a.life().aboard(i) && !(S().crew[i] || {}).gone, M3 = u => Math.round(u * 10);
     const bond = id => st().b[id] || 0, close = id => !R(id) || R(id).att < 1 ? 0 : bond(id) >= INTIMATE ? 2 : bond(id) >= CLOSE ? 1 : 0;
     const word = id => ['', 'Close', 'Intimate'][close(id)] || a.attWord(R(id).att);
@@ -46,7 +46,7 @@
     const MORE = ['You talk until very late. Nothing important is said, and you both enjoy it.', 'You eat together and do the dishes together. It\'s good to be in a house that doesn\'t move.', 'They had a bad week, and they tell you all about it. By the end they\'re laughing.', 'You fall asleep in their best chair. They put a blanket on you.'];
     // The evenings are written with "they". For people whose sex the story gives, the words outside quotes are changed.
     const HE = 'cassian cade pike dace vask daws bel teo gage crane holloway pim rusk'.split(' '), SHE = 'dessa ruth posy delphine tull corwin hesper marn kesh arden ona mae hale ostry quill nell fen lettice judith'.split(' ');
-    const VERB = { wash: 'washes', teach: 'teaches', have: 'has', put: 'puts', are: 'is', say: 'says', tell: 'tells', cook: 'cooks', show: 'shows', take: 'takes', give: 'gives', ask: 'asks', read: 'reads', sing: 'sings', sit: 'sits', cheat: 'cheats', notice: 'notices', stop: 'stops', win: 'wins', let: 'lets', finish: 'finishes', laugh: 'laughs', pay: 'pays', know: 'knows', don: 'doesn' };
+    const VERB = { wash: 'washes', teach: 'teaches', have: 'has', put: 'puts', are: 'is', say: 'says', tell: 'tells', cook: 'cooks', show: 'shows', take: 'takes', give: 'gives', ask: 'asks', read: 'reads', sing: 'sings', sit: 'sits', cheat: 'cheats', notice: 'notices', stop: 'stops', win: 'wins', let: 'lets', finish: 'finishes', laugh: 'laughs', pay: 'pays', know: 'knows', don: 'doesn', hold: 'holds', open: 'opens', drink: 'drinks', write: 'writes', look: 'looks', sleep: 'sleeps' };
     const tell1 = (id, t) => { const m = HE.includes(id) ? ['he', 'him', 'his'] : SHE.includes(id) ? ['she', 'her', 'her'] : null; if (!m) return t; const C = (w, x) => w[0] === w[0].toUpperCase() ? cap(x) : x;
       return t.split(/("[^"]*")/).map(x => x[0] === '"' ? x : x.replace(/\b([Tt]hey)('re|'ve)?( (?:\w+))?/g, (_, w, s, v) => C(w, m[0]) + (s ? '\'s' : '') + (v ? ' ' + (!s && VERB[v.slice(1)] || v.slice(1)) : '')).replace(/\b[Tt]hem\b/g, w => C(w, m[1])).replace(/\b[Tt]heir\b/g, w => C(w, m[2]))).join(''); };
     const live = id => K.lag(id) === 0 && !S().flight;
@@ -72,6 +72,58 @@
       const e = T().open({ x: 5.5, days: 24 }); if (e) { travel(`${nm(id)} told us: ${T().gapTxt(e)}`); return `"I asked around for you. ${cap(e.why)}. <em>${T().gapTxt(e)}.</em>"`; } return '"I\'ve asked everybody, and there\'s nothing this week. <em>I\'ll call you the moment I hear something.</em>"';
     }
     ASK.secret = { t: () => 'Ask what they\'ve heard, just for you', sub: () => 'Inside information', icon: 'eye', top: 1.4, cd: 144, when: id => close(id) >= 1, run: id => say(id, tell(id)) };
+
+    /* ------------------------------------- talk, honest work, small gifts */
+    // John, 2026-12-29: talking to people builds the relationship, and work completed with integrity is a large boost.
+    // Talk: counts once a day for each person, and three such days are one step. Work done on time and in full is two steps at once, and it is
+    // the quick way to become close. Work done late or badly counts no more than a talk. Gifts: some weeks somebody mentions a thing they need.
+    // Companies have no person in S.res, so their goodwill is t.f[name], and an honest job there counts 1. Friends and companies who trust you pay more.
+    const STEP = 3, isFirm = k => !R(k), NOBODY = ['No name given', 'A friend on Lantern Row'], firm = k => st().f[k] || 0, fresh = k => !(S().t - (st().tk[k] === undefined ? -99 : st().tk[k]) < 20);
+    const talks = k => !!k && fresh(k) && (isFirm(k) ? !NOBODY.includes(k) : R(k).att > -2 && !R(k).hand && !(K.isContact(k) && K.shutOf(k)));
+    function step(id, n, why) { const t = st(), w = word(id); t.wm[id] = (t.wm[id] || 0) + n; if (t.wm[id] < STEP) return note(`${first(id)} · ${why || 'a good talk'}`, 'p'); t.wm[id] -= STEP; K.att(id, 1); note(`${first(id)} · ${word(id) === w ? 'likes you more' : word(id)}`, 'p'); }
+    function warm(k, n = 1) { if (!talks(k)) return 0; const t = st(); t.tk[k] = S().t; if (isFirm(k)) t.f[k] = firm(k) + n / 4; else step(k, n); return 1; }
+    function work(k, o = {}) { // o.late, o.less: the client got less than they asked for, or somebody looked where they shouldn't
+      if (!k || NOBODY.includes(k)) return ''; const t = st(), bad = o.late || o.less; if (isFirm(k)) { t.f[k] = firm(k) + (bad ? .25 : 1); return bad ? '' : ` <em>${pick(DONE)}</em>`; }
+      if (bad) { step(k, 1, 'likes you a little more'); return ''; } const was = R(k).att, w = word(k); t.jb[k] = (t.jb[k] || 0) + 1; K.att(k, 2); if (was >= 2) add(k, 2, 1); note(`${first(k)} · ${word(k) === w ? 'trusts you more' : word(k)}`, 'p'); return ` <em>${pick(DONE)}</em>`;
+    }
+    const DONE = ['It was on time, and nothing was missing. They\'ll remember that.', 'You did exactly what you said you would. People talk about that here.', 'Everything arrived the way you promised. They\'ll ask for you again.'];
+    const extra = k => !k ? 0 : isFirm(k) ? (n => n >= 6 ? .15 : n >= 3 ? .1 : n >= 1 ? .05 : 0)(firm(k)) : close(k) ? .1 + close(k) * .05 : R(k).att >= 3 ? .1 : R(k).att === 2 ? .05 : 0; // what they add to the pay for a job
+    const cheat = k => R(k) && R(k).att >= 2 ? 20 : 65; // how often somebody who lies about pay really does it to you
+
+    // What somebody mentions while you talk. cr: what it costs. h: hours instead, only face to face. in: only these kinds of people.
+    const WISH = [
+      { q: '"It\'s my birthday today. Nobody here has remembered, and I\'m not going to tell them."', b: 'Buy a good bottle', cr: 90, r: '"For me? You didn\'t have to do that." The bottle gets opened there and then, and you get the first glass.' },
+      { q: '"The heating has been broken for a week. The man who mends it wants to be paid first."', b: 'Pay the man', cr: 160, r: '"I\'ll pay you back," they say. You tell them not to worry about it. By the evening it\'s warm in there.' },
+      { q: '"My boots have a hole in them. I keep saying that I\'ll buy new ones, and then I buy something for somebody else."', b: 'Buy new boots', cr: 120, r: '"They fit," they say. "How did you know my size?" You guessed.' },
+      { q: '"My mother is ill. She\'s two days from here, and I can\'t afford the trip."', b: 'Pay for the trip', cr: 300, r: 'They don\'t say anything for a moment. "I\'ll go tomorrow," they say. "Thank you. I mean it."' },
+      { q: '"The school wants a stove before winter. We\'ve collected half the money."', b: 'Pay the other half', cr: 380, r: '"The children will want to write you a letter," they say. "I\'m sorry. There are thirty-one of them."' },
+      { q: '"I haven\'t had real coffee for a year. I dream about it."', b: 'Find some real coffee', cr: 110, r: 'They hold the cup under their nose for a long time before they drink it. "Don\'t talk to me for five minutes," they say.' },
+      { q: '"We lost a man last week. We\'re collecting for his wife."', b: 'Put something in the box', cr: 250, r: '"You didn\'t even know him," they say. They write your name in the book next to the others.' },
+      { q: '"Everybody\'s off sick, and I\'ve still got forty crates to move."', b: 'Help move the crates', h: 3, r: 'It takes three hours, and your back hurts. "Nobody who comes here in a ship has ever done that," they say.' },
+      { q: '"The roof leaks over my desk. I\'ve got the wood. I just can\'t hold it up and nail it at the same time."', b: 'Hold the wood', h: 2, r: 'It takes two hours and a lot of swearing. The roof doesn\'t leak any more.' },
+      { q: '"I haven\'t sat down since five o\'clock this morning."', b: 'Take over for a while', h: 2, r: 'They sleep for two hours in the back room. You only get three things wrong. "Four," they say, when they\'ve looked.' },
+      { in: ['core'], q: '"I\'m not allowed to accept gifts. I\'m allowed to have lunch."', b: 'Pay for lunch', cr: 200, r: 'It\'s a very good lunch. "This wasn\'t a gift," they say. "It was lunch." They look pleased.' },
+      { in: ['fix'], q: '"Somebody I owe is standing outside. He says he\'ll wait."', b: 'Pay him', cr: 400, r: 'He counts it and leaves. "I don\'t forget things like that," they say. "Not the good ones either."' },
+      { in: ['farm'], q: '"One of the animals has a bad leg, and the vet wants money before he\'ll even look."', b: 'Pay the vet', cr: 180, r: '"She\'s standing up again," they say. "You should see her. She\'s eating the fence."' },
+      { in: ['heal'], q: '"We\'re washing the same bandages three times. I\'ve stopped telling the patients."', b: 'Buy clean bandages', cr: 220, r: 'They open the box and look inside, and then they sit down on it. "That\'s two months," they say.' },
+      { in: ['yard', 'works', 'fuel'], q: '"The kettle on the night shift blew up. They\'re all in a terrible mood."', b: 'Buy a new kettle', cr: 100, r: '"They\'ve named it after your ship," they tell you.' },
+    ];
+    const week = () => Math.floor(S().t / 144);
+    function wish(k, near) { // about one week in three, and never within twelve days of the last gift
+      if (!k || S().t - (st().gv[k] || -999) < 12 * D || (isFirm(k) ? NOBODY.includes(k) : R(k).att <= -2 || R(k).hand || ['guest', 'friend'].includes(kind(k)) || ['father', 'pim'].includes(k))) return null;
+      const h = Math.abs(GEN.hash(k + '~' + week())); if ((h >>> 5) % 3) return null; const u = st().gv[k + '~'] || [], c = isFirm(k) ? '' : kind(k), l = WISH.filter(w => (near || !w.h) && (!w.in || w.in.includes(c)) && !u.includes(w.b)); return l.length ? l[(h >>> 9) % l.length] : null;
+    }
+    function give(k, w) { const t = st(); t.gv[k] = S().t; t.gv[k + '~'] = [...(t.gv[k + '~'] || []), w.b]; if (w.cr) a.money(-w.cr); if (w.h) a.hours(w.h); if (isFirm(k)) t.f[k] = firm(k) + .5; else { const o = word(k); K.att(k, 1); note(`${first(k)} · ${word(k) === o ? 'likes you more' : word(k)}`, 'p'); } travel(`${w.b}: a favor for ${isFirm(k) ? k : nm(k)}`); return isFirm(k) ? w.r : tell1(k, w.r); }
+    const giveOpt = (k, w, then) => ({ t: w.b, sub: w.h ? `${w.h} h` : 'A gift', icon: w.h ? 'talk' : 'heart', cost: w.cr ? `${w.cr} cr` : '', dis: !!w.cr && S().credits < w.cr, fn: () => then(give(k, w)) });
+    // A talk with a person. back: where it goes afterwards in a town. On a call there is a Back button already.
+    function chat(id, txt, back) {
+      const near = !!back, w = near || live(id) ? wish(id, near) : null, end = t => near ? a.outcome({ who: [{ id }], name: nm(id), sub: R(id).role, txt: t, then: back }) : say(id, t); warm(id); if (!w) return end(txt || '"There isn\'t much news. <em>But it\'s good to talk to somebody.</em>"');
+      card({ who: [{ id }], name: nm(id), sub: R(id).role, close: near, q: txt ? `${txt} You ask how things are otherwise. ${w.q}` : w.q, opts: [giveOpt(id, w, end), { t: 'Wish them well', fn: near ? back : () => end('"Thanks for listening," they say. "It was nice to talk."') }] });
+    }
+    // The button for somebody you are standing in front of. Nothing once you have talked today.
+    const talkOpt = (id, back) => talks(id) ? [{ t: 'Talk for a while', sub: '1 h', icon: 'talk', fn: () => { a.meet(id); a.hours(1); chat(id, K.WORDS.next(id), back); } }] : [];
+    const SMALL = ['It\'s quiet today. I like it when it\'s quiet, but not for too long.', 'I started here for one summer. That was eleven years ago.', 'You\'d be surprised how many captains never ask me anything. They just want the money.', 'My sister wants me to move to a bigger town. I tell her that I\'d miss the noise of the ships.', 'We had four crews last month who said yes and never came. I don\'t understand people like that.', 'I had soup for breakfast. That\'s how my week is going.', 'I\'ve never been up there, you know. In a ship. I get dizzy on a ladder.', 'The new clerk can\'t spell. Yesterday we sent somebody forty crates of "lamb".'];
+    const small = k => `${SMALL[Math.abs(GEN.hash(k + Math.floor(S().t / 24))) % SMALL.length]}`;
 
     /* ------------------------------------------- a share in what they do */
     const BIZ = { trade: 'the business', yard: 'the yard', works: 'the works', farm: 'the farm', fuel: 'the fuel station', fix: 'my business, and you don\'t want to know what it is', heal: 'the clinic', keeper: '', core: '' }, RATE = .1;
@@ -180,11 +232,11 @@
       if (t.tell === undefined) t.tell = s.t + 5 * D; if (s.t >= t.tell && best.length) { t.tell = s.t + (8 + Math.floor(Math.random() * 5)) * D; return ring({ id: pick(best), k: 'tell' }); }
     }
     const pins = p => [...(st().dig && st().dig.p === p ? [{ t: DIG[st().dig.k].pin, hotIf: () => true, fn: openDig }] : []), ...(owns(a.worldOf(p)) && towns(a.worldOf(p))[0].id === p ? [{ t: 'Your office', hotIf: () => L(a.worldOf(p)).g >= 1, fn: () => office(a.worldOf(p), a.hub) }] : [])];
-    const page = id => R(id).att >= 2 || bond(id) ? row('Closeness', `<span class="cclose">${'♥'.repeat(Math.min(10, Math.floor(bond(id))))}<span class="mute">${'♡'.repeat(Math.max(0, 10 - Math.floor(bond(id))))}</span></span>`) + (close(id) < 2 ? '<p class="mute">Evenings together, presents, and helping when they ask bring you closer.</p>' : '') : '';
+    const page = id => (R(id).att < 2 && R(id).att > -3 && !bond(id) && kind(id) !== 'guest' ? row('Getting closer', `<span class="cclose">${'●'.repeat(st().wm[id] || 0)}<span class="mute">${'○'.repeat(Math.max(0, STEP - (st().wm[id] || 0)))}</span></span>`) + '<p class="mute">Talking helps a little, once a day. A job done on time and in full helps a lot.</p>' : '') + (extra(id) ? row('Pays you', `${Math.round(extra(id) * 100)}% more for a job`) : '') + (R(id).att >= 2 || bond(id) ? row('Closeness', `<span class="cclose">${'♥'.repeat(Math.min(10, Math.floor(bond(id))))}<span class="mute">${'♡'.repeat(Math.max(0, 10 - Math.floor(bond(id))))}</span></span>`) + (close(id) < 2 ? '<p class="mute">Honest work brings you closer fastest. Evenings together, presents and talking help too.</p>' : '') : '');
     const list = () => lands().map(w => ({ n: W(w), c: 1, d: `${ADR.of(w, { up: 1 })}<br>${income(w)} cr a week. ${moodW(L(w).mood)}.`, act: A('land:' + w, 'Run it ▸') }));
     const planet = w => owns(w) ? `<p class="lown">${A('land:' + w, 'This world is yours. Run it ▸')}</p>` : '';
     const HI = ['"It\'s you! I was hoping you\'d call."', '"Hello, you. Are you eating properly?"', '"Good. I was just thinking about you."'];
-    const brief = id => { const c = close(id), w = lands().filter(w => boss(w) === id || L(w).from === id); return (c === 2 ? 'You and the captain are intimate friends. You trust them completely, you are warm and open, and you tell them things you tell nobody else.' : c === 1 ? 'You and the captain are close friends, and you talk openly.' : '') + (w.length ? ` The captain owns the planet ${W(w[0])}${L(w[0]).from === id ? ', because you gave it to them' : ', where you run the town for them'}.` : ''); };
-    return { on, town, add, bond, close, word, mark, page, INTEL, EVE, DIG, EV, LANDS, BIG, lands, owns, lose, feel, take, office, income, daily, pins, list, planet, st, brief, tell, hello: id => close(id) === 2 ? pick(HI) : '' };
+    const brief = id => { const c = close(id), w = lands().filter(w => boss(w) === id || L(w).from === id); return (c === 2 ? 'You and the captain are intimate friends. You trust them completely, you are warm and open, and you tell them things you tell nobody else.' : c === 1 ? 'You and the captain are close friends, and you talk openly.' : '') + (st().jb[id] ? ` The captain has finished ${st().jb[id]} job${st().jb[id] > 1 ? 's' : ''} for you, on time and in full, and you respect that.` : '') + (w.length ? ` The captain owns the planet ${W(w[0])}${L(w[0]).from === id ? ', because you gave it to them' : ', where you run the town for them'}.` : ''); };
+    return { warm, work, more: extra, cheat, wish, giveOpt, chat, talkOpt, talks, small, WISH, firm, on, town, add, bond, close, word, mark, page, INTEL, EVE, DIG, EV, LANDS, BIG, lands, owns, lose, feel, take, office, income, daily, pins, list, planet, st, brief, tell, hello: id => close(id) === 2 ? pick(HI) : '' };
   };
 })(window);

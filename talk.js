@@ -144,8 +144,8 @@ feel: -1, 0 or 1, only if what the captain just said truly changed how you feel.
       finally { me.busy = false; el.classList.remove('wait'); if (el.isConnected && !me.ended) inp.focus({ preventScroll: true }); }
     }
     function effects(m, last) {
-      const f = cl(Math.round(+m.feel || 0), -1, 1); // one step a call at most, and warmth only every other day
-      if (f && !me.felt && (f < 0 || s.t >= (c.warmT || 0))) { me.felt = 1; if (f > 0) c.warmT = s.t + 48; if (f < 0 || r.att < 3) { api.att(id, f); line('sys', f > 0 ? 'They warm to you.' : 'They didn\'t like that.'); } }
+      const f = cl(Math.round(+m.feel || 0), -1, 1); // one step a call at most, and warmth once a day: a good open talk is two thirds of a step, see trust.js
+      if (f && !me.felt && (f < 0 || s.t >= (c.warmT || 0))) { me.felt = 1; if (f > 0) { c.warmT = s.t + 20; if (api.warm(id)) line('sys', 'They warm to you.'); } else { api.att(id, f); line('sys', 'They didn\'t like that.'); } }
       if (+m.told === 1 && r.att >= 2 && !c.told) { c.told = 1; api.meet(id, sheet(id).secret.replace(/\.$/, '')); line('sys', 'They haven\'t told anybody else about this.'); }
       if (sheet(id).leak && ['where', 'cargo'].includes(m.leak) && !me.leaked) { me.leaked = 1; api.leak(id, m.leak); line('sys', 'You can hear them writing that down.'); }
       if (+m.after === 1 && !me.helped) { me.helped = 1; c.after = (c.after || 0) + 1; if (c.after >= 3) { c.after = 0; api.favour(id, 1); line('sys', 'They owe you for this.'); } }

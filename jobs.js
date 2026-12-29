@@ -9,6 +9,7 @@ window.RimJobs = api => {
   const S = () => api.S, D = 24, FUEL_CR = 12, pick = a => a[Math.floor(Math.random() * a.length)], rnd = (a, b) => a + Math.random() * (b - a), r10 = n => Math.round(n / 10) * 10, one = n => +n.toFixed(1);
   const st = () => S().board = S().board || { offers: [], next: S().t, at: -1, n: 0, past: 0 };
   const find = id => S().jobs.find(j => j.id === id) || st().offers.find(j => j.id === id);
+  const trust = () => api.trust && api.trust() || { more: () => 0, work: () => '', cheat: () => 65, warm: () => 0, talks: () => false, wish: () => null };
   const plain = s => String(s).replace(/<[^>]+>/g, '');
 
   /* ------------------------------------------------------------ who has work */
@@ -129,7 +130,7 @@ window.RimJobs = api => {
   const id = () => 'b' + S().t + 'n' + (++st().n);
   function price(stops, n, plus, sealed) { plainShip = 1; const from = worldOf(stops[0].p), e = route(stops, from); plainShip = 0; const T = [1, 1, 1.15, 1.4, 1.75][Math.min(4, n)]; return r10((280 + e.h / 24 * 130 + e.f * FUEL_CR + (stops.length - 1) * 120 + (plus || 0)) * T); }
   function seal(j) { // the last sums on a new offer
-    const T = TPL[j.r.x], e = route(j.r.stops), n = threat(j).n; if (!j.pay) j.pay = price(j.r.stops, n); j.r.days = j.r.days || Math.ceil(e.h / 24 * 1.6) + 4; j.st = 'new'; j.t = S().t; j.exp = S().t + Math.round(rnd(3, 5.5) * D);
+    const T = TPL[j.r.x], e = route(j.r.stops), n = threat(j).n; if (!j.pay) { j.plus = trust().more(j.by); j.pay = r10(price(j.r.stops, n) * (1 + j.plus)); } j.r.days = j.r.days || Math.ceil(e.h / 24 * 1.6) + 4; j.st = 'new'; j.t = S().t; j.exp = S().t + Math.round(rnd(3, 5.5) * D);
     const m = j.r.stops.length - 1; if (m > 1) j.r.stops.forEach((s, i) => { s.cut = i < m ? r10(j.pay * .4 / m) : 0; });
     return j;
   }
@@ -141,7 +142,7 @@ window.RimJobs = api => {
   function fromTown(p) { // the work a generated town is already offering, heard over the radio
     const o = gJob(p); if (!o || !api.jobKey) return null; const key = p + ':' + o.bucket; if (all().some(j => j.key === key)) return null;
     const w = SEC.places[p].who, to = PLACES[o.to].name, n = { cargo: gName(o.good), sealed: 'a sealed crate', rider: api.RIDERS[o.rider][0] }[o.k];
-    const j = { id: id(), key, bucket: o.bucket, from: w, pay: o.pay, short: { cargo: `${cap(n)} to ${to}`, rider: `Passenger to ${to}`, sealed: `Sealed crate to ${to}` }[o.k], q: { cargo: `${M3(o.t)}\u2060 cubic meters of ${n}. It's all legal.`, rider: `One passenger: ${n}.`, sealed: 'One crate. Don\'t open it, and don\'t let the Core open it.' }[o.k],
+    const j = { id: id(), key, bucket: o.bucket, from: w, pay: o.pay, plus: o.plus, short: { cargo: `${cap(n)} to ${to}`, rider: `Passenger to ${to}`, sealed: `Sealed crate to ${to}` }[o.k], q: { cargo: `${M3(o.t)}\u2060 cubic meters of ${n}. It's all legal.`, rider: `One passenger: ${n}.`, sealed: 'One crate. Don\'t open it, and don\'t let the Core open it.' }[o.k],
       r: { x: 'haul', home: p, sealed: o.k === 'sealed' ? 1 : 0, cargo: n, rider: o.k === 'rider' ? o.rider : null, stops: [{ p, a: o.k === 'rider' ? 'Pick up the passenger' : `Load ${n}`, t: o.t, x: 'load', first: 1, ...(o.k === 'rider' ? { who: 1 } : {}) }, { p: o.to, a: 'Deliver', t: -o.t, x: 'end', ...(o.k === 'rider' ? { who: -1 } : {}) }] } };
     return seal(j);
   }
@@ -208,12 +209,12 @@ window.RimJobs = api => {
   }
   function finish(j, s, o) {
     s.done = 1; s.on = S().t; sync(j); const left = j.r.stops.some(x => !x.done); let txt = o.txt;
-    if (o.cut) j.pay = Math.max(0, j.pay + o.cut);
+    if (o.cut < 0) j.r.less = 1; if (o.cut) j.pay = Math.max(0, j.pay + o.cut);
     if (left) { if (s.cut) { money(s.cut); j.r.got = (j.r.got || 0) + s.cut; } }
     else {
       const late = S().t > j.r.due, P = isG(j.r.home) && j.from ? SEC.people[j.from] : null; let rest = Math.max(0, j.pay - (j.r.got || 0)); if (late) rest = Math.round(rest / 2);
-      j.done = 1; if (P && P.liar && roll(65)) { rest = Math.round(rest * .3); meet(j.from, 'Lied about the pay'); att(j.from, -2); mood('J', -4); txt += ` <em>They've paid you less than they promised. ${client(j)} never meant to pay it all.</em>`; }
-      else { if (j.from) att(j.from, 1); good(s.p, 1); if (late) txt += ' <em>You\'re late, so they only pay half of what was left.</em>'; }
+      j.done = 1; if (P && P.liar && roll(trust().cheat(j.from))) { rest = Math.round(rest * .3); meet(j.from, 'Lied about the pay'); att(j.from, -2); mood('J', -4); txt += ` <em>They've paid you less than they promised. ${client(j)} never meant to pay it all.</em>`; }
+      else { good(s.p, 1); const w = trust().work(j.from || j.by, { late, less: j.r.less }); txt += w; if (late) txt += ' <em>You\'re late, so they only pay half of what was left.</em>'; }
       money(rest); j.r.got = (j.r.got || 0) + rest; j.status = `Finished${late ? ' late' : ''}. Paid ${j.r.got} cr`; markNew('JOBS');
     }
     travel(left ? `${s.a} at ${PLACES[s.p].name}. ${tally(j)} done` : `Finished: ${j.short}`); return txt;
@@ -303,7 +304,7 @@ window.RimJobs = api => {
       crate: (j, s, go) => go({ txt: 'You use the key to open a locker, and take out the crate. Nobody else is there.' }),
       swap: (j, s, go) => ask(j, 'They take your crate and give you another one. It looks exactly the same. <em>"It\'s lighter than the first one,"</em> says the woman. "Don\'t ask why."', [
         { t: 'Don\'t ask', go, win: { txt: '"Good," she says. She turns off the lamp and leaves.' } },
-        { t: 'Look inside it', need: ['T'], odds: od('T', 'Jury-rig'), say: 'jury-rig', re: { T: 1, S: -1 }, go, win: () => { S().crates++; note('+1 crate', 'p'); mood('S', -3); return { txt: 'It\'s full of letters, thousands of them, all sent to the same address and all returned. There are good spare parts underneath, to add weight. Tobiah keeps those and puts in stones instead.' }; }, lose: () => { mood('S', -4); return { cut: -r10(j.pay * .25), txt: 'You tear the seal, and she notices. She calmly takes a quarter off your pay.' }; } }]),
+        { t: 'Look inside it', need: ['T'], odds: od('T', 'Jury-rig'), say: 'jury-rig', re: { T: 1, S: -1 }, go, win: () => { j.r.less = 1; S().crates++; note('+1 crate', 'p'); mood('S', -3); return { txt: 'It\'s full of letters, thousands of them, all sent to the same address and all returned. There are good spare parts underneath, to add weight. Tobiah keeps those and puts in stones instead.' }; }, lose: () => { mood('S', -4); return { cut: -r10(j.pay * .25), txt: 'You tear the seal, and she notices. She calmly takes a quarter off your pay.' }; } }]),
       drop: (j, s, go) => go({ txt: 'A man signs for it with a cross. As you leave, you hear him put it down in the next room. <em>There must be a lot more of them in there.</em>' }),
     },
   };
@@ -449,15 +450,16 @@ window.RimJobs = api => {
       ['who', 'Who do we meet at the end?', `${meetAt} will meet you in ${at}.`],
       ['pay', 'When do we get paid?', liar ? `You'll get your ${j.pay} cr. Don't you trust me?` : cut ? `You get ${cut} cr of it along the way, and the other ${j.pay - cut} cr at the end.` : `You get all ${j.pay} cr when it's delivered.`]];
   }
-  function contact(i, how, back, last) { // how: 'call' answers at once, 'mail' answers later in the feed
+  function contact(i, how, back, last, wish) { // how: 'call' answers at once, 'mail' answers later in the feed
     const j = find(i), c = j && clientOf(j); if (!c) return; if (mute(j) || (!j.r && S().dark)) return alert('Turn the ID on to call', 3000);
-    const L = questions(j), known = c.id && api.isContact(c.id); if (!L.length) return known && api.callContact(c.id);
+    const T = trust(), who = j.from || j.by, L = questions(j), known = c.id && api.isContact(c.id); if (!L.length) return known && api.callContact(c.id);
     const h = lag(c.place) || 1, mail = how === 'mail' || lag(c.place) > 0, qa = j.qa || {}, wait = st().ask || [], head = s => `<div class="who"><div class="face npc pic" style="--p:100;background-image:url('${c.img}');background-size:cover;background-position:50% 20%"></div><div class="nm"><b>${c.name}</b>${s}</div></div>`;
     if (!mail) api.snd.click();
     card({ call: mail ? null : {}, leave: 1, name: c.name, line: mail ? 0 : 1, close: true, html: head(mail ? `Message · answer in about ${h} h` : `${j.from ? c.role : j.by} · live`), q: mail ? 'What do you want to ask?' : last ? `"${last}"` : '"Hello, captain. What do you want to know?"', opts: [
       ...L.map(([k, q, a]) => { const sent = wait.some(x => x.j === j.id && x.k === k); return { t: q, sub: sent ? 'Waiting for an answer' : qa[k] && qa[k] === a ? 'Asked' : '', dis: sent, fn: () => {
         if (mail) { (st().ask = st().ask || []).push({ j: j.id, k, q, a, from: c.name, short: j.short, due: S().t + h }); alert(`Message sent · answer in about ${h} h`, 3500); return back(); }
-        (j.qa = j.qa || {})[k] = a; contact(i, how, back, a); } }; }),
+        (j.qa = j.qa || {})[k] = a; trust().warm(who); contact(i, how, back, a); } }; }),
+      ...(!mail && !known && T.talks(who) ? [{ t: 'Talk for a while', icon: 'talk', fn: () => { T.warm(who); const w = T.wish(who); contact(i, how, back, T.small(who) + (w ? ' ' + w.q.replace(/^"|"$/g, '') : ''), w); } }] : []), ...(wish ? [T.giveOpt(who, wish, t => outcome({ name: c.name, txt: t, then: () => contact(i, how, back) }))] : []),
       ...(known ? [{ t: 'Talk about something else', off: 1, fn: () => api.callContact(c.id, () => contact(i, how, back, last)) }] : []), { t: 'Back', fn: back }] });
   }
   function mailbag() { // answers that have come in
@@ -498,14 +500,14 @@ window.RimJobs = api => {
   function offer(d) {
     const j = { st: 'read', ...d }, L = todo(j), e = L.length ? cost(j) : null, T = threat(j), here = L.every(s => S().phase === 'planet' && s.p === S().place);
     return `<div class="jo">${L.length > 1 ? '' : `<div class="jl2">${locate(j)}</div>`}${L.length > 1 ? stopsList(L, e, (_, n) => `<b>${n}</b>`) : ''}` +
-      `<div class="jot">${j.pay ? `<b>${payT(j)}</b>` : '<span>No pay</span>'}${!e ? '' : here ? '<span>No travel</span>' : `<span title="Total travel time">${CLOCK}${dur(e.h)}</span><span title="Total fuel" class="${e.f > S().fuel ? 'lo' : ''}">${ICO.fuel}${fuels(e)}</span>`}${dueLine(j)}</div>` +
+      `<div class="jot">${j.pay ? `<b>${payT(j)}</b>` : '<span>No pay</span>'}${!e ? '' : here ? '<span>No travel</span>' : `<span title="Total travel time">${CLOCK}${dur(e.h)}</span><span title="Total fuel" class="${e.f > S().fuel ? 'lo' : ''}">${ICO.fuel}${fuels(e)}</span>`}${dueLine(j)}</div>` + (j.plus ? `<p class="mute">${Math.round(j.plus * 100)}% more than usual, because they trust you.</p>` : '') +
       (e && !here && e.f > S().fuel ? `<p class="jn">You have ${Math.round(S().fuel)} m³ of fuel. Refuel on the way.</p>` : '') + (j.legs ? '' : sources(j, 1)) + `<div class="jor t${T.n}">${meter(T.n)}<span>${T.why.join('. ')}</span></div></div>`;
   }
   const btn = (k, j, t, c = '') => `<button class="jbtn ${c}" data-go="jb_${k}:${j.id}">${t}</button>`;
   // The pieces of a job's page. detail() puts them in one column, panel() on the hologram.
   const statusLine = j => { const s = state(j), R = j.r; return task(j) && s !== 'done' ? `<p class="jw task">${ask1(j) ? '? Something to find out' : '• Task, no pay'}</p>` : `<p class="jw ${s}">${MARK[s]} ${WORD[s]}${R && !j.gone && s !== 'done' && s !== 'on' ? ` · open until day ${day(j.exp)}` : ''}</p>${s === 'on' && R && R.stops.some(x => x.done) ? `<p class="jprog">${steps(j)}${tally(j)} done</p>` : ''}`; };
   const words = j => { const s = state(j); return (j.q ? `<p class="jq">"${j.q}"</p>` : '') + (s === 'done' ? '' : asked(j)) + ((!j.r && !(j.c && s === 'on')) || s === 'done' ? (t => t ? `<p>${t}${/[.?!]$/.test(t) ? '' : '.'}</p>` : '')(s === 'on' && dueOf(j) ? plain(j.status).replace(/( · )?due day \d+( of Y\d+)?\.?\s*/i, '') : plain(j.status)) : '') + (s === 'done' ? '' : ADR.said(`${j.q || ''} ${j.r ? '' : j.status || ''}`, [j.place, j.loc, ...(j.r ? j.r.stops.map(x => x.p) : []), spotOf(j)].filter(Boolean).map(p => ADR.of(p)).join(''))); };
-  const payLine = j => { if (task(j)) return ''; const n = j.r && state(j) !== 'done' ? j.r.stops.reduce((a, x) => a + (x.done ? 0 : x.cut || 0), 0) : 0; return `<div class="jpay"><b>${payT(j)}</b>${n ? `<span>${n} cr of it along the way</span>` : ''}</div>`; };
+  const payLine = j => { if (task(j)) return ''; const n = j.r && state(j) !== 'done' ? j.r.stops.reduce((a, x) => a + (x.done ? 0 : x.cut || 0), 0) : 0; return `<div class="jpay"><b>${payT(j)}</b>${n ? `<span>${n} cr of it along the way</span>` : ''}${j.plus && state(j) !== 'done' ? `<span>${Math.round(j.plus * 100)}% more, because they trust you</span>` : ''}</div>`; };
   const tripLine = (j, e) => (e ? `<div class="jtot"><span title="Total travel time">${CLOCK}${dur(e.h)}</span><span title="Total fuel" class="${e.f > S().fuel ? 'lo' : ''}">${ICO.fuel}${fuels(e)}${e.f ? `<small>about ${r10(e.f * FUEL_CR)} cr</small>` : ''}</span></div>${e.f > S().fuel ? `<p class="jn">You have ${Math.round(S().fuel)} m³. Refuel on the way.</p>` : ''}` : '') + api.volRow(need(j));
   const actions = j => { const s = state(j), R = j.r; return s === 'new' || s === 'read' ? (j.st && mute(j) ? `<p class="jn">${mute(j)}.</p>` : `<div class="jbs">${btn('take', j, 'Accept terms', 'yes')}${btn('refuse', j, 'Refuse', 'no')}${j.st && !j.asked ? btn('more', j, `Ask for more · ${haggle()}%`, 'ask') : ''}</div>`)
     : s === 'no' && !j.gone ? `<div class="jbs">${btn('again', j, 'Reconsider', 'ask')}</div>` : s === 'on' && R && !R.stops.some(x => x.done) ? `<div class="jbs">${btn('quit', j, 'Back out', 'no')}</div>` : ''; };
