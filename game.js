@@ -102,7 +102,7 @@ const WORLDS = {
 };
 const HOP = { 'brannock|reach': 3, 'hollin|reach': 5, 'brannock|hollin': 6, 'pell|reach': 2, 'brannock|pell': 4, 'hollin|pell': 4, 'ichor|reach': 3, 'ichor|pell': 3, 'brannock|ichor': 4, 'hollin|ichor': 4 };
 const ORBIT_RX = { brannock: 380, reach: 480, pell: 570, aster: 830, ichor: 830, hob: 920, mire: 1010, callow: 1190, hollin: 1280 };
-const hopH = (a, b) => sysOf(a) !== sysOf(b) ? clamp(jumpDays(a, b) + 2, 3, 6) : isGen(a) ? clamp(Math.round(Math.abs(BODY_OF['x-' + a].rx - BODY_OF['x-' + b].rx) / 150) + 1, 2, 6) : HOP[[a, b].sort().join('|')] || (a === 'aster' && b === 'ichor' || a === 'ichor' && b === 'aster' ? 1 : Math.max(2, Math.round(Math.abs(ORBIT_RX[a] - ORBIT_RX[b]) / 130) + 1));
+const hopH = (a, b) => sysOf(a) !== sysOf(b) ? clamp(jumpDays(a, b) + 2, 3, 6) : isGen(a) ? window.RimCore && RimCore.km(a, b) === .4 ? 1 : clamp(Math.round(Math.abs(BODY_OF['x-' + a].rx - BODY_OF['x-' + b].rx) / 150) + 1, 2, 6) : HOP[[a, b].sort().join('|')] || (a === 'aster' && b === 'ichor' || a === 'ichor' && b === 'aster' ? 1 : Math.max(2, Math.round(Math.abs(ORBIT_RX[a] - ORBIT_RX[b]) / 130) + 1));
 const worldOf = k => PLACES[k].world || 'reach';
 /* ------------------------------------------------- the generated sector */
 // worldgen.js makes the stars, planets, towns and people from one seed. This merges them into the same
@@ -130,8 +130,8 @@ for (const p of Object.values(SEC.places)) PLACES[p.id] = { name: p.name, short:
 const CH = window.RimChart, jumpDays = (a, b) => CH.days(sysOf(a), sysOf(b));
 const tripDays = (a, b) => jumpDays(a, b) * (YARD ? YARD.warp() : 1) * (MATES ? MATES.quick() : 1) * MYSHIP.fast; // how long it takes this ship. Letters and prices go by jumpDays
 // how far apart two worlds of one system are, in millions of km. A burn covers about 24 million km an hour.
-const hopKm = (a, b) => { if (sysOf(a) !== sysOf(b)) return 0; if ([a, b].sort().join() === 'aster,ichor') return 1.2; const k = [a, b].sort().join('|'); return Math.round(hopH(a, b) * 24 + GEN.hash(k) % 17 - 8); };
-const farT = (a, b) => sysOf(a) !== sysOf(b) ? CH.lyT(CH.ly(sysOf(a), sysOf(b))) + ' ly' : hopKm(a, b) + ' M km';
+const hopKm = (a, b) => { if (sysOf(a) !== sysOf(b)) return 0; const real = window.RimCore && RimCore.km(a, b); if (real) return real; if ([a, b].sort().join() === 'aster,ichor') return 1.2; const k = [a, b].sort().join('|'); return Math.round(hopH(a, b) * 24 + GEN.hash(k) % 17 - 8); };
+const farT = (a, b) => sysOf(a) !== sysOf(b) ? CH.lyT(CH.ly(sysOf(a), sysOf(b))) + ' ly' : hopKm(a, b).toLocaleString('en-US') + ' M km';
 for (const w in WORLDS) for (const k of WORLDS[w].towns) PLACES[k].world = w;
 PLACES.flats.world = 'reach';
 const ICON = {

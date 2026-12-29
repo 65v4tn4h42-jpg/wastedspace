@@ -25,6 +25,9 @@
   // star: at [x, depth, height], map: a title of its own. body: [name, biome, picture, orbit, angle, size, what it says, more]. A settled world has nothing to say here.
   // more: { hue } 0 leaves the painting as it is, { s } what it's called on the map, { bio } what is different from other worlds of its kind
   const HOME = [-2100, 500, 90], off = (x, y, h) => [HOME[0] + x, HOME[1] + y, HOME[2] + h];
+  // How far apart the worlds of the Sun are, in millions of km: their real orbits, at the angles that the chart shows them at
+  const ORBIT = { p1: [108, -.6], p2: [150, .4], p3: [150, .4], p4: [228, -.42], p6: [778, .28], p8: [1434, -.3] };
+  const km = (a, b) => { const A = /^g40p/.test(a) && ORBIT[a.slice(3)], B = /^g40p/.test(b) && ORBIT[b.slice(3)]; return !A || !B || a === b ? 0 : [a, b].sort().join() === 'g40p2,g40p3' ? .4 : Math.round(Math.sqrt(A[0] ** 2 + B[0] ** 2 - 2 * A[0] * B[0] * Math.cos(A[1] - B[1]))); };
   const STARS = {
     g40: { n: 'The Sun', map: 'The solar system', about: 'It\'s an ordinary yellow star. Eight planets go round it, and everybody you\'ve ever met comes from one of them.', sun: 'sun', at: HOME, bodies: [
       ['Mercury', 'dead', 'n2-24', 190, .7, .07, 'A day here is twice as long as a year. Nobody lives on it, because nobody could work out the rent.', { hue: 0, s: 'Burnt rock' }],
@@ -179,6 +182,6 @@
   const HI = { g40p1t0w: '"Ishtar. We\'re still up."', g40p2t0w: '"Is that the captain? Wait, I\'ll turn the milking machine off."', g40p2t1w: '"WHO IS IT? Oh, it\'s you! Have you eaten?"', g40p2t2w: '"Hello, captain. Sit down. I can hear that you\'re standing up."', g40p2t3w: '"Hello? Speak slowly. The line goes round the whole planet to get to us."', g40p3t0w: '"Tranquility. What does this concern?"', g40p4t0w: '"Captain! It\'s the captain! I\'m on the phone to the captain!"', g40p6t0w: '"Conamara. Is anybody stuck?"', g40p8t0w: '"Wait, I\'m landing. There. Hello!"', g41p0t0w: '"Is that the captain? Speak up, dear."', g42p0t0w: '"Weights and Measures. One moment, please. I\'m in the middle of a gram."', g43p1t0w: '"First Bell School. No running! Not you. Good morning."', g44p1t0w: '"Hang on, I\'m under a wardrobe. Right. Who\'s that?"' };
   // "on the Moon", not "on The Moon": every other world has a name without a "the"
   const low = h => typeof h === 'string' && h.includes('The Moon') ? h.replace(/\b(on|to|from|at|of|in|near|round|over|for|and|than|with|by|past|towards|leave|reach|leaving|left|around|before|after|between) (<[^>]+>)?The Moon\b/g, '$1 $2the Moon') : h;
-  root.RimCore = { lawful, low, HI, SITES, ICONS, E: WORLDS, BUY, PROPS, TOWNS, STARS, GOODS, RICH, ONLY, EARTH, SIG, is, now, rule, towns: Object.keys(TOWNS), good: g => !!(SIG[g] || GOODS[g]), week: g => GOODS[g] && GOODS[g][6] || 0, setMode: f => { mode = f; }, setFresh: f => { fresh = f; }, fresh: () => fresh() };
+  root.RimCore = { lawful, low, HI, SITES, ICONS, E: WORLDS, km, BUY, PROPS, TOWNS, STARS, GOODS, RICH, ONLY, EARTH, SIG, is, now, rule, towns: Object.keys(TOWNS), good: g => !!(SIG[g] || GOODS[g]), week: g => GOODS[g] && GOODS[g][6] || 0, setMode: f => { mode = f; }, setFresh: f => { fresh = f; }, fresh: () => fresh() };
   if (typeof module !== 'undefined') module.exports = root.RimCore;
 })(typeof window !== 'undefined' ? window : globalThis);
