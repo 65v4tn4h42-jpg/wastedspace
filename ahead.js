@@ -6,7 +6,7 @@
 (function (root) {
   root.RimAhead = function (a) {
     const S = () => a.S, D = 24, NAME = 'Before the jump ahead', FIN = () => a.fin && a.fin(), fallen = () => a.fall().fallen();
-    const calm = () => !!(S() && S().phase !== 'ended' && S().seen && S().seen.intro && !(S().belt || {}).in && !(S().dng && S().dng.lost));
+    const calm = () => !!(S() && a.saves().ready /* not while the page is still loading its pictures */ && S().phase !== 'ended' && S().seen && S().seen.intro && !(S().belt || {}).in && !(S().dng && S().dng.lost));
     const can = () => calm() && !fallen(), canLast = () => calm() && !!FIN() && !FIN().on();
     const kept = e => { try { return !!localStorage.getItem('rimward-keep:' + e.id); } catch (x) { return false; } };
     const SAFE = `<em>Your own game is saved first. It's under Load game, and it's called "${NAME}".</em>`, SAFE2 = '<em>The game that you\'re playing now is saved first. It\'s under Load game, and it\'s called "Before the last chapter".</em>';
@@ -21,11 +21,11 @@
     // Saves the game, and puts a copy of it over Brannock, where the first meeting is, with a ship that flies.
     function copy(name) {
       const e = a.saves().keep('named', name); if (!e || !kept(e)) { a.alert('There\'s no room to save your own game on this device, so nothing was changed', 8000); return false; }
-      const c = JSON.parse(JSON.stringify(S())), P = c.parts || {};
+      const was = S(), c = JSON.parse(JSON.stringify(was)), P = c.parts || {};
       Object.assign(c, { ahead: 1, phase: 'orbit', place: null, flight: null, world: 'brannock', party: ['C'], fire: 0, stranded: false, dark: 0, press: 100, o2: 100, detail: null });
       c.fuel = Math.max(c.fuel || 0, 70); for (const k in P) P[k] = Math.max(P[k], 80); if (c.belt) c.belt.in = 0; if (c.dng) { c.dng.hurt = {}; c.dng.lost = null; }
       const id = m => m.t + m.from + m.txt, old = new Set((c.msgs || []).map(id)), jobs = new Set((c.jobs || []).map(j => j.id));
-      if (!a.enter(c)) { a.alert('That didn\'t work. Your own game is under Load game', 8000); return false; }
+      if (!a.enter(c)) { a.enter(was); a.alert('That didn\'t work. Your own game is under Load game', 8000); return false; }
       const s = S(); s.msgs = s.msgs.filter(m => old.has(id(m))); s.jobs = s.jobs.filter(j => jobs.has(j.id)); // what the older stories did in the moment between: they don't know yet where this copy is going
       return true;
     }
