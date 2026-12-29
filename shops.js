@@ -94,9 +94,15 @@
     const spare = g => { const l = S().hold[g] ? a.holds().lots().find(x => x.k === 'g-' + g) : null; return l ? +(l.n - l.parts.reduce((n, p) => n + p.n, 0)).toFixed(3) : 0; }; // without what is promised to a job
     function take(g, n) { S().hold[g] = +(S().hold[g] - n).toFixed(3); if (S().hold[g] <= .001) delete S().hold[g]; a.note(`−${root.RimSize.t(g, n)} ${gn(g)}`, 'n'); a.markNew('SHIP'); }
     // What goes into each need of a design: [{ k, n, i, own, g, l, ok }]. l: every good aboard that would do. sel: what the captain chose instead of the first one.
+    // One good can fit two needs. Then it goes where nothing else aboard fits, so a part never lacks something that is in the hold.
     function mats(id, k, sel = {}) {
-      const m = WHO[id] || {}, mk = m.make && m.make[k] || {}, used = {};
-      return (mk.need || PARTS[k].need || []).map(([kind, n], i) => { const l = KIND[kind].g.filter(g => spare(g) - (used[g] || 0) >= n - .001), own = !!(m.own && m.own.includes(kind)), g = own ? '' : l.includes(sel[i]) ? sel[i] : l[0] || ''; if (g) used[g] = (used[g] || 0) + n; return { k: kind, n, i, own, g, l, ok: own || !!g }; });
+      const m = WHO[id] || {}, need = (m.make && m.make[k] || {}).need || PARTS[k].need || [], own = need.map(([kind]) => !!(m.own && m.own.includes(kind))), n0 = {}, left = g => n0[g] === undefined ? n0[g] = spare(g) : n0[g], fits = (g, n) => left(g) >= n - .001;
+      // The first way to share out the hold that meets the most needs. want: { need: good } that must be used
+      const share = want => { let top = null; const go = (i, used, got, n) => {
+        if (top && top.n >= n + need.length - i) return; if (i === need.length) { top = { got, n }; return; } if (own[i]) return go(i + 1, used, [...got, ''], n + 1);
+        const [kind, q] = need[i], w = want[i], l = w && KIND[kind].g.includes(w) && fits(w, q) ? [w] : KIND[kind].g; for (const g of l) if (fits(g, q + (used[g] || 0))) go(i + 1, { ...used, [g]: (used[g] || 0) + q }, [...got, g], n + 1); go(i + 1, used, [...got, ''], n);
+      }; go(0, {}, [], 0); return top; };
+      const top = share(sel); return need.map(([kind, n], i) => { const g = top.got[i], l = own[i] ? [] : KIND[kind].g.filter(x => x === g || fits(x, n) && (t => t.got[i] === x && t.n >= top.n)(share({ ...sel, [i]: x }))); return { k: kind, n, i, own: own[i], g, l, ok: own[i] || !!g }; });
     }
     const wantsOf = l => l.map(x => ({ g: KIND[x.k].g, n: x.n, name: KIND[x.k].n, buy: KIND[x.k].buy, or: KIND[x.k].or })), does1 = (k, g) => (traitOf(k, g) || { d: 'It does the job.' }).d, OF = k => KIND[k].or; // OF: "timber, ore or ..."
     const near = k => a.board().sellers(KIND[k].buy, 1)[0];
@@ -180,7 +186,7 @@
     }
     // A part in the shop: what it does, what it's made of, and how to order it
     function design(id, k, sel = {}) {
-      const m = WHO[id], h = kit(id), P = PARTS[k], L = mats(id, k, sel), gs = L.map(x => x.g).filter(Boolean), c = price(id, k, L), d = time(id, k, L), no = L.filter(x => !x.ok), old = at(P.z), again = s2 => design(id, k, s2 || sel), alt = L.filter(x => !x.own && (no.length ? !x.ok : x.l.length > 1));
+      const m = WHO[id], h = kit(id), P = PARTS[k], L = mats(id, k, sel), gs = L.map(x => x.g).filter(Boolean), c = price(id, k, L), d = time(id, k, L), no = L.filter(x => !x.ok), old = at(P.z), again = s2 => design(id, k, s2 || sel), alt = L.filter(x => !x.own && (!x.ok || x.l.length > 1));
       const twin = st().work.find(w => w.hull === me() && w.k !== k && PARTS[w.k].z === P.z), bar = run(m.bar, h) || cant(k) || (a.racing() ? 'Not in the middle of a race' : a.yard().out() && P.stay ? 'The shuttle is still out' : busyAt(id) ? `${first(id)} is building something for you already` : twin ? `You've ordered ${the(twin.k)} for the same place` : ''), poor = S().credits < c ? 'You don\'t have enough money' : '', cost = c ? { icon: 'coin', cost: `${c} cr` } : { icon: 'wrench', ...(m.pays ? { cost: m.pays } : {}) }, dp = r10(P.cr * .35), drawn1 = !m.secret && !st().plans[k] && (aboard(k) && has('bench') || !!yard1());
       const go = stay => { const key = `deal:${id}:${k}`, F1 = st().f, was = F1[key], start = (o = {}, old) => { if (m.deal && !old) F1[key] = { t: S().t, o: { ...o, say: '' } }; begin(id, k, { L, c: o.c !== undefined ? o.c : c && r10(c * (o.x || 1)), d: Math.max(1, Math.round(o.days || d * (o.d || 1))), stay, say: o.say, x: o.with }); }; return was && S().t - was.t < 2 * D ? start(was.o, 1) : m.deal ? m.deal(h, { k, c, d, stay, L, no: () => again() }, start) : start(); };
       a.card({ close: true, cls: 'yd', ship: { gads: ['sp_' + k] }, html: `<h3 class="shop">${P.n}<small>${cap(PLACE[P.z])}</small></h3>${about(k, gs)}${matRows(id, k, L)}${old ? `<p class="sline shold">${cap(the(old))} ${is(old)} there now. ${cap(It(old))} would have to come out, and you'd get ${cr(r10(worth(old) * .25))} cr for ${it(old)}.</p>` : ''}</div>`, opts: [
@@ -198,9 +204,9 @@
     }
     // What to make it from. i: which need, or -1 to ask that first
     function choose(id, k, i, sel, alt) {
-      const L = mats(id, k, sel), back = () => design(id, k, sel), h3 = `<h3 class="shop">${PARTS[k].n}<small>What it's made of</small></h3>`; if (i < 0) return a.card({ close: true, html: h3, q: 'For which part of it?', opts: [...L.filter(x => alt.some(y => y.i === x.i)).map(x => ({ t: cap(KIND[x.k].n), sub: x.g ? `Now your ${gn(x.g)}` : 'You have nothing that would do', icon: 'crate', fn: () => choose(id, k, x.i, sel, alt) })), { t: 'Back', fn: back }] });
+      const L = mats(id, k, sel), back = () => design(id, k, sel), h3 = `<h3 class="shop">${PARTS[k].n}<small>What it's made of</small></h3>`; if (i < 0) return a.card({ close: true, cls: 'yd', html: h3, q: 'For which part of it?', opts: [...L.filter(x => alt.some(y => y.i === x.i)).map(x => ({ t: cap(KIND[x.k].n), sub: x.g ? `Now your ${gn(x.g)}` : 'You have nothing that would do', icon: 'crate', fn: () => choose(id, k, x.i, sel, alt) })), { t: 'Back', fn: back }] });
       const x = L.find(y => y.i === i), rest = KIND[x.k].g.filter(g => !x.l.includes(g)), row = g => `<p>${a.mini(g)}<span><b>${cap(gn(g))}</b><small>${does1(k, g)}</small></span></p>`;
-      a.card({ close: true, html: `${h3}<p class="q">${x.l.length ? 'What should they use?' : 'Any of these would do.'}</p>${rest.length ? `<details class="shels" ${x.l.length ? '' : 'open'}><summary>${x.l.length ? 'These would work too, if we had them' : cap(KIND[x.k].n)}</summary>${rest.map(row).join('')}</details>` : ''}`, opts: [...x.l.map(g => ({ t: `${cap(gn(g))}${g === x.g ? ', as now' : ''}`, sub: does1(k, g), icon: 'crate', fn: () => design(id, k, { ...sel, [i]: g }) })), { t: 'Back', fn: back }] });
+      a.card({ close: true, cls: 'yd', html: `${h3}<p class="q">${x.l.length ? 'What should they use?' : 'Any of these would do.'}</p>${rest.length ? `<details class="shels" ${x.l.length ? '' : 'open'}><summary>${x.l.length ? 'These would work too, if we had them' : cap(KIND[x.k].n)}</summary>${rest.map(row).join('')}</details>` : ''}`, opts: [...x.l.map(g => ({ t: `${cap(gn(g))}${g === x.g ? ', as now' : ''}`, sub: does1(k, g), icon: 'crate', fn: () => design(id, k, { ...sel, [i]: g }) })), { t: 'Back', fn: back }] });
     }
     function bringIt(id, k, L) {
       const no = L.filter(x => !x.ok), m = WHO[id]; const p = S().place; newJob({ id: `shopb-${id}-${k}`, short: `Bring the shipyard what ${the(k)} need${PARTS[k].many ? '' : 's'}`, place: placeOf(id) || p, by: house(id) ? `Shipyard, ${PL[p].name}` : m.n, status: `Then it takes ${span(time(id, k, L))}`, wants: wantsOf(no) }); a.travel(`The shipyard can build ${the(k)} for us, if we bring ${and(no.map(x => KIND[x.k].n))}`);

@@ -3011,7 +3011,7 @@ function solvePins(spots) {
 }
 // Lifting off, from the town or from the bridge. Someone may not be at the ramp, and a question left waiting in the town comes first.
 function takeOff() {
-  if (!canLeave()) return; if (SHOPS.blocks()) return; // she's in pieces on somebody's floor if (inShip() && aside.some(a => a.place === S.place && a.gate)) return goOut(owed);
+  if (!canLeave()) return; if (SHOPS.blocks()) return; if (inShip() && aside.some(a => a.place === S.place && a.gate)) return goOut(owed); // blocks: she's in pieces on somebody's floor
   if (!owed()) { ledger = []; scene('ramp', () => BLOOD.clearI() ? ARC.leaving(() => JUMP.leaving(liftOff) || LIFE.leaving(liftOff)) : JUMP.leaving(liftOff) || LIFE.leaving(liftOff)); }
 }
 // Onto the bridge and out again. No time passes and nobody has to come along.
