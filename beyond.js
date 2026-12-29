@@ -235,7 +235,7 @@
       if (!over() && !s.dark && s.seen.jory && h.ad < ADS.length && s.t - (h.adT || -999) > (h.ad < 2 ? 3 : 5) * DAY) { h.adT = s.t; const x = ADS[h.ad++]; a.msg(x[0], x[1]); }
       if (s.flight && !s.flight.queue.includes('beyond')) {
         if (due()) s.flight.queue.push('beyond');
-        else if (!over() && !s.dark && h.ad >= 1 && s.t - (h.f.shipT || h.from) > (nextShip() ? 4 : 14) * DAY && Math.random() < .4) s.flight.queue.push('beyond');
+        else if (!over() && !s.dark && h.ad >= 1 && s.t - (h.f.shipT || h.from) > (nextShip() ? 4 : 14) * DAY && Math.random() < (s.flight.far ? .05 : s.flight.jump ? .15 : .4)) s.flight.queue.push('beyond');
       }
     }
     // One line for the page about the Driftless

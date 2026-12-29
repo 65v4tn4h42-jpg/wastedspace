@@ -530,7 +530,7 @@ let T = 0;
 function tick(dt) {
   T += dt / 60;
   flightTick(app.ticker.deltaMS);
-  if (S.flight && !S.flight.hold && !cardOpen && T % 1 < dt / 60) renderHelm();
+  if (S.flight && !S.flight.hold && !cardOpen && T % 1 < dt / 60) { renderHelm(); const c = S.flight.jump && $('#needs .nhead'); if (c) { c.querySelector('b').textContent = coreDate(S.t); c.querySelector('i').textContent = hh(S.t); } }
   if (L.bridge.visible) {
     // windshield view follows the voyage
     const down = inShip() && !!L.ship, sc = L.sceneSprite; // in towns without a landing place the ship is still up in orbit
@@ -539,7 +539,7 @@ function tick(dt) {
     const want = S.flight && S.flight.leg === 'hop' ? 'win-deep' : S.phase === 'orbit' || S.phase === 'depart' || S.phase === 'planet' ? 'win-orbit' : S.phase === 'ended' ? 'win-dark' : 'win-deep';
     for (const k in L.views) { const s = L.views[k]; s.alpha += ((k === want ? 1 : 0) - s.alpha) * .03 * dt; s.x = s.baseX + Math.sin(T * .05) * 18; if (S.flight && !S.flight.hold) s.y += Math.sin(T * 2.3) * .04; }
     const hopF = S.flight && S.flight.leg === 'hop' ? S.flight : null;
-    const etaF = hopF ? 6 * (1 - (hopF.h + hopF.acc / HOUR_MS) / hopF.total) : S.flight && S.flight.leg === 'in' ? S.eta - S.flight.acc / HOUR_MS : S.eta, ap = S.phase === 'space' || hopF ? 1 : 0, sz = .32 + .5 * (1 - etaF / 6);
+    const etaF = hopF ? 6 * (1 - (hopF.h + hopF.acc / stepMs()) / hopF.total) : S.flight && S.flight.leg === 'in' ? S.eta - S.flight.acc / stepMs() : S.eta, ap = S.phase === 'space' || hopF ? 1 : 0, sz = .32 + .5 * (1 - etaF / 6);
     const aw = WORLDS[hopF ? hopF.to : S.world || 'reach']; { const at = needTex(aw.art); if (at && L.approach.art !== aw.art) { L.approach.art = aw.art; L.approach.texture = at; } }
     L.views['win-orbit'].tint = WORLDS[S.world || 'reach'].tint;
     L.approach.alpha += (ap - L.approach.alpha) * .03 * dt; L.approach.scale.x += (sz - L.approach.scale.x) * .02 * dt; L.approach.scale.y = L.approach.scale.x;
@@ -1209,7 +1209,7 @@ const jumps = w => sysOf(w) !== sysOf(S.world);
 // The trip we are on, the course that is set, or a trip to w: the fuel at normal speed (n), the hours at normal speed (h), and where to.
 function tripLeg(w) {
   const f = S.flight;
-  if (!w && f) return { w: f.to || (f.leg === 'in' ? 'reach' : null), h: (f.total - f.h) * (f.step || 1), n: (f.total - f.h) * (f.mul || 1) * (f.leg === 'out' ? (3 + cargoT() * .4) / LEG.out * fuelMul() : burnRate()) };
+  if (!w && f) return { w: f.to || (f.leg === 'in' ? 'reach' : null), h: Math.max(1, (f.total - f.h) * (f.step || 1) - (f.part || 0)), n: (f.total - f.h) * (f.mul || 1) * (f.leg === 'out' ? (3 + cargoT() * .4) / LEG.out * fuelMul() : burnRate()) };
   if (!w && S.phase === 'space') return { w: 'reach', h: S.eta, n: S.eta * burnRate() };
   w = w || (S.phase === 'orbit' && S.course !== S.world ? S.course : null); if (!w || !S.world) return null;
   return { w, h: tripHours(w), n: jumps(w) ? jumpFuel(w) - 3 : hopLong(w) * burnRate() };
@@ -1423,8 +1423,8 @@ function renderPlate() {
   const fresh = S.newTabs.includes('WORLD') ? 'new' : '', trip = 'data-go="tp:trip|" role="button" tabindex="0"', here = (cls, x, w = S.world) => w && WORLDS[w] ? `<button class="lh ${cls}" data-go="tp:world|${w}" title="About ${name(w)}">${x}</button>` : `<span class="${cls}">${x}</span>`; let h;
   if (!to && !lost) h = `<div class="cto ${fresh}">${where(S.world)}</div><div class="cbar none" ${trip} title="Where to go from here"><span class="cend">${inShip() && L.ship ? 'Landed' : 'In orbit'}</span><i class="cline"></i><span class="cend">${inShip() && L.ship ? PLACES[S.place].name : 'No destination'}</span></div>`;
   else {
-    const p = l ? INV.pace(l.n) : null, left = l ? Math.max(1, Math.round(l.h * p.k)) : 0, pct = f ? Math.min(100, Math.round(100 * f.h / f.total)) : 0, end = to ? BOARD.stopAt(to) : '';
-    const ly = f && f.jump && f.from && to ? CH.ly(sysOf(f.from), sysOf(to)) * (1 - f.h / f.total) : !f && to && S.world && jumps(to) ? CH.ly(sysOf(S.world), sysOf(to)) : 0;
+    const p = l ? INV.pace(l.n) : null, left = l ? Math.max(1, Math.round(l.h * p.k)) : 0, gone = f ? Math.min(1, (f.h + (f.jump ? Math.min(1, f.acc / stepMs()) : 0)) / f.total) : 0, pct = Math.round(100 * gone), end = to ? BOARD.stopAt(to) : '';
+    const ly = f && f.jump && f.from && to ? CH.ly(sysOf(f.from), sysOf(to)) * (1 - gone) : !f && to && S.world && jumps(to) ? CH.ly(sysOf(S.world), sysOf(to)) : 0;
     h = `<div class="cto">${where(to)}</div><div class="cbar ${f ? f.hold ? 'held' : 'fly' : ''}" ${trip} title="About this trip">${here('cend', name(from), from)}<i class="cline" role="progressbar" aria-valuenow="${pct}"><u style="width:${pct}%"></u><s style="left:${pct}%"></s></i>${f ? `<b class="cpct">${pct}%</b>` : ''}${end ? `<button class="lh cend ct" data-go="${BOARD.waiting(to).length > 1 ? 'tp:jobs|' + to : 'job:' + BOARD.waiting(to)[0][0].id}" title="The job that waits there">${end}</button>` : ''}</div>` +
       `<div class="cst" ${trip} title="About this trip">${f && f.hold ? '<span class="chold">Engine off</span>' : ''}${l ? `<span title="${f ? 'Time left' : 'Travel time'}">${m.clock}<b>${span(left)}</b></span>${ly > .05 && !(f && f.hold) ? `<span title="Distance${f ? ' left' : ''}">${m.way}${ly < 10 ? ly.toFixed(1) : Math.round(ly)} ly</span>` : ''}<span title="Arrival">${m.cal}Day ${day(S.t + left)} ${hh(S.t + left)}</span>${p.main > 0 ? `<span title="Fuel ${f ? 'still ' : ''}needed">${m.fuel}${Math.ceil(p.main - 1e-6)} m³</span>` : ''}` : ''}</div>`;
   }
@@ -1689,7 +1689,7 @@ function shipOnMap(level) {
   const fj = S.flight && S.flight.jump;
   if (isSys(level)) {
     const f = S.flight; if (fj || sysOf(S.world) !== level) return null;
-    if (f && f.leg === 'hop') { const a = bodyPin(f.from), b = bodyPin(f.to), k = (f.h + f.acc / HOUR_MS) / f.total; return [a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k - 30]; }
+    if (f && f.leg === 'hop') { const a = bodyPin(f.from), b = bodyPin(f.to), k = (f.h + f.acc / stepMs()) / f.total; return [a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k - 30]; }
     const r = bodyPin(S.world || 'reach'); return S.phase === 'space' ? [r.x - 90, r.y - 80] : [r.x - 4, r.y - 46];
   }
   if (level === 'planet') return S.phase !== 'space' && S.world === mapWorld ? [760, 330] : null;
@@ -1698,7 +1698,7 @@ function shipOnMap(level) {
 // The 3D sector chart (starmap.js), and what it needs from the game.
 let chartObj = null;
 const chart = () => chartObj || (chartObj = CH.init({ sphere: () => SPHERE ? SPHERE.size() : 0, sky: () => !!FALL && FALL.sky(), W, H, MAPS, $, glow, sysOf, isGen, planetImg, get S() { return S; }, get level() { return mapLevel; }, get sel() { return mapSel; },
-  backdrop: l => mapCache[l] || (mapCache[l] = paintMap(l)), legDone: () => (S.flight.h + S.flight.acc / HOUR_MS) / S.flight.total,
+  backdrop: l => mapCache[l] || (mapCache[l] = paintMap(l)), legDone: () => (S.flight.h + S.flight.acc / stepMs()) / S.flight.total,
   pick: id => { mapSel = mapSel === id ? null : id; mapTown = null; renderMap(); }, go: (l, x, y, w) => mapGo(l, x, y, false, w), known: w => cap(gName(ECO.sig(w))), settled: y => ((MAPS[y] || {}).pins || []).filter(b => WORLDS[b.id]).map(b => [b.t, WORLDS[b.id].towns.length + (b.id === 'reach' && S.job.stage === 2 ? 1 : 0), b.id]), sides: () => FAC && FAC.on() ? FAC : null, openTop: id => openTop(id), secAt: () => secOf(sysOf(S.world || 'reach')),
   jumpFuel: w => jumpFuel(w), pace: n => INV.pace(n), warp: () => (YARD ? YARD.warp() : 1) * MYSHIP.fast }));
 const jumpFuel = w => Math.round(hopLong(w) * burnRate() * 2 * (YARD ? YARD.warp() : 1)) + 3;
@@ -2151,6 +2151,12 @@ function evStrand(then) {
 // A burn plays out live: one hour of ship time every HOUR_MS. Any open card pauses the clock.
 // Encounters and messages are planned per leg; some only reach you if your transponder is live.
 let HOUR_MS = 5000;
+// John, 2026-12-29: "a 17 day trip takes just a few seconds longer than a 4 hour flight... long trips should feel like long trips. but there should be vast open spaces."
+// A jump has only a few steps, so each step lasts as long as its days: DAY_MS of real time for every day, on top of the usual step.
+const DAY_MS = 9000;
+const stepMs = () => HOUR_MS * (S.flight && S.flight.slow || 1);
+// How much goes on around a world: 2 busy (Earth and the Core Sector, Calder), 1 lively (a system with many towns, or one marked busy), 0 empty.
+const lively = w => { const s = sysOf(w), y = SEC.systems.find(x => x.id === s) || {}; if (s === 'calder' || secOf(s) === 'core') return 2; return y.busy || Object.keys(WORLDS).filter(x => sysOf(x) === s).reduce((n, x) => n + (WORLDS[x].towns || []).length, 0) >= 7 ? y.busy || 1 : 0; };
 const LEG = { in: 6, out: 4 };
 function startBurn(to) {
   if (typeof to !== 'string') to = null;
@@ -2158,14 +2164,14 @@ function startBurn(to) {
   closeCard(); SAVES.keep('safe', to ? `Before the burn to ${WORLDS[to].name}` : S.phase === 'space' ? 'Before the burn to Calder' : 'Before the burn out'); // where losing the ship goes back to
   if (S.detail && S.detail.type === 'job') S.detail = null;
   const leg = to ? 'hop' : S.phase === 'space' ? 'in' : 'out', total = leg === 'in' ? S.eta : leg === 'hop' ? jumps(to) ? hopLong(to) : hopShort(to) : LEG.out;
-  const plan = {}, at = (h, id) => id && (plan[h] = plan[h] || []).push(id); // no id: the deck has nothing new today, so that hour stays quiet
+  const hunted = !!(S.con && S.con.hunt), plan = {}, at = (h, id) => id && (plan[h] = plan[h] || []).push(id); // no id: the deck has nothing new today, so that hour stays quiet
   const wild = leg === 'hop' && (isGen(to) || isGen(S.world)), pool = VOYAGE.draw(2, wild); // see voyage.js: what has not been seen for longest comes first
   if (leg === 'in') {
     if (!S.seen.pump) at(1, 'pump');
     at(2, 'msg:watch'); at(3, 'patrol'); at(4, pool[0]); if (roll(55)) at(5, pool[1]); at(2, 'msg:chatter');
   } else if (wild) {
     const far = !S.seen.seated && roll(25) ? ['seated', pool[0]] : pool, jump = sysOf(to) !== sysOf(S.world), sealed = S.jobs.some(j => j.g && !j.done && j.g.k === 'sealed');
-    at(1, jump ? 'msg:jump' : 'msg:local'); if (roll(70)) at(Math.min(3, total), 'msg:tide'); at(Math.min(2, total), roll(heldRisk()) ? 'held' : far[0]);
+    at(1, jump ? 'msg:jump' : 'msg:local'); if (roll(70)) at(Math.min(3, total), 'msg:tide'); at(Math.min(2, total), S.t - (S.seen.heldAt === undefined ? -999 : S.seen.heldAt) > 240 && roll(heldRisk()) ? (S.seen.heldAt = S.t, 'held') : far[0]);
     if (jump && total > 3 && roll(60)) at(total - 1, far[1]);
     if (roll(sealed ? 55 : WORLDS[to].core ? 35 : 12)) at(Math.max(1, total - 1), 'patrol');
     if (roll(35)) at(Math.max(1, total - 1), 'fail');
@@ -2180,20 +2186,23 @@ function startBurn(to) {
     at(1, (S.cargo.serum || S.pass) && !S.seen.sched ? 'patrol' : pool[0]); at(2, 'msg:news'); at(2, 'fail'); if (roll(50)) at(3, pool[1]);
   }
   DANGER.plan(at, leg, total); INV.plan(at, leg, total); CONTACTS.plan(at, leg, total); BOARD.plan(at, leg, total); if (BLOOD.clearI()) ARC.plan(at, leg, total); BR.plan(at, Object.values(plan).flat().includes('patrol'), isGen(to || 'reach') ? 'far' : leg, total); EXPO.lane(plan, to || S.world); LAW.plan(at, leg, total, to); FAC.plan(at, leg, total);
-  const jump = leg === 'hop' && sysOf(to) !== sysOf(S.world);
-  S.flight = { jump, step: jump ? Math.max(1, Math.round(tripDays(S.world, to) * 24 / total)) : 1, mul: jump ? 2 * YARD.warp() : leg === 'hop' ? hopLong(to) / total : 1, leg, total, h: 0, acc: 0, fuelAcc: 0, plan, queue: [], missed: 0, hold: false, from: S.world, to };
+  const jump = leg === 'hop' && sysOf(to) !== sysOf(S.world), step = jump ? Math.max(1, Math.round(tripDays(S.world, to) * 24 / total)) : 1, L0 = jump ? lively(S.world) : 2, L1 = jump ? lively(to) : 2;
+  if (jump) VOYAGE.thin(plan, total, L0, L1, WORLDS[to].core || S.jobs.some(j => j.g && !j.done && j.g.k === 'sealed') || hunted);
+  S.flight = { jump, slow: jump ? 1 + DAY_MS / 5000 * step / 24 : 1, far: jump && !L0 && !L1 ? 1 : 0, part: 0, step, mul: jump ? 2 * YARD.warp() : leg === 'hop' ? hopLong(to) / total : 1, leg, total, h: 0, acc: 0, fuelAcc: 0, plan, queue: [], missed: 0, hold: false, from: S.world, to };
   travel(leg === 'in' ? "Burn for Calder's Reach" : leg === 'hop' ? `Burn from ${WORLDS[S.world].name} for ${WORLDS[to].name}` : `Burn out of the ${sysName(S.world)} system`);
   snd.burn(true); refresh();
 }
 function holdBurn() { if (owed()) return; if (S.flight) { S.flight.hold = !S.flight.hold; snd.burn(!S.flight.hold); refresh(); } }
 function flightTick(ms) {
-  const f = S.flight; if (!f) return;
+  const f = S.flight; if (!f) return; const T1 = stepMs();
+  if (f.jump && !f.hold && !f.queue.length && (cardOpen || mapLevel || bigLog) && !RimFilm.on && !S.fire && !S.stranded && !DANGER.lost()) f.acc = Math.min(f.acc + ms, T1); // on a long jump the ship flies on while the captain reads. Nothing happens until the page is closed
   if (cardOpen || RimFilm.on || S.fire || S.stranded || DANGER.lost() || asideHere().some(a => !a.late)) return;
   if (f.queue.length) { const id = f.queue.shift(); HUSH.by(() => EVENTS[id.split(':')[0]](id.split(':')[1])); save(); return; }
   if (f.hold || mapLevel || bigLog) return;
   f.acc += ms;
-  if (f.acc < HOUR_MS) return;
-  const g = INV.step(f), due = []; f.acc = 0; S.t += f.step || 1; // the bypass covers two hours in one, the saver and the reserve take longer
+  if (f.jump) { const n = Math.min(f.step - 1, Math.floor(f.step * f.acc / T1)); if (n > (f.part || 0)) { S.t += n - (f.part || 0); f.part = n; } } // the days go by one at a time
+  if (f.acc < T1) return;
+  const g = INV.step(f), due = []; f.acc = 0; S.t += (f.step || 1) - (f.part || 0); f.part = 0; // the bypass covers two hours in one, the saver and the reserve take longer
   for (let i = 0; i < g.adv && f.h < f.total; i++) { f.h++; if (f.leg === 'in') S.eta = Math.max(0, S.eta - 1); due.push(...(f.plan[f.h] || [])); }
   due.splice(0, due.length, ...INV.outrun(f, due));
   const hr = (f.mul || 1) * fuelMul() * (f.leg !== 'out' ? (2 + cargoT() * .1) / 3 : (3 + cargoT() * .4) / LEG.out);
@@ -3382,7 +3391,7 @@ function evDerelict() {
     { t: 'Tobiah goes over to look', sub: 'If it fails, he could get hurt', gad: INV.has('magnet') ? 'magnet' : '', need: ['T'], odds: o, fn: () => { hours(2); const c = check(['T'], o, 'salvage'); if (c.ok) { S.crates++; note('+1 crate', 'p'); mood('T', 3); return outcome({ who: ['T'], name: 'Tobiah', roll: c.txt, txt: log + INV.sift('wreck', 'ship') }); } mood('T', -5); part('clamps', -8); const fell = roll(40) && DANGER.hit('T', 'Hit by a falling beam on a dead ship'); outcome({ who: ['T'], name: 'Tobiah', roll: c.txt, txt: `${VOYAGE.vary('hulk-', ['The hull fell apart in my hand, like wet sand.', 'Somebody had been there before me. They\'d taken everything, even the light bulbs, and the floor gave way under me.', 'Something moved in the hold. It was only a coat, but I ran into three walls on the way out.'])}${fell ? ' Half of it landed on me.' : ''} <em>We should go.</em>` }); } },
     { t: 'Fly on', fn: () => outcome({ txt: VOYAGE.vary('hulk0', ['You leave it behind, still turning slowly.', 'You fly on. Tobiah looks back at it for a long time.', 'You mark it on the chart for somebody else.']) }) }] });
 }
-const evQuiet = () => VOYAGE.quiet(); // what the crew get up to: QUIET in voyage-ship.js
+const evQuiet = () => {}; // the crew bumps were taken out on 2026-12-29. An older save can still have one planned
 Object.assign(EVENTS, { derelict: evDerelict, quiet: evQuiet });
 
 /* ---------------------------------------------------- the Driftless */
@@ -3776,7 +3785,7 @@ BR = window.RimBridge({ vary: (k, l) => VOYAGE.vary(k, l), print: PRINT, illegal
   contacts: () => CONTACTSOK(), life: () => LIFE, aboard: i => LIFEOK() ? LIFE.aboard(i) : true, armed: () => INV.armed(), hood: () => INV.has('hood'), banned: () => PROD.risk(), hear: k => ({ jory: evJory, pump: evPump })[k](),
   where: () => S.flight ? `Bound for ${S.flight.leg === 'out' ? 'open space' : WORLDS[S.flight.to || 'reach'].name}` : S.phase === 'space' ? 'Inbound to Calder' : S.world ? WORLDS[S.world].name : 'Open space',
   danger: () => DANGER, law: () => LAW, expose: () => EXPO, sides: () => FAC, openTop: id => openTop(id), learned: id => !!GALLEY && !!GALLEY.up(id) || !!MATES && MATES.up(id), figure: id => PORTRAIT.has(id) ? { url: facePath(id, 1), full: !GEN_ART.faces[id] } : CAPT.lent(id) ? { url: CAPT.spare(id), full: false } : GALLEY.figure(id) || MATES.figure(id) || RANGE.figure(id), range: () => RANGE, doing });
-RANGE = window.RimRange({ voyage: () => VOYAGE, pod: () => PODS ? PODS.card() : {}, get S() { return S; }, get HOUR() { return HOUR_MS; }, CREW, PARTS, PLACES, WORLDS, SEC, GEN, sysOf, worldOf, sec, row, card, outcome, closeCard, refresh, alert, travel, note, money, fuel, mood, snd, day, cargoT, attWord, moodWord, onPlanet, inBelt, canLeave, partCard, name: crewName, doing, cardOpen: () => cardOpen, view: () => onPlanet() ? 'scene' : mapLevel ? 'map' : 'bridge',
+RANGE = window.RimRange({ voyage: () => VOYAGE, pod: () => PODS ? PODS.card() : {}, get S() { return S; }, get HOUR() { return stepMs(); }, CREW, PARTS, PLACES, WORLDS, SEC, GEN, sysOf, worldOf, sec, row, card, outcome, closeCard, refresh, alert, travel, note, money, fuel, mood, snd, day, cargoT, attWord, moodWord, onPlanet, inBelt, canLeave, partCard, name: crewName, doing, cardOpen: () => cardOpen, view: () => onPlanet() ? 'scene' : mapLevel ? 'map' : 'bridge',
   aboard: i => LIFEOK() ? LIFE.aboard(i) : true, life: () => LIFE, needs: () => NEEDS, contacts: () => CONTACTS, quiet: () => BR.quiet(), ring: (id, from) => BR.call(id, from) });
 Object.assign(EVENTS, BR.events); BR.wire();
 INV = window.RimInv({ vary: (k, l) => VOYAGE.vary(k, l), salv: () => (MATES ? MATES.salv() : 0) + RimFit('salv'), get S() { return S; }, hours, name: i => CREW[i].name, placeName: () => S.place ? PLACES[S.place].name : 'a yard', placeKind: () => S.phase !== 'planet' ? '' : SEC.places[S.place] ? GT(S.place).kind : S.place, card, outcome, mood, fuel, part, money, travel, note, alert, markNew, chance, roll, check, sk, snd, CREW, tip, refresh, sec, A, deep, knows, evFire, danger: () => DANGER, busy: () => !canLeave(), tripNeed, tripHours, people: () => NEEDS.residents().filter(r => !r.out).slice(0, NEEDS.BUNKS).map(r => r.n), leg: tripLeg, span, msg, worldName: w => WORLDS[w].name, day, burn: w => burnSafe(w), dark: () => BR.toggle(), dueAt: w => BOARD.active().filter(j => j.place && PLACES[j.place] && worldOf(j.place) === w).map(j => ({ j, due: (j.r || j.c || j.g || {}).due })).filter(x => x.due > S.t).sort((a, b) => a.due - b.due) });

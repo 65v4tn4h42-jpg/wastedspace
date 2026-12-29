@@ -2,7 +2,7 @@
 //   John, 2026-12-28: "work on a wider variety of interventions during travel. many repeat scenarios, outcomes".
 //   Deck     draw() picks what a flight brings. A scene that has not been seen comes first, one that has waits its cool days,
 //            and two scenes of the same group (g) never follow each other if there is anything else. The older scenes in game.js
-//            (trader, lure, breach, derelict, quiet, pod) are cards in the same deck, see OLD.
+//            (trader, lure, breach, derelict, pod) are cards in the same deck, see OLD.
 //   Results  every choice has a list of results. least() takes one that has not been used yet, so the same choice ends differently
 //            the next time. vary(key, list) does the same for any line of text, and the older scenes use it too.
 //   Later    a result can write to the captain days later (later), or set a flag (f) that opens another scene.
@@ -68,7 +68,7 @@
 
     /* ------------------------------------------------------------------------------- the deck */
     // The scenes that were here before this file. cool: days before one can come back. w: how likely, against the others.
-    const OLD = { trader: { g: 'shop', cool: 18, w: 1, radio: 1 }, lure: { g: 'mayday', cool: 24, w: 1, radio: 1 }, breach: { g: 'trouble', cool: 9, w: 3 }, derelict: { g: 'find', cool: 22, w: 1 }, quiet: { g: 'crew', cool: 6, w: 1.5, when: () => X.quietOK() }, pod: { g: 'mayday', cool: 0, w: 5, when: () => a.pods().ready(), radio: 1 } };
+    const OLD = { trader: { g: 'shop', cool: 18, w: 1, radio: 1 }, lure: { g: 'mayday', cool: 24, w: 1, radio: 1 }, breach: { g: 'trouble', cool: 9, w: 3 }, derelict: { g: 'find', cool: 22, w: 1 }, pod: { g: 'mayday', cool: 0, w: 5, when: () => a.pods().ready(), radio: 1 } };
     const get = id => OLD[id] || X.SCENE[id] || {}, times = id => (st().seen[id] || [0])[0], since = id => st().seen[id] ? S().t - st().seen[id][1] : 1e9;
     const ready = id => { const x = get(id); return (!times(id) || (x.cool === undefined ? 0 : 1) && since(id) > x.cool * DAY) && (!x.when || !!x.when()) && [].concat(x.need || []).every(on); };
     // n scenes for one flight, as event ids. far: outside the Calder system. Follow-ups that are due come first.
@@ -79,6 +79,17 @@
         const id = l[i]; l = l.filter(x => x !== id); had.add(get(id).g); out.push(OLD[id] ? id : (get(id).in ? 'aboard:' : 'way:') + id); if (id === 'pod') a.pods().cur();
       }
       return out;
+    }
+    // John, 2026-12-29: "long trips should feel like long trips. but there should be vast open spaces. don't feel the need to fill every bit of space with an encounter",
+    // and "around Earth there was a lot of activity and that was appropriate and appreciated". So on a jump the chance meetings happen near a busy world,
+    // at either end (from and to: 2 busy, 1 lively, 0 empty, see lively() in game.js), and the space between the stars has one at most, and often none.
+    // What the captain has coming (jobs, debts, stories, broken parts) is left alone. law: a Core cutter has a reason to look at this ship.
+    function thin(plan, total, from, to, law) {
+      const k = e => e.split(':')[0], first = e => ({ pod: 2, held: 1 })[k(e)] || 0, chance = e => k(e) in OLD || ['way', 'aboard', 'scrap', 'quiet', 'held'].includes(k(e)), l = Object.keys(plan).sort((x, y) => x - y).flatMap(h => plan[h].filter(chance)).sort((x, y) => first(y) - first(x));
+      for (const h in plan) plan[h] = plan[h].filter(e => !chance(e) && (law || from || to || k(e) !== 'patrol'));
+      const put = h => { const e = l.shift(); if (e) (plan[h] = plan[h] || []).push(e); }, last = Math.max(1, total - 1);
+      if (to) put(last); if (from) put(1); if (to > 1 && from < 2) put(last); if (!to && !from && Math.random() < .6 || (to || from) && Math.random() < .2) put(Math.max(1, Math.round(total / 2)));
+      return plan;
     }
     function saw(id) { now = id; st().seen[id] = [times(id) + 1, S().t]; st().group = get(id).g; }
     function play(id) {
@@ -91,12 +102,10 @@
       if (S().dark || !a.clean() || Math.random() < .3) return false; const l = Object.keys(X.LAW).filter(k => since(k) > 45 * DAY); if (!l.length) return false;
       const low = Math.min(...l.map(times)), id = pick(l.filter(k => times(k) === low)); st().seen[id] = [times(id) + 1, S().t]; now = id; a.snd.static(); X.LAW[id].go(); return true;
     }
-    // The crew among themselves, see QUIET in voyage-ship.js.
-    function quiet() { now = 'quiet'; X.quiet(); }
     // What a passing pilot says about what is ahead. id is a scene.
     const ahead = (id, h) => { const x = X.SCENE[id], n = `${h} hour${h === 1 ? '' : 's'}`; return { mayday: `"Somebody's asking for help, about ${n} ahead. I was too far away to do anything. <em>I hope it's real."</em>`, find: `"There's something floating in the lane about ${n} ahead. I went round it."`, sky: `"There's something odd on my screen, about ${n} ahead of you. <em>Keep your eyes open."</em>` }[x && x.g] || `"There's another ship about ${n} ahead. They said hello to me. They'll probably say hello to you."`; };
     const H = { a, S, f, st, on, md, N, crew, anyone, say, result, vary, least, pick, apply, DAY, times }, out = root.RimVoyageScenes(H), ship = root.RimVoyageShip(H);
-    X = { NPC: out.NPC, SCENE: { ...out.SCENE, ...ship.SCENE }, LAW: ship.LAW, QUIET: ship.QUIET, quiet: ship.quiet, quietOK: ship.quietOK };
-    return { st, draw, play, saw, vary, daily, isFace, face, ahead, ready, law, quiet, SCENE: X.SCENE, NPC: X.NPC, LAW: X.LAW, QUIET: X.QUIET, OLD };
+    X = { NPC: out.NPC, SCENE: { ...out.SCENE, ...ship.SCENE }, LAW: ship.LAW };
+    return { st, draw, thin, play, saw, vary, daily, isFace, face, ahead, ready, law, SCENE: X.SCENE, NPC: X.NPC, LAW: X.LAW, OLD };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

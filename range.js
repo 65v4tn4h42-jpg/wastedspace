@@ -136,19 +136,19 @@ window.RimRange = api => {
   const over = w => Object.keys(fleetOf(api.sysOf(w))).filter(id => where(id).at === w);
   function lanes(f) { // ships that will pass us on this burn
     if (f.pass) return f.pass; const near = f.leg === 'in' ? ['calder'] : [...new Set([api.sysOf(f.from), ...(f.to ? [api.sysOf(f.to)] : [])])], ends = [f.from, f.to || (f.leg === 'in' ? 'reach' : '')];
-    const pool = near.flatMap(y => Object.keys(fleetOf(y))).filter(id => !ends.includes(where(id).at) && !isCore(ship(id))).sort(() => Math.random() - .5), n = cl(Math.round(f.total * .55), 1, 3);
-    return f.pass = pool.slice(0, n).map((id, i) => ({ id, h: +(f.total * (i + .3 + Math.random() * .5) / n).toFixed(2), w: +(1 + Math.random() * .8).toFixed(2) }));
+    const pool = near.flatMap(y => Object.keys(fleetOf(y))).filter(id => !ends.includes(where(id).at) && !isCore(ship(id))).sort(() => Math.random() - .5), n = f.jump ? f.far ? 0 : 1 : cl(Math.round(f.total * .55), 1, 3); // between the stars there is nobody
+    return f.pass = pool.slice(0, n).map((id, i) => ({ id, h: +(f.total * (i + .3 + Math.random() * .5) / n).toFixed(2), w: +((1 + Math.random() * .8) * (f.jump ? .2 : 1)).toFixed(2) }));
   }
   function inRange() { // [ship, distance], where 1 is as far as an ID can be read
     const s = S(), f = s.flight, m = {}, put = (id, d) => { if (d < 1 && !(m[id] < d)) m[id] = d; };
     if (s.phase === 'ended' || api.onPlanet() || api.inBelt()) return [];
     if (f) {
       const x = f.h + Math.min(1, f.acc / api.HOUR), dest = f.to || (f.leg === 'in' ? 'reach' : '');
-      if (f.from && f.leg !== 'in') over(f.from).forEach(id => put(id, drift(id) + x * .7));
-      if (dest) over(dest).forEach(id => put(id, drift(id) + (f.total - x) * .6));
+      if (f.from && f.leg !== 'in') over(f.from).forEach(id => put(id, drift(id) + x * (f.jump ? Math.max(.7, (f.step || 1) * .1) : .7)));
+      if (dest) over(dest).forEach(id => put(id, drift(id) + (f.total - x) * (f.jump ? Math.max(.6, (f.step || 1) * .1) : .6)));
       lanes(f).forEach(p => put(p.id, Math.abs(x - p.h) / p.w));
       const cutter = f.cut || (f.cut = Object.keys(fleetOf(api.sysOf(dest || f.from || 'reach'))).find(id => ship(id).k === 'core') || 'process');
-      for (const h in f.plan) for (const e of f.plan[h]) { const id = { patrol: cutter, trader: 'mags', pod: 'pod' }[e.split(':')[0]]; if (id && !(id === 'pod' && x > +h)) put(id, Math.max(.05, Math.abs(x - h) / 1.5)); }
+      for (const h in f.plan) for (const e of f.plan[h]) { const id = { patrol: cutter, trader: 'mags', pod: 'pod' }[e.split(':')[0]]; if (id && !(id === 'pod' && x > +h)) put(id, Math.max(.05, Math.abs(x - h) / (f.jump ? .5 : 1.5))); }
     } else if (s.phase === 'space') ['patience', 'dawn', 'regards', 'supper'].forEach(id => put(id, drift(id)));
     else if (s.world) over(s.world).forEach(id => put(id, drift(id)));
     return Object.entries(m);
@@ -253,7 +253,7 @@ window.RimRange = api => {
   function road(id) {
     const s = S(), f = s.flight, know = [];
     if (f) for (let h = f.h + 1; h <= f.total; h++) for (const e of f.plan[h] || []) { const k = e.split(':')[0]; if (AHEAD[k]) know.push([k, h - f.h, e.split(':')[1]]); }
-    if (know.length) { const w = know.sort((a, b) => 'patrol lure held tail'.includes(b[0]) - 'patrol lure held tail'.includes(a[0]))[0]; f.told = [...(f.told || []), w[0]]; api.travel(`${s.res[id].name} told us what is ahead`); return say(id, AHEAD[w[0]](Math.max(1, w[1]), w[2]).replace(/\b1 hours/, '1 hour')); }
+    if (know.length) { const w = know.sort((a, b) => 'patrol lure held tail'.includes(b[0]) - 'patrol lure held tail'.includes(a[0]))[0]; f.told = [...(f.told || []), w[0]]; api.travel(`${s.res[id].name} told us what is ahead`); return say(id, AHEAD[w[0]](Math.max(1, w[1] * (f.step || 1)), w[2]).replace(/\b1 hours/, '1 hour')); }
     const sys = api.sysOf(s.world || 'reach'), core = Object.keys(fleetOf(sys)).filter(k => ['core', 'frig'].includes(ship(k).k) && k !== s.res[id].hand && !near(k)), c = pick(core);
     if (c) { const w = where(c); return say(id, `"${f ? 'Your route is clear, all the way. ' : ''}The ${ship(c).n} ${w.at ? `is waiting over ${WORLDS[w.at].name}` : `is on its way to ${WORLDS[w.to].name}`}. <em>I'd stay away from there.</em>"`); }
     say(id, '"Nothing at all. It\'s been very quiet."');

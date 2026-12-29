@@ -117,7 +117,7 @@
       const s = S(); if (s.phase === 'ended') return; st(); if (over()) km();
       if (!seen()) { if (!over() && !s.dark && ready()) appear(); return; }
       if (!over() && !s.dark && seen() && wait('newsT', 9) && wait('chartT', 6)) { const l = NEWS[f().newsN || 0]; f().newsT = s.t; if (l) { f().newsN = (f().newsN || 0) + 1; a.msg(...l()); } }
-      if (s.flight && !s.flight.queue.includes('sphere') && (due() || !over() && !s.dark && flyBy() && wait('shipT', 3) && Math.random() < .45)) s.flight.queue.push('sphere');
+      if (s.flight && !s.flight.queue.includes('sphere') && (due() || !over() && !s.dark && flyBy() && wait('shipT', 3) && Math.random() < (s.flight.far ? .15 : .45))) s.flight.queue.push('sphere');
     }
     const NEWS = [
       () => ['Rim news relay', `The new planet in the Driftless is ${km().toLocaleString()} kilometres across. Two weeks ago it was ${kmAt(S().t - 14 * D).toLocaleString()}. <em>The chart makers have asked everybody to stop calling them about it.</em>`],

@@ -1,5 +1,6 @@
-// voyage-ship.js: what can happen inside the ship during a flight (SCENE), what the crew get up to (QUIET), and Core cutters that want
-// something other than a search (LAW). How to write one is at the top of voyage-scenes.js.
+// voyage-ship.js: what can happen inside the ship during a flight (SCENE), and Core cutters that want
+// something other than a search (LAW). John, 2026-12-29: "take out encounters that are one-off crew bumps with no significant or interesting potential".
+// So a scene in here needs something at stake: a danger, a person, or a story that goes on. Small things the crew get up to go in the feed. How to write one is at the top of voyage-scenes.js.
 (function (root) {
   root.RimVoyageShip = function (H) {
     const { a, S, f, on, N, crew, anyone, say, vary, DAY, least } = H;
@@ -12,21 +13,12 @@
           { t: 'Pick through it by hand', h: 3, md: { S: -1, J: -2 }, r: [['It takes all evening, but you save most of it. Somebody finds a ring in the lentils.', { food: -.5, cr: 90 }], ['It takes all evening, but you save most of it. People tell stories while they work, and it isn\'t so bad.', { food: -.5, md: { S: 3, J: 3, I: 2, T: 2 } }]] },
           { t: 'Cook it, and don\'t tell anybody', sub: 'People could get ill', r: ['Nobody notices anything. You don\'t enjoy your own dinner much.', ['Everybody is ill for a day, and they all know why.', { md: { S: -4, I: -5, J: -4, T: -4 }, h: 3 }]] }]); } },
 
-      heater: { g: 'trouble', in: 1, cool: 50, go() { say(mech(), 'It\'s very cold in here', 'The heating has gone off. It isn\'t dangerous yet, <em>but there\'s ice on the inside of the windows.</em>', [
-        { t: 'Fix it with a spare', crate: 1, md: { S: 1, I: 1, J: 1, T: 1 }, r: ['It bangs twice, and then warm air comes out.'] },
-        { t: 'Tobiah has a look at it', h: 2, test: ['T', 'jury-rig', 42, 10, 'Jury-rig'], win: [['There was a sock in the pipe. Everybody says that it isn\'t theirs.', { md: { T: 4, J: 2 } }], ['He gets it going, but now he can\'t turn it down. It\'s very hot for two days.', { md: { T: 2, S: 1 } }]], lose: [['He gets the heat back in the engine room and nowhere else.', { md: { T: -2, S: -2, I: -2, J: -2 } }]] },
-        { t: 'Everybody sleeps in the galley', sub: 'With the oven on', h: 1, fuel: 1, r: [['It\'s crowded and warm, and in the morning nobody wants to get up.', { md: { S: 4, I: 4, J: 4, T: 4 } }], ['Somebody snores, and somebody else kicks. Nobody sleeps much.', { md: { S: -2, I: -2, J: 2, T: -1 } }]] },
-        { t: 'Tell everybody to wear more clothes', md: { S: -2, I: -2, J: -3, T: -2 }, r: ['In the morning it comes back on by itself.', ['Something freezes in the engine room before it comes back on.', { part: { coolant: -10 } }]] }]); } },
 
       water: { g: 'trouble', in: 1, cool: 60, go() { say(anyone('I', 'T', 'C'), 'The galley tap', 'The water has gone brown, and it tastes of metal. <em>There\'s enough clean water for today. After that you\'ll have to drink this.</em>', [
         { t: 'Make a new filter out of a spare', crate: 1, r: ['The old filter was completely black. Now the water runs clear.'] },
         { t: 'Ines finds out what\'s in it', test: ['I', 'test the water', 52, 9, 'Medicine'], win: [['"It\'s only rust," she says. "It won\'t hurt you." You drink it, and it\'s horrible.', { md: { I: 2 } }], ['"It\'s copper," she says. "Something is rubbing on a pipe." You find the pipe about an hour before it would have burst.', { part: { coolant: 12 }, md: { I: 4, T: 2 } }]], lose: [['She says that it\'s safe. It isn\'t, and everybody is ill all night.', { h: 3, md: { I: -4, J: -3, S: -2, T: -2 } }]] },
         { t: 'Boil it, and make a lot of tea', fuel: 1, md: { T: 2, S: 1 }, r: ['If you make the tea strong enough, you can\'t taste the metal.', ['Everybody drinks nine cups a day, and nobody can sleep. They clean the ship instead.', { md: { J: -1 }, part: { clamps: 5 } }]] }]); } },
 
-      floaty: { g: 'trouble', in: 1, cool: 90, go() { say(mech(), 'The gravity is off', 'It goes off in the middle of dinner. <em>The food floats up to the ceiling, and so does everybody else.</em>', [
-        { t: 'Jory ties the cargo down', sub: 'If it fails, he could get hurt', test: ['J', 'hold it all down', 46, 11, 'Grit'], win: [['He gets three ropes round it just as it starts to lift. Nothing breaks.', { md: { J: 5 } }]], lose: [['He isn\'t quick enough. When the gravity comes back, everything falls down at once.', { part: { clamps: -13 }, hurt: ['J', 'Hit by falling cargo', 35] }]] },
-        { t: 'Tobiah turns it back on slowly', test: ['T', 'mechanics', 48, 10, 'Mechanics'], win: [['He lets everybody down a little at a time. Most of the dinner lands back on the plates.', { md: { T: 5, J: 2 } }]], lose: [['It comes back all at once. Everybody lands on the table.', { md: { T: -2, S: -2, I: -2, J: -2 }, part: { clamps: -7 } }]] },
-        { t: 'Leave it off for an hour', h: 1, md: { J: 5, S: 3, T: 3, I: 2 }, r: ['You eat your dinner out of the air. It\'s the most fun anybody has had for a month.', ['There\'s a race from the bridge to the engine room and back. Ines wins it easily, and nobody expected that.', { need: 'I', md: { I: 4 } }]] }]); } },
 
       stowaway: { g: 'trouble', in: 1, go() { say(N('stow'), 'Behind the flour', 'There\'s a boy hiding in the food store. He\'s about eleven, and he has been there since the last town. "I\'m not going back," he says. "My name\'s Danny. <em>Can I have some more cheese?"</em>', [
         { t: 'Ines asks him why he ran away', test: ['I', 'empathy', 48, 10, 'Empathy'], win: [['His mum is going to marry a man called Roger, and nobody asked Danny what he thought. Ines talks to him for an hour. Then he sends his mum a message, and he goes home on the next mail boat.', { md: { I: 6, J: 3, T: 3 }, later: [9, 'Danny', 'Mum cried, and then she shouted. Roger built me a radio. <em>It\'s quite a good radio. I\'m using it now.</em>'] }]], lose: [['He won\'t tell her. You send him home on a mail boat, and he doesn\'t say goodbye.', { md: { I: -3 } }]] },
@@ -34,20 +26,8 @@
         { t: 'Turn round and take him home', h: 8, fuel: 4, md: { I: 3, S: -3 }, r: [['His mum is waiting on the landing pad. She has been there for two days. She holds on to him, and she won\'t let go.', { md: { I: 5, T: 5, J: 4, S: 4 } }]] },
         { t: 'Hand him to the next Core cutter', md: { I: -9, T: -8, J: -8, S: -8 }, r: [['They write down his name, and they give you a small reward. Danny looks at you the whole time.', { cr: 50 }]] }]); } },
 
-      nightalarm: { g: 'trouble', in: 1, cool: 70, go() { say(mech(), 'Three in the morning', 'The alarm has gone off again, and there\'s nothing wrong. It did the same thing last night, and the night before. <em>Everybody is standing in the corridor in their socks, and they\'re all angry.</em>', [
-        { t: 'Cut the wire', md: { J: 3, S: 1, T: -2 }, r: ['Now it\'s quiet, and everybody sleeps. In the morning Tobiah joins the wire up again.', ['Now it\'s quiet. Two days later you find out that the alarm was right.', { part: { reactor: -13 } }]] },
-        { t: 'Tobiah finds out what\'s setting it off', h: 3, test: ['T', 'mechanics', 46, 10, 'Mechanics'], win: [['There\'s a tiny crack in the reactor coupling, and it only opens when it\'s cold. "So the alarm was right," says Tobiah. He fixes it.', { part: { reactor: 18 }, md: { T: 5 } }], ['There\'s a moth in the sensor. He carries it to the galley in a cup, and it lives there for a week.', { md: { T: 4, I: 3 } }]], lose: [['He takes the whole thing apart and puts it back together. The next night it goes off again.', { md: { S: -3, J: -3, I: -2, T: -2 } }]] },
-        { t: 'Make cocoa for everybody', food: .3, md: { S: 3, I: 4, J: 3, T: 4 }, r: ['Nobody was going to get back to sleep anyway. You all sit in the galley and talk until morning.', 'Everybody stops being angry. It turns out that a loose wire was setting it off, and somebody finds it at breakfast.'] }]); } },
 
-      offcourse: { g: 'trouble', in: 1, w: .8, cool: 90, go() { say(sol(), 'You\'re in the wrong place', 'The stars don\'t match the chart. <em>Somebody leaned on a button about five hours ago, and you\'ve been flying the wrong way ever since.</em>', [
-        { t: 'Find out who did it', h: 5, fuel: 3, md: { S: -2, I: -2, J: -3, T: -2 }, r: ['There\'s a long argument. Then somebody finds crumbs on the button, and they\'re from your sandwich.', ['Everybody blames Jory. He was asleep the whole time, and he can prove it.', { need: 'J', md: { J: -2 } }]] },
-        { t: 'Say that it was you', h: 5, fuel: 3, md: { S: 4, I: 3, J: 4, T: 4 }, r: ['It wasn\'t you, and everybody knows it. Later on somebody leaves a biscuit outside your door.'] },
-        { t: 'Sol looks for a short way back', test: ['S', 'piloting', 44, 10, 'Piloting'], win: [['He finds a way between two moons that isn\'t on the chart. It takes you most of the way there.', { h: 1, md: { S: 6 } }]], lose: [['It isn\'t shorter. You have to turn round again.', { h: 8, fuel: -5, md: { S: -3 } }]] }]); } },
 
-      toilet: { g: 'trouble', in: 1, go() { say(anyone('J', 'T', 'S', 'C'), 'Nobody wants to talk about it', 'There\'s only one toilet on this ship, and it\'s blocked. <em>Everybody is looking at everybody else.</em>', [
-        { t: 'Draw straws', md: { S: 1, I: 1, T: 1 }, r: [['Jory gets the short straw. He says that somebody cheated, so you do it again, and he gets the short straw again.', { need: 'J', md: { J: -6, S: 4, T: 4 } }], ['You get the short straw. You\'re the captain, but you do it anyway. The crew are impressed.', { h: 2, md: { S: 5, I: 5, J: 6, T: 6 } }]] },
-        { t: 'Do it yourself', h: 2, md: { S: 3, I: 3, J: 4, T: 4 }, r: ['When you come out, they\'re all standing in the corridor, and they clap.', ['You find a gold tooth in there. Nobody on this ship has lost one.', { cr: 60 }]] },
-        { t: 'Pay somebody to do it', cr: 50, r: [['Tobiah says yes before you\'ve finished talking. It takes him ten minutes.', { need: 'T', md: { T: 4, J: -3 } }], ['Two people argue about who gets to do it.', { md: { J: 3 } }]] }]); } },
 
       echo: { g: 'trouble', in: 1, far: 1, when: () => a.deep() >= 1, go() { say(sol(), 'The radio, turned down low', 'There are people talking on the radio. When you turn it up, you know the voices. <em>It\'s all of you, at dinner last night. Somebody recorded it, and now they\'re playing it back.</em>', [
         { t: 'Listen to all of it', md: { I: -3, S: -3, T: -3, J: -3 }, r: [['It goes on until you all say good night. Then somebody else says good night too, and it isn\'t anybody on this ship.', { md: { J: -2 } }], 'When it gets to the end, it starts again. The second time, some of the words are different. It\'s practising.'] },
@@ -55,85 +35,11 @@
         { t: 'Turn the radio off', md: { S: 2 }, r: ['Nobody says much at dinner that night.'] },
         { t: 'Say hello to it', test: ['C', 'stay calm', 36, 10, 'Nerve'], win: [['"Hello," it says, in your voice. Then it asks, "Is that right? Is that how you say it?" You turn it off.', { md: { S: -1, I: 2 }, part: { nav: 4 } }]], lose: [['"Hello," it says, in all of your voices at the same time. Nobody sleeps that night.', { md: { S: -4, I: -3, J: -5, T: -4 } }]] }]); } },
 
-      cat: { g: 'crew', in: 1, cool: 35, w: 1.2, when: () => f().cat && late('catT', 4), go() { say(anyone('T', 'I', 'J', 'S', 'C'), 'The cat', vary('cat', ['The cat has been sitting in front of the same panel since yesterday, and she won\'t eat. <em>She keeps looking at it.</em>', 'Nobody has seen the cat since breakfast. <em>Everybody says that they aren\'t worried.</em>', 'The cat has started to sleep on the controls, because they\'re warm. <em>She turned the landing lights on twice last night.</em>']), [
-        { t: 'Find out what she\'s up to', h: 1, md: { T: 2, I: 2 }, r: [['You find her next to a pipe that\'s hissing very quietly. There\'s a crack in it, and nobody else had heard it.', { part: { coolant: 14 } }], ['She has caught two mice, and she has left them on your pillow.', { md: { J: 2 }, food: 1 }], ['She\'s asleep on a crate at the back of the hold. It\'s a spare that everybody had forgotten about.', { crate: 1 }]] },
-        { t: 'Open a tin of the good fish', food: .5, md: { J: 3, I: 2 }, r: ['She comes at once, and she eats all of it.', ['She eats it, and then she sits on Jory\'s knee. He doesn\'t move for three hours, so that he won\'t wake her.', { need: 'J', md: { J: 4 } }]] },
-        { t: 'Leave her alone', r: ['She\'s a cat. By the evening she\'s asleep in your chair.', ['In the night there\'s a loud crash. The cat is fine, but the scanner isn\'t.', { part: { nav: -5 } }]] }]); } },
+      // The cat lives here now. What she does goes in the feed, with no card.
+      cat: { g: 'cat', in: 1, cool: 35, w: 1.2, when: () => f().cat && late('catT', 4), go() { const [x, o] = [
+        ['The cat wouldn\'t leave one of the panels alone. There was a small leak behind it, and it\'s fixed now', { part: { coolant: 8 } }], ['The cat caught two mice in the food store', { md: { J: 2, T: 1 } }],
+        ['The cat slept on the controls and turned on the landing lights twice', {}], ['Nobody could find the cat. She was asleep on a spare that everybody had forgotten', { crate: 1 }]][least('catline', 4)]; H.apply(o); a.travel(x); } },
     };
-
-    /* ============================================================================ the crew among themselves */
-    // [who has to be aboard, what is happening, choices]. They are used up one after the other, see quiet().
-    const QUIET = [
-      [['S', 'J'], 'Sol and Jory are arguing about the war again. <em>They\'re getting loud.</em>', [
-        { t: 'Let them have it out', md: { S: -2, J: -2 }, r: [['It gets louder, and then it gets quiet. "I didn\'t know that you were there," says Jory. They stay up and talk for hours.', { md: { S: 7, J: 7 } }], ['Somebody throws a cup. They don\'t speak to each other for three days.', { md: { S: -2, J: -2 } }]] },
-        { t: 'Tell them to stop', test: ['C', 'lead', 45, 10, 'Lead'], win: [['They stop, and they both say sorry.', { md: { S: 2, J: 2 } }]], lose: [['"You weren\'t there either," says Sol. Now you\'re in the argument too.', { md: { S: -3, J: -3 } }]] },
-        { t: 'Give them a job to do together', h: 1, r: [['They have to clean the coolant tank. By the time they\'ve finished, they\'re too tired to argue.', { part: { coolant: 10 }, md: { S: 1, J: 1 } }]] }]],
-      [['I', 'T'], 'Ines is teaching Tobiah to read a medical chart. <em>They stopped looking at the chart an hour ago, and now they\'re just talking.</em>', [
-        { t: 'Sit down with them', md: { I: 4, T: 4 }, r: ['Tobiah asks why people yawn when they see somebody else yawn. Ines doesn\'t know, and the three of you try to work it out.', ['Tobiah says that a heart is just a pump. He draws one to show her, and he\'s nearly right. Ines keeps the drawing.', { md: { I: 3 } }]] },
-        { t: 'Ask Tobiah to finish the lesson', md: { T: 2 }, r: [['By the end he can put on a bandage properly. "It\'s like wrapping a pipe," he says.', { md: { I: 3 } }]] },
-        { t: 'Leave them alone', r: ['You close the door quietly.'] }]],
-      [['J', 'T'], 'Jory bet Tobiah that he could fix the galley heater. <em>Now there\'s a small fire in the galley.</em>', [
-        { t: 'Throw a blanket over it', md: { T: 2, J: 1 }, r: ['It goes out. It was your blanket, though.', ['It goes out. "I nearly had it," says Jory. Tobiah laughs so much that he has to sit down.', { md: { J: 4, T: 4 } }]] },
-        { t: 'Let Jory put it out', md: { J: 3 }, r: [['He puts it out with the soup, so there\'s no dinner.', { food: -.7, md: { S: -2, I: -1 } }], ['He puts it out with Tobiah\'s coat.', { md: { T: -3 } }]] },
-        { t: 'Tell Tobiah that he has to pay', r: [['"But he set it on fire!" says Tobiah. "It\'s warm, isn\'t it?" you say. He pays up.', { md: { J: 5, T: -1 } }]] }]],
-      [['S', 'I'], 'Ines has cut her own hair with the bandage scissors. It isn\'t very even. <em>Sol has been trying to think of something to say for ten minutes.</em>', [
-        { t: 'Tell her that it looks good', test: ['C', 'keep a straight face', 50, 8, 'Nerve'], win: [['"Thank you," says Ines. "It was getting in my way." Sol nods, and he looks very relieved.', { md: { I: 5 } }]], lose: [['She looks at your face. "I see," says Ines. She wears a hat for a week.', { md: { I: -3, S: 2 } }]] },
-        { t: 'Wait for Sol to say something', r: [['"It\'s shorter," says Sol, in the end. Ines laughs until she cries.', { md: { I: 6, S: 4 } }], ['"My sister did that once," says Sol. "It looked nice on her too." Then he goes red, and he goes back to the bridge.', { md: { I: 5, S: 5 } }]] },
-        { t: 'Ask her to cut yours', h: 1, md: { I: 4, S: 3 }, r: ['Now there are two of you with bad hair.'] }]],
-      [['S', 'T'], 'Sol wants the engine to be quieter. Tobiah wants it to be louder, so that he can hear if something goes wrong. <em>They want you to decide.</em>', [
-        { t: 'Make it quieter', md: { S: 4, T: -4 }, r: [['It\'s quieter. Tobiah gets up four times that night to make sure that it\'s still running, and he finds something to fix.', { part: { injector: 7 } }]] },
-        { t: 'Make it louder', md: { T: 4, S: -4 }, r: [['It\'s louder, and Sol flies with cotton wool in his ears. The engine does run better.', { part: { reactor: 7 } }]] },
-        { t: 'Make them swap jobs for a day', h: 2, r: [['"It\'s so loud in there," says Sol. "It\'s so quiet up there," says Tobiah. After that they agree on something in the middle.', { md: { S: 6, T: 6 } }], ['Tobiah hits a beacon. It\'s only a small one, but Sol won\'t let him forget it.', { part: { nav: -5 }, md: { S: 3, T: -2 } }]] }]],
-      [['I', 'J'], 'Jory has had a splinter in his thumb for four days, and it\'s very swollen. He says that it\'s fine. <em>Ines is standing in the doorway with a needle.</em>', [
-        { t: 'Hold him down', md: { I: 3, J: -3 }, r: [['He screams before she has even touched him. Then it\'s out. "Is that all it was?" says Jory.', { md: { J: 4 } }]] },
-        { t: 'Tell him that the captain says so', test: ['C', 'lead', 48, 10, 'Lead'], win: [['He holds out his hand and looks the other way. It takes her ten seconds.', { md: { I: 4, J: 3 } }]], lose: [['He goes and hides in the hold. Ines waits outside until he gets hungry.', { h: 1, md: { I: 1, J: -1 } }]] },
-        { t: 'Let him wait', sub: 'It could get worse', md: { I: -4 }, r: [['It comes out by itself in the night. He tells everybody that he was right.', { md: { J: 4 } }], ['It gets worse, and now she has to operate.', { hurt: ['J', 'Let a splinter go bad'] }]] }]],
-      [['T'], 'Tobiah has built a clock out of an old pump and some spoons. He\'s very proud of it. <em>It loses eleven minutes a day.</em>', [
-        { t: 'Hang it in the galley', md: { T: 7 }, r: ['Nobody tells him that it\'s slow. Everybody just checks another clock.', ['It makes a terrible noise every hour. Everybody gets used to it.', { md: { J: 3, S: -1 } }]] },
-        { t: 'Tell him that it\'s slow', md: { T: -2 }, r: [['He works on it all night, and in the morning it\'s right. He finds a fault in the ship\'s own clock while he\'s doing it.', { part: { nav: 9 } }]] },
-        { t: 'Ask him to make some more to sell', h: 2, r: [['He makes three, and they all show a different time. You sell all of them.', { cr: 120, md: { T: 5 } }]] }]],
-      [['S'], 'Sol has been flying for nineteen hours. He says that he\'s fine. <em>He just said good morning to the fire extinguisher.</em>', [
-        { t: 'Send him to bed and fly it yourself', h: 1, md: { S: 5 }, r: ['You aren\'t as good as he is, but you get there. He sleeps for eleven hours with his boots on.', ['It\'s nice to be on the bridge by yourself at night. You\'d forgotten that.', { md: { S: 2 } }]] },
-        { t: 'Ask him why he won\'t sleep', test: ['C', 'read him', 42, 10, 'Read'], win: [['"If I stop, I start to think about things," says Sol. You sit with him, and you talk about nothing much. After an hour he\'s asleep.', { md: { S: 8 } }]], lose: [['"I\'m not tired," says Sol. He doesn\'t want to talk about it.', { md: { S: -2 } }]] },
-        { t: 'Make him a very strong coffee', r: [['He flies very well for six more hours. Then he falls asleep at supper.', { md: { S: -2 }, fuel: 2 }], ['His hands shake, and he clips a rock.', { part: { clamps: -7 }, md: { S: -2 } }]] }]],
-      [['J'], 'Jory has written a poem. He says that it isn\'t very good. <em>He wants to read it to you anyway.</em>', [
-        { t: 'Listen to it', md: { J: 7 }, r: ['It\'s about his mother\'s hands. It doesn\'t rhyme, and it\'s good. You tell him so.', ['It\'s about a horse, and it has forty-one verses.', { h: 1, md: { S: 1, T: 2 } }]] },
-        { t: 'Tell him that you\'re busy', md: { J: -6 }, r: ['He folds it up and puts it away. "It was only a joke," he says.'] },
-        { t: 'Write one yourself, and read him that', test: ['C', 'nerve', 40, 10, 'Nerve'], win: [['It\'s much worse than his. By midnight everybody has written one, and you\'re all laughing.', { md: { J: 7, S: 4, I: 4, T: 5 } }]], lose: [['You read the first line, and then you can\'t go on. "It gets easier," says Jory.', { md: { J: 4 } }]] }]],
-      [['I'], 'Ines has given everybody their injections, and now it\'s your turn. <em>She has a big needle. You\'ve been hiding on the bridge for an hour.</em>', [
-        { t: 'Get it over with', md: { I: 3 }, r: ['It doesn\'t hurt at all. "You can open your eyes," says Ines.', ['You faint. When you wake up, there\'s a pillow under your head, and everybody knows about it.', { md: { I: 2, S: 2, J: 4, T: 2 } }]] },
-        { t: 'Say that captains don\'t need one', md: { I: -4 }, r: [['Two days later you\'re the only one who has a cold.', { h: 2, md: { I: 3 } }], ['She does it at dinner, while you\'re reaching for the salt.', { md: { I: 4, J: 3 } }]] },
-        { t: 'Ask her about something else', test: ['C', 'change the subject', 40, 10, 'Lead'], win: [['You ask her why she became a doctor. She tells you about the first person that she ever helped. Then she gives you the injection.', { md: { I: 6 } }]], lose: ['"Nice try," says Ines.'] }]],
-      [['S', 'I', 'J', 'T'], 'The ship\'s calendar says that it\'s somebody\'s birthday today. It doesn\'t say whose. <em>Nobody will admit it.</em>', [
-        { t: 'Have a party anyway', food: 1, md: { S: 4, I: 4, J: 5, T: 5 }, r: ['There\'s a cake with no name on it. At the end of the evening you remember. It\'s yours.', ['When everybody else has gone to bed, Sol tells you that it was his. "It was a nice one," he says.', { md: { S: 5 } }], ['"It\'s the ship\'s," says Tobiah. "I looked it up. She\'s fifty-three." You all sing to the engine.', { part: { reactor: 8 }, md: { T: 4 } }]] },
-        { t: 'Look it up in the crew papers', r: [['It\'s Jory\'s. "I don\'t want a fuss," he says. You make a small fuss, and he likes it very much.', { md: { J: 7 } }]] },
-        { t: 'Don\'t say anything', md: { S: -1, I: -2, J: -3, T: -2 }, r: ['Somebody goes to bed a bit sad, and you never find out who.'] }]],
-      [['S', 'I', 'J', 'T'], 'They\'re playing cards, and whoever loses has to wash up. <em>Tobiah has lost every hand, so he\'ll be washing up until the spring.</em>', [
-        { t: 'Play a hand for him', test: ['C', 'read the table', 40, 10, 'Read'], win: [['Jory has four aces, and so do you. Somebody has been cheating, and it isn\'t you. Now Jory has to wash up until the summer.', { md: { T: 7, S: 3, I: 3, J: -2 } }]], lose: [['You lose as well. Now two of you are washing up until the spring.', { md: { T: 5, J: 4, S: 2 } }]] },
-        { t: 'Watch', md: { S: 1, J: 2 }, r: [['Ines is cheating. You\'re sure of it. She sees you watching, and she winks.', { md: { I: 4 } }], ['Sol wins nearly every hand, and he doesn\'t even look at his cards.', { md: { S: 4 } }]] },
-        { t: 'Do the washing up yourself', h: 1, md: { S: 3, I: 3, J: 3, T: 6 }, r: ['After twenty minutes they notice, and they come and help you.'] }]],
-      [['S', 'I', 'J', 'T'], 'Somebody has eaten the last jar of the good jam. It had Ines\'s name on it. <em>She\'s asking everybody about it, one at a time.</em>', [
-        { t: 'Say that it was you', md: { I: -3, J: 4, T: 3, S: 3 }, r: ['She knows that you\'re lying, because you don\'t like jam. She doesn\'t say so for a week.'] },
-        { t: 'Find out who did it', test: ['C', 'read them', 45, 10, 'Read'], win: [['Sol has jam on his sleeve. You look at it until he notices. He says that he\'ll buy her four more jars.', { md: { I: 5, S: -1, J: 4, T: 3 } }]], lose: [['You say that it was Jory, and it wasn\'t. He\'s very hurt.', { md: { J: -7, S: 1 } }]] },
-        { t: 'Promise to buy her some more', cr: 30, md: { I: 5 }, r: ['She says that she\'ll hide the next one.'] }]],
-      [['S', 'J'], 'Jory wants to learn to fly. Sol has already said no. <em>Now Jory is asking you, and he\'s sitting in the pilot\'s seat.</em>', [
-        { t: 'Let him try for ten minutes', sub: 'He could hit something', test: ['S', 'watch over him', 54, 9, 'Piloting'], win: [['He\'s good at it. "Not bad," says Sol. Jory doesn\'t stop smiling all day.', { md: { J: 9, S: 3 } }]], lose: [['He does well until he hits a beacon.', { part: { nav: -8 }, md: { J: 4, S: -4 } }]] },
-        { t: 'Tell him to read the manual first', r: [['You think that\'s the end of it. Four nights later he comes back, and he has read all of it.', { md: { J: 6, S: 4 } }], ['"There\'s a manual?" says Jory. Sol didn\'t know about it either.', { md: { J: 2, S: 2 } }]] },
-        { t: 'Tell him to get out of the seat', md: { J: -5, S: 2 }, r: ['He gets up and goes. He doesn\'t talk at supper.'] }]],
-      [['I', 'J'], 'Ines is trying to read, and Jory is practising with his knife. It hits the wall every ten seconds. <em>She has asked him to stop twice.</em>', [
-        { t: 'Send Jory to the hold', md: { I: 4, J: -3 }, r: ['He goes. You can still hear it, but not so much.', ['He goes, and he finds a loose clamp down there. He even fixes it.', { part: { clamps: 9 }, md: { J: 2 } }]] },
-        { t: 'Ask Jory to teach her', h: 1, md: { J: 5 }, r: [['She hits the middle on her first try, and on her second. "I\'m a surgeon," says Ines.', { md: { I: 6, J: 2 } }], ['She misses the target and hits the kettle.', { md: { I: 2, J: 3 } }]] },
-        { t: 'Let them sort it out', r: [['She starts to read out loud. After a while Jory puts the knife away, so that he can hear the story.', { md: { I: 5, J: 6 } }], ['She takes the knife away from him, and she won\'t say where she has put it.', { md: { I: 2, J: -5 } }]] }]],
-      [['S', 'T'], 'Tobiah wants to know if the ship can fly through a very narrow gap that he has seen on the chart. Sol says that it can. <em>They\'ve already bet on it.</em>', [
-        { t: 'Let them find out', sub: 'It could damage the ship', test: ['S', 'piloting', 42, 10, 'Piloting'], win: [['It fits, with about a hand\'s width on each side. It also cuts a corner, so you save some fuel.', { fuel: 4, md: { S: 7, T: 4, J: 3 } }]], lose: [['It nearly fits.', { part: { clamps: -10, nav: -6 }, md: { S: -3, T: 2 } }]] },
-        { t: 'Make them measure it first', h: 2, r: [['They work it out on paper, and it comes out at half a metre too narrow. They both go quiet when they see that.', { md: { S: 2, T: 3 } }], ['It fits on paper, so Sol flies it, very slowly. Tobiah pays up.', { md: { S: 6, T: -1 } }]] },
-        { t: 'Say no', md: { S: -2, T: -2 }, r: ['They both say that they would have won.'] }]],
-    ];
-    const quietOK = () => QUIET.some(q => q[0].every(on));
-    function quiet() {
-      const i = least('quiet', QUIET.length, i => QUIET[i][0].every(on)), [who, q, opts] = QUIET[i];
-      say({ who, name: who.length > 2 ? 'Everybody' : who.map(a.name).join(' and ') }, who.length === 1 && who[0] === 'S' ? 'Bridge' : 'Galley', q, opts.map(o => ({ ...o, k: 'q' + i + o.t.slice(0, 8) })));
-    }
 
     /* ============================================================================ Core cutters that want something else */
     const CUT = { ship: { scene: 'cutter' } };
@@ -163,6 +69,6 @@
         { t: 'Sell it to them', food: 2, get: 190, md: { J: 5 }, r: ['They complain about the price, and then they pay it.', ['Jory does the talking. He even charges them for the plates.', { need: 'J', md: { J: 2 }, cr: 30 }]] },
         { t: 'Say that you haven\'t got enough', r: ['"That\'s all right," says Billy Tran. "Thanks anyway." They let you go.', ['They\'re hungry, and they\'re in a bad mood. They search the whole ship.', { h: 3 }]] }], CUT); } },
     };
-    return { SCENE, LAW, QUIET, quiet, quietOK };
+    return { SCENE, LAW };
   };
 })(typeof window !== 'undefined' ? window : globalThis);
