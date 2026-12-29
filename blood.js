@@ -288,7 +288,7 @@
     const NO = ['They look surprised, and a little sad. "Suit yourself," they say.', '"All right," they say, and they turn to the next person who comes along.', 'They stay where they are for a moment. Then they shrug, and walk away.', 'They\'re still looking at you when you reach the corner.'];
     function stranger(p) {
       if (!S().life || over()) return false; const b = st(), t = S().t, h = a.heldRisk(); if (!h && !known()) return false; if (t - (b.last.hand || -999) < 5 * D || !a.roll(Math.min(40, 12 + h))) return false; b.last.hand = t;
-      const left = Object.keys(HANDS).filter(k => !(b.hands || []).includes(k) && !(HANDS[k].cost > S().credits)); if (!left.length) { b.hands = []; return false; } const id = pick(left); b.hands = [...(b.hands || []), id]; meet(p, id, h > 0 && a.roll(24 + a.reach() * 2)); return true;
+      const left = Object.keys(HANDS).filter(k => !(b.hands || []).includes(k) && !(HANDS[k].cost > S().credits)); if (!left.length) { b.hands = []; return false; } const id = pick(left); b.hands = [...(b.hands || []), id]; meet(p, id, h > 0 && a.roll(Math.min(40, 24 + a.reach() * 2))); return true;
     }
     function meet(p, id, liar, said, sign) {
       const H = HANDS[id], od = a.chance(40, 11, a.sk('C', 'Read')), who = S().party.filter(k => G().here(k)), k = who.length > 1 && id !== 'child' && a.roll(35) ? pick(who.filter(x => x !== 'C')) : 'C'; sign = sign || pick(liar ? H.tell : H.odd);

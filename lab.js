@@ -462,6 +462,7 @@
 
     /* ------------------------------------------------------------------ every day */
     function daily() {
+      if (has() && a.finds()) a.finds().daily();
       if (!S() || S().phase === 'ended' || !S().life) return; if (!S().lab && !(B() && B().known())) return; const l = st(), t = S().t; if (has() && cure() && !f().cure) { f().cure = 1; if (!l.ver) { lead1('mendleaf'); lead1('lulltea'); if (!S().jobs.some(j => j.id === JID)) { S().jobs.push(JOB1()); a.markNew('JOBS'); a.travel('The laboratory can look for a cure now'); } } } if (t < l.tick) l.tick = t; if (t < l.day) l.day = t;
       if (!f().first && B().known()) f().first = t; if (l.job && !fit(l.job.who)) l.job.end += t - l.tick; l.tick = t; // nobody works from bed
       for (const k in l.on) if (l.on[k].til <= t || !G().onShip(k)) { const v = val(k), was = l.on[k]; delete l.on[k]; if (G().onShip(k) && was.v < 3 && v > 10 && v <= 50) a.travel(`${vn(was.v)[0].toUpperCase() + vn(was.v).slice(1)} has worn off for ${nm(k)}`); }

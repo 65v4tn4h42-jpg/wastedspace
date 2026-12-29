@@ -110,7 +110,8 @@
     const gapsKnown = e => (st().gap || {})[e.key] || e.id && e.id === S().place || !e.id && e.w === S().world && S().phase === 'planet';
     const learn = e => { (st().gap || (st().gap = {}))[e.key] = 1; };
     const TIMES = { 3.5: 'about twice the usual price', 4.5: 'nearly three times the usual price', 5.5: 'more than three times the usual price', 7: 'more than four times the usual price' };
-    const gapTxt = e => e.k === 'high' ? `They're paying ${TIMES[e.x]} for ${good(e.g)} in ${SEC.places[e.id].name}, on ${name(e.w)}` : `They're selling ${good(e.g)} on ${name(e.w)} for less than half of what it usually costs`;
+    const times = x => TIMES[x] || (x < 2.2 ? 'a third more than usual' : x < 2.9 ? 'about half as much again' : x < 3.9 ? 'about twice the usual price' : x < 5 ? 'nearly three times the usual price' : 'more than three times the usual price');
+    const gapTxt = e => e.k === 'high' ? `They're paying ${times(e.x)} for ${good(e.g)} in ${SEC.places[e.id].name}, on ${name(e.w)}` : `They're selling ${good(e.g)} on ${name(e.w)} for less than half of what it usually costs`;
     const gapNear = id => { const w = a.worldOf(id), s = secAt(w); return gaps().filter(e => e.sec === s && !gapsKnown(e) && e.end - S().t > (daysOff(w, e.w) + 2) * D && gforce(e) > .5); };
     // Deals that only the captain's close friends know about (trust.js). They work like any other gap, in S.mkt.own, and are known from the start.
     // o: { x, days } a town that pays x times the price, or { low: 1, days } a planet that sells for a fifth of it
@@ -118,7 +119,7 @@
     const townX = (p, g) => { const t = G.trade(p)[g]; return t && t.sell || 0; };
     function open2(o) {
       const all = worlds(), t = S().t, m = st(); m.own = (m.own || []).filter(e => e.end > t); const near = w => a.away(w) <= 6 && secAt(w) !== 'selvage' && (!inCore(w) || inCore(S().world || '')), busy = new Set(gaps().map(e => e.g + (e.id || e.w))), T = towns().filter(p => near(p.world)), l = [];
-      if (o.g) for (const p of T) { if (!all[p.world].buy.has(o.g) && !busy.has(o.g + p.id)) l.push({ k: 'high', g: o.g, id: p.id, w: p.world, x: o.x * Math.max(1, (townX(p, o.g)) / (G.GOODS[o.g][1] * G.far(p.world, o.g))) }); } // a buyer for one good, finds.js
+      if (o.g) for (const p of T) { if (!all[p.world].buy.has(o.g) && !busy.has(o.g + p.id)) l.push({ k: 'high', g: o.g, id: p.id, w: p.world, x: o.x * Math.max(1.6, (townX(p, o.g)) / (G.GOODS[o.g][1] * G.far(p.world, o.g))) }); } // a buyer for one good, finds.js
       else if (o.low) { for (const w in all) if (near(w)) for (const g of all[w].buy) if (G.GOODS[g][1] >= 280 && !busy.has(g + w)) l.push({ k: 'low', g, w, x: .2 }); }
       else for (const p of T) for (const w of Object.keys(all)) if (w !== p.world && near(w) && daysOff(w, p.world) <= 3) for (const g of all[w].buy) if (G.GOODS[g][1] >= 280 && G.GOODS[g][1] * G.far(p.world, g) <= 660 && !all[p.world].buy.has(g) && !busy.has(g + p.id)) l.push({ k: 'high', g, id: p.id, w: p.world, x: o.x });
       if (!l.length) return null; const e = l[Math.floor(Math.random() * l.length)]; m.n = (m.n || 0) + 1; const why = e.k === 'high' ? ['a rich buyer in {t} wants all of it they can get', 'the last three ships carrying it to {t} never arrived', 'they are building something big in {t}, and nobody is allowed to say what'] : ['a warehouse on {w} has to be empty before anybody counts what is in it', 'two sellers on {w} are trying to put each other out of business'];
