@@ -14,7 +14,7 @@
     quicksilver: [...four([0, 2], [1, 3], [4, 6], [5, 7]), ['The middle of the room', [8]]], wide: ones(9), josephine: ones(14),
   };
   root.RimQuarters = a => {
-    const S = () => a.S, hull = () => CABINS[a.ship()] ? a.ship() : 'hauler', cabins = () => CABINS[hull()], cabOf = b => cabins().find(c => c[1].includes(b));
+    const S = () => a.S, hull = () => CABINS[a.ship()] ? a.ship() : 'hauler', cabins = () => window.RimRefit ? [...CABINS[hull()], ...RimRefit.cabins(hull(), SHIPS[hull()].bunks)] : CABINS[hull()], cabOf = b => cabins().find(c => c[1].includes(b));
     // residents() with a name that stays the same: people who came together share a `go`, so they are numbered
     function people() { const n = {}; return a.residents().map((r, i) => { const g = i ? r.go || 'name:' + r.n : 'you'; n[g] = (n[g] || 0) + 1; return { ...r, key: n[g] > 1 ? `${g}#${n[g]}` : g, grp: /^(guest|job):/.test(g) ? g : r.n === 'Bee' ? 'crew:I' : '' }; }); }
     const PAIR = { 'crew:S': 'crew:T', 'crew:T': 'crew:S' }, OWN = ['you', 'crew:I'];
@@ -39,7 +39,7 @@
     function open(name) {
       a.snd.click(); const l = rooms(), n = a.bunks(), free = Math.max(0, n - l.length); let i = Math.max(0, typeof name === 'number' ? Math.min(name, l.length - 1) : l.findIndex(r => name ? r.n === name : r.key === last));
       const tab = (r, q) => `<button type="button" class="qp" data-q="${q}" aria-label="${r.n}${r.role ? ', ' + low(r.role) : ''}">${pic(r)}<span>${r.n.split(' ').slice(0, r.guest ? 3 : 1).join(' ')}</span></button>`;
-      const grid = cabins().map(c => { const m = c[1].map(b => l.findIndex(r => r.bed === b)); return m.every(q => q < 0) ? '' : `<div class="qc">${m.map(q => q < 0 ? `<span class="qp mt"><i class="bunk mt">${a.EMPTY}</i><span>Free</span></span>` : tab(l[q], q)).join('')}</div>`; }).join('') + (l.some(r => r.bed < 0) ? `<div class="qc hold">${l.map((r, q) => r.bed < 0 ? tab(r, q) : '').join('')}</div>` : '');
+      const grid = cabins().map(c => { const m = c[1].map(b => l.findIndex(r => r.bed === b)); return m.every(q => q < 0) && !c[2] ? '' : `<div class="qc"${c[2] ? ` title="${c[0]}"` : ''}>${m.map(q => q < 0 ? `<span class="qp mt"><i class="bunk mt">${a.EMPTY}</i><span>Free</span></span>` : tab(l[q], q)).join('')}</div>`; }).join('') + (l.some(r => r.bed < 0) ? `<div class="qc hold">${l.map((r, q) => r.bed < 0 ? tab(r, q) : '').join('')}</div>` : '');
       const el = a.card({ close: true, ship: { gads: ['cabins'], now: l[i].n, at: i, onbed: q => pick(q) }, html: `<h3 class="shop">Quarters<small>${free ? `${free} of ${n} bunks free` : l.length > n ? `${l.length} people, ${n} bunks` : 'Every bunk is taken'}</small></h3><div class="qg">${grid}</div><div class="qi" aria-live="polite"></div><div class="qm">${a.more()}</div>`, opts: [] });
       el.classList.add('qcard');
       const info = () => { const r = l[i], m = r.mates.map(q => l[q]), see = x => x.go ? `<button type="button" class="qs" data-see="${l.indexOf(x)}">${/^job:/.test(x.go) ? 'See the job' : 'Profile'}</button>` : '', line = x => `<div class="qr">${pic(x)}<span><b>${x.n}</b><small>${x.role || 'Passenger'}</small></span>${see(x)}</div>`;

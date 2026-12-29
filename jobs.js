@@ -425,7 +425,7 @@ window.RimJobs = api => {
   function clientOf(j) { // { name, role, img, place, id } or null when nobody is behind the job
     const r = j.from && S().res[j.from], P = j.from && SEC.people[j.from], home = (j.r && j.r.home) || (r && r.place) || j.place;
     if (r) return { id: j.from, name: r.name, role: r.role, place: r.place && PLACES[r.place] ? r.place : home, img: api.facePic(j.from) || (P && P.look ? window.RimPortrait.uri(j.from, `${P.look.sex === 'woman' ? 'f' : 'm'} ${/young|old/.test(P.look.age) ? P.look.age : ''}`) : '') };
-    const d = DESK[j.by]; return d ? { name: d[0], role: d[1], place: home, img: window.RimPortrait.uri(d[3] ? d[3] + '_0' : j.by, d[2]), ship: d[3] } : null;
+    const d = DESK[j.by] || api.desk && api.desk(j.by); return d ? { name: d[0], role: d[1], place: home, img: window.RimPortrait.uri(d[3] ? d[3] + '_0' : j.by, d[2]), ship: d[3] } : null;
   }
   const lag = p => !p || sysOf(worldOf(p)) === sysOf(base()) ? 0 : 4 + 4 * jumpDays(worldOf(p), base()); // the same wait as any other call between stars
   function clientBox(j, name, bars = '', cls = '') {

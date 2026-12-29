@@ -1,0 +1,17 @@
+/* shops.js: a part and what it changes, what the mechanic needs, and what would do instead. Follows fleet.css (.fstat) and stores.css (.sline). */
+.shd{margin:0 0 6px;padding-top:4px}
+.shd>p:not(.sline){margin:0 0 8px;font-size:16px;line-height:1.45;color:rgba(255,236,205,.85)}
+.shfact{margin:6px 0 10px}.shfact b s{text-decoration:none;opacity:.6}.shfact b s::after{content:' \2192'}
+.shmat{margin:4px 0 12px}.shmat p{display:flex;gap:10px;align-items:center;margin:0 0 6px;padding:7px 10px;border-left:3px solid #7fe88c;border-radius:3px;background:rgba(127,232,140,.07)}
+.shmat p.no{border-left-color:#ffc27a;background:rgba(255,194,122,.08)}.shmat p>span:not(.gki){min-width:0;flex:1}.shmat .gki,.shels .gki{flex:0 0 auto;width:34px;height:34px;margin:0}
+.shmat b{display:block;font-weight:400;font-size:16px;line-height:1.3;color:#ffe9c6}.shmat small{display:block;font-size:14px;line-height:1.35;color:rgba(255,236,205,.72)}
+.shmat .no b{color:#ffcf96}.shold{opacity:.9}
+.shels{margin:0 0 12px}.shels summary{cursor:pointer;padding:8px 0;font-size:16px;color:#ffcf7a;min-height:28px}
+.shels p{display:flex;gap:10px;align-items:center;margin:0;padding:6px 0;border-top:1px solid rgba(255,214,150,.12)}.shels p>span:not(.gki){min-width:0;flex:1}
+.shels b{display:block;font-weight:400;font-size:15.500px;color:#ffe9c6}.shels small{display:block;font-size:14px;line-height:1.35;color:rgba(255,236,205,.7)}
+#shipBig .shmat b,#shipBig .shd>p:not(.sline){font-size:17px}
+.pk .shmat small,.pk .shels small{font-size:14.500px}
+.card:has(>.shd):not(.holo){width:660px;max-height:1010px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,207,122,.4) transparent}
+.card:not(.holo)>.shd .shch{display:flex;gap:4px 16px;align-items:center;margin:4px 0 8px}.card:not(.holo)>.shd .shch>*{margin:0}.card:not(.holo)>.shd .shch>.sline{flex:1;min-width:0}.card:not(.holo)>.shd .shfact{flex:0 0 auto;max-width:62%}
+.card:not(.holo)>.shd .shmat{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:6px}.card:not(.holo)>.shd .shmat p{margin:0;padding:6px 10px}
+.pk .card.card>.shd .shch,.pk .card.card>.shd .shmat{display:block}.pk .card.card>.shd .shmat p{margin:0 0 6px}

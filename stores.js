@@ -66,6 +66,7 @@
       if (o.crate) buy('ship', 'Spare parts crate', `You have ${S().crates} · takes no hold space`, o.crate, 'crate', () => { S().crates++; a.note('+1 crate', 'p'); a.markNew('SHIP'); }, 'You get one crate of mixed spares.');
       if (o.svc !== false && eat) T.ship.push(...N.service(x, again));
       if (o.fits) T.ship.push(...a.inv().fits(again), ...a.yard().fits(again), ...a.bays(again, 'yard')); else if (o.svc !== false && eat) T.ship.push(...a.bays(again, 'any'));
+      if (!o.core && a.shops && a.shops()) T.ship.push(...a.shops().rows(again)); // small fittings, and who builds bigger things (shops.js)
       if (o.decoy) buy('under', 'Decoy beacon', 'Looks like a ship on radar, so you can get away', o.decoy, undefined, () => { S().gear.decoy++; a.note('+1 decoy', 'p'); }, 'You get a decoy beacon, wrapped in newspaper.', false, undefined, 'decoy');
       if (o.spoof) buy('under', 'Transponder spoofer', S().gear.spoof ? 'Already fitted' : 'Pass a patrol check as someone else', o.spoof, undefined, () => { S().gear.spoof = 1; a.note('Spoofer fitted', 'p'); }, 'They fit it round the back. Cash only.', !!S().gear.spoof, undefined, 'spoof');
       if (o.decoy || o.spoof || o.arms) T.under.push(...a.bays(again, 'under'));

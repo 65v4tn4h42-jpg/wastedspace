@@ -71,10 +71,11 @@
     const jot = (k, x) => { if (IDS.includes(k)) L().jot(k, x, -1); };
     const list = () => Object.keys(st().hurt).filter(here).sort((x, y) => lv(y) - lv(x));
 
+    const fit1 = k => window.RimFit ? RimFit(k) : 1, got = k => !!window.RimHas && RimHas(k); // what a mechanic has built into the ship (shops.js)
     // Somebody takes a hit. why: 'Burned in the engine room'. Returns their new level.
     function hurt(k, why) {
       if (!here(k)) return 0; const d = st(), h = d.hurt[k] || { lv: 0 }, was = h.lv; h.lv = Math.min(cap(k), was + 1); h.why = why; h.t = S().t; d.hurt[k] = h;
-      if (h.lv === 3 && was < 3) { h.end = S().t + D; h.tries = 0; h.ask = 1; } else if (was === 3) h.end = Math.min(h.end, S().t + 12);
+      if (h.lv === 3 && was < 3) { h.end = S().t + D * fit1('dying'); h.tries = 0; h.ask = 1; } else if (was === 3) h.end = Math.min(h.end, S().t + 12);
       a.note(`${Nm(k)}: ${low(LV[h.lv])}`, 'n'); if (h.lv !== was) { a.travel(`${k === 'C' ? 'You were' : `${nm(k)} was`} ${h.lv === 1 ? 'hurt' : 'badly hurt'}: ${low(why)}`); jot(k, why); } a.markNew('SHIP'); return h.lv;
     }
     const victims = () => everyone().filter(k => lv(k) < cap(k) && !(lv(k) === 2 && st().fire)); // in a fire, the badly hurt are carried out of the smoke
@@ -85,8 +86,8 @@
     function heal() {
       const d = st(), t = S().t;
       for (const k of Object.keys(d.hurt)) { const h = d.hurt[k]; if (!onShip(k)) { delete d.hurt[k]; continue; }
-        if (h.lv === 1 && t - h.t >= 3 * D) { delete d.hurt[k]; a.travel(`${k === 'C' ? 'You are' : `${nm(k)} is`} well again`); if (IDS.includes(k)) L().jot(k, 'Is well again', 1); }
-        else if (h.lv === 2 && t - h.t >= (isDoc() || cap(k) < 3 ? 3 : 2) * D) { if (isDoc() || cap(k) < 3) { h.lv = 1; h.t = t; const x = `${k === 'C' ? 'You\'re' : `${nm(k)} is`} out of bed`; if (able('I') && k !== 'I') a.msg(a.name('I'), `${x}. Only light work for a few days, please.`); else a.travel(x); } else { h.lv = 3; h.end = t + D; h.tries = 0; h.ask = 1; a.markNew('SHIP'); } }
+        if (h.lv === 1 && t - h.t >= 3 * D * fit1('heal')) { delete d.hurt[k]; a.travel(`${k === 'C' ? 'You are' : `${nm(k)} is`} well again`); if (IDS.includes(k)) L().jot(k, 'Is well again', 1); }
+        else if (h.lv === 2 && t - h.t >= (isDoc() || cap(k) < 3 ? 3 * fit1('heal') : 2) * D) { if (isDoc() || cap(k) < 3) { h.lv = 1; h.t = t; const x = `${k === 'C' ? 'You\'re' : `${nm(k)} is`} out of bed`; if (able('I') && k !== 'I') a.msg(a.name('I'), `${x}. Only light work for a few days, please.`); else a.travel(x); } else { h.lv = 3; h.end = t + D * fit1('dying'); h.tries = 0; h.ask = 1; a.markNew('SHIP'); } }
         else if (h.lv === 3 && t >= h.end) h.ask = 2; }
     }
     const asking = () => Object.keys(st().hurt).find(k => here(k) && st().hurt[k].ask) || '';
@@ -149,7 +150,7 @@
     let after = null; // what the flight was going to do once the fire is out. Lost on a reload, and nothing depends on it
     function fire(then) {
       if (then) after = then; const s = S(), d = st(); if (d.fire && s.fire) return fireCard();
-      d.fire = { h: { engine: 1 }, n: 0, shut: 0, t: s.t }; s.fire = true; a.travel('Fire in the engine room'); a.refresh(); a.keep('When the fire started'); fireCard();
+      d.fire = { h: { engine: 1 }, n: 0, shut: got('slow') ? 3 : 0, doors: got('slow') ? 1 : 0, t: s.t }; s.fire = true; a.travel('Fire in the engine room'); a.refresh(); a.keep('When the fire started'); fireCard();
     }
     const next = () => { const i = ROOMS.indexOf(front()), h = F().h[front()], to = ROOMS[i + 1], n = F().shut + Math.max(1, 3 - h); return to ? { to, min: n * 10 } : { min: h >= 2 ? 10 : 20 }; };
     function out(how) { // the fire is over, however it went out
@@ -162,7 +163,7 @@
       for (const r of lit()) f.h[r] = Math.min(3, f.h[r] + 1);
       if (at === 'bridge' && h >= 2) { lose('fire'); return ''; }
       if (f.shut > 0) { f.shut--; if (!f.shut) say.push('The doors are too hot to hold any longer.'); }
-      else if (h >= 2 && to) { f.h[to] = 1; say.push(`<em>The fire has reached ${the(to)}.</em>`); a.snd.alarm(); }
+      else if (h >= 2 && to) { f.h[to] = 1; if (got('slow')) f.shut = 2; say.push(`<em>The fire has reached ${the(to)}.</em>`); a.snd.alarm(); }
       if (f.h.engine >= 2) a.part('reactor', f.h.engine >= 3 ? -8 : -4);
       if (Math.max(f.h.aft || 0, f.h.hold || 0) >= 2) { const l = a.lots().filter(l => !l.parts.length && !l.own && l.t > .05), x = l.length ? pick(l) : null; if (x) { const n = Math.min(1, x.t); a.drop(x.k, n); a.note(`−${+(n * 10).toFixed(1)} m³ ${a.goods(x.k)}`, 'n'); say.push('Some of the cargo is burning.'); } else a.part('clamps', -6); }
       if (f.h.cabins >= 1) { const v = victims(), k = v.length ? pick(v) : ''; if (k) { hurt(k, 'Breathed in smoke in the cabins'); say.push(`The cabins are full of smoke, and ${nm(k)} ${is(k)} hurt.`); } if (f.h.cabins >= 2 && s.cargo.stores > .1) { s.cargo.stores = +(s.cargo.stores * .85).toFixed(3); a.note('Food burned', 'n'); } }
@@ -207,7 +208,7 @@
     /* ------------------------------------------------------------------ power */
     function power(then) {
       if (!st().power && !broken('reactor')) return then ? then() : undefined; // mended before it could stop
-      if (then) after = then; const s = S(), d = st(); if (!d.power) { d.power = { h: BATT }; s.stranded = true; a.travel('The reactor stopped. The ship is running on batteries'); a.refresh(); a.keep('When the power went out'); }
+      if (then) after = then; const s = S(), d = st(); if (!d.power) { d.power = { h: Math.round(BATT * fit1('batt')) }; s.stranded = true; a.travel('The reactor stopped. The ship is running on batteries'); a.refresh(); a.keep('When the power went out'); }
       const w = d.power, last = w.h <= 4, od = a.chance(30, 12, a.sk('T', 'Jury-rig')), t = team(1)[0] || 'C', who = able('T') ? 'T' : t, pay = Math.min(400, s.credits); a.snd.alarm();
       const on = (v, how) => { d.power = null; d.gate = 101; s.stranded = false; if (s.parts.reactor < v) a.part('reactor', v - s.parts.reactor); a.travel(how); };
       a.card({ who: [who], name: a.name(who), sub: 'Engine room · no power', ship: { gads: ['reactor'], hot: 1 }, html: clock(`${w.h} hours`, 'of battery left for air and heat'), q: last ? '<em>The batteries are nearly empty.</em> When they go, the air and the heat go too.' : 'The reactor has stopped. We\'re on batteries, and it\'s getting cold already. <em>We need power before they run out.</em>',
@@ -307,6 +308,6 @@
     const rows = () => list().map(k => `<p class="${lv(k) > 1 ? 'bad' : 'warn'}">${Nm(k)} ${is(k)} ${low(LV[lv(k)])}. ${LINE(st().hurt[k])}.</p>`).join('') + (BL() ? BL().rows() : '');
     const worst = () => { const k = list()[0], b = BL() && S().blood && BL().ill().find(x => BL().stage(x) === 2); return k && lv(k) === 3 ? `${Nm(k)} is dying` : b ? `${Nm(b)} may die` : ''; };
     const perish = (k, why, txt) => { st().hurt[k] = { lv: 3, why, t: S().t }; death(k, txt); }; // txt: instead of their last words, for somebody who was already gone
-    return { perish, everyone, here, onShip, nm, Nm, P, doctor, trouble, hit, fit, lost: d3, ROOM, FAILS, LV, st, lv, lvAt, down, able, skill, hurt, better, holder, list, team, dying, careOpts, clinic, pin, death, homePin, takeHome, fire, fireCard, out, burn, air, breathe, airLine, airWords, power, loose, lose, lostCard, notReady, check, troubles, plan, tick, resume, events, doing, flag, card1, dead, deadNames, grief, brief, rows, worst, nav: () => S() && S().parts && broken('nav') ? 1.33 : 1, broken };
+    return { perish, everyone, here, onShip, nm, Nm, P, doctor, trouble, hit, fit, lost: d3, ROOM, FAILS, LV, st, lv, lvAt, down, able, skill, hurt, better, holder, list, team, dying, careOpts, clinic, pin, death, homePin, takeHome, fire, fireCard, out, burn, air, breathe, airLine, airWords, power, loose, lose, lostCard, notReady, check, troubles, plan, tick, resume, events, doing, flag, card1, dead, deadNames, grief, brief, rows, worst, nav: () => S() && S().parts && broken('nav') && !got('nav') ? 1.33 : 1, broken };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -118,7 +118,10 @@ root.RimGalley = function (a) {
     if (saved.length) a.alert(`${nameOf(cook())} preserved the ${saved[0][2]} before ${/s$/.test(saved[0][2]) ? 'they' : 'it'} went bad`);
     if (lost.length) { a.alert(`The ${lost[0]} went off · thrown out`); a.travel(`Threw out ${[...new Set(lost)].join(' and ')} that had gone off`); }
   }
+  // An oven (shops.js): every day some of the grain becomes bread, up to what we eat in four days
+  function bake() { const l = sync().find(x => x.k === 'grain') || sync().find(x => x.k === 'nightwheat'), had = st().lots.filter(x => x.k === 'bread').reduce((n, x) => n + x.t, 0), n = l ? Math.min(l.t, N().weigh(4) - had) : 0; if (n > .01) { l.t = r3(l.t - n); put('bread', n); sync(); } }
   function day(k) {
+    if (window.RimHas && RimHas('bake')) bake();
     const g = st(), G = S(), m = meals(), up = LIFT[m] * k, c = chef();
     if (total() > .002) spoil();
     // no greens and no fruit, day after day

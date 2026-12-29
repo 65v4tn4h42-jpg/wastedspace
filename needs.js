@@ -17,7 +17,7 @@ root.RimNeeds = function (a) {
   const payroll = () => crew().reduce((n, i) => n + wage(i), 0) + (gal() ? gal().wages() : 0) + (mt() ? mt().wages() : 0) + MYSHIP.keep; // and what the ship costs to run
   const out = i => !!(a.yard && a.yard() && a.yard().off(i)); // away with the shuttle
   const mouths = () => 1 + crew().filter(i => !out(i)).length + (gal() ? gal().mouths() : 0) + (mt() ? mt().mouths() : 0) + (pd() ? pd().mouths() : 0) + (S().pass ? 1 : 0) + (S().life && S().life.bee ? 1 : 0) + S().jobs.filter(j => j.g && !j.done && j.g.k === 'rider').length;
-  const rate = () => mouths() * EAT * (st().half ? .5 : 1) * (gal() ? gal().saves() : 1) * (a.yard && a.yard() ? a.yard().eats() : 1);
+  const rate = () => mouths() * EAT * (st().half ? .5 : 1) * (gal() ? gal().saves() : 1) * (a.yard && a.yard() ? a.yard().eats() : 1) * (window.RimFit ? RimFit('eats') : 1);
   const days = () => S().cargo.stores / rate();
   const starving = () => S().cargo.stores <= .001;
   const toPay = () => Math.max(0, st().pay - S().t), bill = () => payroll() * 7 + st().owed;
@@ -70,13 +70,13 @@ root.RimNeeds = function (a) {
     if (k > 0) { s.day = d; if (gal()) gal().day(k);
       const drop = (starving() ? 6 : s.half ? 2 : 0) * k;
       if (drop) { crew().forEach(i => { G.crew[i].c = Math.max(0, G.crew[i].c - drop); }); if (starving()) life('hungry'); a.alert(starving() ? 'Nothing to eat · crew losing heart' : 'Half rations · crew grumbling'); }
-      if (G.flight) for (let i = 0; i < k * 2; i++) { const p = Object.keys(G.parts), x = p[Math.floor(Math.random() * p.length)]; if (!mt() || Math.random() < mt().wear()) G.parts[x] = Math.max(5, G.parts[x] - 1); } }
+      if (G.flight) for (let i = 0; i < k * 2; i++) { const p = Object.keys(G.parts), x = p[Math.floor(Math.random() * p.length)]; if ((!mt() || Math.random() < mt().wear()) && Math.random() < (window.RimFit ? RimFit('wear') : 1)) G.parts[x] = Math.max(5, G.parts[x] - 1); } }
     if (G.t >= s.pay && !s.asked) { s.asked = 1; ask('payday'); }
   }
 
   /* ----------------------------------------------------------- the cards */
-  function paid(n, how) {
-    const s = st(), full = bill(), G = S(); a.money(-n); s.owed = full - n; s.asked = 0; while (s.pay <= G.t) s.pay += WEEK;
+  function paid(n, how, full = bill()) {
+    const s = st(), G = S(); a.money(-n); s.owed = full - n; s.asked = 0; while (s.pay <= G.t) s.pay += WEEK;
     for (const i of crew()) { a.mood(i, how === 2 ? 4 : how === 1 ? -4 : i === 'J' ? -12 : -8); if (n) life('paid', i, Math.round(n * wage(i) / payroll())); }
     if (gal()) gal().paid(how); if (mt()) mt().paid(how);
     if (how < 2) life('unpaid');
@@ -89,6 +89,11 @@ root.RimNeeds = function (a) {
       { t: 'Pay half, owe half', icon: 'coin', cost: `${half} cr`, dis: have < half, re: up(-1), fn: () => { paid(half, 1); a.outcome({ txt: '"When do we get the rest?" says somebody. You tell them soon.' }); } },
       { t: 'Ask them to wait', re: up(-1), fn: () => { paid(0, 0); a.outcome({ txt: 'Nobody is happy about it. They want to know when they will be paid.' }); } },
     ] });
+  }
+  // The paydays that went by while the ship was in a workshop (shops.js). What we can't pay is still owed.
+  function weeks() {
+    const s = st(), G = S(); if (G.t < s.pay || !(crew().length + (gal() ? gal().mouths() : 0) + (mt() ? mt().mouths() : 0))) return; const n = 1 + Math.floor((G.t - s.pay) / WEEK), all = bill() + (n - 1) * payroll() * 7, now = Math.max(0, Math.min(all, G.credits));
+    s.wait = (s.wait || []).filter(e => e !== 'payday'); paid(now, now >= all ? 2 : now >= all / 2 ? 1 : 0, all);
   }
   const up = d => Object.fromEntries(crew().map(i => [i, d]));
   function hungry() {
@@ -156,6 +161,6 @@ root.RimNeeds = function (a) {
       { id: 'money', t: 'Money', big: G.credits.toLocaleString(), unit: '', pct: wk ? Math.min(100, Math.max(0, G.credits / (wk * 6) * 100)) : 100, cls: s.owed || (G.credits < b && h < 48) ? 'r' : G.credits < b ? 'a' : '', line: s.owed ? `Owe crew ${s.owed}` : wk ? `${b} due ${h < 24 ? 'today' : `in ${Math.ceil(h / 24)} d`}` : 'Nobody to pay' },
     ];
   }
-  return { GUEST, EMPTY, more, get BUNKS() { return MYSHIP.bunks; }, st, crew, wage, rate, room, weigh, m3, vol, free, fed: () => { st().dry = 0; }, foodX, payroll, mouths, days, feed, settle, ready, residents, skill, starving, daily, foodOpts, service, foodHead: () => gal().head(), detail, click, gauges, sells, price, bill, posts, events: { payday, hungry } };
+  return { GUEST, EMPTY, more, get BUNKS() { return MYSHIP.bunks; }, st, crew, wage, rate, room, weigh, m3, vol, free, fed: () => { st().dry = 0; }, foodX, payroll, mouths, days, feed, settle, ready, residents, skill, starving, daily, weeks, foodOpts, service, foodHead: () => gal().head(), detail, click, gauges, sells, price, bill, posts, events: { payday, hungry } };
 };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -27,7 +27,7 @@ const HOLD_WORK = {
 };
 let holdWork = () => ({}); // what has been built, from the saved game: { racks: { t, at } }
 // The ship you fly decides how big each hold is before any work, and how well it hides things (fleet.js).
-for (const h of HOLD_LIST) { const odds = h.odds; Object.defineProperty(h, 'odds', { enumerable: true, get: () => odds.map(n => Math.min(95, Math.round(n * MYSHIP.hide))) });
+for (const h of HOLD_LIST) { const odds = h.odds; Object.defineProperty(h, 'odds', { enumerable: true, get: () => odds.map(n => Math.min(95, Math.round(n * MYSHIP.hide * (h.hid && window.RimFit ? RimFit('hide') : 1)))) });
   Object.defineProperty(h, 'cap', { enumerable: true, get: () => { const w = holdWork(); let c = MYSHIP.hold[h.id]; for (const k in w) if (HOLD_WORK[k] && HOLD_WORK[k].to === h.id) c += HOLD_WORK[k].add; return +c.toFixed(1); } }); }
 // CAP is always the size of the ship as it is now. Don't copy it into a const.
 Object.defineProperty(window, 'CAP', { get: () => +HOLD_LIST.reduce((a, h) => a + h.cap, 0).toFixed(1) });

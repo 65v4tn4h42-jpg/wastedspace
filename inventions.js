@@ -397,7 +397,7 @@ window.RimInv = api => {
       { t: 'Open a bottle', gad: 'still', sub: 'The whole crew feels better', cost: `1 of ${s.tonic}`, re: { S: 1, I: 1, J: 1, T: 1 }, fn: pourTonic },
       { t: 'Save it for later', fn: () => {} }] }); return true;
   }
-  const airLoss = () => has('green') ? (good('green') ? 3 : 4) : 6, airGain = () => has('green') ? 10 : 5;
+  const airLoss = () => Math.max(1, Math.round((has('green') ? (good('green') ? 3 : 4) : 6) * (window.RimFit ? RimFit('air') : 1))), airGain = () => has('green') ? 10 : 5;
   const heldMul = () => on('hush') ? (good('hush') ? .2 : .55) : 1;
   const skill = (id, k) => id === 'C' && k === 'Read' && has('tells') || id === 'T' && k === 'Mechanics' && good('jig') || id === 'S' && has('scope') && k === (good('scope') ? 'Piloting' : 'Read') ? 1 : 0;
   const siteOdds = () => (has('mule') ? 10 : 0) + (api.salv ? api.salv() : 0), siteHours = h => good('mule') ? Math.max(1, h - 1) : h;
