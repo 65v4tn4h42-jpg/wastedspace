@@ -2239,7 +2239,7 @@ function evAir() {
 
 /* ------------------------------------------------------------ sound */
 // See sound.js. town: what kind of place it is, which decides what you hear there.
-const snd = window.RimSound({ get S() { return S; }, call: () => !!BR && BR.comm() === 'live', town: id => { const p = SEC.places[id] || {}; return { kind: p.kind, biome: (SEC.worlds[p.world] || {}).biome }; } });
+const snd = window.RimSound({ get S() { return S; }, call: () => !!BR && BR.comm() === 'live', aboard: inShip, town: id => { const p = SEC.places[id] || {}; return { kind: p.kind, biome: (SEC.worlds[p.world] || {}).biome }; } });
 
 /* landing */
 function descend(dest, pick) {

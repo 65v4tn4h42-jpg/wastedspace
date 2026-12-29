@@ -57,7 +57,7 @@ window.RimSound = api => {
   function want() { // what should be heard right now, from the state of the game
     const s = api.S, w = {}; if (!on || !s || mic || document.hidden || s.phase === 'ended' || now() - touched > 3e5) return w; // nobody has touched the game for five minutes: quiet until the next tap
     const k = (film ? .2 : 1) * (api.call() ? .5 : 1), go = now() < push || (s.flight && !s.flight.hold && !s.stranded);
-    if (s.phase === 'planet' && s.place) w[airOf(s.place)] = k; else { w.idle = k * (go ? .6 : s.belt && s.belt.in ? .4 : 1); if (go) w.run = k; } return w; // in the Driftless the engines are dead
+    if (s.phase === 'planet' && s.place && !api.aboard()) w[airOf(s.place)] = k; else { w.idle = k * (go ? .6 : s.belt && s.belt.in ? .4 : 1); if (go) w.run = k; } return w; // in the Driftless the engines are dead, and on the bridge of a parked ship you hear the ship, not the town
   }
   function begin(k) { const s = ctx.createBufferSource(), g = ctx.createGain(), n = BED[k][1]; s.buffer = buf[k]; s.loop = true; s.loopStart = PAD; s.loopEnd = PAD + n; g.gain.value = 0; s.connect(g); g.connect(out); s.start(0, PAD + Math.random() * n); return { s, g, v: 0, fresh: 1 }; }
   function level() { // twice a second, so that no screen has to remember to call it
