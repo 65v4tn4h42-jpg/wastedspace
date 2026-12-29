@@ -17,6 +17,7 @@
 .spot.stp.run .stpi{border:0;width:36px;height:36px;margin:-2px;color:#ffd58a;background:radial-gradient(circle closest-side,rgba(24,16,6,.96) 80%,transparent 84%),conic-gradient(#ffc65a var(--p,0%),rgba(255,226,180,.3) 0)}.stp.run .stl small{color:#ffd58a}
 .stp.sk-bad .stl small{color:#ffae96}.stp.sk-way .stl small{color:#a9ecf3}
 .spot.stp.hurt{border-color:rgba(255,122,90,.9)}.spot.stp.hurt .stpi{border-color:#ff7a5a;color:#ff9a7a}.stp.hurt .stl small{color:#ffae96}
+.pk .spot.stp,.pk .spot.stp.gold.hot2,.pk .spot.stp.big{background:none;border-color:transparent}
 .pk .spot.stp .stpi,.pk .spot.stp.hot2 .stpi{width:78px;height:78px;margin:0;border:5px solid rgba(20,14,6,.85);background:#f4ecdc;color:#14100a}.pk .spot.stp.hot2 .stpi,.pk .spot.stp.gold .stpi{background:#ffc65a}.pk .stp .stpi>*,.pk .stp .stl,.pk .spot.stp .stw,.pk .stln{display:none!important}
 /* the same in the list on a phone: number, icon, name, face */
 #pkSpots .sti{width:22px;height:22px;color:#ffe2a8;margin-right:-2px}#pkSpots .stw{flex:none;margin:-4px -4px -4px auto;opacity:1}#pkSpots .stfc{width:40px;height:40px}#pkSpots .stfc .face{width:32px;height:32px;margin:4px;border:0;font-size:12px}#pkSpots .stfc .stbg{width:19px;height:19px;top:-4px;right:-5px}#pkSpots .stfc .stbg .sti{width:12px;height:12px;margin:0;color:inherit}

@@ -435,7 +435,7 @@ function fitSave(s) {
 
 /* ------------------------------------------------------------ pixi */
 let app, L = {}, tex = {};
-let SETTLE = null; // settle.js: planets that the captain has settled
+let SETTLE = null, BIOME = null; // settle.js: planets that the captain has settled
 let STRAND = null; // strand.js: settler ships that never arrived
 let STAY = null; // stay.js: days that go by in one place, in a town or in orbit
 let SAND = null; // sandbox.js: a game without the story
@@ -4050,6 +4050,7 @@ SETTLE = window.RimSettle(Object.assign(Object.create(SECTOR), { old: () => OLDC
   yard: () => YARD, life: () => LIFE, mates: () => MATES, galley: () => GALLEY, contacts: () => CONTACTS, pods: () => PODS, trust: () => TRUST, sides: () => FAC, expose: () => EXPO, fall: () => FALL, lab: () => LAB, roll,
   heal: lv => { const l = DANGER.list().filter(k => DANGER.lv(k) <= lv + 1), n = l.map(k => k === 'C' ? 'you' : DANGER.nm(k)); l.forEach(k => DANGER.better(k, 0)); return n; }, cure: () => { if (!S.blood || !BLOOD.known()) return ''; const l = BLOOD.ill(); l.forEach(k => BLOOD.cut(k, 25)); const n = l.map(k => k === 'C' ? 'you' : crewName(k)); return n.length ? `They clean the blood of ${n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}` : n[0]} for a whole day, and most of the dust comes out.` : ''; },
   hear: () => { const e = TRADE.coming().find(e => !TRADE.heard(e)); if (!e) return ''; TRADE.hear(e); travel(`Heard: ${TRADE.soon(e)} (${(WORLDS[e.w] || {}).name})`); return `"This isn't on the news yet," they tell you. "But ${TRADE.early(e)}." <em>${TRADE.soon(e)}.</em>`; }, fresh: n => { for (const [k, q] of [['greens', .4], ['roots', .4], ['orchard', .2]]) GALLEY.stock(k, +(n * q).toFixed(2)); note(`+${M3(n)} m³ fresh food`, 'p'); markNew('SHIP'); } }));
+BIOME = window.RimBiomePlay ? RimBiomePlay(SETTLE) : null; if (BIOME) Object.assign(ICON, BIOME.icons); SECTOR.eco = () => BIOME; // eco.js: blocks out of air and ground, life on the captain's planets, and the survey
 SECTOR.settle = () => SETTLE; // for factions.js, war.js, jump.js, expose.js
 SECTOR.haul = () => HAUL; // for settle.js and shops.js. Other files use window.RimHauls
 HAUL = window.RimHaul(Object.assign(Object.create(SECTOR), { A, sec, CREW, WORLDS, face, worldOf, sysOf, day, roll, snd, close: () => { ledger = []; closeCard(); refresh(); }, keep: n => SAVES.keep('backup', n), hub: () => { ledger = []; hub(); refresh(); }, mates: () => MATES, life: () => LIFE, bonds: () => BONDS, sides: () => FAC,

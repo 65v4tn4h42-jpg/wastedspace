@@ -40,6 +40,7 @@ window.RimHoldView = (() => {
     tank: () => [...can(0, .06, 0, .44, .78, '', 10), ...can(0, 0, 0, .46, .08, 'dk', 10), ...can(0, .84, 0, .2, .1, 'lt', 6)],
     rolls: () => [...roll(-.24, .24, .23, .94), ...roll(.24, .24, .23, .94), ...roll(0, .65, .23, .94)],
     bars: () => [[0, 3], [.3, 2], [.6, 3]].flatMap(([y, n], r) => Array.from({ length: n }, (_, i) => box(r % 2 ? 0 : (i - 1) * .32, y, r % 2 ? (i - .5) * .44 : 0, r % 2 ? .92 : .28, .27, r % 2 ? .38 : .92, '', .86)).flat()),
+    blocks: () => [[-.24, 0, -.24], [.24, 0, -.24], [-.24, 0, .24], [.24, 0, .24], [-.24, .48, -.24], [.24, .48, -.24], [-.24, .48, .24]].flatMap(([x, y, z]) => box(x, y, z, .45, .44, .45, '', .94)),
     planks: () => [0, .24, .48, .72].flatMap(y => [-.24, .24].flatMap(x => box(x, y, 0, .44, .19, .96))),
     cells: () => [...box(0, 0, 0, .92, .5, .92, 'dk'), ...[-.23, .23].flatMap(x => [-.23, .23].flatMap(z => can(x, .5, z, .17, .4, 'lt', 6)))],
     tools: () => [...box(0, 0, 0, .94, .62, .7), ...box(0, .62, 0, .96, .1, .74, 'dk'), ...box(0, .72, 0, .4, .14, .08, 'lt')],
@@ -54,7 +55,7 @@ window.RimHoldView = (() => {
     fruit: () => [...box(0, 0, 0, .92, .46, .92, 'dk'), ...[[-.27, -.27], [0, -.27], [.27, -.27], [-.27, 0], [0, 0], [.27, 0], [-.27, .27], [0, .27], [.27, .27]].flatMap(([x, z]) => ball(x, .42, z, .15))],
     jars: () => [-.3, 0, .3].flatMap(x => [-.3, 0, .3].flatMap(z => [...can(x, 0, z, .13, .56, '', 6), ...can(x, .56, z, .1, .1, 'dk', 6)])),
   };
-  const SHAPE = { food: 'sacks', water: 'tank', cloth: 'rolls', build: 'planks', metal: 'bars', power: 'cells', tool: 'tools', med: 'medical', arms: 'guns', leaf: 'bale', tar: 'drums', gem: 'gems', hoof: 'cage', paw: 'cage', bug: 'cage', fin: 'tank', drink: 'sacks', dye: 'drums', job: 'freight', sealed: 'sealed', treat: 'fruit',
+  const SHAPE = { food: 'sacks', water: 'tank', cloth: 'rolls', build: 'planks', metal: 'bars', power: 'cells', tool: 'tools', med: 'medical', arms: 'guns', leaf: 'bale', tar: 'drums', gem: 'gems', hoof: 'cage', paw: 'cage', bug: 'cage', fin: 'tank', drink: 'sacks', dye: 'drums', job: 'freight', sealed: 'sealed', treat: 'fruit', block: 'blocks', fresh: 'bale',
     staple: 'sacks', meat: 'hams', green: 'greens', fruit: 'fruit', spice: 'jars' };
   const solids = {}, solid = k => solids[k] || (solids[k] = PACK[k]());
 
@@ -133,7 +134,7 @@ window.RimHoldView = (() => {
     const isBay = d => !!d && d.type === 'bay' && !!a.holds.H[d.id], open = () => isBay(S().detail) && !a.away();
     // two colors for anything aboard: bright on top, darker below. x is a part of a hold from HOLDS.view()
     const pair = c => { const h = hex(c); return [toHex(mix(h, [255, 255, 255], .16)), toHex(mix(h, [0, 0, 0], .42))]; };
-    function tint(x) { const j = x.job && a.hue(x.job); if (j) return j; if (x.k === 'x-kit') return GEAR[x.kind || 'scrap'][0]; if (x.own) return x.food ? a.galley().tint(x.food)[0] : ''; const k = a.good.KIND[a.good.kind(x.k)]; return k ? k.c : /^j-/.test(x.k) ? '#c4f3f8' : '#93a5a6'; }
+    function tint(x) { const j = x.job && a.hue(x.job); if (j) return j; if (x.k === 'x-kit') return GEAR[x.kind || 'scrap'][0]; if (x.own) return x.food ? a.galley().tint(x.food)[0] : ''; const k = a.good.KIND[a.good.kind(x.k)]; return a.good.tone && a.good.tone(x.k) ? a.good.tone(x.k) : k ? k.c : /^j-/.test(x.k) ? '#c4f3f8' : '#93a5a6'; }
     // The food in one part of a hold, kind by kind. Every hold with food in it has some of everything.
     function food(t) {
       const G = a.galley(), l = G.sync(), all = l.reduce((n, x) => n + x.t, 0), by = {}; if (!all) return [];

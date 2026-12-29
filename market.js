@@ -42,11 +42,11 @@
   const bare = k => k.slice(0, 2) === 'g-' ? k.slice(2) : k; // 'g-grain' (holds.js) or 'grain'
   const kind = k => { const g = bare(k); return B.GOODS[g] ? B.GOODS[g][1] : CLASS[g] || ''; };
   const CRATE = '<svg class="gk" style="color:#a99f8c" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 9l12-5 12 5v14l-12 5-12-5zM4 9l12 5 12-5M16 14v14"/></svg>';
-  const svgOf = k => KIND[k] ? `<svg class="gk" style="color:${KIND[k].c}" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${KIND[k].p}"/></svg>` : CRATE;
-  for (const k in KIND) B.icons['b_' + k] = svgOf(k); B.icons.b_ = CRATE; // the names used for an option's icon in card()
+  const TONE = (root.RimKinds || {}).TONE || {}, svgOf = (k, c) => KIND[k] ? `<svg class="gk" style="color:${c || KIND[k].c}" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${KIND[k].p}"/></svg>` : CRATE;
+  for (const k in KIND) B.icons['b_' + k] = svgOf(k); for (const k in TONE) B.icons['b_t_' + k] = svgOf(kind(k), TONE[k]); B.icons.b_ = CRATE; // the names used for an option's icon in card()
   const STOCK = root.RimStock, own = k => STOCK && root.RimHerdArt && root.RimHerdArt.has(bare(k)) ? bare(k) : ''; // animals and what they give have color pictures of their own (herd-art.js)
   if (STOCK && root.RimHerdArt) for (const g of root.RimHerdArt.keys) B.icons['b_g_' + g] = root.RimHerdArt.pic(g);
-  const icon = k => own(k) ? 'b_g_' + own(k) : 'b_' + kind(k), mini = k => `<span class="gki ${own(k) ? 'gkp' : ''}" title="${(KIND[kind(k)] || { n: 'Goods' }).n}">${own(k) ? root.RimHerdArt.pic(own(k)) : svgOf(kind(k))}</span>`;
+  const icon = k => own(k) ? 'b_g_' + own(k) : TONE[bare(k)] ? 'b_t_' + bare(k) : 'b_' + kind(k), mini = k => `<span class="gki ${own(k) ? 'gkp' : ''}" title="${(KIND[kind(k)] || { n: 'Goods' }).n}">${own(k) ? root.RimHerdArt.pic(own(k)) : svgOf(kind(k), TONE[bare(k)])}</span>`;
 
   // a: what game.js hands over
   const TEN = .8, WORD = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
@@ -121,5 +121,5 @@
     }
     return { per, buyers, average, sellLine, buyLine, table, title, what, loads, lay, goodCard, cargoCard, mini, icon, kind, tag };
   }
-  root.RimMarket = { KIND, CLASS, kind, icon, mini, svg: svgOf, play };
+  root.RimMarket = { KIND, CLASS, tone: k => TONE[bare(k)], kind, icon, mini, svg: svgOf, play };
 })(window);
