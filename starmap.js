@@ -110,6 +110,7 @@
         const a = c.yaw + Math.PI / 2 + .55, p = project(c, [O[0] + Math.cos(a) * r, O[1] + Math.sin(a) * r, h0]), t = n.rings[i - 1]; t.position.set(p.x, p.y + 13); t.alpha = .75 - i * .1;
       }
       for (const [a, b, red] of LANES[n.level]) { ln.lineStyle(1.6, red ? 0xff6e50 : 0x9fd8e4, red ? .4 : .34); path(ln, c, POS[a], POS[b], red ? 14 : 0); }
+      for (const [a, b, off] of g.supply ? g.supply() : []) if (POS[a] && POS[b] && pins(n.level).some(p => p.id === a) && pins(n.level).some(p => p.id === b)) { ln.lineStyle(2, off ? 0xff8a70 : 0x8ef59a, off ? .45 : .6); path(ln, c, POS[a], POS[b], 12, still || off ? 0 : T * 14); } // supply ships, see settle-lines.js
       // each star stands on a stem, so its height reads at a glance
       for (const p of pins(n.level)) {
         const P = at(p.id), hot = p.id === g.sel || p.id === hover, foot = [P[0], P[1], h0], up = P[2] >= h0; if (p.id === 'driftless') continue;
