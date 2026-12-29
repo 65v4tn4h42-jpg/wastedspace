@@ -274,7 +274,7 @@ window.RimContacts = api => {
       { t: 'Pay it', icon: 'coin', cost: `${n} cr`, dis: S().credits < n, fn: () => { money(-n); st().debts = st().debts.filter(d => d.id !== id); att(id, 1); say(id, '"A pleasure."'); } },
       { t: 'Five more days', sub: `You'll owe ${Math.round(n * 1.25)} instead`, fn: () => { const d = st().debts.find(q => q.id === id); d.n = Math.round(n * 1.25); d.due = S().t + 120; d.rung = 0; d.again = 1; att(id, -1); say(id, '"All right, five more days. But you\'ll owe me more."'); } },
       { t: 'I\'m not paying you', re: { J: 1, I: -1 }, fn: () => { st().debts = st().debts.filter(d => d.id !== id); att(id, -3); mood('J', 2); mood('I', -4); st().grudge = S().t + 24; travel(`Refused to pay ${nm(id)}`); say(id, '"All right," they say quietly. <em>They don\'t hang up for a while, and it worries you.</em>'); } }] }); },
-    rush: x => { const id = x.id, [g] = wantOf(id), s = near('buy', g)[0], days = 3 + 2 * ((s ? s[2] : 1) + jumpDays2(s && s[0], R(id).place)), pay = Math.round(GEN.GOODS[g][1] * GEN.far(worldOf(R(id).place), g) * 2 * 2.5 / 10) * 10; card({ who: [{ id }], name: nm(id), sub: 'Calling you', q: `"I need twenty cubic meters of ${gName(g)}, and I need it <em>by day ${day(S().t + days * D)}</em>. I'll pay far too much for it. ${pay} cr. I'm asking you first."`, job: asOrder(id, { g, n: 2, pay, days }), vol: 2, opts: [{ t: 'On our way', icon: 'crate', cost: `+${pay} cr`, fn: () => { order(id, { g, n: 2, pay, days }); say(id, '"Thank you. Please hurry."'); } }, { t: 'Sorry, I can\'t do it', fn: () => say(id, '"All right. Well, thanks for answering."') }] }); },
+    rush: x => { const id = x.id, [g] = wantOf(id), s = near('buy', g)[0], days = 3 + 2 * ((s ? s[2] : 1) + jumpDays2(s && s[0], R(id).place)), pay = Math.round(GEN.GOODS[g][1] * GEN.far(worldOf(R(id).place), g) * 2 * 2.5 / 10) * 10; card({ who: [{ id }], name: nm(id), sub: 'An order', q: `"I need twenty cubic meters of ${gName(g)}, and I need it <em>by day ${day(S().t + days * D)}</em>. I'll pay far too much for it. ${pay} cr. I'm asking you first."`, job: asOrder(id, { g, n: 2, pay, days }), vol: 2, opts: [{ t: 'On our way', icon: 'crate', cost: `+${pay} cr`, fn: () => { order(id, { g, n: 2, pay, days }); say(id, '"Thank you. Please hurry."'); } }, { t: 'Sorry, I can\'t do it', fn: () => say(id, '"All right. Well, thanks for answering."') }] }); },
     warn: x => { st().clear = { t: S().t + 60, id: x.id }; travel(`${nm(x.id)} warned us about a patrol`); say(x.id, '"There\'s a cutter waiting on your route with its lights off. <em>Go round the dark side of the planet.</em> And don\'t tell anyone I told you."'); },
     share: () => { money(160); say('vask', '"Here\'s your one hundred and sixty. The fish business is doing <em>very</em> well."'); },
     bust: () => { C('vask').gone = C('teo').gone = 'Arrested'; S().shipDesig = 'Flagged for review'; travel('The Ashby smuggling line was raided'); news('Core Agents break a smuggling ring between Port Ashby and Lantern Quay'); say('vask', '"They\'re on the stairs. I\'ve burned most of the papers. <em>I didn\'t have time to burn the page with your name on it.</em>" Then you hear a door break.'); },
@@ -322,6 +322,7 @@ window.RimContacts = api => {
     me.back = () => call(id, more, { again: 1 });
     card({ call: me, back: more ? () => call(id, 0, { again: 1 }) : me.from, leave: !more, who: [{ id }], name: nm(id), sub: h ? `${R(id).role} · ${h} h away by relay` : `${R(id).role} · live`, close: true, html: h ? `<p class="outcome">They will hear this in ${Math.round(h / 2)} hours. The answer takes ${h} in all.</p>` : '', q: h ? '' : hi, opts: [
       ...(open1 ? [{ t: 'Talk', sub: 'Say anything you like, and they\'ll answer', icon: 'talk', fn: () => TALK.open(id, hi) }] : []),
+      ...(more ? [] : later(id)),
       ...list.map(k => { const a = ASK[k], s = state(id, k); return { t: a.t(id), sub: s.sub, vol: a.vol, icon: a.icon, need: a.need, odds: a.odds && !s.dis ? a.odds(id) : null, cost: s.cost ? `${s.cost} cr` : '', dis: s.dis, fn: () => put(id, k, s) }; }),
       ...(all.length > top && !more ? [{ t: 'Something else', fn: () => call(id, top - 1, { again: 1 }) }] : [])] });
   }
@@ -352,18 +353,28 @@ window.RimContacts = api => {
   /* ---------------------------------------------------------- the clock */
   // A call with nothing behind it any more: they are gone, they work for us now, or it has been settled. It must not ring.
   const stale = x => !R(x.id) || mate(x.id) || (x.k !== 'bust' && !!shut(x.id)) || (x.k === 'debt' && !debtOf(x.id)) || (x.k === 'due' && !(C2(x.id).fav < 0)) || !(INB[x.k] || ASK[x.k]);
-  const tells = k => ['link', 'warn', 'share', 'bust'].includes(k) || !!ASK[k] && !INB[k] && !/\b(card|call|plan|put)\(/.test(String(ASK[k].run)); // nothing to decide
+  const tells = k => ['link', 'warn', 'share', 'bust', 'back', 'tell', 'bond'].includes(k) || !!ASK[k] && !INB[k] && !/\b(card|call|plan|put)\(/.test(String(ASK[k].run)); // nothing to decide
   const ring = x => { if (stale(x)) { if (ASK[x.k] && R(x.id) && !mate(x.id)) alert(`${nm(x.id)} · no answer`); return; } if (tells(x.k)) return api.hush(() => api.inCall(line(x.id, {}), () => INB[x.k] ? INB[x.k](x) : ASK[x.k].run(x.id, x.x, ASK[x.k].odds ? ASK[x.k].odds(x.id) : 0))); st().in.push({ ...x, t: S().t }); snd.ring(2); markNew('CONTACTS'); alert(`Call waiting · ${nm(x.id)}`); };
+  // John, 2026-12-29: "a lot of meaningless calls coming in of little consequence". What people ask for doesn't ring. It waits with them:
+  // one line on their page, and a choice when you call. A call rings only when something is lost or decided without an answer: a debt,
+  // a favour you owe, a world you own, a world somebody leaves you, an order you can fill from the hold now, and answers you are waiting for.
+  const order1 = x => x.k === 'rush' || x.k === 'earth';
+  const SMALL = ['party', 'thief', 'mayor'], qs = () => st().q || (st().q = {}), has2 = id => { const x = (st().q || {})[id]; return x && !stale(x) ? x : null; };
+  const urgent = x => ['want', 'earth'].includes(x.k) ? false : x.k === 'rush' ? (S().hold[wantOf(x.id)[0]] || 0) >= 2 && S().t - (st().rangT || -999) >= 6 * D : x.k === 'land' ? !SMALL.includes(x.q) : true;
+  const reach = x => { if (stale(x) || tells(x.k) || urgent(x)) { if (x.k === 'rush') st().rangT = S().t; return ring(x); } if (has2(x.id)) return; qs()[x.id] = { ...x, t: S().t }; if (order1(x)) S().msgs.push({ t: S().t, from: nm(x.id), txt: 'I have an order for you, if you want it. There\'s no hurry. Call me when you have time.', read: false, story: 1 }); };
+  const later = id => { const x = has2(id); if (!x || quiet()) return []; return [{ t: x.k === 'land' ? 'Ask what they need from you' : order1(x) ? 'Ask about the order' : '"What did you want to ask me?"', sub: 'Nothing urgent', icon: 'talk', fn: () => { delete qs()[id]; INB[x.k](x); } }]; };
   function tick() { // from refresh(): cheap, and safe to run many times in the same hour
     const s = st(), t = S().t; if (S().phase === 'ended') return;
     S().jobs.forEach(j => { if (j.c && !j.done && t > j.c.due) { j.done = 1; j.status = 'Too late. They found someone else'; att(j.from, -1); if (j.c.fav) { C(j.from).fav = 0; att(j.from, -1); } alert(`Too late · ${j.short}`); } });
     ASKS.L(); s.in = s.in.filter(x => { const old = (['rush', 'warn'].includes(x.k) && t - x.t > 40) || (x.k === 'want' && t - x.t > 72); if (old) ASKS.missed(x); return !old && !stale(x); });
+    s.in = s.in.filter(x => { if (x.k !== 'want' && x.k !== 'rush' || urgent(x)) return true; if (!has2(x.id)) qs()[x.id] = x; return false; }); // calls of the old kind in a saved game
+    for (const id in s.q || {}) { const x = s.q[id]; if (stale(x) || x.k !== 'earth' && t - x.t > (x.k === 'rush' ? 5 : 20) * D) { delete s.q[id]; ASKS.missed(x); } }
     if (quiet() || s.at === t) return; s.at = t; // while you run dark nothing gets through, and everything waits
     s.out.filter(o => o.due <= t).forEach(ring); s.out = s.out.filter(o => o.due > t);
     s.debts.forEach(d => { if (d.due <= t && !d.rung) { d.rung = 1; ring({ id: d.id, k: 'debt' }); } });
     for (const id of ids()) { const c = C2(id); if (c.due && c.due <= t && c.fav < 0 && !shut(id) && !s.in.some(x => x.id === id)) { c.due = 0; if (!c.late || !c.dueK) { c.dueX = { q: ASKS.favourKind(id), x: Math.random(), why: ASKS.owed() }; } ring({ id, k: 'due', ...c.dueX }); } }
     if (s.line && t >= s.line.next) { s.line.next = t + 7 * D; s.line.n++; if (roll(8 + 7 * s.line.n)) { s.line = null; ring({ id: 'vask', k: 'bust' }); } else ring({ id: 'vask', k: 'share' }); }
-    if (t >= s.next) { s.next = t + 60 + Math.floor(Math.random() * 60); const w = S().seen.pump && ASKS.next(); if (w) ring(w); }
+    if (t >= s.next) { s.next = t + 60 + Math.floor(Math.random() * 60); const w = S().seen.pump && Object.keys(s.q || {}).length < 4 && ASKS.next(); if (w) reach(w); }
     const b = ASKS.due(); if (b) ring(b);
   }
   const pend = () => [...st().out].sort((a, b) => a.due - b.due);
@@ -396,7 +407,7 @@ window.RimContacts = api => {
   function rowOf(id) {
     if (mate(id)) return `<div class="item con" data-go="contact:${id}" tabindex="0">${face(id, { sm: 1 })}<span class="cn"><span class="t">${nm(id)}</span><span class="mute">${HOST(id).title ? HOST(id).title(id) : 'Ship\'s cook'} · aboard</span></span><span class="csig live" title="Answers at once"></span></div>`;
     const r = R(id), inb = onLine(id), t = tie(id);
-    return `<div class="item con ${inb ? 'ringing' : ''} ${shut(id) ? 'done' : ''} ${kind(id) === 'core' ? 'corps' : ''}" data-go="${inb ? 'call' : 'contact'}:${id}" tabindex="0">${face(id, { sm: 1 })}<span class="cn"><span class="t">${r.name}${TRUST() ? TRUST().mark(id) : ''}${marks(id)}</span><span class="mute">${inb ? 'On the line. Pick up' : C2(id).gone || (t && !/'s /.test(r.role) ? `${CREW[t].name} · ${r.role}` : r.role)}</span></span>${inb ? '' : sig(id)}</div>`;
+    return `<div class="item con ${inb ? 'ringing' : ''} ${shut(id) ? 'done' : ''} ${kind(id) === 'core' ? 'corps' : ''}" data-go="${inb ? 'call' : 'contact'}:${id}" tabindex="0">${face(id, { sm: 1 })}<span class="cn"><span class="t">${r.name}${TRUST() ? TRUST().mark(id) : ''}${marks(id)}</span><span class="mute">${inb ? 'On the line. Pick up' : has2(id) ? 'Has something to ask you' : C2(id).gone || (t && !/'s /.test(r.role) ? `${CREW[t].name} · ${r.role}` : r.role)}</span></span>${inb ? '' : sig(id)}</div>`;
   }
   function list() {
     const s = st(), rank = id => (s.in.some(x => x.id === id) ? -1e3 : 0) + (shut(id) ? 500 : 0) + (tie(id) ? -200 : 0) + lag(id) - R(id).att * 3, p = pend(), q = quiet();
@@ -407,7 +418,7 @@ window.RimContacts = api => {
   function detail(id) {
     const r = R(id); if (!r) return ''; if (mate(id)) return sec(r.name) + `<button class="callb" data-go="call:${id}">Call</button>` + HOST(id).about(id) + `<p>${A('crew:' + id, 'See profile ▸')}</p>`; const c = C2(id), inb = onLine(id), o = pend().find(x => x.id === id), t = tie(id), d = debtOf(id), h = lag(id), ord = S().jobs.filter(j => j.c && !j.done && j.from === id), q = quiet() || shut(id);
     return sec(r.name) + `<button class="callb ${inb ? 'ringing' : ''}" data-go="call:${id}" ${q && !inb ? 'disabled' : ''}>${inb ? 'Pick up' : q || (h ? `Send a call · ${h} h` : 'Call')}</button>` +
-      row('Role', r.role) + row('Where', r.where || A('place:' + r.place, PLACES[r.place].name)) + row('Stance', `<span class="${r.att < 0 ? 'bad' : r.att > 0 ? '' : 'mute'}">${TRUST() ? TRUST().word(id) : attWord(r.att)}</span>`) + (TRUST() ? TRUST().page(id) : '') + (GOOD_FOR[kind(id)] ? row('Good for', GOOD_FOR[kind(id)]) : '') + (gift(id) && (c.knows || R(id).att >= 1) ? row(willing(id) ? 'Will bring' : 'Could bring', willing(id) ? `<span class="cwill">${gift(id).what}</span>` : gift(id).what) : '') +
+      (has2(id) && !inb ? '<p>Has something to ask you. It isn\'t urgent.</p>' : '') + row('Role', r.role) + row('Where', r.where || A('place:' + r.place, PLACES[r.place].name)) + row('Stance', `<span class="${r.att < 0 ? 'bad' : r.att > 0 ? '' : 'mute'}">${TRUST() ? TRUST().word(id) : attWord(r.att)}</span>`) + (TRUST() ? TRUST().page(id) : '') + (GOOD_FOR[kind(id)] ? row('Good for', GOOD_FOR[kind(id)]) : '') + (gift(id) && (c.knows || R(id).att >= 1) ? row(willing(id) ? 'Will bring' : 'Could bring', willing(id) ? `<span class="cwill">${gift(id).what}</span>` : gift(id).what) : '') +
       (c.fav ? row('Favours', c.fav > 0 ? `Owes you ${c.fav}` : `<span class="warn">You owe ${-c.fav}</span>`) : '') + (d ? row('Money', `<span class="warn">You owe ${d} cr</span>`) : '') + (o ? `<p class="mute">Answer in ${dur(o.due - S().t)}</p>` : '') +
       ord.map(j => `<p>▸ ${A('job:' + j.id, j.short)}</p>`).join('') + (t ? `<p>${CREW[t].name}'s, from before.</p>` : '') + (c.how && c.how.trim() ? `<p class="mute">${c.how}.</p>` : '') + r.notes.map(n => `<p class="${/lying|lied|hostile/i.test(n) ? 'warn' : ''}">▸ ${n}</p>`).join('');
   }
@@ -428,7 +439,7 @@ window.RimContacts = api => {
   }
   const closeIt = () => api.closeCard();
   const waiting = () => !quiet() && st().in.some(x => !stale(x));
-  return { card, say, ring, firstOf: first, att, shutOf: shut, kindOf: kind, toList, TALK, WORDS, GIFT, ASKS, friends, helpers, spend, willing, move, persuade, gift, list, detail, book, waiting, first: () => st().in.find(x => !stale(x)), debt, open, favour, call, tick, waitFor, pass, plan, handOver, ready, isContact, st, ASK, LINKS, INB, FLY, ids, asks, lag, heldVoice, events: { con: k => FLY[k]() }, icons: {
+  return { card, say, ring: reach, later, has2, firstOf: first, att, shutOf: shut, kindOf: kind, toList, TALK, WORDS, GIFT, ASKS, friends, helpers, spend, willing, move, persuade, gift, list, detail, book, waiting, first: () => st().in.find(x => !stale(x)), debt, open, favour, call, tick, waitFor, pass, plan, handOver, ready, isContact, st, ASK, LINKS, INB, FLY, ids, asks, lag, heldVoice, events: { con: k => FLY[k]() }, icons: {
     talk: '<svg viewBox="0 0 32 32" fill="none" stroke="#ffc65a" stroke-width="2" stroke-linejoin="round"><path d="M4 6h24v15H15l-7 6v-6H4z"/><path d="M10 12h12M10 16h7"/></svg>',
     eye: '<svg viewBox="0 0 32 32" fill="none" stroke="#c9d4ff" stroke-width="2"><path d="M3 16s5-9 13-9 13 9 13 9-5 9-13 9S3 16 3 16z"/><circle cx="16" cy="16" r="4"/></svg>' } };
 };

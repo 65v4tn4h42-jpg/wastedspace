@@ -601,6 +601,7 @@
       const [k, , id, name, who, g, n, days, pay, to, src, fav, txt, yes, no] = x, o = order(id, who, g, n, days, pay, to, src, fav), w = X(id, name); (st().asked = st().asked || {})[k] = S().t; f().askT = S().t;
       a.card({ ...w, sub: 'On the radio', q: txt(), job: o.card, vol: { t: n, own: have(g) >= n ? 1 : 0 }, opts: [{ t: `Promise ${who} ${n * 10} m³ of ${a.gName(g)}`, icon: 'coin', cost: `+${pay.toLocaleString()} cr`, sub: fav ? `And ${who} will owe you a favour` : '', fn: () => { o.yes(); a.outcome({ ...w, txt: yes, then: () => {} }); } }, { t: 'Say no', fn: () => a.outcome({ ...w, txt: no, then: () => {} }) }] });
     }
+    if (a.con && a.con()) a.con().INB.earth = y => { const x = ASKS.find(z => z[0] === y.q); if (!x || !x[1]()) return a.con().call(y.id); asks(x); };
     // the children's cake is paid with fourteen credits and a button, so it isn't an ordinary order
     function cake() {
       take('chocolate'); f().cake = 'done'; a.hours(4); a.money(14); endJob('ear-cake', 'They made a cake. Fourteen credits, and a button'); md({ J: 12, I: 9, T: 9, S: 7 }); a.good('tessel', 4);
@@ -651,7 +652,7 @@
     function note1() { const h = st(); if (S().dark || S().t - (h.noteT || -99) < 24) return; const x = NOTES.find(x => !f()['t_' + x[0]] && x[1]()); if (!x) return; h.noteT = S().t; f()['t_' + x[0]] = S().t; a.msg(...x[2]()); }
     const rested = () => S().t - (st().talkT || -999) >= 3 * DAY; // at least three days between two scenes aboard
     const due = () => S() && !S().dark && stopped() ? ['customs'] : S() && TALK.find(x => !f()['t_' + x[0]] && (x[0] === 'cake' || rested()) && x[1]()) || (S() && orbit() && askNow() ? ['asks'] : null);
-    function moment() { const x = due(); if (!x) return false; if (x[0] === 'customs') { customs(); return true; } if (x[0] === 'asks') { asks(askNow()); return true; } f()['t_' + x[0]] = st().talkT = S().t; x[2](); return true; }
+    function moment() { const x = due(); if (!x) return false; if (x[0] === 'customs') { customs(); return true; } if (x[0] === 'asks') { const y = askNow(), K = a.con && a.con(); if (!K || !K.isContact(y[2])) { asks(y); return true; } (st().asked = st().asked || {})[y[0]] = S().t; f().askT = S().t; K.ring({ id: y[2], k: 'earth', q: y[0] }); return false; } /* it waits with them (contacts.js), and doesn't ring */ f()['t_' + x[0]] = st().talkT = S().t; x[2](); return true; }
     const event = () => { moment(); };
 
     /* ------------------------------------------------------------ pins in the towns */

@@ -150,7 +150,7 @@ window.RimAsks = api => {
   // money and personal reasons come up once in a game. The rest can come up again after a hundred days, from somebody else
   const fresh = (id, k) => L().done[k] === undefined || (!REQ[k].cash && !REQ[k].id && S().t - L().done[k] > 100 * D && !((lastOf(id).had || []).includes(k)));
   const fits = (id, k) => { const q = REQ[k]; return fresh(id, k) && (q.id ? q.id === id : id !== 'pim' && !NEVER.includes(id) && q.who.includes(kind(id))) && !(q.home && R(id).hand) && (!q.when || !!q.when(id)); };
-  const helpers = () => api.ids().filter(id => R(id).att >= 0 && kind(id) !== 'guest' && !api.shut(id) && !api.debtOf(id) && !(C(id).fav < 0) && rested(id) && !(lastOf(id).no >= 2) && !api.st().in.some(x => x.id === id) && !api.st().out.some(x => x.id === id) && !L().later.some(x => x.id === id));
+  const helpers = () => api.ids().filter(id => R(id).att >= 0 && kind(id) !== 'guest' && !api.shut(id) && !api.debtOf(id) && !(C(id).fav < 0) && rested(id) && !(lastOf(id).no >= 2) && !api.st().in.some(x => x.id === id) && !(api.st().q || {})[id] && !api.st().out.some(x => x.id === id) && !L().later.some(x => x.id === id));
   // Who rings next, and with what. The people who have waited longest go first. Returns a call, or null when nobody has a reason to.
   function next() {
     const l = helpers().sort((a, b) => lastOf(a).t - lastOf(b).t || Math.random() - .5), r = Math.random(); if (!l.length) return null;
@@ -164,7 +164,7 @@ window.RimAsks = api => {
     return null;
   }
   const LEAD = { yes: ['You helped me last time, and I haven\'t forgotten it. ', 'You were good to me the last time I called. '], no: ['I know you said no last time. I\'m asking anyway. ', 'Last time you couldn\'t help me. Maybe this time you can. '] };
-  const sub = 'Calling you';
+  const sub = 'Has something to ask';
   function show(id, k, x, lead, more) {
     const q = REQ[k]; if (!q) return api.call(id); if (q.when && !q.when(id)) { end(id, k, 'none'); return say(id, '"I had a problem, but it\'s sorted out now. <em>It\'s good to hear your voice, though.</em>"'); }
     const [txt, l] = q.make(id, x); card({ who: [{ id }], name: nm(id), sub: more || sub, q: lead ? '"' + lead + txt.slice(1) : txt, opts: l.map(([t, o, fn]) => ({ t, sub: o.sub || '', icon: o.icon || (o.cr ? 'coin' : 'talk'), cost: o.cr ? `${o.cr} cr` : o.cost || '', dis: !!o.cr && S().credits < o.cr, need: o.need, odds: o.odds, re: o.re, fn })) });

@@ -26,4 +26,4 @@
 /* one small sign on a face says what it is about. Only a call moves. */
 .crewrow em{position:absolute;top:2px;left:50%;margin-left:14px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#0c1512;color:#b9d8bd;border:1.5px solid currentColor;font-style:normal;pointer-events:none}
 .crewrow em svg{width:14px;height:14px}
-.crewrow em.call{background:#ffc65a;color:#1c1206;border-color:#ffc65a;box-shadow:0 0 12px #ffc65a}.crewrow em.skill{color:#7fe6f0;border-radius:6px}.crewrow em.mail{border-radius:6px}.crewrow em.post{color:#ff8a6a}
+.crewrow em.call{background:#ffc65a;color:#1c1206;border-color:#ffc65a;box-shadow:0 0 12px #ffc65a}.crewrow em.skill{color:#7fe6f0;border-radius:6px}.crewrow em.mail{border-radius:6px}.crewrow em.talk{color:#d9c9a8;border-radius:6px}.crewrow em.post{color:#ff8a6a}

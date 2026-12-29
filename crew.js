@@ -125,7 +125,7 @@ window.RimCrew = api => {
   ];
 
   /* ------------------------------------------- scenes that wait their turn */
-  // A scene first shows as a mark on that person's face. Open the profile to have it out, or it finds you a day later.
+  // A scene shows as a small steady mark on that person's face, and as the first line of their profile. It waits there: it never rings and never opens by itself.
   const N = id => ({ who: [id], name: CREW[id].name });
   const SCENE = {
     hand: { who: 'S', when: s => s.S.step < 1 && days() > .4, w: 6, go: then => card({ ...N('S'), sub: 'Bridge · the night watch', q: 'Sol pours two coffees, and spills one. "It\'s my left hand. It\'s been like this since the war." He watches it shake. <em>"If a Core doctor sees that, they\'ll never let me fly again. And I don\'t know how to do anything else."</em>', opts: [
@@ -158,7 +158,7 @@ window.RimCrew = api => {
       { t: 'That\'s between you two', re: { T: -1 }, fn: () => { st().pair.JT = -1; both('T', -5, -6); jot('T', 'Counts his tools every night now', -1); outcome({ ...N('T'), txt: '"Right," he says. "Of course."', then }); } } ] }) },
     lessons: { who: 'S', about: 'T', when: s => aboard('T') && s.S.step >= 1 && days() > 3.5 && !seen('lessons'), w: 3, go: then => card({ who: ['S', 'T'], name: 'Sol and Tobiah', sub: 'Bridge', q: '"Somebody else should know how to land her," says Sol. He keeps his bad hand in his pocket. Tobiah is already in the pilot\'s seat, holding the stick much too tightly.', opts: [
       { t: 'Let him practise', sub: '4 h, and some scraped paint', re: { S: 1, T: 1 }, fn: () => { once('lessons'); hours(4); fuel(-3); both('S', 5, 6); both('T', 7, 6); travel('Tobiah landed the ship. Mostly'); outcome({ who: ['S', 'T'], name: 'Sol and Tobiah', txt: '"You\'re fighting the ship. Be gentle with her." On the fifth try, Tobiah gets it right. <em>If Sol is ever gone, Tobiah can land the ship.</em>', then }); } },
-      { t: 'Not with my ship', re: { T: -1 }, fn: () => { once('lessons_no'); st().seen.lessons = 0; both('T', -4, -3); outcome({ who: ['S'], name: 'Sol', txt: '"It\'s your ship," Sol agrees. He keeps his hand in his pocket.', then }); } } ] }) },
+      { t: 'Not with my ship', sub: 'They won\'t ask again. It stays on Sol\'s page', fn: () => { once('lessons_no'); st().seen.lessons = 0; outcome({ who: ['S'], name: 'Sol', txt: '"It\'s your ship," Sol agrees. He keeps his hand in his pocket.', then }); } } ] }) },
     draw: { who: 'I', when: s => s.bee && api.deep() >= 1, w: 7, go: then => card({ who: ['I'], name: 'Ines', sub: 'She has found Bee\'s drawings', q: 'There are forty sheets, and they\'re all the same picture. It\'s a ring of stones that all point the same way. "I never told her about the Driftless," says Ines. <em>"I asked her who taught her to draw it. She pointed at the wall. The Driftless is in that direction."</em>', opts: [
       { t: 'Ask Bee to warn us when they\'re close', re: { I: -1 }, fn: () => { once('beeHears'); mood('I', -4); outcome({ name: 'Bee', txt: 'She thinks about it. Then she puts her hand on the wall and nods. <em>She can hear the people he controls before the radio can. They\'ll find you half as often now.</em>', then }); } },
       { t: 'Move her bunk to the other side of the ship', re: { I: 1 }, fn: () => { both('I', 7, 7); outcome({ name: 'Bee', txt: 'That night she draws a dog instead.', then }); } } ] }) },
@@ -179,12 +179,11 @@ window.RimCrew = api => {
   // A quiet moment aboard. Returns true if it put a card up.
   function moment() {
     const s = st(); if (S().fire || S().stranded) return false;
-    const old = IDS.find(i => s.wait[i] && S().t - s.wait[i].t >= 20 && aboard(i) && due().includes(s.wait[i].k)); if (old) { play(s.wait[old].k); return true; }
     if (S().t < s.next) return false;
     for (const i of IDS) if (s.wait[i] && !waiting(i)) delete s.wait[i]; // the moment has passed
     const pool = due().filter(k => !s.wait[SCENE[k].who]); if (!pool.length) return false;
     let r = Math.random() * pool.reduce((a, k) => a + SCENE[k].w, 0), k = pool[0]; for (const q of pool) { r -= SCENE[q].w; if (r <= 0) { k = q; break; } }
-    s.wait[SCENE[k].who] = { k, t: S().t }; s.next = S().t + 8; alert(`${CREW[SCENE[k].who].name} is calling you on the intercom`, 5000); return false;
+    s.wait[SCENE[k].who] = { k, t: S().t }; s.next = S().t + 24; return false; // no call and no card: a small steady sign on their face, and the first line of their page
   }
   // The scene somebody is waiting to have with you, if it still makes sense. hear() has it now.
   const waiting = id => { const w = id !== 'C' && S() && S().life && aboard(id) && st().wait[id]; return w && due().includes(w.k) ? w.k : ''; };
@@ -430,7 +429,7 @@ window.RimCrew = api => {
   }
   function acts(id) {
     const s = st(), c = s[id], o = [], back = () => profile(id), w = s.wait[id];
-    if (w && due().includes(w.k)) o.push({ t: `${Cap(HE[id])} wants a word`, g: 'now', hot: 1, icon: 'door', fn: () => play(w.k) });
+    if (w && due().includes(w.k)) o.push({ t: `${name(id)} would like to talk`, sub: 'It isn\'t urgent', g: 'now', hot: 1, icon: 'door', fn: () => play(w.k) });
     if (S().t - c.talk >= 16 || !c.talk) o.push({ t: 'Sit down together', g: 'now', sub: '1 h', icon: 'talk', re: { [id]: 1 }, fn: () => talk(id) });
     if (id === 'S' && s.hand === 1 && !S().crew.I.gone) { const g = ['frostblood', 'stillvenom', 'steadyroot'].find(x => S().hold[x]), p = chance(44, 9, sk('I', 'Medicine')); o.push({ t: 'Ines mends the hand', g: 'health', icon: 'cross', sub: g ? `Uses 10 m³ ${api.gName(g)} · 8 h` : 'Needs frostblood, still venom or steadyroot', dis: !g || S().phase === 'planet' || !!S().flight, odds: p, fn: () => { drop(['hold', g]); hours(8); const r = check(['I'], p, 'surgery'); if (r.ok) { s.hand = 2; step('S', 2); both('S', 18, 15); mood('I', 8); travel('Ines mended Sol\'s hand'); return outcome({ who: ['S', 'I'], name: 'Sol and Ines', roll: r.txt, txt: 'She makes him pour two coffees. He pours four, to be sure. <em>He doesn\'t spill a drop.</em>' }); } mood('I', -5); both('S', -4, 4); outcome({ who: ['I'], name: 'Ines', roll: r.txt, txt: '"It didn\'t work. I\'m sorry. We can try again." Sol tells her that it feels better, but it doesn\'t.' }); } }); }
     if (id === 'S' && s.S.step === 2) o.push({ t: 'Put his name on the ship', g: 'money', icon: 'coin', sub: c.trust < 65 ? 'He doesn\'t trust you enough yet' : 'A fifth of the ship, for his savings', dis: c.trust < 65, cost: `+${c.cash} cr`, re: { S: 1 }, fn: () => card({ ...N('S'), q: 'He reads the paper twice. "It wants my name," says Sol. <em>"If I use my real one, the Core could find me."</em>', opts: [
@@ -512,6 +511,6 @@ window.RimCrew = api => {
   const unpaid = () => { for (const id of IDS) if (aboard(id)) { const c = st()[id]; c.unp = (c.unp || 0) + 1; trust(id, -5); jot(id, { S: 'Said the pay could wait', I: 'Wrote down that the pay was missed', J: 'Complained loudly about not being paid', T: 'Told his mother that the pay was only late' }[id], -1); } };
   const hungry = () => { const id = pick(IDS.filter(aboard).concat('')); if (id) jot(id, { S: 'Gave his supper to somebody else', I: 'Cut the last loaf into five equal pieces', J: 'Found a tin of food, and didn\'t tell the others', T: 'Made a joke about boiling his belt for supper' }[id], -1); };
 
-  return { die, waiting, hear, stand: cover, BIO, TIES, st, profile, name, flag, face: faceOf, away, aboard, say, skill, sensed, daily, landed, pins, leaving, moment, can, go, warm, trust, jot, tie, paid, unpaid, hungry, waved, epilogue, loyal, stays, kind: k => ({ cassian: 'core', dessa: 'pilot', cade: 'keeper', ruth: 'farm', posy: 'farm', delphine: 'friend' })[k],
+  return { canTeach: () => aboard('S') && aboard('T') && !!seen('lessons_no') && !seen('lessons'), teach: () => SCENE.lessons.go(() => {}), die, waiting, hear, stand: cover, BIO, TIES, st, profile, name, flag, face: faceOf, away, aboard, say, skill, sensed, daily, landed, pins, leaving, moment, can, go, warm, trust, jot, tie, paid, unpaid, hungry, waved, epilogue, loyal, stays, kind: k => ({ cassian: 'core', dessa: 'pilot', cade: 'keeper', ruth: 'farm', posy: 'farm', delphine: 'friend' })[k],
     heldMul: () => S().life && seen('beeHears') && st().bee ? .5 : 1, bee: () => !!(S().life && st().bee), test: { SCENE, play, due, offer, heart, bee, collectors, leave, die, hire, winBack, comeBack, acre, posy, dessa, cassian, cade, bar, seen, once } };
 };
