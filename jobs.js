@@ -524,7 +524,8 @@ window.RimJobs = api => {
   }
 
   // The course on the top screen, in the same marks as the job headers, and the town there that waits for us.
-  const course = w => `<b class="cw">${PLANET}${WORLDS[w].name}</b><span class="cs">${STAR}${api.sysName(w)}</span><span class="cc">${CLUSTER}${api.secName(w).replace(' Sector', '')}</span>`;
+  const course = w => { const go = (k, t) => `data-go="tp:${k}|${w}" role="button" tabindex="0" title="About ${t}"`; return `<b class="cw" ${go('world', WORLDS[w].name)}>${PLANET}${WORLDS[w].name}</b><span class="cs" ${go('sys', `the ${api.sysName(w)} system`)}>${STAR}${api.sysName(w)}</span><span class="cc" ${go('sec', `the ${api.secName(w)}`)}>${CLUSTER}${api.secName(w).replace(' Sector', '')}</span>`; };
+  const waiting = w => S().jobs.filter(j => state(j) === 'on').flatMap(j => j.r || j.place || j.legs ? todo(j).slice(0, 1).map(x => [j, x.p]) : []).filter(([, p]) => PLACES[p] && worldOf(p) === w); // the jobs whose next stop is on this world, with the town
   const stopAt = w => { const L = [...new Set(S().jobs.filter(j => state(j) === 'on').flatMap(j => j.r || j.place || j.legs ? todo(j).slice(0, 1) : []).filter(x => PLACES[x.p] && worldOf(x.p) === w).map(x => PLACES[x.p].name))]; return L.length ? L[0] + (L.length > 1 ? ` +${L.length - 1}` : '') : ''; };
   const marks = { clock: CLOCK, cal: CAL, fuel: ICO.fuel, way: '<svg viewBox="0 0 20 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.500"><path d="M2 8h16M5 4.500L1.500 8 5 11.500M15 4.500L18.500 8 15 11.500"/></svg>' };
 
@@ -568,6 +569,6 @@ window.RimJobs = api => {
     const L = [...S().msgs.map((m, i) => ({ t: m.t, m, i })), ...S().travel.map((e, i) => ({ t: e.t, e, i }))].sort((a, b) => b.t - a.t || (a.m && b.m || a.e && b.e ? b.i - a.i : a.m ? -1 : 1)).slice(0, 140); let d = null;
     return L.map(x => { const n = day(x.t), h = n !== d ? `<p class="fd">Day ${d = n}</p>` : ''; return h + (x.m ? `<div class="fm ${x.m.prod ? 'fcore ' : ''}${x.m.read ? '' : 'unread'}" data-go="msg:${x.i}" tabindex="0"><span class="fh">${hh(x.t)}</span>${mark(x.m)}<span><b>${x.m.from}</b><span class="fx">${x.m.txt}</span></span></div>` : `<div class="fv"><span class="fh">${hh(x.t)}</span>${mark(x.e)}<span>${x.e.x}</span></div>`); }).join('');
   }
-  return { course, stopAt, marks, mark, kindOf, task, tabOf, tasks, wants, sources, sellers, panel, offer, dueLine, fly, item1: item, holo, locate, contact, clientOf, questions, count, hue, chip, tick, list, detail, feed, find, state, threat, cost, read, act, unread, active, here, at, run, plan, tail, add, complex, simple, take, st, TPL, COMPLEX, RUN, sync, route,
+  return { course, stopAt, waiting, marks, mark, kindOf, task, tabOf, tasks, wants, sources, sellers, panel, offer, dueLine, fly, item1: item, holo, locate, contact, clientOf, questions, count, hue, chip, tick, list, detail, feed, find, state, threat, cost, read, act, unread, active, here, at, run, plan, tail, add, complex, simple, take, st, TPL, COMPLEX, RUN, sync, route,
     label: p => { const x = here(p); return x ? x[1].a : 'Job'; }, badge: p => S().jobs.filter(j => at(j, p)).map(j => `<span class="badge job">${chip(j)}Job: ${j.short}</span>`).join('') };
 };

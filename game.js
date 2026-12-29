@@ -1032,6 +1032,7 @@ function onLogClick(e) {
   if (e.target.closest('[data-big]')) return toggleBig();
   const a = e.target.closest('[data-go]'); if (!a) return;
   const [type, id] = a.dataset.go.split(':');
+  if (type === 'tp') return openTop(id);
   if (type === 'feedx') { snd.click(); closeFeed(); renderLog(); save(); return; }
   if (type === 'back' || type === 'comms') S.detail = null;
   else if (type === 'msg') { S.detail = { type, id: +id }; const m = S.msgs[+id]; if (m) m.read = true; }
@@ -1072,7 +1073,8 @@ function onLogClick(e) {
   else if (type === 'mapat') { if (bigLog) toggleBig(); const w = worldOf(id), here = w === S.world; // another planet: show where it is in its own star system, with its panel open
     openMap(here ? 'planet' : sysOf(w), w); if (here) mapTown = id; else mapSel = w; return renderMap(); }
   else if (type === 'fix') { if (bigLog) toggleBig(); if (!inTown()) partCard(id); return; }
-  else { if (type === 'world') S.newTabs = S.newTabs.filter(x => x !== 'WORLD'); S.detail = S.detail && !bigLog && ['world', 'kit', 'truth', 'arc', 'rig', 'yard', 'fleet'].includes(type) && S.detail.type === type && (S.detail.id || '') === (id || '') && a.closest('#banner') ? null : { type, id }; if (type === 'job') BOARD.read(id); }
+  else { S.detail = S.detail && !bigLog && ['kit', 'truth', 'arc', 'rig', 'yard', 'fleet'].includes(type) && S.detail.type === type && (S.detail.id || '') === (id || '') && a.closest('#banner') ? null : { type, id }; if (type === 'job') BOARD.read(id); }
+  if (S.detail && !['job', 'bay'].includes(S.detail.type) && a.closest('#feedHolo')) S.detail.h = 1;
   renderLog(); save();
   document.querySelectorAll(type === 'job' || type === 'back' ? '.logbig .body' : '.logbig .body, #side .body').forEach(b => b.scrollTop = 0); // the list of jobs stays where it was
 }
@@ -1103,15 +1105,50 @@ function renderJobHolo() {
 }
 // John, 2026-12-29: the feed is a hologram over the windshield. The strip of news across the sill opens it, and a second tap closes it.
 // A message opens in the same hologram. Anything else that opens (a job, a hold, a page) takes its place.
-let feedOn = false, feedWas = '';
-const inFeed = () => feedOn && !bigLog && !inTown() && (!S.detail || S.detail.type === 'msg');
-function openFeed() { snd.click(); if (inFeed()) closeFeed(); else { feedOn = true; S.detail = null; } renderLog(); save(); }
-function closeFeed() { if (!feedOn) return; feedOn = false; S.msgs.forEach(m => m.read = true); if (S.detail && S.detail.type === 'msg') S.detail = null; } // what came in stays marked until then
+// The same hologram shows more about anything tapped on the top screen (John, 2026-12-29: that must not fill the left screen, which stays with the jobs).
+// feedOn: '' closed, 'feed', or a page of the top screen as 'kind|id' (topPage). A link pressed inside it opens inside it too: such an S.detail carries h.
+let feedOn = '', feedWas = '';
+const inFeed = () => !!feedOn && !bigLog && !inTown() && (!S.detail || S.detail.type === 'msg' || !!S.detail.h);
+function openFeed() { snd.click(); if (inFeed() && feedOn === 'feed') closeFeed(); else { feedOn = 'feed'; S.detail = null; } renderLog(); save(); }
+function openTop(id) { snd.click(); if (id.startsWith('go|')) { closeFeed(); return setCourse(id.slice(3)); } if (id === 'world|' + S.world) S.newTabs = S.newTabs.filter(x => x !== 'WORLD'); const same = feedOn === id && !S.detail; if (feedOn) closeFeed(); if (!same) { feedOn = id; S.detail = null; } renderLog(); save(); }
+function closeFeed() { if (!feedOn) return; if (feedOn === 'feed') S.msgs.forEach(m => m.read = true); feedOn = ''; if (S.detail && (S.detail.type === 'msg' || S.detail.h)) S.detail = null; } // what came in stays marked until then
+const tp = (id, t, cls = '') => `<button class="tpr ${cls}" data-go="tp:${id}">${t}</button>`;
+// More about one thing on the top screen: a world, its star, its sector, the trip, the jobs that wait there, or what an alert said.
+function topPage(kind, id) {
+  const m = BOARD.marks, here = S.world, W2 = WORLDS[id], star = w => `<button class="hvb" data-go="map:${w}">On the star map ▸</button>`;
+  const way = w => { if (!here || w === here || S.phase === 'space') return w === here ? '<em>We are here</em>' : ''; const l = tripLeg(w); if (S.flight || !l) return ''; const p = INV.pace(l.n), n = tripNeed(w); return `<em>${span(l.h * p.k)}</em><em class="${n > S.fuel ? 'no' : ''}">${m.fuel}${n} m³</em>`; };
+  const planet = w => tp('world|' + w, `<span class="tpi">${planetImg(WORLDS[w].art)}</span><span><b>${WORLDS[w].name}</b><small>${WORLDS[w].sub || 'Rim world'}</small></span><span class="tpw">${way(w)}</span>`);
+  const goTo = w => { if (w === here || w === courseTo() || S.flight) return ''; const [ok, lab] = courseState(w); return `<button class="hvb set" data-go="tp:go|${w}" ${ok || INV.helps(w) ? '' : 'disabled'}>${ok ? 'Set course' : lab}</button>`; };
+  const head = (t, s) => `<h4>${t}</h4>${s ? `<p class="tps">${s}</p>` : ''}`;
+  if (kind === 'world') {
+    const reach = id === 'reach', towns = reach ? ['saltmere', 'ferrow', 'kettle'] : W2.towns, rows = reach ? PLANET_ROWS : W2.rows, cond = S.cond.filter(c => c.w === id || reach && !c.w).slice(0, 4), w8 = BOARD.waiting(id);
+    return `<div class="tpg"><div class="hglobe">${planetImg(W2.art)}</div><div class="tpw big">${way(id)}</div>${goTo(id)}${star(id)}</div><div class="tpx">${head(W2.name, W2.sub || 'Rim world, terraform half done')}${W2.about ? `<p>${W2.about}</p>` : ''}${W2.covert && S.seen['cov_' + id] ? `<p class="warn">◈ Hidden: ${W2.covert}</p>` : ''}${cond.map(c => `<p class="${c.cls}">▸ ${c.txt}</p>`).join('')}` +
+      `<div class="tpt">${towns.map(k => `<button class="tpr" data-go="place:${k}"><span class="ic">${ICON[PLACES[k].icon] || ''}</span><span><b>${PLACES[k].name}</b><small>${PLACES[k].short}</small></span><span class="tpw">${w8.filter(([, p]) => p === k).map(([j]) => BOARD.chip(j) + j.short).join('<br>')}</span></button>`).join('')}</div><div class="tpk">${rows.map(([k, v]) => row(k, v)).join('')}</div></div>`;
+  }
+  if (kind === 'sys') {
+    const s = sysOf(id), M = MAPS[s], live = M.pins.filter(p => WORLDS[p.id]);
+    return `<div class="tpx wide">${head(M.title, M.star[1])}<p>${M.star[2]}</p><div class="tpt">${live.map(p => planet(p.id)).join('')}</div></div>`;
+  }
+  if (kind === 'sec') {
+    const c = secOf(sysOf(id)), g = MAPS.galaxy.pins.find(p => p.sec === c) || {}, from = here ? sysOf(here) : 'calder', far = s => s === from ? 0 : CH.ly(from, s), L = Object.keys(MAPS).filter(s => isSys(s) && secOf(s) === c).sort((a, b) => far(a) - far(b)), sun = c => /^#/.test(c || '') ? c : (/\d+, ?\d+, ?\d+/.exec(c || '') || [''])[0] && `rgb(${/\d+, ?\d+, ?\d+/.exec(c)[0]})` || '#ffd23e';
+    return `<div class="tpx wide">${head(MAPS[c].title, g.s)}<div class="tpt">${L.map(s => { const w = MAPS[s].pins.filter(p => WORLDS[p.id]), d = far(s); const t = `<span class="tpi sun" style="--s:${sun(MAPS[s].star[3])}"></span><span><b>${MAPS[s].star[0]}</b><small>${w.length ? `${w.length} settled world${w.length === 1 ? '' : 's'}` : 'Nowhere to land'}</small></span><span class="tpw">${d ? `<em>${m.way}${CH.lyT ? CH.lyT(d) : d.toFixed(1)} ly</em>` : '<em>We are here</em>'}</span>`; return w.length ? tp('sys|' + w[0].id, t) : `<div class="tpr off">${t}</div>`; }).join('')}</div></div>`;
+  }
+  if (kind === 'jobs') return `<div class="tpx wide">${head('Waiting on ' + W2.name)}<div class="tpt">${BOARD.waiting(id).map(([j, p]) => `<button class="tpr" data-go="job:${j.id}"><span>${BOARD.chip(j)}</span><span><b>${j.short}</b><small>${PLACES[p].name}</small></span></button>`).join('')}</div></div>`;
+  if (kind === 'alert') return `<div class="tpx wide">${head('Notices')}${notes.slice(0, 12).map((n, i) => `<p class="${i ? 'mute' : 'now'}"><small>Day ${day(n.t)} ${hh(n.t)}</small>${n.x}</p>`).join('')}</div>`;
+  const f = S.flight, to = courseTo(), l = f || S.phase === 'space' ? tripLeg() : to ? tripLeg(to) : null; // the trip
+  if (!l) { const [can, n] = inReach(); return `<div class="tpx wide">${head(inShip() && L.ship ? 'Landed at ' + PLACES[S.place].name : here ? 'In orbit round ' + WORLDS[here].name : 'No destination')}<p>${S.phase === 'planet' ? 'Lift off before you set a course.' : 'No destination yet. Pick a world here or on the star map.'}</p>${here ? `<p class="tps">${can} of ${n} worlds in this system are in reach</p><div class="tpt">${Object.keys(WORLDS).filter(w => w !== here && sysOf(w) === sysOf(here)).map(planet).join('')}</div>${star(here)}` : ''}</div>`; }
+  const p = INV.pace(l.n), left = Math.max(1, Math.round(l.h * p.k)), need = Math.ceil(p.main - 1e-6), from = f ? f.from : S.phase === 'space' ? null : here, R = [];
+  if (from) R.push(['From', WORLDS[from].name]); if (to) R.push(['To', `${WORLDS[to].name}, ${sysName(to)}`]); if (f) R.push(['Done', `${Math.min(100, Math.round(100 * f.h / f.total))}%${f.hold ? ', engine off' : ''}`]);
+  if (from && to) R.push(['Distance', farT(from, to)]); R.push([f ? 'Time left' : 'Travel time', span(left)], ['Arrival', `Day ${day(S.t + left)}, ${hh(S.t + left)}`]);
+  R.push(['Fuel needed', `${need} m³`], ['Fuel aboard', `${Math.round(S.fuel)} m³`], ['Left on arrival', `<span class="${S.fuel - need <= 3 ? 'bad' : ''}">${Math.max(0, Math.round(S.fuel - need))} m³</span>`]); if (p.res > 0) R.push(['From the reserve', `${Math.ceil(p.res)} m³`]); R.push(['Load', `${M3(cargoT())} of ${M3(CAP)} m³`]);
+  return `${to ? `<div class="tpg"><div class="hglobe">${planetImg(WORLDS[to].art)}</div>${star(to)}</div>` : ''}<div class="tpx">${head(f ? f.hold ? 'Engine off' : 'Under way' : 'Course set', !f && to ? 'Press Burn to go' : '')}<div class="tpk">${R.map(([k, v]) => row(k, v)).join('')}</div>${to && BOARD.waiting(to).length ? `<div class="tpt">${BOARD.waiting(to).map(([j, q]) => `<button class="tpr" data-go="job:${j.id}"><span>${BOARD.chip(j)}</span><span><b>${j.short}</b><small>Waiting at ${PLACES[q].name}</small></span></button>`).join('')}</div>` : ''}</div>`;
+}
+let notes = []; // what the top screen has flashed since the game was opened, newest first
 function renderFeedHolo() {
-  if (feedOn && !inFeed()) closeFeed(); const el = $('#feedHolo'), one = feedOn && S.detail, k = feedOn ? one ? 'm' + S.detail.id : 'list' : '';
-  const h = !feedOn ? '' : money$(`<button class="jx" data-go="feedx:" aria-label="Close the feed">×</button>` + (one ? `<button class="fback" data-go="back:">◂ Back</button><div class="fhb one">${logDetail(S.detail).replace(/^<p class="back">.*?<\/p>/, '')}</div>` : `<div class="fhb">${BOARD.feed()}</div>`));
-  if (el.dataset.h === h) return; const b = el.querySelector('.fhb'); if (b && feedWas === 'list') el.dataset.at = b.scrollTop; el.dataset.h = h; el.innerHTML = h ? h + '<i class="hbeam"></i>' : ''; el.classList.toggle('on', !!h);
-  if (k === 'list' && feedWas) el.querySelector('.fhb').scrollTop = +el.dataset.at || 0; if (h && !feedWas) { el.classList.remove('rise'); void el.offsetWidth; el.classList.add('rise'); } feedWas = k;
+  if (feedOn && !inFeed()) closeFeed(); const el = $('#feedHolo'), one = feedOn && S.detail, k = !feedOn ? '' : one ? S.detail.type + S.detail.id : feedOn;
+  const h = !feedOn ? '' : money$(`<button class="jx" data-go="feedx:" aria-label="Close">×</button>` + (one ? `<button class="fback" data-go="back:">◂ Back</button><div class="fhb one d-${S.detail.type}">${sideVisual(S.detail)}${logDetail(S.detail).replace(/^<p class="back">.*?<\/p>/, '')}</div>` : feedOn !== 'feed' ? `<div class="fhb top">${topPage(...feedOn.split('|'))}</div>` : `<div class="fhb">${BOARD.feed()}</div>`));
+  if (el.dataset.h === h) return; const b = el.querySelector('.fhb'); if (b && feedWas === feedOn) el.dataset.at = b.scrollTop; else if (!feedWas || feedWas.includes('|') && feedOn.includes('|') && !one) el.dataset.at = 0; el.dataset.h = h; el.innerHTML = h ? h + '<i class="hbeam"></i>' : ''; el.classList.toggle('on', !!h);
+  if (k && k === feedOn && feedWas) el.querySelector('.fhb').scrollTop = +el.dataset.at || 0; if (h && !feedWas) { el.classList.remove('rise'); void el.offsetWidth; el.classList.add('rise'); } feedWas = k;
 }
 function renderSide() {
   const el = $('#side'); if (!el) return;
@@ -1348,13 +1385,13 @@ function renderPlate() {
   renderFeed();
   const f = S.flight, to = courseTo(), l = f || S.phase === 'space' ? tripLeg() : to ? tripLeg(to) : null, from = f ? f.from : S.phase === 'space' ? null : S.world, m = BOARD.marks;
   const name = w => w && WORLDS[w] ? WORLDS[w].name : inBelt() ? 'The Driftless' : 'Deep space', where = w => w && WORLDS[w] ? BOARD.course(w) : `<b class="cw">${name(w)}</b>`, lost = f || S.phase === 'depart';
-  const fresh = S.newTabs.includes('WORLD') ? 'new' : '', here = (cls, x) => `<button class="lh ${cls} ${fresh}" data-go="world:" title="About ${name(S.world)}">${x}</button>`; let h;
-  if (!to && !lost) h = `<div class="cto">${here('', where(S.world))}</div><div class="cbar none"><span class="cend">${inShip() && L.ship ? 'Landed' : 'In orbit'}</span><i class="cline"></i><span class="cend">${inShip() && L.ship ? PLACES[S.place].name : 'No destination'}</span></div>`;
+  const fresh = S.newTabs.includes('WORLD') ? 'new' : '', trip = 'data-go="tp:trip|" role="button" tabindex="0"', here = (cls, x, w = S.world) => w && WORLDS[w] ? `<button class="lh ${cls}" data-go="tp:world|${w}" title="About ${name(w)}">${x}</button>` : `<span class="${cls}">${x}</span>`; let h;
+  if (!to && !lost) h = `<div class="cto ${fresh}">${where(S.world)}</div><div class="cbar none" ${trip} title="Where to go from here"><span class="cend">${inShip() && L.ship ? 'Landed' : 'In orbit'}</span><i class="cline"></i><span class="cend">${inShip() && L.ship ? PLACES[S.place].name : 'No destination'}</span></div>`;
   else {
     const p = l ? INV.pace(l.n) : null, left = l ? Math.max(1, Math.round(l.h * p.k)) : 0, pct = f ? Math.min(100, Math.round(100 * f.h / f.total)) : 0, end = to ? BOARD.stopAt(to) : '';
     const ly = f && f.jump && f.from && to ? CH.ly(sysOf(f.from), sysOf(to)) * (1 - f.h / f.total) : !f && to && S.world && jumps(to) ? CH.ly(sysOf(S.world), sysOf(to)) : 0;
-    h = `<div class="cto">${where(to)}</div><div class="cbar ${f ? f.hold ? 'held' : 'fly' : ''}">${f || !from ? `<span class="cend" title="From">${name(from)}</span>` : here('cend', name(from))}<i class="cline" role="progressbar" aria-valuenow="${pct}"><u style="width:${pct}%"></u><s style="left:${pct}%"></s></i>${f ? `<b class="cpct">${pct}%</b>` : ''}${end ? `<span class="cend ct">${end}</span>` : ''}</div>` +
-      `<div class="cst">${f && f.hold ? '<span class="chold">Engine off</span>' : ''}${l ? `<span title="${f ? 'Time left' : 'Travel time'}">${m.clock}<b>${span(left)}</b></span>${ly > .05 && !(f && f.hold) ? `<span title="Distance${f ? ' left' : ''}">${m.way}${ly < 10 ? ly.toFixed(1) : Math.round(ly)} ly</span>` : ''}<span title="Arrival">${m.cal}Day ${day(S.t + left)} ${hh(S.t + left)}</span>${p.main > 0 ? `<span title="Fuel ${f ? 'still ' : ''}needed">${m.fuel}${Math.ceil(p.main - 1e-6)} m³</span>` : ''}` : ''}</div>`;
+    h = `<div class="cto">${where(to)}</div><div class="cbar ${f ? f.hold ? 'held' : 'fly' : ''}" ${trip} title="About this trip">${here('cend', name(from), from)}<i class="cline" role="progressbar" aria-valuenow="${pct}"><u style="width:${pct}%"></u><s style="left:${pct}%"></s></i>${f ? `<b class="cpct">${pct}%</b>` : ''}${end ? `<button class="lh cend ct" data-go="${BOARD.waiting(to).length > 1 ? 'tp:jobs|' + to : 'job:' + BOARD.waiting(to)[0][0].id}" title="The job that waits there">${end}</button>` : ''}</div>` +
+      `<div class="cst" ${trip} title="About this trip">${f && f.hold ? '<span class="chold">Engine off</span>' : ''}${l ? `<span title="${f ? 'Time left' : 'Travel time'}">${m.clock}<b>${span(left)}</b></span>${ly > .05 && !(f && f.hold) ? `<span title="Distance${f ? ' left' : ''}">${m.way}${ly < 10 ? ly.toFixed(1) : Math.round(ly)} ly</span>` : ''}<span title="Arrival">${m.cal}Day ${day(S.t + left)} ${hh(S.t + left)}</span>${p.main > 0 ? `<span title="Fuel ${f ? 'still ' : ''}needed">${m.fuel}${Math.ceil(p.main - 1e-6)} m³</span>` : ''}` : ''}</div>`;
   }
   const n = $('#banner .clock'); if (n.dataset.k !== h) { n.dataset.k = h; n.innerHTML = h; }
 }
@@ -1362,7 +1399,7 @@ function renderPlate() {
 const brief = x => { const t = String(x).replace(/<[^>]+>/g, ''); return t.length > 120 ? t.slice(0, 110).replace(/\s+\S*$/, '') + '…' : t; }; // tap for the rest
 function renderFeed() {
   const el = $('#feedBar'); if (!el) return; if (!el.firstChild) { el.innerHTML = '<span class="tkr"><span class="run"></span></span><span class="tkb" aria-hidden="true"><svg viewBox="0 0 24 18"><path d="M2 3h2M8 3h14M2 9h2M8 9h14M2 15h2M8 15h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span>'; el.onclick = openFeed; }
-  el.classList.toggle('on', inFeed()); el.setAttribute('aria-expanded', inFeed());
+  { const o = inFeed() && feedOn === 'feed'; el.classList.toggle('on', o); el.setAttribute('aria-expanded', o); }
   const feed = [...S.msgs.map((m, i) => ({ t: m.t, i: i - S.msgs.length, k: BOARD.mark(m), x: `<b>${m.from}</b> ${brief(m.txt)}` })), ...S.travel.map((e, i) => ({ t: e.t, i: i - S.travel.length, k: BOARD.mark(e), x: e.x }))].sort((a, b) => b.t - a.t || b.i - a.i).slice(0, 6), fk = feed.map(e => e.t + e.x).join('|'), run = el.querySelector('.run');
   if (run.dataset.k !== fk) { run.dataset.k = fk; run.innerHTML = feed.map(e => `<span class="fe">${e.k}<i>${hh(e.t)}</i> ${e.x}</span>`).join(''); run.style.animation = 'none'; void run.offsetWidth; run.style.animation = ''; run.style.animationDuration = `${Math.max(16, Math.round(run.textContent.length * .15))}s`; }
 }
@@ -1401,6 +1438,7 @@ function leaveCard() {
 }
 let alertTimer = 0;
 function alert(txt, ms = 6000) {
+  if (S && (!notes[0] || notes[0].x !== txt)) notes = [{ t: S.t, x: txt }, ...notes].slice(0, 20);
   const b = $('#banner'); b.querySelector('.al').textContent = txt; b.classList.add('on'); clearTimeout(alertTimer);
   if (ms) alertTimer = setTimeout(() => { if (!S.fire && !S.stranded) b.classList.remove('on'); }, ms);
 }
@@ -3591,7 +3629,11 @@ $('#log').addEventListener('click', onLogClick);
 $('#side').addEventListener('click', onLogClick);
 $('#hold').addEventListener('click', onLogClick);
 $('#yardBar').addEventListener('click', onLogClick);
-$('#banner').addEventListener('click', e => { if (e.target.closest('[data-go]')) { snd.click(); onLogClick(e); } }); // the place on the top screen opens its page
+// Everything on the top screen opens a hologram. While an alert covers it, the tap is about the alert.
+$('#banner').addEventListener('click', e => {
+  if ($('#banner').classList.contains('on')) { const x = $('#banner .al').textContent; if (/^Message · /.test(x) && S.msgs.length) { feedOn = 'feed'; S.detail = { type: 'msg', id: S.msgs.length - 1 }; S.msgs[S.msgs.length - 1].read = true; snd.click(); renderLog(); return save(); } if (S.fire || S.stranded) return DANGER.check(); return openTop('alert|'); }
+  if (e.target.closest('[data-go]')) onLogClick(e);
+});
 RimPocket.open = k => { if (S.side === k && !S.detail) return; S.side = k; S.detail = null; renderLog(); save(); };
 $('#jobHolo').addEventListener('click', onLogClick); $('#feedHolo').addEventListener('click', onLogClick);
 $('#holdHolo').addEventListener('click', onLogClick);
@@ -3643,7 +3685,7 @@ let notice = null;
 // Puts a game on the screen: at the start, or when a save is loaded. False if it breaks.
 function enter(s) {
   try {
-    S = s; aboard = null; feedOn = false; CAPT.wear(); aside = []; shopBack = null; for (const k of Object.values(s.later || {}).flat()) delete s.seen[k]; delete s.later; // scenes put aside and never finished play again
+    S = s; aboard = null; feedOn = ''; notes = []; CAPT.wear(); aside = []; shopBack = null; for (const k of Object.values(s.later || {}).flat()) delete s.seen[k]; delete s.later; // scenes put aside and never finished play again
     tradeCache = null; ledger = []; lastSide = 'JOBS'; if (bigLog) toggleBig(); closeCard(); if (mapLevel) { setView('bridge'); mapLevel = null; $('#mapPanel').innerHTML = ''; $('#mapPins').innerHTML = ''; }
     clearTimeout(alertTimer); $('#banner').classList.remove('on'); snd.level();
     HOLDS.sync();
