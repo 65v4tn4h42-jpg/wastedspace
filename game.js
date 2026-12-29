@@ -3587,18 +3587,20 @@ function endRun() {
   const earned = S.credits - S.startCredits; S.score = earned;
   const leaving = Object.keys(CREW).filter(i => i !== 'C' && LIFE.aboard(i) && S.crew[i].c < 20);
   const ending0 = { pike: 'Paid by Pike', clinic: 'Serum to the clinic', split: 'Split the serum', splitfail: 'Split, caught lying', spoiled: 'Serum lost', concord: 'Returned to the Core' }[S.job.end] || 'Job left undone', extra = [S.seen.pimDone && 'Pim hidden on Hollin', S.seen.dish && 'Heard the glitter answer the Core', known() && `◈ ${known()} / ${TRUTH_N} of the Core's secret`, S.seen.told === 'rim' && 'Told the rim', S.seen.told === 'core' && 'Sold the truth', S.seen.laced && 'Quickiron engine', deep() && `◇ ${deep()} / ${DRIFT_N} of the Driftless`, S.seen.freed && 'Cut the reins at Bitter Camp', S.seen.reined && 'Used the reins', S.belt && S.belt.end && BELT_END[S.belt.end][0], ...ARC.tags()].filter(Boolean), ending = [ending0, ...extra].join('</span><span class="tag">');
-  const html = `<p class="q" style="margin-bottom:6px">End of the first run</p>
-    <div style="display:flex;align-items:baseline;gap:14px;margin:6px 0 2px"><span style="font:600 54px Inter;color:${earned >= 0 ? '#ffc65a' : '#ff8a6a'}">${earned >= 0 ? '+' : ''}${earned.toLocaleString()}</span><span style="color:var(--dim)">credits earned · score</span></div>
+  // What happened and the ways on come first, so that the buttons are in view on every screen. The long list of the game so far goes under them.
+  const born = S.arc && S.arc.end === 'mouth', back = born && SAVES.list().find(e => e.name === 'Before the birth');
+  const top = born ? `<p class="q"><em>${ARC.after() ? 'Ines\'s child came out of its shell' : 'Ines\'s baby was born'}, and it ate everything.</em> Her father had made it that way, and it wasn't changed in time. That's one way this story can end. You can go back and try to change it.</p>` : '<p class="q"><em>You\'ve stopped flying for now.</em> This is your game so far. You can go on whenever you like.</p>';
+  const more = `<div style="display:flex;align-items:baseline;gap:14px;margin:6px 0 2px"><span style="font:600 54px Inter;color:${earned >= 0 ? '#ffc65a' : '#ff8a6a'}">${earned >= 0 ? '+' : ''}${earned.toLocaleString()}</span><span style="color:var(--dim)">credits earned · score</span></div>
     <div class="tags" style="margin:10px 0 14px"><span class="tag">${ending}</span><span class="tag">${S.shipDesig.replace('hauler', MYSHIP.as || MYSHIP.kind.toLowerCase())}</span><span class="tag">Fuel ${Math.round(S.fuel)} m³</span></div>
     <div class="picker">${['S', 'I', 'J', 'T'].map(i => `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--dim);font-size:15px">${face(i)}${moodWord(S.crew[i].c)}</div>`).join('')}</div>
     <div class="tags" style="margin-top:12px">${Object.entries(S.good).filter(([k, v]) => v || ['saltmere', 'ferrow'].includes(k)).map(([k, v]) => `<span class="tag ${v > 0 ? 'ok' : v < 0 ? 'warn' : ''}">${PLACES[k].name} ${v > 0 ? '♥'.repeat(v) : v < 0 ? 'bad blood' : '·'}</span>`).join('')}<span class="tag">Goodwill is not scored</span></div>
     ${leaving.length ? `<p class="outcome" style="color:#ff9f86;margin-top:12px">${leaving.map(i => CREW[i].name).join(' and ')} ${leaving.length > 1 ? 'are' : 'is'} packing a bag.</p>` : ''}
-    ${LIFE.epilogue()}`, born = S.arc && S.arc.end === 'mouth', back = born && SAVES.list().find(e => e.name === 'Before the birth');
-  const el = card({ html, must: 1, opts: [
+    ${LIFE.epilogue()}`;
+  const el = card({ html: top, must: 1, opts: [
     ...(born ? back ? [{ t: 'Go back to before the birth', fn: () => SAVES.load(back.id) }] : [] : [{ t: 'Keep flying', sub: `Turn back to ${WORLDS[S.world].name}`, fn: () => { S.phase = 'orbit'; S.flight = null; S.score = null; travel(`Turned back to ${WORLDS[S.world].name}`); setView('bridge'); } }]),
     { t: 'Load a saved game', fn: () => SAVES.loadCard() },
     { t: 'Start a new run', sub: 'This one stays under Load game', fn: newRun },
-  ] }); el.style.width = '620px';
+  ] }), so = document.createElement('div'); so.className = 'sofar'; so.style.marginTop = '18px'; so.innerHTML = money$(more); el.append(so); el.style.width = '620px';
   refresh();
 }
 function newRun() { SAVES.keep('backup', 'Before a new run'); S = newState(); CAPT.wear(); aside = []; shopBack = null; closeCard(); if (bigLog) toggleBig(); setView('bridge'); $('#banner').classList.remove('on'); refresh(); showIntro(); }
