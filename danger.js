@@ -64,7 +64,8 @@
     const down = id => lvAt(id) >= 2, able = id => !!holder(id) && !down(id);
     const skill = id => !S() || !L() || !M() || !S().life ? 0 : -Math.min(2, lvAt(id));
     const cap = k => k === 'C' ? 2 : 3;
-    const doctor = () => able('I') ? 'I' : ['S', 'T', 'J', 'C'].find(able) || 'C', isDoc = () => able('I') || M().craft('clinic') > 0 && !down('I');
+    const nurse = () => { const A = a.arc && a.arc(), k = A && A.nurse ? A.nurse() : ''; return k && able(k) ? k : ''; }; // somebody Ines taught
+    const doctor = () => able('I') ? 'I' : nurse() || ['S', 'T', 'J', 'C'].find(able) || 'C', isDoc = () => able('I') || !!nurse() || M().craft('clinic') > 0 && !down('I');
     const team = (n, not) => ['T', 'J', 'S', 'C', 'I'].filter(i => i !== not && able(i)).slice(0, n);
     const both = l => l.map(i => i === 'C' ? 'you' : a.name(i)).join(' and '), Both = l => { const t = both(l); return t[0].toUpperCase() + t.slice(1); };
     const jot = (k, x) => { if (IDS.includes(k)) L().jot(k, x, -1); };

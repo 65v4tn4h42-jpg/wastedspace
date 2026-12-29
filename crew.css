@@ -25,3 +25,6 @@
 .dossier .opt{display:inline-flex;width:calc(50% - 5px);vertical-align:top;margin-right:8px;font-size:18px;min-height:60px}.dossier .opt:nth-of-type(odd){margin-right:0}
 .dos .tags{margin-top:4px}
 #cards .card.dossier{background:radial-gradient(ellipse at 50% 20%,#1b1209,#0b0805 80%)!important;opacity:1}
+
+/* the label on every card of Ines's story, see ines.js */
+.card .chap{font-size:15px;line-height:1.35;opacity:.85;margin:0 54px 10px 0;padding-left:8px;border-left:3px solid #ffc65a}.card .chap b{color:#ffc65a;font-weight:600}.card .chap small{display:block;font-size:15px}

@@ -8,7 +8,7 @@
 // A beat needs both days and travel since the last one, so waiting in orbit does not hurry it.
 window.RimArc = api => {
   const { mood, money, part, note, alert, markNew, travel, msg, news, roll, chance, check, sk, good, hours, day, knows, learn, has, hub, CREW, PLACES, WORLDS } = api;
-  const val = o => ({ ...o, ...(typeof o.q === 'function' ? { q: o.q() } : {}), ...(o.name && !o.who ? { who: [] } : {}) }), card = o => api.card(val(o)), outcome = o => api.outcome(val(o));
+  const val = o => ({ ...o, ...(typeof o.q === 'function' ? { q: o.q() } : {}), ...(o.name && !o.who ? { who: [] } : {}) }), card = o => NEW.label(api.card(val(o)), o), outcome = o => api.outcome(val(o));
   const S = () => api.S, L = () => api.life(), D = 24, TERM = 84, cl = (v, a, b) => Math.max(a, Math.min(b, v)), pick = a => a[Math.floor(Math.random() * a.length)];
   const st = () => S().arc || (S().arc = { from: S().t, last: 0, tick: 0, no: 0, signs: [], got: [], bond: 0, hurt: 0, tried: {}, won: {}, used: {}, seen: {}, mended: [] });
   const seen = k => st().seen[k], once = k => { st().seen[k] = S().t || 1; }, ago = k => seen(k) ? (S().t - seen(k)) / D : -1, since = t => (S().t - t) / D;
@@ -17,6 +17,7 @@ window.RimArc = api => {
   const fatherEnd = () => S().belt && S().belt.end, father = () => !fatherEnd() || fatherEnd() === 'carried'; // every other ending is his death
   const week = () => { const a = st(); return a.con ? cl(Math.round(40 * Math.pow(Math.max(0, S().t - a.con) / (a.due ? a.due - a.con : TERM * D), .72)), 1, 40) : 0; };
   const gap = d => S().t - st().last >= d * D && st().tick >= 2, mark = () => { const a = st(); a.last = S().t; a.tick = 0; };
+  const NEW = window.RimInes({ api, st, once, seen, since, father, both, aboard, jot, gap, mark, after: () => AF.on(), man: () => man(), card: o => card(o), outcome: o => outcome(o) }); // ines.js: getting to know her
   const after = () => AF.on(); // Ines has died: after.js carries her story on
   const I1 = (sub, o) => ({ who: ['I'], name: 'Ines', ...(sub ? { sub } : {}), ...o });
 
@@ -146,7 +147,7 @@ window.RimArc = api => {
   function said(then) {
     const a = st(), so = a.man === 'sol', none = a.man === 'none', c = S(); a.said = c.t; mark(); L().st().seen.s_child = L().st().seen.s_child || c.t; const li = L().st().I; if (li.step < 1) li.step = 1;
     const who = none ? '"Somebody I met at Harrow, before we left," says Ines, too quickly. "You don\'t know him."' : so ? 'Sol is in the doorway behind you, holding on to the frame. "It\'s mine," he says. "She says it\'s ours."' : `"It's ${man().n}'s," says Ines. "It was that one evening. You remember. You kept the ship waiting for me."`;
-    card({ who: so ? ['I', 'S'] : ['I'], name: 'Ines', sub: 'Infirmary · the door is shut', q: `"I've done the test four times," says Ines. "I even tested Tobiah, to make sure the kit was working. <em>I'm going to have a baby.</em>" ${who}`, opts: [
+    card({ who: so ? ['I', 'S'] : ['I'], name: 'Ines', sub: 'Infirmary · the door is shut', q: `"I've done the test four times," says Ines. "I even tested Tobiah, to make sure the kit was working. <em>I'm going to have a baby.</em>" ${who}${NEW.recall()}`, opts: [
       { t: 'Hug her', re: { I: 1, ...(so ? { S: 1 } : {}) }, fn: () => { both('I', 18, 14); if (so) both('S', 14, 10); mood('T', 5); mood('J', 3); jot('I', 'Is going to have a baby', 1); travel('Ines is going to have a baby'); outcome({ who: ['I', 'J', 'T'], name: 'Everyone', txt: 'The others were listening at the door. Tobiah has already drawn a plan for a crib. "I\'m not changing any nappies," says Jory. <em>Then he asks how big its feet will be, and goes off to find some wool.</em>', then }); } },
       { t: 'Are you happy?', re: { I: 1 }, fn: () => { both('I', 14, 18); mood('J', 3); mood('T', 5); jot('I', 'Is going to have a baby, and is happy about it', 1); travel('Ines is going to have a baby'); outcome(I1('', { txt: 'She has to think about it. "Yes," says Ines. "I am. <em>I always wanted this. I just kept waiting for the right time, and now it\'s happened anyway."</em>', then })); } },
       { t: 'We\'re a long way from a hospital', re: { I: -1 }, fn: () => { both('I', -4, -2); mood('T', 3); jot('I', 'Is going to have a baby. Has made a list of hospitals, just in case'); travel('Ines is going to have a baby'); outcome(I1('', { txt: '"I\'m a doctor," says Ines. "I\'ll be fine."', then })); } } ] });
@@ -249,7 +250,7 @@ window.RimArc = api => {
   function argue(where, o = {}) {
     const a = st(), k = leftD()[0], done = o.done || (() => {}); if (!k) return change('father', where, o);
     const dq = DOUBT[k], ar = [...(k === 'hunger' && api.selv() ? [api.selv().crates] : []), ...(k === 'hunger' && api.sphere && api.sphere() ? [api.sphere().argument] : []), ...(k === 'alone' && api.weave && api.weave() ? [api.weave().admiral] : []), ...dq.args].filter(x => !a.used[x.k] && x.when() && (!x.who || aboard(x.who)) && !(o.said || {})[x.k]), near = where === 'lab' ? 14 : 0, soft = fatherEnd() === 'woke' ? 20 : 0;
-    const odds = x => Math.round(cl((x.plain ? 6 + x.plain * 10 + sk('I', 'Empathy') * 7 : 66) + near + soft + a.got.length * 1.5 + a.bond * 1.5 - (S().belt && S().belt.sang && where === 'lab' ? -6 : 0), 5, 95));
+    const odds = x => Math.round(cl((x.plain ? 6 + x.plain * 10 + sk('I', 'Empathy') * 7 : 66) + near + soft + a.got.length * 1.5 + a.bond * 1.5 + ({ where: 8, safe: 4 }[(a.early || {}).letter] || 0) - (S().belt && S().belt.sang && where === 'lab' ? -6 : 0), 5, 95));
     const show = [...ar.filter(x => !x.plain).slice(0, 4), ...ar.filter(x => x.plain)];
     if (!show.length) { return outcome({ who: ['I'], name: 'Ines', txt: '"I don\'t have anything else to say to him," says Ines. "Not yet. I need to see more first, and find better reasons." <em>He says goodnight to her, in several voices.</em>', then: () => { for (const x of dq.args) if (x.plain) delete a.used[x.k]; done(0); } }); }
     card({ who: ['I'], name: 'Ines\'s father', sub: where === 'lab' ? 'The laboratory' : 'On the radio', q: dq.q, opts: [
@@ -284,17 +285,20 @@ window.RimArc = api => {
   const handUse = () => { const x = first(STILL), y = first(HOLD); return [x, y, LIVING.find(g => own(g) && g !== x && g !== y)]; }, ready = () => handUse().every(Boolean);
   const why = () => `Ines's baby will eat everything when it's born, on about day ${day(st().due)}. Her father started it from far away and made it like that. But he left notes in its blood that say how he did it, and Ines can read them.`;
   const HW = 'A healers\' town, a survey camp, Port Ashby, or Nell\'s clinic at Ferrow';
-  function makeTask() { if (!S().jobs.some(j => j.id === HJ)) { S().jobs.push({ id: HJ, short: after() ? 'Change the child in Ines\'s shell' : 'Change Ines\'s baby before it\'s born', by: after() ? 'You' : 'Ines', pay: null, status: '', wants: needs() }); markNew('JOBS'); } st().plan = S().t; syncHand(); }
+  const TASK = () => after() ? 'Change the child in Ines\'s shell' : 'Change Ines\'s baby before it\'s born';
+  function makeTask() { S().jobs.forEach(j => { if (j.id === HJ) delete j.base; }); if (!S().jobs.some(j => j.id === HJ)) { S().jobs.push({ id: HJ, short: after() ? 'Change the child in Ines\'s shell' : 'Change Ines\'s baby before it\'s born', by: after() ? 'You' : 'Ines', pay: null, status: '', wants: needs() }); markNew('JOBS'); } st().plan = S().t; syncHand(); }
   function syncHand() { // keeps the task's words up to date: what is missing, or the nearest operating table once nothing is
-    const a = S().arc, j = a && S().jobs.find(x => x.id === HJ); if (!j || j.done) return;
+    const a = S().arc; if (!a) return; if (a.known && !a.changed && !a.born && !a.lost && !S().jobs.some(x => x.id === HJ)) { S().jobs.push({ id: HJ, base: 1, short: TASK(), by: after() ? 'You' : 'Ines', pay: null, status: '' }); markNew('JOBS'); } // on the list from the day you know
+    const j = S().jobs.find(x => x.id === HJ); if (!j || j.done) return;
     if (a.changed || a.born || a.lost) { j.done = 1; j.status = a.lost ? 'It was born first' : a.how === 'hand' ? 'It worked' : 'The baby has changed without it'; return; }
+    if (j.base) { const n = 4 - a.got.length; j.status = `${after() ? 'The shell will open' : 'The baby will be born'} on about day ${day(a.due)}. If nobody has changed it by then, somebody could die. There are three ways to change it. ${father() ? 'Ines\'s father can do it, if you can change his mind. ' : ''}It can decide for itself, once it knows you well enough. Or it can be done by hand${n > 0 ? `, once you have found ${n} more clue${n > 1 ? 's' : ''}` : ''}. All of them are on ${after() ? 'the page of whoever looks after it' : 'Ines\'s page'}. Tap ${after() ? 'their' : 'her'} face`; return; }
     const ok = ready(), B = api.board(), who = after() ? 'You need' : 'Ines needs', tail = `${after() ? 'The shell will open' : 'The baby will be born'} on about day ${day(a.due)}`; j.wants = needs();
     if (ok) { const n = B.near(Object.keys(PLACES).filter(labTown)); j.place = n && n.p; delete j.where; j.status = `You have everything. ${after() ? 'Take the shell' : 'Take Ines'} to a town with an operating table. This is the nearest one. ${tail}`; }
     else { delete j.place; j.where = 'Operating table: ' + HW[0].toLowerCase() + HW.slice(1); j.status = `Ines's father made the ${kid()} so that it will eat everything. ${who} an operating table to undo that, and three things from the hold. ${tail}`; }
   }
   const showTask = () => { makeTask(); api.openJob(HJ); };
   function planOp(then = () => {}) { // she explains it, once by herself and after that whenever you ask her
-    const a = st(), had = S().jobs.some(j => j.id === HJ && !j.done); a.plan = S().t; if (!had) mark();
+    const a = st(), had = S().jobs.some(j => j.id === HJ && !j.done && !j.base); a.plan = S().t; if (!had) mark();
     card(I1('Changing the baby', { needs: { id: HJ, short: '', wants: needs() }, q: `${why()} <em>"So I can undo it," she says. "I need an operating table, and three things from the hold. Any healers' town has a table."</em>`, opts: [
       ready() ? { t: 'We have everything. Let\'s find a table', re: { I: 1 }, fn: showTask } : { t: had ? 'Show me the list and where to buy it' : 'All right. We\'ll get what you need', sub: 'It\'s on your list of tasks', re: had ? {} : { I: 1 }, fn: () => { if (!had) both('I', 6, 6); showTask(); if (!had) then(); } },
       { t: had ? 'Not now' : 'No, it\'s too dangerous for you', re: had ? {} : { I: -1 }, fn: had ? then : () => { mood('I', -3); outcome(I1('', { txt: '"Then we have to change my father\'s mind, or teach the baby to want something else," says Ines. <em>"If you change your mind about this, come and ask me."</em>', then })); } } ] }));
@@ -382,7 +386,7 @@ window.RimArc = api => {
 
   /* ------------------------------------------------------------ the clock */
   const cond = () => { // the next scene in orbit, in order of weight
-    const a = st(), life = L().st(); if (after()) return AF.cond(); if (!aboard('I') || a.lost || (S().belt && S().belt.in)) return null;
+    const a = st(), life = L().st(); if (after()) return AF.cond(); const nw = !(S().belt && S().belt.in) && NEW.cond(); if (nw) return nw; if (!aboard('I') || a.lost || (S().belt && S().belt.in)) return null;
     if (a.changed && !a.born) return S().t >= a.birth ? then => api.loud(() => birth(then)) : null;
     if (a.born) return null;
     if (a.known) {
@@ -415,15 +419,16 @@ window.RimArc = api => {
   function leaving(then) {
     const a = st(), p = S().place, day1 = since(a.from); if (after() && !S().fire && a.known && !a.changed && !a.born && !a.lost && S().t >= a.due) return AF.lastNight(then); if (!aboard('I') || S().fire || a.lost) return then();
     if (a.known && !a.changed && S().t >= a.due) return lastNight(then);
+    const kn = NEW.ramp(p); if (kn) return kn(then);
     const here = has('I') || (PLACES[p] && PLACES[p].gen);
-    if (!a.con && father() && here && day1 > 2.5 && a.no < 2 && since(a.asked || -999) > 4 && manHere(p) && L().st().pair.SI <= 0 && a.tick >= 2) return evening(p, then);
+    if (!a.con && father() && here && day1 > 2.5 && a.no < 2 && NEW.ready() && since(a.asked || -999) > 4 && manHere(p) && L().st().pair.SI <= 0 && a.tick >= 2) { a.ev = 1; return evening(p, then); }
     if (here && signDue('ramp')) return sign('ramp', then);
     then();
   }
   function plan(at, leg, total) { if (leg === 'hop' && total >= 2 && signDue('air') && roll(75)) at(Math.min(2, total), 'arc'); }
   const events = { arc: () => { if (signDue('air')) sign('air'); } };
   function daily() {
-    if (!S() || !S().life || S().phase === 'ended') return; const a = st(); syncHand(); if (after()) return AF.daily(); if (!a.con || a.lost || !aboard('I')) return; const t = S().t;
+    if (!S() || !S().life || S().phase === 'ended') return; const a = st(); syncHand(); NEW.daily(); if (after()) return AF.daily(); if (!a.con || a.lost || !aboard('I')) return; const t = S().t;
     if (a.reply && t > a.reply && !a.replied) { a.replied = t; msg(man().n, `This is for Ines, and for the captain too. ${man().glad}`); jot('I', `Got a letter from ${M()}. Keeps it with her`, 1); mood('I', 6); }
     if (a.coat && a.replied && !got('man') && t > a.coat + 4 * D && MEN[a.man].cant) { get('man'); msg(man().n, `Captain, please read this before you show it to Ines. ${man().cant}`); jot('I', `Read ${M()}'s letter, and said nothing for a long time`, -1); mood('I', -8); }
     if (a.coat && !a.replied && a.man !== 'sol' && a.man !== 'none' && !a.reply) a.reply = t;
@@ -497,7 +502,7 @@ window.RimArc = api => {
   // Once she is born she can help with anybody's trouble, when she is rested. See solve.js.
   const source = () => S() && S().arc && S().arc.born && (aboard('I') || after()) && since(S().arc.power || -99) >= 4 ? [{ id: 'arc:child', n: NAME(), sub: 'Rested, and curious', who: after() ? AF.keeper() : 'I', props: { grow: 3, purify: 3, water: 2, fix: 3, seal: 2, heal: 2, food: 2, bane: 2, gift: 1 }, take: () => { st().power = S().t; } }] : [];
 
-  const AF = window.RimArcAfter({ api, val, st, get, got, mark, gap, once, seen, since, father, fatherEnd, week, man, MEN, NAME, NEAR, labTown, enough, conceive, drop, own, first, gn, live, feedWith, METAL, LEAF, STONE, STILL, HOLD, LIVING, DOUBT, DK, leftD, TERM, VOICE, N, ask2, night, needs, ready, enoughHand, handUse, makeTask, handOpt, HJ, warnDue, hungry: (...x) => hungry(...x) });
-  return { again, wake, after: () => !!(S() && S().arc) && after(), died: () => { st(); AF.f(); const j = S().jobs.find(x => x.id === 'coat' && !x.done); if (j) j.status = 'An old man left his coat there for Ines. He said he was her father. Fetch it, and ask when he was there. It might explain what happened to her'; }, last: AF.last, keeper: AF.keeper, source, st, moment, leaving, plan, events, daily, pins, opts, labOpt, row, detail, line, epilogue, tags, brief, carrying: () => carrying(), healer: () => !!(S() && S().arc && S().arc.seen.healer && !S().arc.lost), born: () => !!(S() && S().arc && S().arc.born), ended: () => S().arc && S().arc.lost ? 'gone' : '',
-    test: { AF, SIGN, PIECE, DOUBT, VOICE, MEN, said, write, names, confess, truth, stop, argue, change, ask, hand, coat, bloods, ring, archive, lastNight, hungry, birth, mend, feed, sing, evening, conceive, get, callCoat, cond, sign, planOp, syncHand, ready, warn } };
+  const AF = window.RimArcAfter({ api, val, st, get, got, mark, gap, once, seen, since, father, fatherEnd, week, man, MEN, NAME, NEAR, labTown, enough, conceive, drop, own, first, gn, live, feedWith, METAL, LEAF, STONE, STILL, HOLD, LIVING, DOUBT, DK, leftD, TERM, VOICE, N, ask2, night, needs, ready, enoughHand, handUse, makeTask, handOpt, HJ, label: (...x) => NEW.label(...x), warnDue, hungry: (...x) => hungry(...x) });
+  return { again, wake, skill: NEW.skill, nurse: NEW.nurse, early: NEW.test, part: NEW.partN, after: () => !!(S() && S().arc) && after(), died: () => { st(); AF.f(); const j = S().jobs.find(x => x.id === 'coat' && !x.done); if (j) j.status = 'An old man left his coat there for Ines. He said he was her father. Fetch it, and ask when he was there. It might explain what happened to her'; }, last: AF.last, keeper: AF.keeper, source, st, moment, leaving, plan, events, daily, pins, opts, labOpt, row, detail, line, epilogue, tags, brief, carrying: () => carrying(), healer: () => !!(S() && S().arc && S().arc.seen.healer && !S().arc.lost), born: () => !!(S() && S().arc && S().arc.born), ended: () => S().arc && S().arc.lost ? 'gone' : '',
+    test: { AF, NEW, SIGN, PIECE, DOUBT, VOICE, MEN, said, write, names, confess, truth, stop, argue, change, ask, hand, coat, bloods, ring, archive, lastNight, hungry, birth, mend, feed, sing, evening, conceive, get, callCoat, cond, sign, planOp, syncHand, ready, warn } };
 };

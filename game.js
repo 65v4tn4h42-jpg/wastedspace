@@ -363,7 +363,7 @@ const onPlanet = () => S.phase === 'planet';
 // inShip: on the bridge of the landed ship. inTown: out in the streets. Use inTown for anything about how the town looks or who is within reach.
 let aboard = null;
 const inShip = () => onPlanet() && !!aboard && aboard === S.place, inTown = () => onPlanet() && !inShip();
-const sk = (id, k) => Math.max(0, (CREW[id].skills[k] || 0) + (INV ? INV.skill(id, k) : 0) + (PROD ? PROD.skill(id, k) : 0) + BT.skillUp(id, k) + (NEEDS ? NEEDS.skill(id, k) : 0) + (LIFE ? LIFE.skill(id, k) : 0) + (MATES ? MATES.skill(id, k) : 0) + (DANGER ? DANGER.skill(id) : 0) + (ARC && id === 'I' && k === 'Medicine' && ARC.healer() ? 1 : 0));
+const sk = (id, k) => Math.max(0, (CREW[id].skills[k] || 0) + (INV ? INV.skill(id, k) : 0) + (PROD ? PROD.skill(id, k) : 0) + BT.skillUp(id, k) + (NEEDS ? NEEDS.skill(id, k) : 0) + (LIFE ? LIFE.skill(id, k) : 0) + (MATES ? MATES.skill(id, k) : 0) + (DANGER ? DANGER.skill(id) : 0) + (ARC && id === 'I' && k === 'Medicine' && ARC.healer() ? 1 : 0) + (ARC ? ARC.skill(id, k) : 0));
 const chance = (base, per, lvl) => clamp(Math.round(base + per * lvl), 5, 95);
 const roll = p => Math.random() * 100 < p;
 function moodCol(id) { if (id === 'C') return '#ffc65a'; const c = S.crew[id] ? S.crew[id].c : hired(id) ? hired(id).mood(id) : 60; return c >= 60 ? '#7fe6f0' : c >= 35 ? '#ffc65a' : '#ff6a4a'; }

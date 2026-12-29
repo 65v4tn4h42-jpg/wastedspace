@@ -10,7 +10,7 @@ window.RimArcAfter = kit => {
   const { api, val, st, get, got, mark, gap, once, seen, since, father, fatherEnd, week, man, MEN, NAME, NEAR, labTown, enough, conceive, drop, own, first, gn, live, feedWith, METAL, LEAF, STONE, STILL, HOLD, LIVING, DOUBT, DK, leftD, TERM, night, needs, ready, enoughHand, handUse, makeTask, HJ, warnDue, hungry } = kit;
   const { mood, money, part, note, alert, markNew, travel, msg, news, chance, check, sk, good, hours, day, learn, knows, has, hub, CREW, PLACES, WORLDS } = api;
   const S = () => api.S, L = () => api.life(), D = 24, cl = (v, a, b) => Math.max(a, Math.min(b, v)), pick = a => a[Math.floor(Math.random() * a.length)], T = () => S().t;
-  const card = o => api.card(val({ ...o, her: 1 })), outcome = o => api.outcome(val({ ...o, her: 1 }));
+  const card = o => { const c = val({ ...o, her: 1 }); return kit.label(api.card(c), c); }, outcome = o => api.outcome(val({ ...o, her: 1 }));
   const CREWED = ['S', 'J', 'T'], on = () => !!(S() && S().life && S().arc && L().away('I') && (L().st().out.I || {}).dead), jot = (k, x, n) => L().jot(k, x, n), all = n => { for (const i of CREWED) if (L().aboard(i)) mood(i, n); };
   const f = () => { const a = st(); return a.after || (a.after = { t: L().st().out.I.t, had: a.born ? 'born' : a.changed ? 'changed' : a.known ? 'known' : a.con ? 'con' : '', told: !!a.said, signs: [] }); };
   const open = () => { const a = st(); return !!a.con && !a.born && !a.lost && !a.changed; };
@@ -182,7 +182,7 @@ window.RimArcAfter = kit => {
   const why = () => `The child that Ines left will eat everything when it comes out of its shell, on about day ${day(st().due)}. Her father started it from far away and made it like that. But he left notes in its blood that say how he did it, and Ines had worked out how to undo it.`;
   const showTask = () => { makeTask(); api.openJob(HJ); }, list = () => ({ id: HJ, short: '', wants: needs() });
   function planOp(then = () => {}) {
-    const a = st(), had = S().jobs.some(j => j.id === HJ && !j.done); a.plan = T(); if (!had) mark();
+    const a = st(), had = S().jobs.some(j => j.id === HJ && !j.done && !j.base); a.plan = T(); if (!had) mark();
     card(P('Changing the child', { needs: list(), q: `${why()} <em>${me() ? 'You could finish' : `"We could finish`} what she started. ${me() ? 'You\'d' : 'We\'d'} need an operating table, and three things from the hold. Any healers' town has a table${me() ? '.' : `," says ${N()}.`}</em>`, opts: [
       ready() ? { t: 'We have everything. Let\'s find a table', fn: showTask } : { t: had ? 'Show me the list and where to buy it' : 'All right. We\'ll get what we need', sub: 'It\'s on your list of tasks', fn: () => { showTask(); if (!had) then(); } },
       { t: had ? 'Not now' : 'No, it\'s too risky', fn: had ? then : () => outcome(P('', { txt: `${N()} ${v('puts', 'put')} Ines's notes away. "Then we have to change her father's mind, or teach the child to want something else," ${says()}. <em>You can come back to this on ${me() ? 'your own page' : N() + '\'s page'}.</em>`, then })) } ] }));
