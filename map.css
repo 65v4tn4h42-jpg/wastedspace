@@ -78,3 +78,20 @@ body:not(.pk) .mapPanel:not(.small,.hint){bottom:auto;max-height:calc(100% - 130
 .mapPanel .pknote.full{color:#ffc65a!important}
 .mapPanel .go[data-land]{position:sticky;bottom:0;z-index:3;background-color:#1a1206;margin-top:10px}.mapPanel .go[data-land][disabled]{background:#0b1c1f}
 .pk .mapPanel .picker.picker{grid-template-columns:1fr 1fr}.pk .mapPanel .picker.picker button{min-height:54px;padding:4px 6px;gap:8px;font-size:17px}.pk .mapPanel .picker.picker small{font-size:15px}
+
+/* A shop in a town, everywhere but on a phone. John, 2026-12-29: "make it so the market view doesn't cover the header/info. why not make the market fill more of the screen, spacious, easily approachable?"
+   It starts below the name plate and takes the width of the picture: one row with the name, the tabs and the way out, and the goods in columns. roomy() in game.js makes the two parts. */
+.card.card.roomy{display:flex;flex-direction:column;min-height:380px;padding:0;overflow:hidden}
+.roomy .rhead{flex:none;display:flex;align-items:center;gap:36px;min-height:84px;padding:10px 12px 10px 30px;border-bottom:1px solid rgba(255,207,122,.22);background:rgba(255,207,122,.05)}
+.roomy .rhead h3.shop{flex:none;margin:0;font-size:30px;line-height:1.15}.roomy .rhead h3.shop small{font-size:18px}
+.roomy .rhead .stabs{flex:1;align-self:stretch;margin:-10px 0 -11px;gap:0 6px;border:0;align-items:stretch}.roomy .stabs button{display:flex;align-items:center;margin:0;padding:3px 18px 0;font-size:21px;border-bottom-width:3px}
+.card.roomy .rhead .x{position:static;float:none;margin:0 0 0 auto;flex:none}
+.roomy .rbody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,minmax(470px,1fr));align-content:start;gap:12px 14px;padding:20px 30px 28px;scrollbar-width:thin;scrollbar-color:rgba(255,207,122,.4) transparent}
+.roomy .rbody>:not(.opt,.optw){grid-column:1/-1}.roomy .rbody>p{margin:0;max-width:1450px}.roomy .sline{font-size:18px}
+.roomy .rbody .optw{margin:0}.roomy .rbody .opt.opt{margin:0;min-height:88px;padding:12px 16px;gap:14px;font-size:22px}.roomy .opt .lb small{font-size:18px;line-height:1.35}.roomy .opt .cost{font-size:21px}
+.roomy .mkcols{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)!important}.roomy .mkl{display:grid;gap:12px;align-content:start}.roomy .mkl>*{margin:0!important}
+.roomy .mkt{grid-template-columns:1fr 1fr;align-items:start;margin:0}.roomy .mkt p{font-size:17px}
+.roomy .rbody.two{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px 40px}.roomy .rbody.two>.rtext,.roomy .rbody.two>.rside{grid-column:auto}.roomy .rside{display:grid;gap:12px;align-content:start}.roomy .rtext :is(.hn,.hgive,.sline,.mkc){font-size:18px}
+.roomy .opt .ymat.ymat{margin:4px 14px 0 0}
+.roomy .rhead .hhead{margin:0;min-height:0;flex:none}.roomy .rhead .hhead .hp{width:64px;height:64px}
+#ui:has(.card.roomy) :is(#places,#party,#spots){visibility:hidden}

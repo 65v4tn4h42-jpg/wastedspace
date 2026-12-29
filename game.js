@@ -2068,6 +2068,7 @@ function card(o) {
   el.light = light; $('#cards').append(...light, el); cardOpen = el; BR.sync(); paintAside();
   // Too tall for the picture: an ordinary card gets wider first. What still doesn't fit scrolls inside the card (tidy.css)
   if (!glass && !RimPocket.on && el.offsetWidth === 560 && el.scrollHeight > el.clientHeight + 2 && !el.querySelector('.stabs')) { const x = parseFloat(el.style.left); el.style.width = '760px'; el.style.left = x - (x > 800 ? 200 : x > 500 ? 100 : 0) + 'px'; }
+  roomy(el);
   if (o.icons) el.querySelectorAll('.ic svg').forEach(s => { s.style.width = '26px'; s.style.height = '26px'; });
   renderHots();
   setTimeout(() => el.querySelector('.opt:not([disabled]),.go,.cback,.cend')?.focus({ preventScroll: true }), 50);
@@ -2083,6 +2084,26 @@ function seeCard(k) {
   if (k === 'cabins') return QUARTERS.open();
   if (!canLeave() || !RimShip.has(k)) return; const up = k.startsWith('up:') && YARD.UP[k.slice(3)], it = up || YARD.about(k) || INV.ITEMS[k] || SHOPS.about1(k);
   card({ close: true, ship: { gads: [k] }, html: `<h3 class="shop">${it ? it.n : RimShip.G[k].n}</h3><p class="q">${it ? it.does : SEE[k] || ''}</p>`, opts: [] });
+}
+// A shop gets the whole picture below the town's name plate: the name, the tabs and the × in one row that stays put, and the goods side by side under it (map.css, .roomy).
+// Any other card in a town stays clear of the name plate too. On a phone every card has a place of its own.
+let shelf = {}; // how far each shop page was scrolled, so that buying something doesn't throw you back to the top
+const underPlate = () => { const b = q => { const e = $(q); return e && e.offsetParent ? e.offsetTop + e.offsetHeight : 0; }; return Math.max(b('#sPlate'), b('#sTools')) + 14; };
+function roomy(el) {
+  if (!el || !el.matches || !inTown() || RimPocket.on || el.matches('.holo')) return;
+  const n = el.querySelectorAll('.opt').length, tabs = el.querySelector('.stabs,.mkt'), wide = !el.matches('.stpage,.dossier') && (tabs || !!shopBack && n > 1 && !el.querySelector('.who,.shd,.fstat')), t = underPlate();
+  if (el.matches('.dv')) { Object.assign(el.style, { top: t + 'px', maxHeight: H - t - 24 + 'px' }); return; } // somebody's profile (dossier.js)
+  if (!wide) { // moves down first, and what still doesn't fit scrolls
+    const p = $('#sPlate'), g = $('#sTools'), hit = e => e && el.offsetTop < e.offsetTop + e.offsetHeight + 6 && el.offsetLeft < e.offsetLeft + e.offsetWidth && el.offsetLeft + el.offsetWidth > e.offsetLeft;
+    if (hit(p) || hit(g)) { const b = Math.max(24, Math.min(parseFloat(getComputedStyle(el).bottom) || 24, H - t - el.offsetHeight)); Object.assign(el.style, { top: 'auto', bottom: b + 'px', maxHeight: H - t - b + 'px', overflowY: 'auto' }); }
+    return;
+  }
+  const div = c => { const n = document.createElement('div'); n.className = c; return n; }, head = div('rhead'), body = div('rbody'), top = q => el.querySelector(':scope>' + q);
+  for (const n of [top('h3'), el.querySelector('.herd>.hhead'), top('.stabs'), top('.x')]) if (n) head.append(n); const purse = top('.purse'); if (purse) purse.remove(); // the name plate above shows it
+  if (tabs || n > 4) body.append(...el.childNodes); else { const l = div('rtext'), r = div('rside'); for (const x of [...el.childNodes]) (x.matches && x.matches('.opt,.optw') ? r : l).append(x); body.classList.add('two'); body.append(l, r); } // one thing for sale: what it is, and beside it what you can do
+  el.append(head, body); el.classList.add('roomy');
+  Object.assign(el.style, { left: '34px', right: '34px', width: 'auto', top: t + 'px', bottom: 'auto', height: 'auto', maxHeight: H - t - 24 + 'px' });
+  const k = head.textContent + S.place + ((el.querySelector('[aria-selected=true]') || {}).textContent || ''); if (shelf.k === k) body.scrollTop = shelf.y; else shelf = { k, y: 0 }; body.addEventListener('scroll', () => { shelf = { k, y: body.scrollTop }; }, { passive: true });
 }
 function closeCard() { hidePeek(); $('#cards').innerHTML = ''; RimBig.closed(); cardOpen = null; if (BR && S) { BR.sync(); paintAside(); } }
 function outcome(o) {
@@ -3903,6 +3924,7 @@ BOARD = window.RimJobs({ trust: () => TRUST, havens: () => FIN ? FIN.havens() : 
 EVENTS.tail = id => BOARD.tail(id);
 for (const k in PLACES) GROUND[k].push({ get t() { return BOARD.label(k); }, board: 1, x: 690, y: 930, show: () => !!BOARD.here(k), hotIf: () => true, fn: () => BOARD.run(k) }); // the next stop of a job from the board
 const DOS = window.RimDossier({ card, ICON, projects: id => HUSH ? HUSH.projects(id) : [], post: id => typeof SETTLE !== 'undefined' && SETTLE && SETTLE.crewOpt ? SETTLE.crewOpt(id) : null, busy: id => { const f = typeof FAC !== 'undefined' && FAC, s = f && (f.sides ? f.sides() : f); return s && s.busy ? s.busy(id) : ''; } }); // lays out the profile of anybody aboard, see dossier.js
+{ const f = DOS.open; DOS.open = d => { const el = f(d); roomy(el); return el; }; }
 LIFE = window.RimCrew({ stay: () => STAY, galley: () => GALLEY, sexOf: id => sexOf(id), chef: () => GALLEY ? GALLEY.chef() : '', old: () => OLDCREW, bonds: () => BONDS, dossier: DOS, trust: () => TRUST, jump: () => JUMP, capt: CAPT, danger: () => DANGER, off: id => !!YARD && YARD.off(id), get S() { return S; }, card, outcome, mood, money, fuel, note, alert, markNew, travel, msg, news, roll, chance, check, sk, good, hours, meet, face, CREW, PLACES, GRADE, moodWord, moodCol, doing, knows, learn, deep, day, snd, hub, has, cargoT, gName,
   feed: d => NEEDS.feed(d), vol: d => NEEDS.vol(d), booming: () => BT.booming(S.world), rich: () => !!WORLDS[S.world].rich || S.world === 'brannock', worldName: w => WORLDS[w].name, portrait: id => PORTRAIT.has(id) ? `<img class="fig" src="${facePath(id)}" alt="">` : face(id), invTags: id => (t => t ? `<div class="tags">${t}</div>` : '')(INV.crewTags(id) + GALLEY.tags(id)), invOpts: id => [...(LAB ? LAB.crewOpts(id) : []), ...GALLEY.crewOpts(id)], learnOpt: id => [...GALLEY.learnOpt(id), ...MATES.learnOpt(id)], mates: () => MATES, arc: () => ARC });
 ARC = window.RimArc({ loud: g => HUSH.loud(g), capt: () => CAPT, board: () => BOARD, openJob: id => { if (inTown()) openTownJobs(); else S.side = BOARD.tabOf(id); S.detail = { type: 'job', id }; BOARD.read(id); refresh(); }, sphere: () => SPHERE, selv: () => SELV, weave: () => WEAVE, keep: n => SAVES.keep('story', n), get S() { return S; }, card, outcome, mood, money, fuel, part, note, alert, markNew, travel, msg, news, roll, chance, check, sk, good, hours, day, knows, learn, has, hub, CREW, PLACES, WORLDS, gName, deep, reach, held, heldSet, addCond, sysOf, irow, A, sec, endRun, life: () => LIFE, danger: () => DANGER,
