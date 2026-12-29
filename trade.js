@@ -115,21 +115,25 @@
     // Deals that only the captain's close friends know about (trust.js). They work like any other gap, in S.mkt.own, and are known from the start.
     // o: { x, days } a town that pays x times the price, or { low: 1, days } a planet that sells for a fifth of it
     const source = (g, id) => { const w = a.worldOf(id), all = worlds(); return Object.keys(all).filter(v => all[v].buy.has(g)).sort((x, y) => daysOff(w, x) - daysOff(w, y))[0]; };
+    const townX = (p, g) => { const t = G.trade(p)[g]; return t && t.sell || 0; };
     function open2(o) {
       const all = worlds(), t = S().t, m = st(); m.own = (m.own || []).filter(e => e.end > t); const near = w => a.away(w) <= 6 && secAt(w) !== 'selvage' && (!inCore(w) || inCore(S().world || '')), busy = new Set(gaps().map(e => e.g + (e.id || e.w))), T = towns().filter(p => near(p.world)), l = [];
-      if (o.low) { for (const w in all) if (near(w)) for (const g of all[w].buy) if (G.GOODS[g][1] >= 280 && !busy.has(g + w)) l.push({ k: 'low', g, w, x: .2 }); }
+      if (o.g) for (const p of T) { if (!all[p.world].buy.has(o.g) && !busy.has(o.g + p.id)) l.push({ k: 'high', g: o.g, id: p.id, w: p.world, x: o.x * Math.max(1, (townX(p, o.g)) / (G.GOODS[o.g][1] * G.far(p.world, o.g))) }); } // a buyer for one good, finds.js
+      else if (o.low) { for (const w in all) if (near(w)) for (const g of all[w].buy) if (G.GOODS[g][1] >= 280 && !busy.has(g + w)) l.push({ k: 'low', g, w, x: .2 }); }
       else for (const p of T) for (const w of Object.keys(all)) if (w !== p.world && near(w) && daysOff(w, p.world) <= 3) for (const g of all[w].buy) if (G.GOODS[g][1] >= 280 && G.GOODS[g][1] * G.far(p.world, g) <= 660 && !all[p.world].buy.has(g) && !busy.has(g + p.id)) l.push({ k: 'high', g, id: p.id, w: p.world, x: o.x });
       if (!l.length) return null; const e = l[Math.floor(Math.random() * l.length)]; m.n = (m.n || 0) + 1; const why = e.k === 'high' ? ['a rich buyer in {t} wants all of it they can get', 'the last three ships carrying it to {t} never arrived', 'they are building something big in {t}, and nobody is allowed to say what'] : ['a warehouse on {w} has to be empty before anybody counts what is in it', 'two sellers on {w} are trying to put each other out of business'];
+      if (o.why) why.splice(0, 9, o.why);
       Object.assign(e, { key: 'own' + Math.floor(t / GAPS) + '.' + m.n, start: t - D, end: t + o.days * D, why: why[Math.floor(Math.random() * why.length)].replace('{w}', name(e.w)).replace('{t}', e.id ? SEC.places[e.id].name : '') }); m.own.push(e); learn(e); return e;
     }
     // a store has bought n loads of k
     function sold(id, k, n) { const e = gaps().find(e => e.id === id && 'g-' + e.g === k); if (e) { const m = st().sold || (st().sold = {}); m[e.key] = (m[e.key] || 0) + n; } }
 
     // S.mkt.mul { good: { cluster: .6, outer: .8, all: .9, why: 'They grow them in Millbrook now' } }: prices that a story has changed for good, by sector
-    const mul = (w, g) => { const m = (st().mul || {})[g]; return m ? m[secAt(w)] || m.all || 1 : 1; };
+    const found = g => ((st().up || {})[g] || { x: 1 }).x; // S.mkt.up { good: { x, why } }: a new use that our research found (finds.js). Towns pay x times as much, and it costs more to buy too
+    const mul = (w, g) => { const m = (st().mul || {})[g]; return (m ? m[secAt(w)] || m.all || 1 : 1) * found(g); };
     // how far today's price is from the usual one: x for what a town pays, y for what it asks
     function pays(p, g) { let x = drift(p.id, g); for (const e of now()) if (e.g === g) { const f = force(e); if (e.w === p.world) { if (e.k === 'need' || e.k === 'full') x *= 1 + (e.x - 1) * f; } else if (e.k === 'fail') x *= 1 + .22 * f; else if (e.k === 'glut') x *= 1 - .08 * f; } return clamp(x, .6, 1.7) * mul(p.world, g); }
-    function asks(id, w, g) { let x = drift(id, g); for (const e of now()) if (e.g === g && e.w === w) { if (e.k === 'fail') x *= 1 + .35 * force(e); if (e.k === 'glut') x *= 1 + (e.x - 1) * force(e); } x = clamp(x, .7, 1.45); for (const e of gaps()) if (e.k === 'low' && e.g === g && e.w === w) x *= 1 + (e.x - 1) * gforce(e); return x; }
+    function asks(id, w, g) { let x = drift(id, g); for (const e of now()) if (e.g === g && e.w === w) { if (e.k === 'fail') x *= 1 + .35 * force(e); if (e.k === 'glut') x *= 1 + (e.x - 1) * force(e); } x = clamp(x, .7, 1.45) * (1 + (found(g) - 1) * .6); for (const e of gaps()) if (e.k === 'low' && e.g === g && e.w === w) x *= 1 + (e.x - 1) * gforce(e); return x; }
     G.trade = p => {
       const o = fixed(p); if (!a.S || !open(p)) return o; const t = {};
       for (const g in o) t[g] = o[g].buy ? { ...o[g], buy: r5(o[g].buy * asks(p.id, p.world, g)), low: o[g].buy } : { ...o[g], sell: r5(o[g].sell * pays(p, g)) };
@@ -165,7 +169,7 @@
     // what is known about one good: shown under its prices
     function notes(g) {
       const l = now().filter(e => e.g === g && knowsOf(e.w)).map(e => `${cap(e.why)}. ${effect(e)}, ${until(e)}.`), c = coming().filter(e => e.g === g && st().heard[e.n]).map(e => `You heard ${early(e)}. ${soon(e)}.`);
-      const p = gaps().filter(e => e.g === g && gapsKnown(e)).map(e => `${cap(e.why)}. ${gapTxt(e)}.${e.k === 'high' && soldTo(e) > GAPQ / 2 ? ' They have nearly all they need now, so the price is dropping.' : ''}`), m = [...((st().mul || {})[g] && st().mul[g].why ? [st().mul[g].why] : []), ...(ECO.WHERE[g] ? [X && X.about(g) ? X.about(g).replace('{h}', name(ECO.WHERE[g])) : `Made only on ${ECO.whereMade(g)}. The farther away you sell it, the more it's worth.`] : [])];
+      const p = gaps().filter(e => e.g === g && gapsKnown(e)).map(e => `${cap(e.why)}. ${gapTxt(e)}.${e.k === 'high' && soldTo(e) > GAPQ / 2 ? ' They have nearly all they need now, so the price is dropping.' : ''}`), m = [...((st().up || {})[g] ? [st().up[g].why] : []), ...((st().mul || {})[g] && st().mul[g].why ? [st().mul[g].why] : []), ...(ECO.WHERE[g] ? [X && X.about(g) ? X.about(g).replace('{h}', name(ECO.WHERE[g])) : `Made only on ${ECO.whereMade(g)}. The farther away you sell it, the more it's worth.`] : [])];
       return [...p, ...l, ...c, ...m].map(x => `<p class="mkw">${x}</p>`).join('');
     }
     // why this town wants it, when that is news

@@ -212,7 +212,7 @@
     const gname = g => (GEN.GOODS[g] || [g])[0], low = s => s[0].toLowerCase() + s.slice(1), dot = s => /[.?!]$/.test(s) ? s : s + '.';
     const onGround = () => S().phase === 'planet', here = i => i === 'C' || ((!onGround() || has(i)) && (!life() || life().aboard(i)));
     const extra = []; // other files can add things: SOLVE.addSource(() => [{ id, n, props, take, cost }])
-    const props = g => GOODS[g] || guess(gname(g), (ECO.HOW && ECO.HOW[g]) || '');
+    const props = g => { const p = GOODS[g] || guess(gname(g), (ECO.HOW && ECO.HOW[g]) || ''), f = S() && S().finds && S().finds.p && S().finds.p[g]; return f ? { ...p, ...f } : p; }; // finds.js: new uses that the laboratory has found
 
     /* -------------------------------------------------- what we could use */
     // { id, n: how it reads in a sentence, c: on its button, props, group, take: what using it costs, cost: that in words, no: why not now }
@@ -433,7 +433,7 @@ Write title, why, win and lose the way ordinary people talk: everyday words, not
     const trade0 = G.trade; G.trade = p => { const o = trade0(p), b = api.S && st().buys[p.id]; if (b) for (const g of b) if (!o[g] || !o[g].sell) o[g] = { sell: Math.round(GEN.GOODS[g][1] * G.far(p.world, g) * 1.6 / 5) * 5 }; return o; };
     const why = (id, g) => (st().buys[id] || []).includes(g) ? 'It saved them once' : '';
 
-    return { asked, button, bench, things, readings, hints, daily, pins, visit, why, open, start, st, heard, judge, canAsk, fitOf, guess, KIND, TROUBLE, PROP, GOODS, addSource: f => extra.push(f), icons: { idea: '<svg viewBox="0 0 32 32" fill="none" stroke="#ffe6b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 22c-3-2-5-5-5-9a10 10 0 0 1 20 0c0 4-2 7-5 9zM12 26h8M14 29.500h4"/></svg>' } };
+    return { props, asked, button, bench, things, readings, hints, daily, pins, visit, why, open, start, st, heard, judge, canAsk, fitOf, guess, KIND, TROUBLE, PROP, GOODS, addSource: f => extra.push(f), icons: { idea: '<svg viewBox="0 0 32 32" fill="none" stroke="#ffe6b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 22c-3-2-5-5-5-9a10 10 0 0 1 20 0c0 4-2 7-5 9zM12 26h8M14 29.500h4"/></svg>' } };
   };
   root.RimSolveData = { PROP, GOODS, CARGO, CREW_P, RIG, TROUBLE, KIND, fitOf, lex, guess, TRAIT };
   if (typeof module !== 'undefined') module.exports = root.RimSolveData;

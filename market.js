@@ -37,6 +37,8 @@
   put('arms', 'arms');
   put('cloth', 'cloudsilk queueknit'); put('food', 'blackearth rustpotato nightprawn'); put('gem', 'moondust'); put('tar', 'lakegas'); put('tool', 'corewax schoolbook goodrubbish'); // the Core Sector (core.js)
 
+  put('food', 'quickbean shipwheat prizemarrow plumbrandy seasiderock'); put('leaf', 'smoketea'); put('cloth', 'tentcloth'); put('tool', 'truepaper copyink'); put('power', 'monthcandle'); put('metal', 'bladesteel greytin'); put('build', 'belloak cliffwax'); // Windfall and the Middle Worlds
+
   const bare = k => k.slice(0, 2) === 'g-' ? k.slice(2) : k; // 'g-grain' (holds.js) or 'grain'
   const kind = k => { const g = bare(k); return B.GOODS[g] ? B.GOODS[g][1] : CLASS[g] || ''; };
   const CRATE = '<svg class="gk" style="color:#a99f8c" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 9l12-5 12 5v14l-12 5-12-5zM4 9l12 5 12-5M16 14v14"/></svg>';
@@ -55,7 +57,7 @@
     let memo = {}, stamp = '';
     // every town that wants it, and what the next 10 m³ would fetch there today. Best first
     function buyers(k) {
-      const now = `${S().t}|${home()}|${S().place}|${JSON.stringify(S().sat || {})}`; if (now !== stamp) { memo = {}; stamp = now; }
+      const now = `${S().t}|${home()}|${S().place}|${JSON.stringify(S().sat || {})}|${JSON.stringify((S().mkt || {}).up || 0)}`; if (now !== stamp) { memo = {}; stamp = now; }
       if (memo[k]) return memo[k]; const g = k.slice(0, 2) === 'g-' ? k.slice(2) : '', out = [];
       const add = (id, v) => { const w = a.worldOf(id); out.push({ id, w, v, sec: secOf(w), d: a.away(w) }); };
       if (g) { for (const id of a.towns()) { const v = a.price(id, g); if (v) add(id, v); } }
@@ -83,7 +85,7 @@
     }
     const notes = k => a.notes ? a.notes(bare(k)) : '';
     const title = (k, name) => `<h3 class="shop mkt1">${mini(k)}<span>${name[0].toUpperCase() + name.slice(1)}<small>${(KIND[kind(k)] || { n: 'Goods' }).n}</small></span></h3>`;
-    const what = k => ECO.HOW[bare(k)] ? `<p class="q">${ECO.HOW[bare(k)]}</p>` : '';
+    const what = k => (ECO.HOW[bare(k)] ? `<p class="q">${ECO.HOW[bare(k)]}</p>` : '') + (a.found ? a.found(k) : '');
     const loadTxt = k => SZ.of(k) < 10 ? `A load is only ${SZ.t(k)}. ` : '';
     // A card with a price list has two halves: the good and its buttons, and the prices beside them, so that all of it is on the screen at once.
     // On a phone the prices come after the buttons (market.css). card() in game.js calls this for every card that has a price list.
@@ -117,7 +119,7 @@
       const s = S(), n = s.cargo[k] || 0, c = a.cargo(k), buy = loads({ k, each: cost, icon: icon(k), get: m => { s.cargo[k] = +((s.cargo[k] || 0) + m).toFixed(1); a.note(`+${SZ.t(k, m)} ${c.n.toLowerCase()}`, 'p'); a.sync(); cargoCard(k, cost, q, back); } });
       return a.card({ close: true, html: title(k, c.n) + `<p class="q">${q}</p><p class="sline">${n ? `You hold ${SZ.t(k, n)}. ` : ''}${loadTxt(k)}It costs ${per(cost, k)} a m³ here.</p><h5 class="mkc">What towns pay for a m³</h5>` + table(k), opts: [...buy, { t: 'Back', fn: back }] });
     }
-    return { buyers, average, sellLine, buyLine, table, title, what, loads, lay, goodCard, cargoCard, mini, icon, kind, tag };
+    return { per, buyers, average, sellLine, buyLine, table, title, what, loads, lay, goodCard, cargoCard, mini, icon, kind, tag };
   }
   root.RimMarket = { KIND, CLASS, kind, icon, mini, svg: svgOf, play };
 })(window);

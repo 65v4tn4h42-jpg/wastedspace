@@ -160,7 +160,12 @@
     function sync() { if (!S() || !S().lab) return; const j = job(); if (j) { j.status = next() + '.'; if (st().ver === 3 && st().tried === 3 && tuned() && !st().shared) j.status = 'The antidote works. Decide who else should have it.'; } }
 
     /* -------------------------------------------------------- building it */
+    const cure = () => !!(B() && B().known()) && (!over() || st().ver > 0); // without the dust it's a room for finding out what things are good for (finds.js)
     const wants = () => S() && B() && !has() && !over() && B().known() && !f().asked && S().t - (f().first = f().first || S().t) > 20;
+    function pitchR(then) { // nobody knows about the dust yet, or it's all over
+      const k = on('T') && fit('T') ? 'T' : lead(); a.card({ close: true, ...P(k), ship: { gads: ['lab'] }, sub: 'A laboratory on the ship', q: `"We buy things and we sell things, and half the time we don't even know what they're good for," ${says(k)}. <em>"There's an empty cabin behind the infirmary. We could put a laboratory in it, and find out."</em>`, opts: [{ t: 'Let\'s build it', re: { I: 1, T: 1 }, fn: () => build(then) }, { t: 'Not yet', fn: () => { if (then) then(); } }] });
+    }
+    const JOB1 = () => ({ id: JID, pay: null, by: 'You', short: 'Find a cure for the dust', where: 'In the laboratory', status: '' });
     function pitch(then) {
       const k = lead(), i = k === 'I', d = deadI(); f().asked = S().t; if (!job()) S().jobs.push({ id: JID, pay: null, by: i ? 'Ines' : 'You', short: 'Find a cure for the dust', where: 'In the laboratory', status: '' }); a.markNew('JOBS'); sync();
       const q = i ? '"I can take some of it out," says Ines. "Tea, clean blood, a magnet. I\'m good at it now. And then somebody shakes the wrong hand, and I start again." She puts a drawing on the table. It\'s the empty cabin, with a bench in it. <em>"I want to stop it for good. I need a room, and I need everybody to help me."</em>'
@@ -183,15 +188,18 @@
     const BENCH = { name: 'lab', label: 'The laboratory: a bench with a microscope and a lamp, herbs hanging from the pipes, and gold dust in a glass case', pic: 'story-lab.jpg', ar: 1.5, mid: .62, pan: 1 };
     const bench = () => `<button type="button" class="fullpic" data-full="${BENCH.pic}" data-mid="${BENCH.mid}" aria-label="Look round the laboratory"><img class="cardpic" src="art/story-lab-strip.jpg" alt=""></button>`;
     function open(then) { // the first morning in it
-      const k = lead(), l = st(); l.t0 = S().t; l.tick = S().t; l.day = S().t; delete f().ready; lead1('mendleaf'); lead1('lulltea'); md({ I: 12, T: 4 }); a.markNew('SHIP'); a.travel('The laboratory is ready'); if (!job()) S().jobs.push({ id: JID, pay: null, by: 'You', short: 'Find a cure for the dust', where: 'In the laboratory', status: '' }); sync();
+      const k = lead(), l = st(); l.t0 = S().t; l.tick = S().t; l.day = S().t; delete f().ready; if (cure()) { lead1('mendleaf'); lead1('lulltea'); } md({ I: 12, T: 4 }); a.markNew('SHIP'); a.travel('The laboratory is ready'); if (cure() && !job()) S().jobs.push(JOB1()); sync();
+      if (!cure()) return a.outcome({ her: 1, pic: 'story-lab-strip', ...P(k), txt: k === 'I' ? 'Ines stands in the door for a while before she goes in. She opens every drawer, and she closes every drawer. <em>"Bring me something," she says. "Anything. I want to know what it does."</em>' : `Everything is clean, and nothing has a label yet. ${Nm(k)} ${v2(k, 'opens', 'open')} every drawer, and ${v2(k, 'closes', 'close')} every drawer. <em>"All right," ${says(k)}. "What do we test first?"</em>`, go: 'Look around', then: () => page(then) });
       a.outcome({ her: 1, pic: 'story-lab-strip', ...P(k), txt: k === 'I' ? 'Ines stands in the door for a while before she goes in. She opens every drawer, and she closes every drawer. Then she puts one small dish in the middle of the bench, with a lamp over it. <em>"Good morning," she says to the dust. "You\'re not going to like it here."</em>' : `${deadI() ? 'You put Ines\'s notebook on the shelf, open at the drawing. ' : ''}There's one small dish in the middle of the bench, with a lamp over it. ${Nm(k)} ${v2(k, 'looks', 'look')} at it for a long time. <em>"All right," ${says(k)}. "What are you?"</em>`, go: 'Look around', then: () => page(then) }); root.RimFilm.show({ ...BENCH, slow: 1.14 });
     }
 
     /* ---------------------------------------------------------------- the page */
     const pips = n => '<i class="lpip">' + '●'.repeat(n) + '○'.repeat(4 - n) + '</i>', left = h => h > 47 ? `${Math.round(h / D)} days` : `${Math.max(1, Math.round(h))} h`;
     const doseLine = () => st().ver ? `<p class="q"><b>${VN[st().ver]}</b>. ${tuned() ? VDO[st().ver] : 'It doesn\'t work any more. The dust has changed.'} <em>${st().doses} dose${st().doses === 1 ? '' : 's'} ready.</em></p>` : '';
+    // before the dust, or after it
+    function bare(then) { const k = lead(), b = () => page(then); a.card({ close: true, ...P(k), sub: `Laboratory · ${v2(k, 'in charge', 'you\'re in charge')}`, html: bench(), q: a.finds().has() ? `<em>Discoveries so far: ${a.finds().has()}.</em>` : '<em>Find out what our goods can do, and what they\'re worth.</em>', opts: [a.finds().opt(b), { t: 'Back', fn: then || (() => {}) }] }); }
     function page(then) {
-      if (!has()) return f().ready ? build(then) : f().asked ? build(then) : pitch(then); const l = st(), k = lead(), j = l.job, v = nextV(), done = l.ver === 3 && tuned(), b = () => page(then); sync();
+      if (!has()) return f().ready ? build(then) : f().asked ? build(then) : cure() ? pitch(then) : pitchR(then); if (!cure()) return bare(then); const l = st(), k = lead(), j = l.job, v = nextV(), done = l.ver === 3 && tuned(), b = () => page(then); sync();
       const untried = l.ver && l.tried < l.ver && l.doses > 0;
       a.card({ close: true, ...P(k), sub: `Laboratory · ${v2(k, 'in charge', 'you\'re in charge')}`,
         html: `${bench()}${doseLine()}<ul class="lsub">${SK.map(s => `<li><b>${SUBJ[s].n}</b>${pips(lv(s))}</li>`).join('')}</ul>`, q: `<em>${next()}.</em>`,
@@ -199,6 +207,7 @@
           ...(untried ? [{ t: `Try ${vn(l.ver)}`, sub: 'Somebody has to be the first', icon: 'cross', fn: () => trial(b) }] : []),
           ...(l.doses && !untried && tuned() ? [{ t: 'Give somebody a dose', sub: `${l.doses} left`, icon: 'cross', fn: () => who(b) }] : []),
           j ? { t: `${SUBJ[j.k].n}: ${left(j.end - S().t)} to go`, sub: `${Nm(j.who)}${j.with ? ` and ${nm(j.with)}` : ''}`, dis: true } : { t: 'Study something', sub: SK.some(s => lv(s) < top(s)) ? 'Takes a few days' : 'You need somebody to teach you more', icon: 'eye', fn: () => study(b) },
+          a.finds().opt(b),
           { t: 'Ingredients', sub: ingSub(), icon: 'crate', fn: () => ings(b) },
           ...(!done ? [{ t: `Mix ${vn(v)}`, sub: lack(v).length ? `Needs ${lack(v).join(', ')}` : missing(v).length ? `Needs something ${JOB[missing(v)[0]][1]}` : 'You choose what goes in', icon: 'cross', dis: !!(lack(v).length || missing(v).length), fn: () => mix(v, b) }] : []),
           ...(l.ver && tuned() ? [{ t: 'Make more doses', sub: batchNo() || `12 h · ${batch()} doses`, icon: 'cross', dis: !!batchNo(), fn: () => more(b) }, ...(l.ver ? [{ t: `Mix ${vn(l.ver)} again, with other things`, sub: 'For fewer side effects, or a stronger one', fn: () => mix(l.ver, b) }] : [])] : []),
@@ -453,7 +462,7 @@
 
     /* ------------------------------------------------------------------ every day */
     function daily() {
-      if (!S() || S().phase === 'ended' || !S().life) return; if (!S().lab && !(B() && B().known())) return; const l = st(), t = S().t; if (t < l.tick) l.tick = t; if (t < l.day) l.day = t;
+      if (!S() || S().phase === 'ended' || !S().life) return; if (!S().lab && !(B() && B().known())) return; const l = st(), t = S().t; if (has() && cure() && !f().cure) { f().cure = 1; if (!l.ver) { lead1('mendleaf'); lead1('lulltea'); if (!S().jobs.some(j => j.id === JID)) { S().jobs.push(JOB1()); a.markNew('JOBS'); a.travel('The laboratory can look for a cure now'); } } } if (t < l.tick) l.tick = t; if (t < l.day) l.day = t;
       if (!f().first && B().known()) f().first = t; if (l.job && !fit(l.job.who)) l.job.end += t - l.tick; l.tick = t; // nobody works from bed
       for (const k in l.on) if (l.on[k].til <= t || !G().onShip(k)) { const v = val(k), was = l.on[k]; delete l.on[k]; if (G().onShip(k) && was.v < 3 && v > 10 && v <= 50) a.travel(`${vn(was.v)[0].toUpperCase() + vn(was.v).slice(1)} has worn off for ${nm(k)}`); }
       for (const g in l.grow) if (t - l.grow[g] >= GDAYS[tier(g)] * D) { l.grow[g] = t; if ((l.box[g] || 0) < 6) l.box[g] = (l.box[g] || 0) + 1; }
@@ -470,6 +479,7 @@
       ['open', () => f().ready && S().t >= f().ready && !has(), open],
       ['learnt', () => st().job && S().t >= st().job.end && fit(lead()), learnt],
       ['dev', () => st().dev && S().t >= st().dev.end && fit(lead()), devDone],
+      ['finds', () => has() && a.finds().due(), then => a.finds().finish(then)],
       ['out', () => has() && st().out.some(o => S().t >= o.end), back1],
       ['pitch', wants, pitch],
       ['hers', hers, herBlood],
@@ -482,7 +492,8 @@
     function moment() { const x = due(); if (!x) return false; x[2](() => {}); return true; }
 
     const crewOpts = id => !S().lab || !(f().asked || has()) || id !== lead() || S().phase === 'planet' ? [] : [{ t: has() ? 'Go to the laboratory' : f().ready ? 'The laboratory is being built' : 'Build a laboratory', sub: has() ? next() : '', icon: 'cross', dis: !has() && !!f().ready, fn: () => page() }];
-    const line = () => S() && S().lab && (has() || f().asked && !f().ready) ? `<p>${a.A('lab:', has() ? 'Go to the laboratory ▸' : 'Build a laboratory ▸')}</p>` : '';
+    const f1 = () => (S().lab || {}).f || {};
+    const line = () => S() && S().life && (S().seen.jory || S().t > 96) && (has() || !f1().ready) ? `<p>${a.A('lab:', has() ? 'Go to the laboratory ▸' : 'Build a laboratory ▸')}</p>` : '';
     const source = () => ready() && st().doses > 0 && !clean() ? [{ id: 'lab:dose', n: `a dose of ${vn(st().ver)}`, c: up(vn(st().ver)), props: { nerve: 2 + (st().ver > 1 ? 1 : 0), purify: st().ver, heal: 1 }, cost: `1 of ${st().doses}`, take: () => { st().doses--; } }] : [];
     const brief = id => { if (!has() || !('SIJT'.includes(id) || ['nell', 'fen', 'cassian'].includes(id))) return ''; const l = st(); return `There is a laboratory on the captain's ship, where the crew are looking for a cure for the grey dust in people's blood. ${l.ver ? `They have made ${vn(l.ver)}${ready() ? ', and it works' : l.tried < l.ver ? ', but nobody has tried it yet' : ''}. ${VDO[l.ver]}` : 'They have not found one yet.'} No cure can help anybody who is over 50 percent.`; };
     // the room on the 3D ship

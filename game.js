@@ -228,6 +228,7 @@ let HAUL = null; // the big transporters that fly by themselves, see haul.js
 let SHOPS = null; // mechanics, and the parts that they build into the ship, see shops.js
 let YARD = null; // ship upgrades and the second shuttle, see upgrades.js
 let BLOOD = null; // quickiron in the blood of people who touched the controlled, see blood.js
+let FINDS = null; // research on resources, see finds.js
 let LAB = null; // the laboratory aboard, research and the cure, see lab.js
 let BONDS = null; // friendships, grudges, raises, tired people and illness, see bonds.js
 let LATER = null; // the old towns after the Core has gone and after the glitter has stopped, see later.js
@@ -1293,7 +1294,7 @@ const CARGO = {
 // What a town that wants it pays for the next 10 m³ of a good, today: its own price, booms, Core orders, our seller, and what it has bought lately.
 // 0 if it has no use for it. ghall() and sellRows() in stores.js pay exactly this. Every list of buyers comes from here, see market.js.
 function townPays(id, g) {
-  const sell = (MATES ? MATES.sell() : 1) * (SHOPS ? SHOPS.sells(g) : 1) * Math.max(.6, 1 - .04 * satOf(id, g)); if (id === 'haddon' && !(HERD && HERD.lowest(id, g))) return Math.round(GEN.GOODS[g][1] * 1.2 * GEN.far('brannock', g) / 5) * 5 * sell; // Mae buys anything
+  const sell = (MATES ? MATES.sell() : 1) * (SHOPS ? SHOPS.sells(g) : 1) * Math.max(.6, 1 - .04 * satOf(id, g)); if (id === 'haddon' && !(HERD && HERD.lowest(id, g))) return Math.round(GEN.GOODS[g][1] * 1.2 * GEN.far('brannock', g) * (((S.mkt || {}).up || {})[g] || { x: 1 }).x / 5) * 5 * sell; // Mae buys anything
   const p = GT(id), t = p && !GEN.KINDS[p.kind].dark && !(HERD && HERD.lowest(id, g)) && GEN.trade(p)[g]; return t && t.sell ? Math.round(t.sell * BT.payX(p.world) * PROD.demand(g) / 5) * 5 * sell : 0;
 }
 const daysTo = w => sysOf(w) === sysOf(S.world || 'reach') ? 0 : jumpDays(S.world || 'reach', w);
@@ -2011,6 +2012,7 @@ function card(o) {
   let back = null; if (call && !hang) { back = exit || (o.back !== undefined ? o.back : call.can && !call.can() ? null : call.back) || null; exit = call.end || null; if (!call.must) o = { ...o, close: true }; }
   if (o.prob && SOLVE) { const b = SOLVE.button(o); if (b) { const l = [...(o.opts || [])], n = l.length; l.splice(n && !l[n - 1].odds && n > 1 ? n - 1 : n, 0, b); o = { ...o, opts: l }; } }
   if (SETTLE) o = SETTLE.fit(o);
+  if (BLOOD) o = BLOOD.mark(o); // a choice that means touching somebody says so, with everybody
   const el = document.createElement('div'); el.className = o.cls ? 'card ' + o.cls : 'card'; el.o = o; el.exit = exit; el.call = call; el.sig = [o.name, o.q || o.html].join('|').replace(/\d+/g, ''); aside = aside.filter(a => a.sig !== el.sig || a.place !== (inTown() ? S.place : null));
   if (flow) { flow.n++; el.flow = { ...flow }; }
   const glass = !inTown() && !mapLevel && !inBelt(), light = glass ? BR.holo(el, o) : [];
@@ -3884,7 +3886,7 @@ TRADE = window.RimTradePlay({ get S() { return S; }, PLACES, news, addCond, trav
 CONTACTS.WORDS.extra.push(id => TRADE.rumor(id));
 TRUST = window.RimTrust({ get S() { return S; }, get CAP() { return CAP; }, contacts: CONTACTS, trade: () => TRADE, life: () => LIFE, card, outcome, money, note, travel, alert, mood, chance, roll, check, sk, CREW, SEC, GEN, WORLDS, PLACES, gName, cap, good, meet, A, sec, row, attWord, markNew, hours, day, worldOf, away: daysTo, hops: (x, y) => sysOf(x) === sysOf(y) ? 0 : jumpDays(x, y), cargoT, news, addCond, part, fuel, hub, refresh });
 if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => TRUST.brief(id));
-MARKET = GOOD.play({ cargo: k => CARGO[k], note, notes: x => TRADE.notes(x), get S() { return S; }, PLACES, card, money, gName, vol, worldOf, away: daysTo, fits: n => cargoT() + n <= CAP, sync: () => { ledger = []; },
+MARKET = GOOD.play({ found: k => FINDS ? FINDS.about(k) : '', cargo: k => CARGO[k], note, notes: x => TRADE.notes(x), get S() { return S; }, PLACES, card, money, gName, vol, worldOf, away: daysTo, fits: n => cargoT() + n <= CAP, sync: () => { ledger = []; },
   towns: () => ['haddon', ...Object.keys(SEC.places)], price: townPays, special: k => CARGO[k] && CARGO[k].buy || [], sec: w => secOf(sysOf(w)), secName: w => MAPS[secOf(sysOf(w))].title, worldName: w => w === 'reach' ? "Calder's Reach" : WORLDS[w].name,
   boomEnd: w => { const s = BTY.strikeAt(S.t); return S.t >= 17 * 24 && s.w === w ? day(s.end) : 0; } });
 const STORES_NAME = k => k.slice(0, 2) === 'g-' ? gName(k.slice(2)) : CARGO[k] ? CARGO[k].n[0].toLowerCase() + CARGO[k].n.slice(1) : k;
@@ -3949,7 +3951,8 @@ EVENTS.beyond = () => BEYOND.event(); CONTACTS.WORDS.extra.push(id => BEYOND.cha
 BLOOD = window.RimBlood({ back: () => RETURN ? RETURN.back() : '', beyond: () => BEYOND, danger: () => DANGER, life: () => LIFE, mates: () => MATES, arc: () => ARC, inv: () => INV, get S() { return S; }, CREW, PLACES, A, card, outcome, mood, money, fuel, note, travel, msg, hours, markNew, good, roll, chance, check, sk, snd, hub, refresh, name: crewName, gName, sexOf, held, heldRisk, reach, belt: inBelt, residents: () => NEEDS.residents(), healers: id => !!(SEC.places[id] && GK(id).heal),
   keep: n => SAVES.keep('safe', n), idle: () => !cardOpen && !mapLevel && !bigLog && !asideHere().length && $('#intro').style.display === 'none' });
 if (CONTACTS.TALK) CONTACTS.TALK.extra.push(() => BLOOD.brief());
-LAB = window.RimLab(Object.assign(Object.create(SECTOR), { blood: () => BLOOD, danger: () => DANGER, arc: () => ARC, CREW, A, has, roll, held, heldSet, worldOf, sexOf, sys: sysOf, cook: () => GALLEY ? GALLEY.chef() : '', back: () => typeof RETURN !== 'undefined' && RETURN && RETURN.back() || '', healers: id => !!(SEC.places[id] && GK(id).heal), keep: n => SAVES.keep('safe', n) })); // the laboratory and the cure
+FINDS = window.RimFinds(Object.assign(Object.create(SECTOR), { lab: () => LAB, danger: () => DANGER, market: () => MARKET, trade: () => TRADE, solve: () => SOLVE, CREW, SEC, roll, worldName: w => w === 'reach' ? "Calder's Reach" : (WORLDS[w] || {}).name || '', news: t => news(t) })); // research on resources
+LAB = window.RimLab(Object.assign(Object.create(SECTOR), { finds: () => FINDS, blood: () => BLOOD, danger: () => DANGER, arc: () => ARC, CREW, A, has, roll, held, heldSet, worldOf, sexOf, sys: sysOf, cook: () => GALLEY ? GALLEY.chef() : '', back: () => typeof RETURN !== 'undefined' && RETURN && RETURN.back() || '', healers: id => !!(SEC.places[id] && GK(id).heal), keep: n => SAVES.keep('safe', n) })); // the laboratory and the cure
 LAB.plug(); SOLVE.addSource(() => LAB.source()); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => LAB.brief(id));
 VOYAGE = window.RimVoyage(Object.assign(SECTOR, { snd, PARTS, danger: () => DANGER, inv: () => INV, pods: () => PODS, ambush, deep, // one of a wide deck of things that can happen on the way
   clean: () => !HOLDS.hot().length && !S.pass && !INV.armed() && !PODS.hides() && !YARD.has('rail') && !S.seen.badPapers })); // nothing aboard that a search would find
@@ -4006,7 +4009,7 @@ STRAND = window.RimStrand(Object.assign(Object.create(SECTOR), { back: () => RET
 SECTOR.strand = () => STRAND; CONTACTS.WORDS.extra.push(id => STRAND.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => STRAND.brief(id));
 CONTACTS.WORDS.extra.push(id => SETTLE.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => SETTLE.brief(id));
 
-window.__rw = { get STRAND() { return STRAND; }, get OLDCREW() { return OLDCREW; }, get LATER() { return LATER; }, get FIN() { return FIN; }, BONDS,
+window.__rw = { get FINDS() { return FINDS; }, get MARKET() { return MARKET; }, get STRAND() { return STRAND; }, get OLDCREW() { return OLDCREW; }, get LATER() { return LATER; }, get FIN() { return FIN; }, BONDS,
   get HAUL() { return HAUL; }, get SETTLE() { return SETTLE; }, get SHOPS() { return SHOPS; }, get HERD() { return HERD; }, get KINDS() { return KINDS; }, EXPO, LAW, FAC, AHEAD, WAR, topPage: (k, i) => topPage(k, i), arrive: () => arrive(), PL: PLACES, get HUSH() { return HUSH; }, msg: (...x) => msg(...x), outcome: o => outcome(o), get QUARTERS() { return QUARTERS; }, get HOLDVIEW() { return HOLDVIEW; }, get LAB() { return LAB; }, FLEET, VOYAGE, get TRUST() { return TRUST; }, SPHERE, FALL, RETURN, JUMP, BLOOD, BEYOND, WEAVE, DANGER, CAPT, get TRADE() { return TRADE; }, get MARKET() { return MARKET; }, courseState, SELV, WINF, SOLAR, get ACRES() { return ACRES; }, get MIDW() { return MIDW; }, PODS, MATES, YARD, SAVES, fitSave, cargoT: () => cargoT(), enter, PROD, STORES, GROUND, WORLDS, HOLDS, RANGE, BOARD, BR, GALLEY, ARC, beltLab, endRun, SOLVE, card, LIFE, CONTACTS, NEEDS, BT, ghall, INV, flightTick, evPatrol, ambush, search, liftOff, crewBeat, held, reach, gate, enterBelt, evHeld, heldTown, chart, mapSelect: id => { mapSel = id; renderMap(); }, mapGo, arriveNow: () => scene('pad', arrive), get L() { return L; }, get S() { return S; }, openMap, setCourse: w => { setCourse(w); burnNow(); }, course: setCourse, coreDate, descend, fns: { kesh, iceField, hesper, vaskDeal, cardGame, teo, orchard, marn, raid, villas, yards, dish, eastWood }, burn: startBurn, refresh, newRun, evFire, evStrand, EVENTS, DEEP_IN, ghall, learn, GEN, ECO, fast(ms) { HOUR_MS = ms; }, snd };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
