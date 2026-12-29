@@ -44,3 +44,37 @@
 body:not(.pk) .mapPanel:not(.small,.hint){bottom:auto;max-height:calc(100% - 130px)}
 .pk #mapPins .pin.lft[data-p=lab]{flex-direction:row;text-align:left;transform:translate(calc(100% - 18px),-50%)}.pk #mapPins .pin[data-p=wayfarer]{flex-direction:row-reverse;transform:translate(calc(-100% + 18px),-50%)}
 .pk .mapPanel .go small{font-size:14px;letter-spacing:-.04em}.pk .mapPanel .mbtns .go{padding:8px 4px}
+
+/* John, 2026-12-29: "on planet screens, review the buttons and type, make them consistent with other buttons."
+   One set for the planet's page and for the town you stand in: Share Tech Mono, square corners, teal glass over space and amber glass on the ground.
+   - A command (Land, Set course, Lift off, Jobs, Back) is in capitals. Gold = the one main action.
+   - A place (a settlement, a sign on a building) keeps its own spelling. A row you press has a bright left edge, like the rows in a shop.
+   - Sizes: 32 title, 21 names in a list, 20 the main action, 19 other buttons and signs, 17 everything you read, 16 second lines. */
+.mapPanel .facts{font-size:17px!important}.mapPanel p{font-size:17px}.mapPanel .badge{font-size:17px}
+.mapPanel .go.ghost.rec{min-height:48px;font-size:19px}
+#spots,#sTools,#places,.pk #pkSpots button{font-family:'Share Tech Mono',monospace}
+#sPlate{border-radius:5px}#sPlate .pn{margin-top:7px}
+#sTools .tool{min-height:50px;border-radius:5px;font:400 19px 'Share Tech Mono',monospace;text-transform:uppercase;letter-spacing:.04em;color:#ffe6b8;border:1px solid rgba(255,198,90,.45);background:linear-gradient(180deg,rgba(255,198,90,.13),rgba(255,198,90,.05)),rgba(18,11,3,.84);text-shadow:0 0 8px rgba(255,180,80,.45);box-shadow:inset 0 0 14px rgba(0,0,0,.5)}
+#sTools #sLift{font-size:20px;border-color:rgba(255,198,90,.8);background:linear-gradient(180deg,rgba(255,198,90,.3),rgba(255,198,90,.16)),rgba(18,11,3,.85);color:#ffe2a8;box-shadow:0 0 16px rgba(255,170,70,.18)}
+#places .place{min-height:52px;padding:5px 16px 5px 8px;border-radius:3px;font-size:19px;color:#ffe6b8;background:rgba(18,11,3,.84);border:1px solid rgba(255,207,122,.3);border-left:3px solid rgba(255,207,122,.6)}#places .place .ic{width:40px;height:40px;border-radius:4px;background:rgba(255,198,90,.1)}
+.plead{font-size:17px;font-family:'Share Tech Mono',monospace;color:#ffe6b8}
+.spot{min-height:42px;padding:5px 12px 5px 9px;border-radius:4px;font-size:19px;line-height:1.2;color:#ffeed0;background:rgba(18,11,3,.78);border-color:rgba(255,207,122,.4);text-shadow:0 0 8px rgba(255,180,80,.35)}.spot small{font-size:16px;opacity:1;color:rgba(255,230,184,.75)}
+:is(#sTools .tool,#places .place,.spot:not(.stp)):is(:hover,:focus-visible){filter:brightness(1.3);outline:none}
+#goTown{border-radius:5px;font-size:19px;text-transform:uppercase;letter-spacing:.04em}
+.stp>.stl{border-radius:4px}
+/* the same on a phone */
+.pk #sTools .tool.tool{min-height:50px;font-size:18px}.pk #places .place.place{min-height:50px;font-size:17px;padding:4px 8px 4px 6px}.pk .plead{font-size:16px}.pk .spot{min-height:0}
+.pk #pkSpots button{border-radius:3px;font-size:18px;color:#ffe6b8;background:rgba(255,200,120,.05);border:1px solid rgba(255,207,122,.22);border-left:3px solid rgba(255,207,122,.5)}.pk #pkSpots small{font-size:15px;color:rgba(255,207,122,.7)}
+.pk #pkSpots i,.pk .spot i,.pk .spot.hot2 i{font-family:'Share Tech Mono',monospace;font-weight:400}.pk #pkSpots i{font-size:17px}
+.pk .mapPanel .badge{font-size:16px}
+/* who comes along when you land: a row for each person, and Land always in view */
+.mapPanel .picker.picker{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 0}.mapPanel .picker.lots{grid-template-columns:repeat(3,1fr)}
+.mapPanel .picker.picker button{position:relative;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;min-height:60px;padding:5px 8px;border:1px solid rgba(127,230,240,.2);border-left:3px solid rgba(127,230,240,.5);border-radius:3px;background:rgba(127,230,240,.06);color:#eafcff;font-size:18px;line-height:1.2;text-align:left}
+.mapPanel .picker.picker button span{text-align:left;overflow-wrap:anywhere}.mapPanel .picker.picker small{font-size:16px;opacity:.75}
+.mapPanel .picker .face{width:42px;height:42px;font-size:17px;box-shadow:none}.mapPanel .picker .face::before{display:none}.mapPanel .picker button:not(.on) .face{filter:none}
+.mapPanel .picker.picker button.on{border-color:#ffc65a;background:rgba(255,198,90,.2);color:#ffe9c4}.mapPanel .picker button.on::after{content:"✓";position:absolute;right:5px;top:5px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:15px;line-height:1;color:#1a1004;background:#ffc65a}
+.mapPanel .picker.full button:not(.on){opacity:.55}.mapPanel .picker.picker button[disabled]{opacity:.6;cursor:default;border-color:rgba(255,159,134,.25);background:none}.mapPanel .picker button[disabled] small{color:#ff9f86;opacity:1}.mapPanel .picker button[disabled] .face{filter:grayscale(1)}
+.mapPanel .picker.lots button{gap:7px}.mapPanel .picker.lots small{font-size:15px;letter-spacing:-.02em}
+.mapPanel .pknote.full{color:#ffc65a!important}
+.mapPanel .go[data-land]{position:sticky;bottom:0;z-index:3;background-color:#1a1206;margin-top:10px}.mapPanel .go[data-land][disabled]{background:#0b1c1f}
+.pk .mapPanel .picker.picker{grid-template-columns:1fr 1fr}.pk .mapPanel .picker.picker button{min-height:54px;padding:4px 6px;gap:8px;font-size:17px}.pk .mapPanel .picker.picker small{font-size:15px}

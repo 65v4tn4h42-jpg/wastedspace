@@ -1788,7 +1788,8 @@ function courseState(w) {
   return [true, courseLabel(w, jumps(w) && h >= 24 ? `${d} day${d > 1 ? 's' : ''}` : `${Math.ceil(h - 1e-6)} h`, p)];
 }
 function setCourse(w) { const ok = courseState(w)[0]; if (!ok && !INV.helps(w)) return; mapLevel = null; $('#mapPanel').innerHTML = ''; $('#mapPins').innerHTML = ''; setView('bridge'); S.course = w; refresh(); if (!ok) INV.short(w); } // the fingerprint reader on the helm starts the burn
-function renderMap() { drawMap(); RimPocket.map(mapLevel, mapLevel === 'planet' ? mapTown : mapSel); }
+let mapShown = null;
+function renderMap() { drawMap(); RimPocket.map(mapLevel, mapLevel === 'planet' ? mapTown : mapSel); const t = mapLevel === 'planet' ? mapTown : null; if (t && t !== mapShown && !RimPocket.on) $('#mapPanel .town.sel')?.scrollIntoView({ block: 'nearest' }); mapShown = t; }
 function drawMap() {
   const M = MAPS[mapLevel], sysL = isSys(mapLevel) ? mapLevel : sysOf(mapWorld), secL = isSec(mapLevel) ? mapLevel : secOf(sysL);
   const order = mapLevel === 'driftless' ? inBelt() ? ['driftless'] : ['galaxy', 'driftless'] : ['galaxy', secL, sysL, 'planet'], title = l => l === 'planet' ? WORLDS[mapWorld].name : MAPS[l].title;
@@ -1815,8 +1816,8 @@ function drawMap() {
   if (mapLevel === 'planet') {
     panel.className = 'mapPanel'; panel.innerHTML = mapWorld === 'reach' ? planetPanel() : worldPanel(mapWorld);
     panel.querySelectorAll('[data-town]').forEach(b => b.onclick = () => { mapTown = mapTown === b.dataset.town ? null : b.dataset.town; renderMap(); });
-    panel.querySelectorAll('[data-c]').forEach(b => b.onclick = e => { e.stopPropagation(); const id = b.dataset.c; mapPick = mapPick.includes(id) ? mapPick.filter(x => x !== id) : [...mapPick, id].slice(-2); renderMap(); });
-    panel.querySelector('[data-land]')?.addEventListener('click', e => { e.stopPropagation(); const d = mapTown, ok = landers(), pk = mapPick.filter(i => ok.includes(i)); const all = WORLDS[mapWorld] && WORLDS[mapWorld].strand; mapLevel = null; $('#mapPanel').innerHTML = ''; $('#mapPins').innerHTML = ''; descend(d, all ? ok.filter(i => CREW[i]) : pk); });
+    panel.querySelectorAll('[data-c]').forEach(b => b.onclick = e => { e.stopPropagation(); const id = b.dataset.c; mapPick = mapPick.includes(id) ? mapPick.filter(x => x !== id) : [...picks(), id]; if (mapPick.length > 2) { mapPick.pop(); const n = panel.querySelector('.pknote'); n.textContent = 'Tap someone to leave them aboard'; n.classList.add('full'); return; } renderMap(); });
+    panel.querySelector('[data-land]')?.addEventListener('click', e => { e.stopPropagation(); const d = mapTown, ok = landers(), pk = picks(); const all = WORLDS[mapWorld] && WORLDS[mapWorld].strand; mapLevel = null; $('#mapPanel').innerHTML = ''; $('#mapPins').innerHTML = ''; descend(d, all ? ok.filter(i => CREW[i]) : pk); });
     panel.querySelector('[data-log]')?.addEventListener('click', () => { closeMap(); openLog('SHIP', { type: 'planet', id: mapWorld }); });
     panel.querySelector('[data-course]')?.addEventListener('click', () => setCourse(mapWorld));
     return;
@@ -1841,12 +1842,16 @@ function landButton(w, p) {
   const orbit = S.phase === 'orbit' && S.world === w;
   if (!orbit) { const [ok, lab] = courseState(w); return S.world === w && S.phase === 'space' ? `<button class="go" disabled>In orbit in ${S.eta} h. Burn from the bridge</button>` : `<button class="go" data-course ${ok || INV.helps(w) ? '' : 'disabled'}>${!ok && INV.helps(w) ? 'Short of fuel · see what helps' : lab}</button>`; }
   if (WORLDS[w] && WORLDS[w].strand) return '<button class="go" data-land>Go aboard</button>';
-  return `<button class="go" data-land ${mapPick.length || !landers().length ? '' : 'disabled'}>${mapPick.length || !landers().length ? `Land at ${p.name}` : 'Pick who goes down'}</button>`;
+  return `<button class="go" data-land ${picks().length || !landers().length ? '' : 'disabled'}>${picks().length || !landers().length ? `Land at ${p.name}` : 'Pick who goes down'}</button>`;
 }
 const landers = () => [...['S', 'I', 'J', 'T'].filter(id => !S.crew[id].gone && !YARD.off(id)), ...MATES.extra(), ...(GALLEY.chef() ? [GALLEY.chef()] : [])].filter(id => !YARD.off(id) && !DANGER.down(id));
+const picks = () => { const ok = landers(); return mapPick.filter(i => ok.includes(i)); }; // who has been picked and can still go
+// People who are aboard and can't land, with the reason. They stay in the list, so nobody seems to have disappeared.
+const stuck = () => [...['S', 'I', 'J', 'T'].filter(id => !S.crew[id].gone), ...MATES.extra(), ...(GALLEY.chef() ? [GALLEY.chef()] : [])].filter(id => !landers().includes(id)).map(id => [id, YARD.off(id) ? 'Away' : (DANGER.flag(id) || ['Hurt'])[0]]);
 const trade = id => GALLEY.isChef(id) ? 'Cook' : MATES.is(id) ? MATES.title(id) : MATES.at(id) ? MATES.title(MATES.at(id)) : MATES.TRADE[id][2];
 function picker(note) {
-  return `<p class="sub">${note || 'Shuttle seats two beside you'}</p><div class="picker">${landers().map(id => `<button data-c="${id}" class="${mapPick.includes(id) ? 'on' : ''}" aria-pressed="${mapPick.includes(id)}">${face(id)}<span>${crewName(id)}<small>${trade(id)}</small></span></button>`).join('')}</div>`;
+  const on = picks(), can = landers(), no = stuck(), tile = (id, why) => `<button ${why ? 'disabled' : `data-c="${id}"`} class="${on.includes(id) ? 'on' : ''}" aria-pressed="${on.includes(id)}">${face(id)}<span>${crewName(id)}<small>${why || trade(id)}</small></span></button>`;
+  return `${note ? `<p class="sub">${note}</p>` : ''}${can.length ? `<p class="sub pknote">${['Take one or two people with you', 'Room for one more', 'Both seats are taken'][on.length]}</p>` : ''}<div class="picker ${can.length + no.length > 6 ? 'lots' : ''} ${on.length > 1 ? 'full' : ''}">${can.map(id => tile(id)).join('')}${no.map(([id, why]) => tile(id, why)).join('')}</div>`;
 }
 function planetPanel() {
   const towns = [
@@ -1868,7 +1873,7 @@ function planetPanel() {
   }).join('');
   return `<h3>${ADR.head('reach')}</h3>${ADR.line('reach', { go: 0 })}<p class="sub">Rim world · terraform half done</p><p class="facts">${chips}</p>${FAC.chip('reach', 1)}
     <ul class="conds">${conds}</ul><p class="sub" style="margin:14px 0 0">Settlements</p>${tiles}
-    <p style="margin-top:14px"><button class="linkish" data-log>Full record in the log ▸</button></p>`;
+    <p style="margin-top:14px"><button class="go ghost rec" data-log>Full record in the log</button></p>`;
 }
 function worldPanel(w) {
   const W2 = WORLDS[w];
@@ -1888,7 +1893,7 @@ function worldPanel(w) {
     ${W2.covert && S.seen['cov_' + w] ? `<p class="covert">◈ ${W2.covert}</p>` : ''}
     ${conds ? `<ul class="conds">${conds}</ul>` : ''}${S.world !== w && !mapTown ? `<p style="margin:12px 0"><button class="go" data-course ${ok ? '' : 'disabled'}>${lab}</button></p>` : ''}
     <p class="sub" style="margin:14px 0 0">${W2.strand ? 'Go aboard' : W2.stl && SETTLE ? SETTLE.head(w) : W2.towns.length > 1 ? 'Settlements' : 'One settlement'}</p>${tiles}
-    ${W2.strand ? '' : '<p style="margin-top:14px"><button class="linkish" data-log>Full record in the log ▸</button></p>'}`;
+    ${W2.strand ? '' : '<p style="margin-top:14px"><button class="go ghost rec" data-log>Full record in the log</button></p>'}`;
 }
 
 /* ------------------------------------------------------------ cards */
