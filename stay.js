@@ -95,7 +95,7 @@
 
     /* ================================================================ the page */
     let more = 0;
-    const ahead = () => { const s = S(), l = [], W = a.war && a.war(), C = W && W.front && W.front(), F = a.sides && a.sides(), d = F && !(C && C.now) && F.danger(s.world), SA = a.sand && a.sand(), h = SA && SA.on() && SA.hot && SA.hot(s.world); if (d && d.txt) l.push(d.txt.replace(/\.$/, '')); if (h && h.k !== 'cut') l.push(h.txt); return l; }; // what is on its way to this planet
+    const ahead = () => { const s = S(), l = [], W = a.war && a.war(), C = W && W.front && W.front(), F = a.sides && a.sides(), d = F && !(C && C.now) && F.danger(s.world), SA = a.sand && a.sand(), h = SA && SA.on() && SA.hot && SA.hot(s.world); if (d && d.txt) l.push(d.txt.replace(/\.$/, '')); if (h && h.k !== 'cut' && !l.length) l.push(h.txt); return l; }; // what is on its way to this planet
     const MOON = '<svg class="stymoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round" aria-hidden="true"><path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/></svg>', icons = { moon: '<svg viewBox="0 0 32 32" fill="none" stroke="#c9d4ff" stroke-width="2" stroke-linejoin="round"><path d="M26 19A11 11 0 0 1 13 6a11 11 0 1 0 13 13z"/></svg>' };
     const thumb = p => { const V = root.RimSettleView, w = own(); if (p.ship) return `<img class="stth styship" src="${a.shipPic(p.ship)}" alt="">`; if (!V || !p.k) return ''; try { return w && !p.dream ? V.thumb(SE().land(w), p.k, p.l || 1, SE().stage(w), 0, 1) : V.ready('slate') ? V.thumb('slate', { room: 'store' }[p.k] || p.k, p.l || 1, 2) : ''; } catch (e) { return ''; } };
     function page(back) {
