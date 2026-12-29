@@ -118,7 +118,7 @@
     }
     const share = p => { const h = host(p); return h.no ? HALF : h.share; }, fed = (k, h, p) => fit(k, p, h).feed && !((at(p) || {}).corn > .01) ? .75 : 1; // the keeper buys feed out of what they give
     function day1(p, t) { // t: the hour this day ends. The settlement calls it for its own barn, everything else is called from daily()
-      const o = at(p); if (!o) return; const w = wOf(p), own = isSett(p), sh = share(p), room = host(p).room || 2; let eat = 0; // own: settle.js takes what they give
+      const o = at(p); if (!o || root.RimLast && root.RimLast.gone(wOf(p))) return; const w = wOf(p), own = isSett(p), sh = share(p), room = host(p).room || 2; let eat = 0; // own: settle.js takes what they give
       for (const [k, h] of herds(p)) {
         const x = fit(k, p, h), m = mixed(h) && mixOf(h.mix.g, k), y = yields(k, h, p), f = fed(k, h, p), hold = KEEP * (m && m.keep || 1); if (x.feed) eat += h.n * .1 / 7;
         if (!own) for (const [g, n] of Object.entries(y)) { const add = n / 7 * sh * f, max = Math.max(.1, n * sh * f * hold), was = h.got[g] || 0, now = o.auto ? 0 : Math.min(Math.max(was, max), was + add), over = was + add - now; h.got[g] = now; if (over > 0) o.cash += over * worth(g, w) * .55; }
@@ -407,7 +407,7 @@
       ironcrab: ['The iron crab has got out of its tank, and it\'s hungry. <em>It\'s eating the bolts in the cargo clamps.</em>', 'clamps', 'Offer it an old spoon', 'It takes the spoon and looks at it from all sides. <em>Then it follows you back to the tank, like a dog.</em>', 'It eats the spoon. Then it goes back to the bolts. <em>There were sixteen of them. Now there are eleven.</em>'],
     };
     function due() { const h = st(), s = S(); if (s.phase === 'ended' || s.fire || s.stranded || s.t < 12 * D || !places().length && !liveHeld().length || h.ev && s.t - h.ev < 15 * D) return null; const l = Object.keys(EV).filter(k => !((h.evs || {})[k] > s.t - 75 * D)).map(k => [k, EV[k].get()]).filter(x => x[1]); return any(l); }
-    function moment() { const h = st(); if (h.try === Math.floor(S().t / 6) || Math.random() > .4) { h.try = Math.floor(S().t / 6); return false; } h.try = Math.floor(S().t / 6); const x = due(); if (!x) return false; h.ev = S().t; (h.evs || (h.evs = {}))[x[0]] = S().t; EV[x[0]].run(x[1]); return true; }
+    function moment() { const h = st(); if (root.RimLast && root.RimLast.hush() || h.try === Math.floor(S().t / 6) || Math.random() > .4) { h.try = Math.floor(S().t / 6); return false; } h.try = Math.floor(S().t / 6); const x = due(); if (!x) return false; h.ev = S().t; (h.evs || (h.evs = {}))[x[0]] = S().t; EV[x[0]].run(x[1]); return true; }
     // An order for something that our animals give: handed over in the town that asked for it
     const orders = p => S().jobs.filter(j => /^horder/.test(j.id) && !j.done && j.place === p);
     function hand(j, back = a.hub) {

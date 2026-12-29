@@ -27,3 +27,23 @@
 .wrw{display:flex;flex-wrap:wrap;gap:8px}.wrw .hvb{flex:0 1 auto}
 .wra{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:7px 0;border-top:1px solid rgba(255,255,255,.12)}.wra .hvb{flex:none}
 .pk .wra{grid-template-columns:1fr}.pk .wra .hvb{justify-self:start}
+/* the last return (final.js): the ring of ships, what it needs, where it goes, and what became of everybody */
+.fnring{position:relative;width:min(300px,78%);aspect-ratio:1;margin:4px auto 6px}.fnring>img{position:absolute;inset:23%;width:54%;height:54%;object-fit:contain;filter:drop-shadow(0 0 18px rgba(255,110,50,.55));animation:fnb 4s ease-in-out infinite}
+.fnring.calm>img{filter:hue-rotate(170deg) saturate(.7) drop-shadow(0 0 16px rgba(110,190,255,.5))}@keyframes fnb{0%,100%{transform:scale(.97)}45%{transform:scale(1.03)}}
+.fnring>i{all:unset;position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;box-sizing:border-box;display:grid;place-items:center;overflow:hidden}
+.fnring>i.in{border:2px solid var(--c,#9fe3f5);background:rgba(8,26,34,.85);box-shadow:0 0 10px var(--c,rgba(120,220,245,.6))}.fnring>i.no{border:2px dashed rgba(200,220,230,.38)}.fnring>i.out{border:2px dashed #ff6a4a;background:rgba(255,70,40,.12)}
+.fnring>i .face{width:100%;height:100%;margin:0;border:0;border-radius:50%}.fnring>i>b{width:14px;height:14px;border-radius:50%;background:var(--c,#9fe3f5);box-shadow:0 0 8px var(--c,#9fe3f5)}
+.fnleft{text-align:center;margin:0 0 8px!important}.fnleft b{color:#ffe2a8}
+.fnodds{display:grid;gap:0;margin:4px 0 8px!important;text-align:center}.fnodds b{font-size:1.18em;color:#ffe2a8}.fnodds small{opacity:.8}
+.fnway{display:grid;gap:4px;margin:10px 0}.fnway p{display:grid;grid-template-columns:7em 1fr 1fr;gap:0 12px;margin:0!important;padding:6px 10px;border-left:4px solid rgba(255,122,80,.6);background:rgba(255,255,255,.05);border-radius:0 4px 4px 0}.fnway p.on{border-color:#ffc65a;background:rgba(255,198,90,.12)}.fnway b{grid-row:span 2}.fnway p>span:nth-of-type(3){grid-column:2/-1;color:#ffe2a8}.fnway small{grid-column:1/-1;opacity:.8}
+.fnneed .wra i{font-style:normal;display:inline-block;width:1.4em;color:#ff9a6a}.fnneed .wra.ok i{color:#8ef59a}.fnneed small{opacity:.75}
+.fnroad p{display:grid;grid-template-columns:7em 1fr;gap:10px;margin:0!important;padding:5px 0;border-top:1px solid rgba(255,255,255,.12)}.fnroad p.past b,.fnroad p.broke b{color:#ff8a6a}.fnroad p.held b,.fnroad p.safe b{color:#8ef59a}
+.fndead{display:grid;gap:6px;margin:10px 0}.fnr{display:grid;grid-template-columns:44px minmax(0,1fr);gap:2px 12px;align-items:center;margin:0!important;text-align:left}.fndead .face,.fnfate .face{width:44px;height:44px;margin:0;grid-row:span 2}.fndead .face{filter:grayscale(1) brightness(.85)}.fndead small{opacity:.8}
+.fnfate{display:grid;gap:9px}.fnr>span b{display:block}.fnr>i{all:unset;width:16px;height:16px;margin:0 14px;border-radius:50%;background:var(--c,#8fb4c8)}.fnr.dead{opacity:.8}.fnr.dead .face{filter:grayscale(1)}.fnbt{display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:8px}.fnbt .hvb{margin:0}.fnfate small{opacity:.7}
+.fnsum{display:grid;gap:3px;margin:12px 0 0}.fnsum p{display:grid;grid-template-columns:5.6em 1fr;gap:12px;align-items:baseline;margin:0!important;text-align:left}.fnsum b{text-align:right;color:#ffe2a8}
+.tpt.fnt.on .tpr{border-color:rgba(255,110,70,.75);background:rgba(255,80,40,.12)}
+.pk .fnway p{grid-template-columns:max-content 1fr}.pk .fnway b{grid-row:auto;grid-column:1/-1}.pk .fnway p>span:nth-of-type(3){grid-column:1/-1}.pk .fnring{width:min(270px,82%)}.pk .fnring>i{width:42px;height:42px;margin:-21px 0 0 -21px}
+.wakeL{position:absolute;left:0;top:0;z-index:900;white-space:nowrap;pointer-events:none;font:inherit;font-weight:600;font-size:20px;line-height:1;margin-top:-1.3em;color:#ffb08a;text-shadow:0 0 10px rgba(255,80,30,.8),0 1px 3px #000}.wakeL.nap{color:#b4d8ff;text-shadow:0 0 10px rgba(80,160,255,.7),0 1px 3px #000}.pk .wakeL{font-size:40px}.wakeL.nap{margin-top:-.8em}
+.card .fnring,.pk .card .fnring{width:200px;margin:2px auto 6px}.card .fnring>i,.pk .card .fnring>i{width:36px;height:36px;margin:-18px 0 0 -18px}.card .fnleft{margin:4px 0 8px}
+@media (max-height:480px){.card .fnring,.pk .card .fnring{width:150px}.card .fnring>i,.pk .card .fnring>i{width:28px;height:28px;margin:-14px 0 0 -14px}}
+@media (prefers-reduced-motion:reduce){.fnring>img{animation:none}}

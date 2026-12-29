@@ -141,9 +141,9 @@
 
     /* ================================================================= when */
     const calm = () => !!(S() && S().fall && S().fall.core && F().kind()) && !k();
-    function pickArc() { const p = st(), l = Object.keys(ARC).filter(x => !p.won.some(w => w.k === x)).map(x => [x, Math.max(.05, ARC[x].w())]), n = l.reduce((s, x) => s + x[1], 0); let r = Math.random() * n; for (const [x, w] of l) if ((r -= w) < 0) return x; return l.length ? l[0][0] : ''; }
+    function pickArc() { const p = st(), l = Object.keys(ARC).filter(x => !p.won.some(w => w.k === x) && !(x === 'first' && a.fin && a.fin())).map(x => [x, Math.max(.05, ARC[x].w())]), n = l.reduce((s, x) => s + x[1], 0); let r = Math.random() * n; for (const [x, w] of l) if ((r -= w) < 0) return x; return l.length ? l[0][0] : ''; }
     function begin(x, then) { const p = st(); p.k = x; p.t = S().t; p.f = {}; p.help = {}; p.lost = 0; p.fight = 0; p.clock = S().t; p.n = 0; addJob(x); a.markNew('STATUS'); ARC[x].open(then || home); }
-    const ready = () => calm() && st().next && S().t >= st().next && st().won.length < 4;
+    const ready = () => calm() && !(a.fin && a.fin() && a.fin().on()) && !(a.sides && a.sides() && a.sides().HOOK.stop()) && st().next && S().t >= st().next && st().won.length < 4;
     const TALK = [ ['begin', () => ready() && (!!S().flight || S().phase === 'orbit'), then => { const x = pickArc(); if (x) begin(x, then); }], ['worse', () => k() && !f().worse && since(st().t) > 4, then => { f().worse = 1; ARC[k()].worse(then); }], ['force', () => k() && f().worse && st().lost >= 5 && !f().forced && since(st().t) > 8, then => { f().forced = 1; plan(); }] ];
     const due = () => S() && S().phase !== 'ended' && S().fall && !(S().belt || {}).in && TALK.find(x => x[1]());
     function moment() { const x = due(); if (!x) return false; x[2](() => {}); return true; }

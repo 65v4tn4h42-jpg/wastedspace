@@ -236,6 +236,7 @@ let LIFE = null; // the crew as people: wants, ties, offers, profiles, see crew.
 let ARC = null; // the main story: Ines and her father, see arc.js
 let FALL = null, RETURN = null; // how it all ends and what comes after, see fall.js and return.js
 let FAC = null; // the five sides after the Core, see factions.js
+let FIN = null; // the last return: the living world wakes up, see final.js
 let EXPO = null, LAW = null; // who knows what the Core did, and what the Core does about it, see expose.js and law.js
 let SPHERE = null; // the living world in the Driftless, see sphere.js
 const newWorld = () => SPHERE && SPHERE.size() > 0;
@@ -1083,6 +1084,7 @@ function onLogClick(e) {
   else if (type === 'guest') { if (canLeave()) { if (bigLog) toggleBig(); PODS.guest(id); } return; }
   else if (type === 'need' && id === 'crew' && e.target.closest('#needs') && canLeave()) { if (bigLog) toggleBig(); const f = e.target.closest('.bunk:not(.mt):not(.more)'); QUARTERS.open(f ? [...f.parentNode.children].indexOf(f) : undefined); return; }
   else if (/^need_/.test(type)) { NEEDS.click(type); refresh(); return; }
+  else if (/^fn_/.test(type)) { if (!canLeave()) return; if (bigLog) toggleBig(); snd.click(); FIN.click(type.slice(3), id); refresh(); return; }
   else if (/^wr_/.test(type)) { if (!canLeave()) return; if (bigLog) toggleBig(); snd.click(); WAR.click(type.slice(3), id); refresh(); return; }
   else if (/^hd_/.test(type)) { if (!canLeave()) return; if (type === 'hd_pen' && bigLog) toggleBig(); if (HERD.click(type, id)) snd.click(); renderLog(); save(); return; }
   else if (/^sh_/.test(type)) { if (!canLeave()) return; if (bigLog) toggleBig(); snd.click(); SHOPS.click(type, id); refresh(); return; }
@@ -1591,7 +1593,7 @@ SEC.systems.forEach((y, i) => {
 const knows = k => (S.truth || []).includes(k), beltOpen = () => knows('tenders') || deep() >= 5;
 // Once the new planet has been seen, it is what you see where the laboratory was.
 const labWide = () => 88 + 187 * SPHERE.size(); // how wide it is drawn. Its name goes next to it, and a tap on the world itself works too
-const labPin = p => { const n = SPHERE && SPHERE.pin(); return n ? { ...p, ...(beltOpen() ? {} : { x: 950, y: 330 }), ox: labWide() / 2 + 16, hit: labWide(), t: n.t, s: n.s, info: n.info + (knows('question') ? '' : ' There\'s a square corner on it in one photograph. <em>The Core asked for that photograph back.</em>'), left: 0 } : p; };
+const labPin = p => { if (FIN && (FIN.up() || FIN.won())) return { ...p, t: 'An empty place', s: 'The living world was here', info: 'There\'s a hole in the dust here, and it\'s as round as a plate. The living world was in it for years. <em>It isn\'t here any more.</em>' }; const n = SPHERE && SPHERE.pin(); return n ? { ...p, ...(beltOpen() ? {} : { x: 950, y: 330 }), ox: labWide() / 2 + 16, hit: labWide(), t: n.t, s: n.s, info: n.info + (knows('question') ? '' : ' There\'s a square corner on it in one photograph. <em>The Core asked for that photograph back.</em>'), left: 0 } : p; };
 MAPS.driftless = { title: 'The Driftless', belt: 1, pic: () => beltOpen() ? 'belt-open' : 'belt', get pins() { const o = beltOpen(); return [
   { id: 'edge', x: o ? 1430 : 270, y: o ? 330 : 190, t: 'The near edge', s: 'Eleven crews went in', red: 1, site: 'edge', info: 'The Core had towns past here once. This is as far in as the cameras can see now. Everywhere else, rocks tumble and slide. <em>In here they don\'t move at all.</em> Nine of the eleven ships came home. They all flew perfectly straight, and nobody on board was steering.' },
   { id: 'lit', x: o ? 760 : 520, y: o ? 480 : 600, t: o ? 'The opened world' : 'A lit world', s: o ? 'Eaten from the inside' : 'Nobody lives there', red: 1, site: 'lit', info: o
@@ -1698,7 +1700,7 @@ function shipOnMap(level) {
 }
 // The 3D sector chart (starmap.js), and what it needs from the game.
 let chartObj = null;
-const chart = () => chartObj || (chartObj = CH.init({ sphere: () => SPHERE ? SPHERE.size() : 0, sky: () => !!FALL && FALL.sky(), W, H, MAPS, $, glow, sysOf, isGen, planetImg, get S() { return S; }, get level() { return mapLevel; }, get sel() { return mapSel; },
+const chart = () => chartObj || (chartObj = CH.init({ sphere: () => SPHERE ? SPHERE.size() : 0, sky: () => !!FALL && FALL.sky(), wake: () => FIN && FIN.spot(), rest: () => FIN && FIN.sleep(), W, H, MAPS, $, glow, sysOf, isGen, planetImg, get S() { return S; }, get level() { return mapLevel; }, get sel() { return mapSel; },
   backdrop: l => mapCache[l] || (mapCache[l] = paintMap(l)), legDone: () => (S.flight.h + S.flight.acc / stepMs()) / S.flight.total,
   pick: id => { mapSel = mapSel === id ? null : id; mapTown = null; renderMap(); }, go: (l, x, y, w) => mapGo(l, x, y, false, w), known: w => cap(gName(ECO.sig(w))), settled: y => ((MAPS[y] || {}).pins || []).filter(b => WORLDS[b.id]).map(b => [b.t, WORLDS[b.id].towns.length + (b.id === 'reach' && S.job.stage === 2 ? 1 : 0), b.id]), sides: () => FAC && FAC.on() ? FAC : null, openTop: id => openTop(id), secAt: () => secOf(sysOf(S.world || 'reach')),
   jumpFuel: w => jumpFuel(w), pace: n => INV.pace(n), warp: () => (YARD ? YARD.warp() : 1) * MYSHIP.fast }));
@@ -1866,7 +1868,7 @@ function face(id, o = {}) {
   if (BEYOND && BEYOND.isFace(id)) return BEYOND.face(id, o);
   if (SPHERE && SPHERE.isFace(id)) return SPHERE.face(id, o);
   if (EXPO && EXPO.isFace(id)) return EXPO.face(id, o);
-  if (SETTLE && SETTLE.isFace(id)) return SETTLE.face(id, o); if (FAC && FAC.isFace(id)) return FAC.face(id, o);
+  if (SETTLE && SETTLE.isFace(id)) return SETTLE.face(id, o); if (FAC && FAC.isFace(id)) return FAC.face(id, o); if (FIN && FIN.isFace(id)) return FIN.face(id, o);
   if (LAW && LAW.isFace(id)) return LAW.face(id, o);
   if (FALL && FALL.isFace(id)) return FALL.face(id, o);
   if (RETURN && RETURN.isFace(id)) return RETURN.face(id, o);
@@ -2225,7 +2227,7 @@ function arriveLeg() {
     quickHold(); INV.arrived(); if (f.leg === 'hop') { FLEET.arrived(f.jump); SHOPS.arrived(f.jump); }
     if (S.parts.coolant < 50 && roll((100 - S.parts.coolant) * PARTS.coolant.w * RimFit('fire'))) return evFire(askJory);
     if (crewBeat()) return;
-    if (S.seen.jory && HUSH.by(() => LAW.moment() || !FALL.unheard() && BLOOD.moment() || LAB.moment() || BLOOD.clearI() && ARC.moment() || JUMP.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || SELV.moment() || WINF.moment() || SOLAR.moment() || WEAVE.moment() || BEYOND.moment() || SPHERE.moment() || FALL.moment() || RETURN.moment() || FAC.moment() || EXPO.moment() || HERD.moment() || MATES.moment() || FLEET.moment()) && cardOpen) return;
+    if ((S.seen.jory || S.fall && S.fall.core || LIFE.away('J')) && HUSH.by(() => LAW.moment() || !FALL.unheard() && BLOOD.moment() || LAB.moment() || BLOOD.clearI() && ARC.moment() || JUMP.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || SELV.moment() || WINF.moment() || SOLAR.moment() || WEAVE.moment() || BEYOND.moment() || SPHERE.moment() || FALL.moment() || RETURN.moment() || FAC.moment() || EXPO.moment() || HERD.moment() || MATES.moment() || FLEET.moment()) && cardOpen) return;
     return askJory();
   }
   S.phase = 'orbit'; travel(`Turned back to ${WORLDS[S.world].name}`); refresh(); // only an older save can still be on its way out of the system
@@ -2371,6 +2373,7 @@ const snd = window.RimSound({ get S() { return S; }, call: () => !!BR && BR.comm
 /* landing */
 function descend(dest, pick) {
   if (SOLAR && SOLAR.shut(dest)) { setView('bridge'); refresh(); return SOLAR.gate(dest, pick); } // Earth is closed: who may land is in core-story.js
+  if (FIN && FIN.shut(dest)) { setView('bridge'); refresh(); return FIN.gate(dest, pick); } // the living world came through here, and nobody is left
   pick = pick.filter(i => !YARD.off(i));
   ledger = [];
   if (S.ic && S.ic.J && pick.includes('J')) { delete S.ic.J; S.seen.jory = 1; } // he got what he was going to ask for
@@ -3498,7 +3501,7 @@ function beltPanel(panel, sel) {
   }
   if (sel) { panel.className = 'mapPanel small'; panel.innerHTML = `<h3>${sel.t}</h3><p class="sub">${sel.s}</p><p>${sel.info}</p><p><button class="linkish" data-back>${all && !b.end ? 'Go in ▸' : 'What it takes to go in ▸'}</button></p>`; panel.querySelector('[data-back]').onclick = () => { mapSel = null; renderMap(); }; return; }
   panel.className = 'mapPanel small east';
-  if (b.end) { panel.innerHTML = `<h3>The Driftless</h3><p class="sub">${BELT_END[b.end][0]}</p><p>${BELT_END[b.end][1]}</p>${heldLine()}${FALL.goWorld() ? `<div class="mbtns"><button class="go" data-world ${S.phase === 'orbit' && !S.flight && secOf(sysOf(S.world)) === 'outer' && S.fuel >= 12 ? '' : 'disabled'}>${S.phase === 'planet' ? 'Lift off first' : S.flight || S.phase !== 'orbit' ? 'Make orbit first' : secOf(sysOf(S.world)) !== 'outer' ? 'Too far. Start from the Wayfarer Sector' : S.fuel < 12 ? 'Not enough fuel · needs 12 m³' : 'Fly to the living world · 2 days · 12 m³ of fuel'}</button></div>` : ''}`; const go = panel.querySelector('[data-world]'); if (go) go.onclick = () => { if (!canLeave() || owed()) return; hours(48); fuel(-12); closeMap(); travel('Flew to the living world'); FALL.visit(); }; return; }
+  if (b.end) { panel.innerHTML = `<h3>The Driftless</h3><p class="sub">${BELT_END[b.end][0]}</p><p>${FIN && (FIN.up() || FIN.won()) ? BELT_END[b.end][1].replace(LIVES, ' There\'s a round hole in the dust where the living world used to be.') : BELT_END[b.end][1]}</p>${heldLine()}${FALL.goWorld() && !(FIN && (FIN.up() || FIN.won())) ? `<div class="mbtns"><button class="go" data-world ${S.phase === 'orbit' && !S.flight && secOf(sysOf(S.world)) === 'outer' && S.fuel >= 12 ? '' : 'disabled'}>${S.phase === 'planet' ? 'Lift off first' : S.flight || S.phase !== 'orbit' ? 'Make orbit first' : secOf(sysOf(S.world)) !== 'outer' ? 'Too far. Start from the Wayfarer Sector' : S.fuel < 12 ? 'Not enough fuel · needs 12 m³' : 'Fly to the living world · 2 days · 12 m³ of fuel'}</button></div>` : ''}`; const go = panel.querySelector('[data-world]'); if (go) go.onclick = () => { if (!canLeave() || owed()) return; hours(48); fuel(-12); closeMap(); travel('Flew to the living world'); FALL.visit(); }; return; }
   const far = secOf(sysOf(S.world)) !== 'outer', busy = S.flight ? 'Under way' : S.phase === 'planet' ? 'Lift off first' : S.phase !== 'orbit' && S.phase !== 'depart' ? 'Make orbit first' : far ? 'Too far. Start from the Wayfarer Sector' : S.fuel < BELT_FUEL ? `Not enough fuel · needs ${BELT_FUEL} m³` : '';
   panel.innerHTML = `<h3>${all ? 'The way in is open' : 'What it takes to go in'}</h3><p class="sub">${beltDays()} days deep</p>${heldLine()}
     <ul class="gate">${G.map(g => `<li class="${g.ok ? 'ok' : ''}"><i>${g.ok ? '◆' : '◇'}</i><span><b>${g.t}</b>${g.s}</span></li>`).join('')}</ul>
@@ -3860,6 +3863,7 @@ Object.assign(SECTOR, { shops: () => SHOPS, shop: () => SHOPS }); // the mechani
 FAC = window.RimFactions(Object.assign(SECTOR, { sides: () => FAC, PARTS, hops: (x, y) => sysOf(x) === sysOf(y) ? 0 : jumpDays(x, y), setName: nameWorld, close: closeCard, redraw: () => refresh(), danger: () => DANGER, trust: () => TRUST })); // who holds which planet after the Core
 const AHEAD = window.RimAhead(Object.assign(Object.create(SECTOR), { saves: () => SAVES, enter, alert, loud: g => HUSH ? HUSH.loud(g) : g() })), loadCard0 = SAVES.loadCard; SAVES.loadCard = () => { loadCard0(); AHEAD.hang(); }; // a copy of the game, moved to the day on which the Core falls
 const WAR = window.RimWar(Object.assign(Object.create(SECTOR), { loud: g => HUSH ? HUSH.loud(g) : g(), idle: () => !cardOpen && !mapLevel && !bigLog && !asideHere().length && !settling() && $('#intro').style.display === 'none' })); // the wars between the sides, spies, safe harbors and the people who run planets
+FIN = window.RimFinal(Object.assign(Object.create(SECTOR), { war: () => WAR, ret: () => RETURN, face, lift: () => liftOff(), loud: g => HUSH ? HUSH.loud(g) : g(), idle: () => !cardOpen && !mapLevel && !bigLog && !asideHere().length && !settling() && $('#intro').style.display === 'none' })); SECTOR.fin = () => FIN; // the last return, and what becomes of everybody
 EVENTS.sides = () => FAC.event(); CONTACTS.WORDS.extra.push(id => FAC.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => FAC.brief(id));
 // A planet has a new name. The save keeps ids only, so this is done again each time that a game is opened (sync in factions.js).
 function nameWorld(w, n) { if (!WORLDS[w]) return; WORLDS[w].name = n; if (SEC.worlds[w]) SEC.worlds[w].name = n; for (const m in MAPS) for (const p of MAPS[m].pins || []) if (p.id === w) p.t = n; }
@@ -3914,7 +3918,7 @@ SECTOR.settle = () => SETTLE; // for factions.js, war.js, jump.js, expose.js
 for (const k in RimSettleView.icons) if (!ICON[k]) ICON[k] = RimSettleView.icons[k];
 CONTACTS.WORDS.extra.push(id => SETTLE.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => SETTLE.brief(id));
 
-window.__rw = { BONDS,
+window.__rw = { get FIN() { return FIN; }, BONDS,
   get SETTLE() { return SETTLE; }, get SHOPS() { return SHOPS; }, get HERD() { return HERD; }, EXPO, LAW, FAC, AHEAD, WAR, topPage: (k, i) => topPage(k, i), arrive: () => arrive(), PL: PLACES, get HUSH() { return HUSH; }, msg: (...x) => msg(...x), outcome: o => outcome(o), get QUARTERS() { return QUARTERS; }, get HOLDVIEW() { return HOLDVIEW; }, get LAB() { return LAB; }, FLEET, VOYAGE, get TRUST() { return TRUST; }, SPHERE, FALL, RETURN, JUMP, BLOOD, BEYOND, WEAVE, DANGER, CAPT, get TRADE() { return TRADE; }, get MARKET() { return MARKET; }, courseState, SELV, WINF, SOLAR, PODS, MATES, YARD, SAVES, fitSave, enter, PROD, STORES, GROUND, WORLDS, HOLDS, RANGE, BOARD, BR, GALLEY, ARC, beltLab, endRun, SOLVE, card, LIFE, CONTACTS, NEEDS, BT, ghall, INV, flightTick, evPatrol, ambush, search, liftOff, crewBeat, held, reach, gate, enterBelt, evHeld, heldTown, chart, mapSelect: id => { mapSel = id; renderMap(); }, mapGo, arriveNow: () => scene('pad', arrive), get L() { return L; }, get S() { return S; }, openMap, setCourse: w => { setCourse(w); burnNow(); }, course: setCourse, coreDate, descend, fns: { kesh, iceField, hesper, vaskDeal, cardGame, teo, orchard, marn, raid, villas, yards, dish, eastWood }, burn: startBurn, refresh, newRun, evFire, evStrand, EVENTS, DEEP_IN, ghall, learn, GEN, ECO, fast(ms) { HOUR_MS = ms; }, snd };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

@@ -168,7 +168,7 @@
       const s = S(), t = st(); if (s.phase === 'ended' || !s.seen.pump) return; if (daily.at === s.t && daily.s === s) return; daily.at = s.t; daily.s = s;
       if (t.dig && !s.jobs.some(j => j.id === t.dig.j && !j.done)) t.dig = null;
       for (const id in t.sh) { const h = t.sh[id]; while (s.t >= h.next) { h.next += 7 * D; if (!R(id) || K.st().c[id] && K.st().c[id].gone) { delete t.sh[id]; break; } if (roll(7)) { travel(`${nm(id)} had a bad week. No payment`); continue; } const n = Math.round(h.n * RATE); h.tot += n; s.credits += n; travel(`${nm(id)} paid our share: ${n} cr`); alert(`${first(id)} · +${n} cr`, 3000); } }
-      for (const w in t.w) { const l = t.w[w]; while (s.t >= l.next) { l.next += 7 * D; const n = income(w) + (l.rent || 0); l.mood = clamp(l.mood + drift(w), 0, 100); l.g = Math.min(MAXG, l.g + share(w));
+      for (const w in t.w) { const l = t.w[w]; while (s.t >= l.next) { l.next += 7 * D; if (root.RimLast && root.RimLast.gone(w)) continue; const n = income(w) + (l.rent || 0); l.mood = clamp(l.mood + drift(w), 0, 100); l.g = Math.min(MAXG, l.g + share(w));
           if (l.mood < 15) { l.bad = (l.bad || 0) + 1; if (l.bad >= 3) { lose(w, `The people of ${W(w)} threw us out. It isn't ours any more`); a.news(`The people of ${W(w)} have thrown out the captain who owned the planet`); alert(`${W(w)} has thrown you out`, 5000); break; } travel(`${W(w)} refuses to pay. The people want us gone`); alert(`${W(w)} refuses to pay`, 4000); continue; }
           l.bad = 0; l.tot += n; s.credits += n; travel(`${W(w)} paid ${n} cr`); alert(`${W(w)} · +${n} cr`, 3000); } }
       if (s.dark) return; const inb = K.st().in; if (inb.length) return; // one call at a time

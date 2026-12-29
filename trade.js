@@ -89,7 +89,7 @@
     }
     const span = (from, to) => { const o = []; for (let n = Math.floor(from / EVERY); n <= Math.floor(to / EVERY); n++) for (const m of [n, ...(C && n % 3 === 0 ? [n + 1e6] : []), ...(X && n % 3 === 1 ? [n + 2e6] : [])]) { const e = ev(m); if (e) o.push(e); } return o; }; // the Core Sector has something every six days, and so have the animals
     const force = e => clamp(Math.min((S().t - e.start) / D, (e.end - S().t) / (3 * D)), 0, 1); // a day to take hold, three to die down
-    function now() { const t = S().t, key = st().seed + '|' + t; if (now.key !== key) { now.key = key; now.l = span(t - 19 * D, t).filter(e => e.start <= t && e.end > t); } return now.l; }
+    function now() { const t = S().t, key = st().seed + '|' + t; if (now.key !== key) { now.key = key; now.l = span(t - 19 * D, t).filter(e => e.start <= t && e.end > t && !(root.RimLast && root.RimLast.off(e.w))); } return now.l; }
     const drift = (id, g) => 1 + .05 * Math.sin(S().t / (D * 2.6) + G.hash(id + g) % 628 / 100);
     /* ------------------------------------------------------- the gaps */
     let gmemo = {}, gseed = 0, TOWNS = null;
@@ -179,7 +179,7 @@
       const fresh = live.filter(e => knowsOf(e.w) && !(k.said || (k.said = {}))[e.n]); if (!fresh.length) return;
       const first = !k.on; k.on = 1; const near = [];
       for (const e of fresh) { k.said[e.n] = 1; a.addCond('mk' + e.n, `${cap(e.why)}. ${effect(e)}, ${until(e)}`, e.k === 'full' || e.k === 'fail' ? 'warn' : '', e.w); if (!first && e.end - s.t > (a.away(e.w) + 1) * D && (k.heard[e.n] || a.away(e.w) <= 5)) near.push(e); }
-      near.sort((x, y) => a.away(x.w) - a.away(y.w)).slice(0, 2).forEach(e => a.news(`${cap(e.why)}. <em>${effect(e)}, ${until(e)}.</em>`));
+      if (!(root.RimLast && root.RimLast.hush())) near.sort((x, y) => a.away(x.w) - a.away(y.w)).slice(0, 2).forEach(e => a.news(`${cap(e.why)}. <em>${effect(e)}, ${until(e)}.</em>`));
       for (const m of ['said', 'heard']) for (const i in k[m]) if ((+i > 5e5 ? +i - 1e6 : +i) < n - 12) delete k[m][i];
     }
     const price = e => ((G.trade(SEC.places[e.id]) || {})[e.g] || {}).sell || 0, ahead = n => span(S().t + D, S().t + n * D).filter(e => e.start > S().t && knowsOf(e.w));

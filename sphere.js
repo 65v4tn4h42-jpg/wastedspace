@@ -17,7 +17,7 @@
     /* --------------------------------------------------------------- how big it is */
     // About as wide as a small moon when somebody first notices it. It gets two percent wider every day.
     const kmAt = t => Math.round(310 * 1.018 ** Math.max(0, (t - 14 * D) / D) / 10) * 10, km = () => { const p = st(); if (over() && !p.stop) p.stop = S().t; return kmAt(p.stop || S().t); };
-    const gone = () => false, size = () => !S() || !S().sph || !seen() || gone() ? 0 : Math.max(.3, Math.min(1, km() / 1400)); // 0 to 1, for the pictures on the maps
+    const gone = () => !!(a.fin && a.fin() && (a.fin().up() || a.fin().won())), size = () => !S() || !S().sph || !seen() || gone() ? 0 : Math.max(.3, Math.min(1, km() / 1400)); // 0 to 1, for the pictures on the maps
     // Which of John's paintings it looks like today. new: alone in the dark. web: the glitter flies round it. full: it has filled that, and the gold shows through the skin.
     // sky: the glitter has stopped, and it has air and rain. Pictures: art/sphere-<stage>.webp for the maps, -strip.jpg for the cards, -wide.jpg for the whole screen.
     const stage = () => over() ? S().fall && S().fall.f.sky ? 'sky' : 'new' : km() >= 1000 ? 'full' : known() || (f().newsN || 0) > 2 || km() >= 600 ? 'web' : 'new', strip = () => `sphere-${stage()}-strip`;
@@ -116,7 +116,7 @@
     function daily() {
       const s = S(); if (s.phase === 'ended') return; st(); if (over()) km();
       if (!seen()) { if (!over() && !s.dark && ready()) appear(); return; }
-      if (!over() && !s.dark && seen() && wait('newsT', 9) && wait('chartT', 6)) { const l = NEWS[f().newsN || 0]; f().newsT = s.t; if (l) { f().newsN = (f().newsN || 0) + 1; a.msg(...l()); } }
+      if (!(a.fin && a.fin() && a.fin().on()) && !over() && !s.dark && seen() && wait('newsT', 9) && wait('chartT', 6)) { const l = NEWS[f().newsN || 0]; f().newsT = s.t; if (l) { f().newsN = (f().newsN || 0) + 1; a.msg(...l()); } }
       if (s.flight && !s.flight.queue.includes('sphere') && (due() || !over() && !s.dark && flyBy() && wait('shipT', 3) && Math.random() < (s.flight.far ? .15 : .45))) s.flight.queue.push('sphere');
     }
     const NEWS = [

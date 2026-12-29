@@ -190,7 +190,7 @@
       if (d > s.rday) { const k = Math.min(3, d - s.rday), food = Object.keys(s.hold).some(g => kind(g) === 'hoof'), up = (food ? 2 : 0) + (pet().cheer || 0); s.rday = d;
         if (up) { for (const i of ['S', 'I', 'J', 'T']) s.crew[i].c = Math.min(100, s.crew[i].c + up * k); a.alert(food ? 'Fresh food aboard · crew happier' : 'Good company aboard · crew happier'); } }
       for (const x of (s.doses || []).filter(x => x.end <= s.t)) { s.doses = s.doses.filter(y => y !== x); const c = GOODS[x.g] && ab(x.g).buff && ab(x.g).buff.after; if (c) for (const i of ['S', 'I', 'J', 'T']) s.crew[i].c = Math.max(0, s.crew[i].c + c); if (GOODS[x.g]) a.alert(`The ${GOODS[x.g][0]} has worn off${c ? ' · everyone is exhausted' : ''}`); }
-      if (s.t >= 17 * 24 && s.strike !== n.n) { s.strike = n.n; a.news(`Boom on ${worldName(n.w)}, ${starName(n.w)}. ${n.txt}. They are paying half as much again for everything until day ${a.day(n.end)}.`); a.addCond('strike', `Boom until day ${a.day(n.end)}: pays half as much again`, '', n.w); }
+      if (s.t >= 17 * 24 && s.strike !== n.n) { s.strike = n.n; if (!(root.RimLast && (root.RimLast.hush() || root.RimLast.off(n.w)))) a.news(`Boom on ${worldName(n.w)}, ${starName(n.w)}. ${n.txt}. They are paying half as much again for everything until day ${a.day(n.end)}.`); a.addCond('strike', `Boom until day ${a.day(n.end)}: pays half as much again`, '', n.w); }
       if (s.cond.some(c => c.k === 'strike' && c.w !== n.w)) s.cond = s.cond.filter(c => c.k !== 'strike');
     }
     // the world panel on the map: one quiet row, symbol and name

@@ -75,6 +75,8 @@
         s.p = [P[0] + Math.cos(a) * r * 190, P[1] + Math.sin(a) * r * 520, P[2] + (R() + R() - 1) * 210]; s.b = s.scale.x; s.a = lit ? .6 : .5; n.dust.push(s); }
       const big = level === 'outer' && g.sphere ? g.sphere() : 0; // the new planet in there, and it keeps growing (sphere.js)
       if (big) for (const [col, b, al] of g.sky() ? [[0x5aa8ff, 1.1, .5], [0xd8ecff, .42, .95]] : [[0xff7a3a, 1.1, .5], [0xffd890, .42, .95]]) { const s = glow(0, 0, col, b * (.35 + .65 * big), al, dustC), P = POS.driftless; s.p = [P[0] - 110, P[1] - 60, P[2] + 60]; s.b = s.scale.x; s.a = al; n.dust.push(s); }
+      n.wake = g.wake && g.wake(); if (n.wake) for (const [col, b, al] of [[0xff3a20, 2.6, .22], [0xff7a3a, 1.25, .6], [0xffd890, .5, 1]]) { const s = glow(0, 0, col, b, al, dustC); s.p = n.wake.p; s.b = s.scale.x; s.a = al; n.dust.push(s); } // the living world is awake, and it moves (final.js)
+      const nap = g.rest && g.rest(); if (nap && POS[nap.s]) for (const [col, b, al] of [[0x5aa8ff, .8, .5], [0xd8ecff, .3, .95]]) { const s = glow(0, 0, col, b, al, dustC), P = POS[nap.s]; s.p = [P[0] + 34, P[1] - 20, P[2] + 14]; s.b = s.scale.x; s.a = al; n.dust.push(s); }
       if (level === 'outer') for (let i = 0; i < 12; i++) { const P = POS.driftless, s = glow(0, 0, i % 3 ? 0x8a3a22 : 0xc08020, 2 + R() * 1.6, .1, dustC); s.p = [P[0] + (R() - .5) * 240, P[1] + (R() - .5) * 820, P[2] + (R() - .5) * 200]; s.b = s.scale.x; s.a = .1; n.dust.push(s); }
       for (const p of pins(level)) {
         if (p.id === 'driftless') continue;
@@ -116,6 +118,7 @@
         ln.lineStyle(hot ? 2 : 1.2, col, hot ? .9 : .5); ln.drawEllipse(f.x, f.y, 9 * f.s, Math.max(1.5, 9 * f.s * Math.sin(c.pitch)));
         const box = n.stars[p.id]; box.position.set(s.x, s.y); box.scale.set(clamp(s.s, .45, 1.9) * (hot ? 1.15 : 1)); box.zIndex = s.near;
       }
+      if (n.wake) { ln.lineStyle(7, 0xff3a20, .12); let p0 = n.wake.p; for (const q of n.wake.way) { path(ln, c, p0, q); p0 = q; } ln.lineStyle(2.2, 0xff7a50, .9); p0 = n.wake.p; for (const q of n.wake.way) { path(ln, c, p0, q, 11, still ? 0 : T * 14); p0 = q; } }
       // the plotted course
       const S = g.S, to = S.flight && S.flight.jump ? POS[g.sysOf(S.flight.to)] : g.sel && at(g.sel) && g.sel !== 'driftless' && !away(g.sel).here ? at(g.sel) : null;
       if (to) { ln.lineStyle(6, 0xffb040, .16); path(ln, c, O, to); ln.lineStyle(2.4, 0xffc65a, .95); path(ln, c, O, to, 16, still ? 0 : T * 26); }
@@ -159,6 +162,7 @@
         i.e.lastElementChild.style.transform = `translate(${i.at[0]}px,${i.at[1]}px)`; i.e.lastElementChild.style.opacity = i.id === g.sel ? 1 : clamp(.88 + i.p.near / 2600, .72, 1);
       }
       for (const t of n.rings) t.visible = !hit({ x: t.x - 20, y: t.y - 11, w: 40, h: 22 });
+      const wl = box.querySelector('.wakeL'), wk = wl && g.wake && g.wake(), wr = wl && !wk && g.rest && g.rest(), wp = wk ? wk.p : wr && POS[wr.s] ? [POS[wr.s][0] + 34, POS[wr.s][1] - 20, POS[wr.s][2] + 14] : null; if (wp) { const q = project(c, wp); wl.style.transform = `translate(${q.x}px,${q.y}px) translate(-50%,-100%)`; } // its name (final.js)
       const sh = box.querySelector('.ship'); if (sh) { sh.style.transform = `translate(${sp.x}px,${sp.y - 46}px) translate(-50%,-50%)`; }
     }
     // John, 2026-12-28: under each star, the planets people live on and one dot for each settlement. The number is the one the planet's own page shows.
@@ -170,7 +174,7 @@
       const box = $('#mapPins'), n = cur, sel = g.sel;
       box.innerHTML = `<div id="chartHit"></div>` + pins(level).map(p => { const a = away(p.id), gate = !!p.gate || p.id === 'tamber' || p.id === 'wayfarer' || p.id === 'driftless';
         return `<button class="star ${p.red ? 'red' : ''} ${gate ? 'gate' : ''} ${sel === p.id ? 'sel' : ''} ${a.here ? 'here' : ''}" data-p="${p.id}" aria-label="${p.t.replace(/[◂▸]/g, '').trim()}"><i></i><span><b>${p.t}</b><small>${p.id === 'driftless' ? p.s : gate && p.go === g.secAt() ? 'You are here' : rowTime(a)}</small>${gate ? '' : homes(p.id)}</span></button>`; }).join('') +
-        `<div class="ship" style="left:0;top:0"><img src="${MYSHIP.id === 'hauler' ? 'art/ship-mini.png' : shipPic(MYSHIP.id)}" alt="Your ship"></div><b class="ax" id="axX">X</b><b class="ax" id="axY">Y</b><b class="ax" id="axZ">Z</b>
+        `<div class="ship" style="left:0;top:0"><img src="${MYSHIP.id === 'hauler' ? 'art/ship-mini.png' : shipPic(MYSHIP.id)}" alt="Your ship"></div>${g.wake && g.wake() ? '<b class="wakeL">The living world</b>' : g.rest && g.rest() && POS[g.rest().s] ? `<b class="wakeL nap">${g.rest().n || 'The living world'}</b>` : ''}<b class="ax" id="axX">X</b><b class="ax" id="axY">Y</b><b class="ax" id="axZ">Z</b>
         <div id="chartBtns"><button data-v="top" title="Look straight down" aria-label="Look straight down"><svg viewBox="0 0 32 32"><rect x="7" y="7" width="18" height="18"/><path d="M7 16h18M16 7v18"/></svg></button><button data-v="home" title="Reset the view" aria-label="Reset the view"><svg viewBox="0 0 32 32"><path d="M5 20l11-7 11 7-11 7zM16 13V5"/></svg></button></div>`;
       box.querySelectorAll('.star').forEach(b => {
         b.onclick = () => { if (drag.moved) return; const p = pins(level).find(q => q.id === b.dataset.p); if (b.classList.contains('gate') || g.sel === p.id && p.go) return open(p); hover = null; g.pick(p.id); };

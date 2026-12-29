@@ -375,8 +375,8 @@ window.RimContacts = api => {
     s.debts.forEach(d => { if (d.due <= t && !d.rung) { d.rung = 1; ring({ id: d.id, k: 'debt' }); } });
     for (const id of ids()) { const c = C2(id); if (c.due && c.due <= t && c.fav < 0 && !shut(id) && !s.in.some(x => x.id === id)) { c.due = 0; if (!c.late || !c.dueK) { c.dueX = { q: ASKS.favourKind(id), x: Math.random(), why: ASKS.owed() }; } ring({ id, k: 'due', ...c.dueX }); } }
     if (s.line && t >= s.line.next) { s.line.next = t + 7 * D; s.line.n++; if (roll(8 + 7 * s.line.n)) { s.line = null; ring({ id: 'vask', k: 'bust' }); } else ring({ id: 'vask', k: 'share' }); }
-    if (t >= s.next) { s.next = t + 60 + Math.floor(Math.random() * 60); const w = S().seen.pump && Object.keys(s.q || {}).length < 4 && ASKS.next(); if (w) reach(w); }
-    const b = ASKS.due(); if (b) ring(b);
+    const calm1 = !(window.RimLast && window.RimLast.hush()); /* while the living world is coming, nobody asks for anything small */ if (calm1 && t >= s.next) { s.next = t + 60 + Math.floor(Math.random() * 60); const w = S().seen.pump && Object.keys(s.q || {}).length < 4 && ASKS.next(); if (w) reach(w); }
+    const b = calm1 && ASKS.due(); if (b) ring(b);
   }
   const pend = () => [...st().out].sort((a, b) => a.due - b.due);
   function waitFor() { // sit by the radio until the next answer. The hours are real: food, pay and everything else runs on

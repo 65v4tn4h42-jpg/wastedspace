@@ -18,7 +18,7 @@
       c.fuel = Math.max(c.fuel || 0, 70); for (const k in P) P[k] = Math.max(P[k], 80); if (c.belt) c.belt.in = 0; if (c.dng) { c.dng.hurt = {}; c.dng.lost = null; }
       if (!a.enter(c)) return a.alert('That didn\'t work. Your own game is under Load game', 8000);
       // What a captain would have by then: some money, a few goods, and friends on a dozen planets.
-      const s = S(), fall = a.fall(); s.credits = Math.max(s.credits, 60000); for (const [g, n] of [['tools', 2], ['timber', 2], ['grain', 3]]) if ((s.hold[g] || 0) < n && a.room() >= n - (s.hold[g] || 0)) s.hold[g] = n;
+      const s = S(), fall = a.fall(); s.credits = Math.max(s.credits, 60000); Object.assign(s.seen, { jory: 1, tut: 1, pump: 1, customs: 1 }); if (s.ic) delete s.ic.J; /* the first days are over */ for (const [g, n] of [['tools', 2], ['timber', 2], ['grain', 3]]) if ((s.hold[g] || 0) < n && a.room() >= n - (s.hold[g] || 0)) s.hold[g] = n;
       for (const id of ['marn', 'hesper', 'nell', 'tull', 'ruth', 'posy', 'delphine', 'dace', 'corwin', 'teo', 'arden', 'kesh', 'fen', 'ona', 'gage', 'daws', 'mae', 'bel', 'cade', 'dessa']) { const r = s.res[id]; if (r && !r.gone && !r.dead) { r.known = true; r.att = Math.max(r.att || 0, 2); } }
       s.truth = s.truth || []; for (const k of ['minute', 'first', 'nerve', 'lattice']) if (!s.truth.includes(k)) s.truth.push(k);
       const p = fall.st(); if (!p.log) p.log = s.t - 12 * D; fall.send('dish'); if (p.wipe) { p.wipe.t = s.t - 9 * D; p.wipe.n = Math.max(p.wipe.n || 0, 310000); } Object.assign(p.f, { quietT: s.t - 9 * D, sky: s.t - 7 * D });
