@@ -408,7 +408,7 @@
     }
     function stop(then = () => {}) {
       if (!is()) return then(); const to = S().flight && S().flight.to || S().world, s = sector(to || 'reach'), l = [...new Set(peopled().filter(w => sector(w) === s).map(of).filter(x => x && x !== 'you'))], id = SIDE[of(to)] && of(to) !== 'you' ? of(to) : pick(l.length ? l : ['free']), n = like(id); f().stopT = S().t;
-      if (n <= -4) { if (f().huntT !== undefined && since('huntT') < 11) return then(); f().huntT = S().t; return hunt(id, then); } if (st().with === id || n >= 3 || id === 'gate') { if (n > -2 && !(f()['kind_' + id] && since('kind_' + id) < 12)) { f()['kind_' + id] = S().t; KINDLY[id](); } return then(); }
+      if (n <= -4) { if (HOOK.safe(id)) return then(); if (f().huntT !== undefined && since('huntT') < 11) return then(); f().huntT = S().t; return hunt(id, then); } if (st().with === id || n >= 3 || id === 'gate') { if (n > -2 && !(f()['kind_' + id] && since('kind_' + id) < 12)) { f()['kind_' + id] = S().t; KINDLY[id](); } return then(); }
       return STOP[id](then);
     }
 
@@ -487,7 +487,7 @@
     // The facts about a planet or a town were written before there were sides.
     const rows = (w, l) => { if (!is() || !peopled().includes(w)) return l; const id = of(w), n = id ? name(id) : 'Nobody', both = l.some(x => x[0] === 'Rule'); return l.filter(x => !(both && x[0] === 'Law') && !(x[0] === 'Landing' && x[1] === 'Not welcome')).map(([k, v]) => /^(Rule|Law|Owner)$/.test(k) ? [k, n] : [k, v]); };
     const facts = (w, l) => is() ? l.filter(x => !/^(Unaligned|Core law|Core garrison|Agents in port|Harvest Guild|Closed|No independents)$/.test(x) || of(w) === 'core' && /^Core/.test(x)) : l;
-    const chip = (w, flat) => { if (!is()) return ''; const id = of(w), o = was(w); return `<p class="sdline">${dot(id)}${id === 'you' ? 'It looks to you' : id ? flat ? `Held by ${nm(id)}` : `Held by <button class="ev" data-go="tp:sides|${id}">${nm(id)}</button>` : peopled().includes(w) ? 'It hasn\'t chosen a side' : 'Nobody lives here'}${o ? `. It used to be called ${raw(o)}` : ''}</p>`; };
+    const chip = (w, flat) => { if (!is()) return ''; const id = of(w), o = was(w); return `<p class="sdline">${dot(id)}${id === 'you' ? 'It looks to you' : id ? flat ? `Held by ${nm(id)}` : `Held by <button class="ev" data-go="tp:sides|${id}">${nm(id)}</button>` : peopled().includes(w) ? 'It hasn\'t chosen a side' : 'Nobody lives here'}${o ? `. It used to be called ${raw(o)}` : ''}</p>${(d => d ? `<p class="sdline sdhot">${flat ? d.txt : `<button class="ev" data-go="tp:sides|war">${d.txt}</button>`}</p>` : '')(HOOK.danger(w))}`; };
     const page = () => !is() ? '' : `<h4>Who holds what</h4>${bar()}${all5().map(id => `<p>${dot(id)}<button class="ev" data-go="tp:sides|${id}">${name(id)}</button>, ${pct(worlds(id).length)}</p>`).join('')}<p>${st().with ? `You're with ${nm(st().with)}.` : 'You don\'t belong to any side.'}</p>`;
     // What people say about it when they're called.
     const chat = id => { if (!is()) return []; const L = like('free'), w = st().with, n = worlds('free').length; return ({
@@ -502,7 +502,7 @@
       return [`Since the Core fell, the planets have been choosing sides: ${IDS.map(k => `${nm(k)} (${pct(worlds(k).length)}, led by ${bossName(k)}, from ${hall(k)} at ${at(seat(k))})`).join('; ')}.`, `The captain ${st().with ? `is with ${nm(st().with)}` : 'does not belong to any side'}.`, lead ? `You lead ${nm(lead)}. What your side thinks of the captain: ${LIKE(like(lead))}. ${((st().why[lead] || [])[0] || [])[0] ? `The last reason: ${st().why[lead][0][0]}.` : ''}` : o && o !== 'you' ? `You live on ${W(w)}, which is with ${nm(o)}.` : '', nms.length ? `Planets with new names: ${nms.join(', ')}.` : '', ...EXTRA.map(m => m.brief ? m.brief(id) : '')].filter(Boolean).join(' '); };
 
     /* ================================================================ what the other files ask */
-    const HOOK = { danger: () => null, busy: () => '', hide: () => null }; // war.js answers these
+    const HOOK = { danger: () => null, busy: () => '', hide: () => null, safe: () => false }; // war.js answers these
     const busy = id => { const k = is() && IDS.find(k => head(k) === id); return k ? `${S().res[id] ? S().res[id].name : bossName(k)} leads ${nm(k)}` : HOOK.busy(id) || ''; };
     const joinSide = (w, id) => { if (!is()) return false; const was1 = of(w); setOwn(w, id); if (IDS.includes(id)) warm(id, 1.5, `${W(w)} joined them`); if (IDS.includes(was1)) warm(was1, -2, `${W(w)} left them`); return true; };
     return { on: is, st, of, name: id => isFace(id) ? NPC[id.slice(3)][0] : name(id), the: nm, col, head, bossName, hall, seat, like, liked: LIKE, warm, danger: w => HOOK.danger(w), busy, join: joinSide, rename, canName, raw, was, worlds, str, fort: id => st().fort[id] || 1, kinds, KIND, towns, sector, own, setOwn, sign, gift, peopled, seats, HOOK, MORE, EXTRA, IDS, SIDE, NPC, HEAD, isFace, face, landed, plan, pins, moment, event, daily, page, sheet, plate, mark, chip, key, rows, facts, chat, brief, sync, filter, nameIt, later, pace, with: () => is() ? st().with : '',
