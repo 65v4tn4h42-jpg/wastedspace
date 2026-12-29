@@ -357,14 +357,17 @@ window.RimJobs = api => {
   /* ------------------------------------------------------------ what a job asks you to bring, and where to get it */
   // { g: [any one of these goods], n: units of 10 m³, also: [other goods that would do] } or null. Promises and town troubles say it themselves.
   // Another file can set j.want = { g: ['meds'], n: 1 } on its own job.
+  // Or j.wants, when it takes several different goods: [{ g: [any one of these], n: 1, name: 'something to ...', buy: [which of them to look for in shops], or: 'in words' }].
+  const multi = j => { const used = []; return j.wants.map(W => { const g = W.g.find(x => held(x) >= W.n && !used.includes(x)); if (g) used.push(g); return { ...W, got: g }; }); };
+  const lacking = j => multi(j).filter(W => !W.got).length;
   const FOODS = ['keepbread', 'redcorn', 'nightwheat', 'grain', 'patseed', 'riverox', 'longmilk', 'fattail', 'winterfruit', 'tellhoney'];
   function wants(j) {
-    if (['done', 'no'].includes(state(j))) return null; if (j.want) return j.want; if (j.c) return { g: [j.c.g], n: j.c.n };
+    if (['done', 'no'].includes(state(j))) return null; if (j.want) return j.want; if (j.wants) return j.wants[0]; if (j.c) return { g: [j.c.g], n: j.c.n };
     if (j.id.startsWith('tr-')) { const x = api.trouble(j.id.slice(3)); return x && { g: [x.g], n: 1, also: x.also }; }
     if (j.id === 'wv-war') return /mendleaf/i.test(j.status || '') ? { g: ['mendleaf'], n: 1 } : null;
     return j.id === 'sel-sleep' ? { g: FOODS, n: 2, name: 'food' } : null;
   }
-  const held = g => (S().hold[g] || 0) + (typeof S().cargo[g] === 'number' ? S().cargo[g] : 0), gn = g => g === 'arms' ? 'rifles' : gName(g), most = W => Math.max(...W.g.map(held));
+  const held = g => (S().hold[g] || 0) + (typeof S().cargo[g] === 'number' ? S().cargo[g] : 0), gn = g => ({ arms: 'rifles', kessit: 'raw kessit', seed: 'seed stock' })[g] || gName(g), most = W => Math.max(...W.g.map(held));
   // the nearest worlds that sell any of these, the cheapest town on each: { g, p, w, v (for 10 m³), h, f }
   function sellers(gs, n) {
     const by = {}; for (const g of gs) for (const [p, v] of api.sellers(g)) { const w = worldOf(p), o = by[w]; if (!o || v < o.v) by[w] = { g, p, w, v }; }
@@ -377,11 +380,13 @@ window.RimJobs = api => {
   }
   const srcList = (t, L) => L.length ? `<h5 class="jsh">${t}</h5><ul class="jsl">${L.join('')}</ul>` : '';
   const needTxt = W => `${M3(W.n)} m³ ${W.name || gn(W.g[0])}`;
-  const needChip = j => { const W = wants(j); if (!W) return ''; const ok = most(W) >= W.n; return `<span class="jneed ${ok ? 'ok' : ''}">${api.mini(W.g[0])}${ok ? 'You have the' : 'Needs'} ${needTxt(W)}</span>`; };
+  const needChip = j => { const W = wants(j); if (!W) return ''; if (j.wants) { const n = lacking(j); return `<span class="jneed ${n ? '' : 'ok'}">${n ? `Needs ${n} more thing${n > 1 ? 's' : ''}` : 'You have everything it needs'}</span>`; } const ok = most(W) >= W.n; return `<span class="jneed ${ok ? 'ok' : ''}">${api.mini(W.g[0])}${ok ? 'You have the' : 'Needs'} ${needTxt(W)}</span>`; };
   function sources(j, brief) { // brief: on the card of whoever asks, only the two nearest places and nothing to press
     if (state(j) === 'done') return '';
     if (j.id === 'cores') return srcList('Who buys them', api.buyers('cores').map(x => ({ g: 'cores', p: x.id, w: x.w, v: x.v, ...(x.w === base() ? { h: 0, f: 0, r: 0 } : trip(x.w)) })).sort((a, b) => a.h - b.h).slice(0, 3).map(o => srcRow(o, '', per(o.v))));
     if (j.id === 'lab-cure') return srcList('Where to look', api.leads().map(x => ({ g: x.g, p: x.p, w: worldOf(x.p), n: x.n, cr: x.cr })).map(o => ({ ...o, ...(o.w === base() ? { h: 0, f: 0, r: 0 } : trip(o.w)) })).sort((a, b) => a.h - b.h).slice(0, 4).map(o => srcRow(o, o.n, o.cr ? `about ${CUR}${o.cr}` : '')));
+    if (j.wants && wants(j)) return multi(j).map(W => W.got ? `<p class="jneed ok">${api.mini(W.got)}<span>✓ ${cap(W.name)}: your ${gn(W.got)}</span></p>`
+      : `<p class="jneed"><span>✗ ${cap(W.name)}: ${M3(W.n)} m³ of ${W.or}</span></p>` + (brief ? '' : `<ul class="jsl">${sellers(W.buy || W.g, 2).map(o => srcRow(o, cap(gn(o.g)), per(o.v))).join('')}</ul>`)).join('');
     const W = wants(j); if (!W) return ''; const got = most(W); if (got >= W.n) return `<p class="jneed ok">${api.mini(W.g[0])}You have the ${needTxt(W)} in the hold</p>`;
     const L = sellers(W.g, brief ? 2 : 3), top = `<p class="jneed">${api.mini(W.g[0])}Needs ${needTxt(W)}${got ? `. You have ${M3(got)} m³` : ''}</p>`, more = []; // other goods that would do: the nearest place for each of the two easiest to reach
     if (W.also && !brief) { const mine = W.also.filter(g => held(g) >= W.n); if (mine.length) more.push(`<p class="jneed ok">${api.mini(mine[0])}Your ${gn(mine[0])} would also work</p>`); more.push(srcList(L.length ? 'These would also work' : 'These would work', W.also.filter(g => !mine.includes(g)).map(g => sellers([g], 1)[0]).filter(Boolean).sort((a, b) => a.h - b.h || a.v - b.v).slice(0, 2).map(o => srcRow(o, cap(gn(o.g)), per(o.v))))); }
@@ -569,6 +574,6 @@ window.RimJobs = api => {
     const L = [...S().msgs.map((m, i) => ({ t: m.t, m, i })), ...S().travel.map((e, i) => ({ t: e.t, e, i }))].sort((a, b) => b.t - a.t || (a.m && b.m || a.e && b.e ? b.i - a.i : a.m ? -1 : 1)).slice(0, 140); let d = null;
     return L.map(x => { const n = day(x.t), h = n !== d ? `<p class="fd">Day ${d = n}</p>` : ''; return h + (x.m ? `<div class="fm ${x.m.prod ? 'fcore ' : ''}${x.m.read ? '' : 'unread'}" data-go="msg:${x.i}" tabindex="0"><span class="fh">${hh(x.t)}</span>${mark(x.m)}<span><b>${x.m.from}</b><span class="fx">${x.m.txt}</span></span></div>` : `<div class="fv"><span class="fh">${hh(x.t)}</span>${mark(x.e)}<span>${x.e.x}</span></div>`); }).join('');
   }
-  return { course, stopAt, waiting, marks, mark, kindOf, task, tabOf, tasks, wants, sources, sellers, panel, offer, dueLine, fly, item1: item, holo, locate, contact, clientOf, questions, count, hue, chip, tick, list, detail, feed, find, state, threat, cost, read, act, unread, active, here, at, run, plan, tail, add, complex, simple, take, st, TPL, COMPLEX, RUN, sync, route,
+  return { course, stopAt, waiting, marks, mark, kindOf, task, tabOf, tasks, wants, lacking, near: ps => ps.map(p => ({ p, ...(worldOf(p) === base() ? { h: 0 } : trip(worldOf(p))) })).sort((a, b) => a.h - b.h)[0], sources, sellers, panel, offer, dueLine, fly, item1: item, holo, locate, contact, clientOf, questions, count, hue, chip, tick, list, detail, feed, find, state, threat, cost, read, act, unread, active, here, at, run, plan, tail, add, complex, simple, take, st, TPL, COMPLEX, RUN, sync, route,
     label: p => { const x = here(p); return x ? x[1].a : 'Job'; }, badge: p => S().jobs.filter(j => at(j, p)).map(j => `<span class="badge job">${chip(j)}Job: ${j.short}</span>`).join('') };
 };
