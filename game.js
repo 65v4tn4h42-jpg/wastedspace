@@ -232,6 +232,7 @@ let BR = null; // the working lights and screens of the bridge, see bridge.js
 let LIFE = null; // the crew as people: wants, ties, offers, profiles, see crew.js
 let ARC = null; // the main arc, what Ines is carrying, see arc.js
 let FALL = null, RETURN = null; // how it all ends and what comes after, see fall.js and return.js
+let EXPO = null, LAW = null; // who knows what the Core did, and what the Core does about it, see expose.js and law.js
 let SPHERE = null; // the living world in the Driftless, see sphere.js
 const newWorld = () => SPHERE && SPHERE.size() > 0;
 let BEYOND = null; // the lost towns, and the settlers the Core sends into the Driftless, see beyond.js
@@ -938,13 +939,13 @@ function logDetail(d) {
   if (d.type === 'truth') {
     const got = (S.truth || []).filter(k => !TRUTH[k].m), far = (S.truth || []).filter(k => TRUTH[k].m);
     if (d.id === 'driftless') return back + sec('The Driftless') + `<button class="beltpic" data-go="belt:" aria-label="See the Driftless on the map"><img ${SPHERE && SPHERE.over() ? 'style="filter:saturate(.3) brightness(.65)"' : ''} src="art/${beltOpen() ? 'belt-open' : 'belt'}-strip.jpg" alt=""></button>` + heldLine() + (BEYOND ? BEYOND.line() : '') + (SPHERE ? SPHERE.page() : '') + (FALL ? FALL.page() + RETURN.page() : '') + (S.belt && S.belt.end ? `<p>${BELT_END[S.belt.end][1]}</p>` : '') + far.map(k => `<p>${proofMark(k)} ${TRUTH[k].t}. <span class="mute">${TRUTH[k].w}</span></p>`).join('') + `<p class="mute">${DRIFT_N - far.length ? DRIFT_N - far.length + ' more pieces to find, in the places where the strange goods come from.' : 'You know all of it now.'}</p>`;
-    return back + sec('What the Core hid') + got.map(k => `<p>${proofMark(k)} ${TRUTH[k].t} <span class="mute">${TRUTH[k].w}</span></p>`).join('') +
+    return back + EXPO.page() + LAW.page() + sec('What the Core hid') + got.map(k => `<p>${proofMark(k)} ${TRUTH[k].t} <span class="mute">${TRUTH[k].w}</span></p>`).join('') +
       `<p class="mute">${TRUTH_N - got.length} more pieces to find, on other worlds and from your crew.</p>` +
-      (S.seen.told ? `<p class="${S.seen.told === 'rim' ? '' : 'warn'}">${S.seen.told === 'rim' ? 'You told the rim, on every Core channel.' : 'The Core paid you to keep quiet.'}</p>` : proven() && !(FALL && FALL.fallen()) ? '<p class="warn">You have enough to prove it. The dish on Hollin can broadcast on Core channels. The Core would also pay you to keep quiet.</p>' : '');
+      (S.seen.told ? `<p class="${S.seen.told === 'rim' ? '' : 'warn'}">${S.seen.told === 'rim' ? 'You told the rim, on every Core channel.' : 'The Core paid you to keep quiet. The dish on Hollin still works.'}</p>` : proven() && !(FALL && FALL.fallen()) ? '<p class="warn">You have enough to prove it. The dish on Hollin can broadcast on Core channels. The Core would also pay you to keep quiet.</p>' : '');
   }
   if (d.type === 'planet' && d.id && d.id !== 'reach') {
     const W2 = WORLDS[d.id];
-    return back + sec(W2.name) + TRUST.planet(d.id) + W2.rows.map(([k, v]) => row(k, v)).join('') + `<p>${W2.about}</p>` + (W2.covert && S.seen['cov_' + d.id] ? `<p class="warn">◈ Hidden: ${W2.covert}</p>` : '') + sec(W2.towns.length > 1 ? 'Settlements' : 'Settlement') + W2.towns.map(k => `<p>▸ ${A('place:' + k, PLACES[k].name)}</p>`).join('') + `<p>${A('map:' + d.id, 'Show on the star map ▸')}</p>`;
+    return back + sec(W2.name) + TRUST.planet(d.id) + (EXPO.flag(d.id) ? `<p>${EXPO.flag(d.id)}.</p>` : '') + W2.rows.map(([k, v]) => row(k, v)).join('') + `<p>${W2.about}</p>` + (W2.covert && S.seen['cov_' + d.id] ? `<p class="warn">◈ Hidden: ${W2.covert}</p>` : '') + sec(W2.towns.length > 1 ? 'Settlements' : 'Settlement') + W2.towns.map(k => `<p>▸ ${A('place:' + k, PLACES[k].name)}</p>`).join('') + `<p>${A('map:' + d.id, 'Show on the star map ▸')}</p>`;
   }
   if (d.type === 'planet') {
     return back + sec("Calder's Reach") + PLANET_ROWS.map(([k, v]) => row(k, v)).join('') +
@@ -1420,7 +1421,7 @@ function renderHelm() {
   const why = busy ? DANGER.trouble() : land ? 'Lift off first' : S.phase === 'ended' ? 'The run is over' : !to && !f ? 'No destination. Pick a world on the star map' : !fuelOk ? courseState(to)[1] : f ? (f.hold ? 'Burn again' : 'Hold the burn') : `Burn for ${WORLDS[to].name}`;
   if (aimed && aimed !== to) aimed = null; h.className = st + (aimed && st === 'ready' && !f ? ' aim' : '');
   h.innerHTML = `<div class="scanrow"><button id="hGo" class="scan ${scanning ? 'read' : ''}" aria-disabled="${st === 'none' || st === 'dead'}" aria-label="${why}" title="${why}"><span class="glass">${PRINT}<i></i></span></button><b class="slab">${lab}</b><b class="slab chart">Star<br>map</b><button id="hMap" class="scan ${charting ? 'read' : ''} ${st === 'none' && orbit && !to ? 'pickme' : ''}" aria-label="Star map" title="Star map"><span class="glass">${PRINT}<i></i></span></button></div>
-    <div class="hb">${btn('hLand', -1, 'Land', orbit && !land)}${land ? btn('hUp', 1, 'Lift off', 1) : btn('hOut', 1, 'Leave the system. Ends the run', orbit)}</div>`;
+    <div class="hb">${btn('hLand', -1, 'Land', orbit && !land)}${land ? btn('hUp', 1, 'Lift off', 1) : btn('hOut', 1, 'Leave this star. Opens the sector map', orbit)}</div>`;
   $('#hGo').onclick = () => {
     if (scanning) return; if (!fuelOk && canLeave() && INV.helps(to)) { snd.click(); clearHolos(); if (!cardOpen) INV.short(to); return; } if (st === 'none' || st === 'dead') { snd.click(); return alert(why, 3500); } if (st === 'ready') { clearHolos(); if (cardOpen) return; }
     if (f) { snd.click(); return holdBurn(); }
@@ -1430,17 +1431,10 @@ function renderHelm() {
   if ($('#hUp')) $('#hUp').onclick = takeOff;
   const gt = $('#goTown'); gt.hidden = !land; if (land && gt.dataset.p !== S.place) { gt.dataset.p = S.place; gt.innerHTML = `<i>◂</i><span>Back to ${PLACES[S.place].name}</span>`; } gt.onclick = () => goOut();
   if ($('#hLand')) $('#hLand').onclick = () => { if (canLeave()) openMap('planet'); };
-  if ($('#hOut')) $('#hOut').onclick = () => { if (canLeave()) leaveCard(); };
+  if ($('#hOut')) $('#hOut').onclick = () => { if (canLeave()) openMap(secOf(sysOf(S.world))); };
 }
 const burnSafe = to => DANGER.notReady(() => startBurn(to)) || startBurn(to); // a leak or a broken part is named once before every burn
 function burnNow() { const to = courseTo(); if (S.phase === 'space') return burnSafe(); if (to && courseState(to)[0] && !INV.late(to)) burnSafe(to); }
-function leaveCard() {
-  const fuelCost = Math.round((3 + cargoT() * .4) * fuelMul()), open = openJobs().filter(j => j.id !== 'cores' && j.id !== 'sample');
-  card({ html: `<p class="q">Leave the ${sysName(S.world)} system? <em>This ends the run.</em></p>${open.length ? `<p class="outcome">Still open: ${open.map(j => j.short).join(', ')}</p>` : ''}`, close: true, opts: [
-    { t: 'Burn out', sub: `${LEG.out} h · about ${fuelCost} m³ of fuel`, icon: 'fuel', fn: () => { const go = () => { S.phase = 'depart'; startBurn(); }; DANGER.notReady(go) || go(); } },
-    { t: 'Stay', fn: () => {} },
-  ] });
-}
 let alertTimer = 0;
 function alert(txt, ms = 6000) {
   txt = CW.low(txt); if (S && (!notes[0] || notes[0].x !== txt)) notes = [{ t: S.t, x: txt }, ...notes].slice(0, 20);
@@ -1813,7 +1807,7 @@ function worldPanel(w) {
     </div>`;
   }).join('');
   const [ok, lab] = courseState(w);
-  return `<h3>${W2.name}</h3><p class="sub">${W2.sub}</p><p class="facts">${chips}</p>${BT.row(w)}
+  return `<h3>${W2.name}</h3><p class="sub">${W2.sub}</p><p class="facts">${chips}</p>${EXPO.flag(w) ? `<p class="free">${EXPO.flag(w)}</p>` : ''}${BT.row(w)}
     ${W2.covert && S.seen['cov_' + w] ? `<p class="covert">◈ ${W2.covert}</p>` : ''}
     ${conds ? `<ul class="conds">${conds}</ul>` : ''}${S.world !== w && !mapTown ? `<p style="margin:12px 0"><button class="go" data-course ${ok ? '' : 'disabled'}>${lab}</button></p>` : ''}
     <p class="sub" style="margin:14px 0 0">${W2.towns.length > 1 ? 'Settlements' : 'One settlement'}</p>${tiles}
@@ -1840,6 +1834,8 @@ function face(id, o = {}) {
   if (WEAVE && WEAVE.isFace(id)) return WEAVE.face(id, o);
   if (BEYOND && BEYOND.isFace(id)) return BEYOND.face(id, o);
   if (SPHERE && SPHERE.isFace(id)) return SPHERE.face(id, o);
+  if (EXPO && EXPO.isFace(id)) return EXPO.face(id, o);
+  if (LAW && LAW.isFace(id)) return LAW.face(id, o);
   if (FALL && FALL.isFace(id)) return FALL.face(id, o);
   if (RETURN && RETURN.isFace(id)) return RETURN.face(id, o);
   if (CREW[id]) return `<div class="face ${o.sm ? 'sm' : ''} ${o.off ? 'off' : ''} ${PORTRAIT.has(id) ? 'pic' : ''}" style="--c:${moodCol(id)};--p:${id === 'C' ? 100 : S.crew[id].c};${pic(id)}" title="${CREW[id].name}">${PORTRAIT.has(id) ? '' : id}</div>`;
@@ -2016,7 +2012,7 @@ function partCard(k) {
 function refresh() {
   fitParty();
   CONTACTS.tick(); BOARD.tick();
-  LIFE.daily(); ARC.daily(); BT.daily(); NEEDS.daily(); QUARTERS.tick(); MATES.daily(); PODS.daily(); SELV.daily(); WINF.daily(); SOLAR.daily(); WEAVE.daily(); BEYOND.daily(); SPHERE.daily(); FALL.daily(); RETURN.daily(); JUMP.daily(); VOYAGE.daily(); SOLVE.daily(); if (!FALL.down()) PROD.daily(); TRADE.daily(); TRUST.daily(); YARD.tick(); FLEET.daily();
+  LIFE.daily(); ARC.daily(); BT.daily(); NEEDS.daily(); QUARTERS.tick(); MATES.daily(); PODS.daily(); SELV.daily(); WINF.daily(); SOLAR.daily(); WEAVE.daily(); BEYOND.daily(); SPHERE.daily(); FALL.daily(); RETURN.daily(); EXPO.daily(); LAW.daily(); JUMP.daily(); VOYAGE.daily(); SOLVE.daily(); if (!FALL.down()) PROD.daily(); TRADE.daily(); TRUST.daily(); YARD.tick(); FLEET.daily();
   renderHelm();
   if (!FALL.unheard()) BLOOD.daily(); LAB.daily(); DANGER.tick(); if (S.fire || S.stranded) alert(S.fire ? DANGER.trouble().replace('Fire in the', 'Fire ·') : `${DANGER.trouble()} · stranded`, 0);
   else if (/Fire ·|· stranded/.test($('#banner .al').textContent)) $('#banner').classList.remove('on');
@@ -2132,7 +2128,7 @@ function startBurn(to) {
   } else {
     at(1, (S.cargo.serum || S.pass) && !S.seen.sched ? 'patrol' : pool[0]); at(2, 'msg:news'); at(2, 'fail'); if (roll(50)) at(3, pool[1]);
   }
-  DANGER.plan(at, leg, total); INV.plan(at, leg, total); CONTACTS.plan(at, leg, total); BOARD.plan(at, leg, total); if (BLOOD.clearI()) ARC.plan(at, leg, total); BR.plan(at, Object.values(plan).flat().includes('patrol'), isGen(to || 'reach') ? 'far' : leg, total);
+  DANGER.plan(at, leg, total); INV.plan(at, leg, total); CONTACTS.plan(at, leg, total); BOARD.plan(at, leg, total); if (BLOOD.clearI()) ARC.plan(at, leg, total); BR.plan(at, Object.values(plan).flat().includes('patrol'), isGen(to || 'reach') ? 'far' : leg, total); EXPO.lane(plan, to || S.world); LAW.plan(at, leg, total, to);
   const jump = leg === 'hop' && sysOf(to) !== sysOf(S.world);
   S.flight = { jump, step: jump ? Math.max(1, Math.round(tripDays(S.world, to) * 24 / total)) : 1, mul: jump ? 2 * YARD.warp() : leg === 'hop' ? hopLong(to) / total : 1, leg, total, h: 0, acc: 0, fuelAcc: 0, plan, queue: [], missed: 0, hold: false, from: S.world, to };
   travel(leg === 'in' ? "Burn for Calder's Reach" : leg === 'hop' ? `Burn from ${WORLDS[S.world].name} for ${WORLDS[to].name}` : `Burn out of the ${sysName(S.world)} system`);
@@ -2168,10 +2164,10 @@ function arriveLeg() {
     quickHold(); INV.arrived(); if (f.leg === 'hop') FLEET.arrived(f.jump);
     if (S.parts.coolant < 50 && roll((100 - S.parts.coolant) * PARTS.coolant.w)) return evFire(askJory);
     if (crewBeat()) return;
-    if (S.seen.jory && HUSH.by(() => HUSH.feedCard() || !FALL.unheard() && BLOOD.moment() || LAB.moment() || BLOOD.clearI() && ARC.moment() || JUMP.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || SELV.moment() || WINF.moment() || SOLAR.moment() || WEAVE.moment() || BEYOND.moment() || SPHERE.moment() || FALL.moment() || RETURN.moment() || MATES.moment() || FLEET.moment()) && cardOpen) return;
+    if (S.seen.jory && HUSH.by(() => LAW.moment() || HUSH.feedCard() || !FALL.unheard() && BLOOD.moment() || LAB.moment() || BLOOD.clearI() && ARC.moment() || JUMP.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || SELV.moment() || WINF.moment() || SOLAR.moment() || WEAVE.moment() || BEYOND.moment() || SPHERE.moment() || FALL.moment() || RETURN.moment() || EXPO.moment() || MATES.moment() || FLEET.moment()) && cardOpen) return;
     return askJory();
   }
-  refresh(); endRun();
+  S.phase = 'orbit'; travel(`Turned back to ${WORLDS[S.world].name}`); refresh(); // only an older save can still be on its way out of the system
 }
 // What the radio brings in mid-flight. Nothing reaches you while you run dark.
 const RADIO = {
@@ -2208,7 +2204,7 @@ function evPatrol() {
   card({ who: ['S'], name: 'Core Agents cutter', line: 1, sub: S.dark ? `${BR.seen()}. Your ID is off` : 'Hailing on the open band', q: `"Freighter, cut your burn and stand by for inspection."${hot.length ? ` <em>${(l => `${l.hot[0]}, ${HOLDS.inside(l.at.find(h => !h.hid) || l.at[0])}`)(bare || hot[0])}.</em>` : ''}`,
     prob: { k: 'patrol', once: 1, win: r => { travel(`Got past a Core cutter: ${r.title.toLowerCase()}`); }, lose: () => { S.shipDesig = 'Flagged for review'; note('Ship: Flagged', 'n'); hours(2); travel('A trick failed on a Core cutter. File flagged'); return 'They take our number, and two hours.'; } },
     opts: [
-      ...INV.patrolOpts(() => board()), ...YARD.patrolOpts(),
+      ...INV.patrolOpts(() => board()), ...YARD.patrolOpts(), ...EXPO.patrolOpts(),
       { t: 'Let them board', sub: INV.armed() ? INV.has('hood') ? 'The clamp gun is loaded, under its hood' : 'The clamp gun is loaded' : S.pass ? 'Pim hides behind the galley panel' : PODS.hides() ? PODS.hides() : bare ? 'Contraband in plain sight' : hot.length ? 'Hope they don\'t find the hiding place' : (flagged ? 'Your file is already flagged' : 'Papers are clean'), fn: board = past => { // past: they have already looked at the gun and seen nothing
         if (past !== 1) hours(2);
         if (INV.armed() && past !== 1) return INV.slips() ? INV.hidden(() => board(1)) : INV.caught(); if (YARD.caught() || PODS.caught()) return;
@@ -2319,7 +2315,7 @@ function descend(dest, pick) {
   aboard = null; S.party = ['C', ...pick]; S.place = dest; S.phase = 'planet'; hours(2); fuel(-2);
   if (S.seen.promiseJ && !S.seen.promiseChecked) { S.seen.promiseChecked = 1; if (!pick.includes('J')) mood('J', -15); }
   if (pick.includes('J') && !S.seen.jDown) { S.seen.jDown = 1; mood('J', 6); }
-  travel(`${isGen(worldOf(dest)) ? 'Set the ship down at' : 'Shuttle down to'} ${PLACES[dest].name} with ${pick.map(crewName).join(' and ')}`); LIFE.landed(dest, S.party.filter(i => CREW[i]));
+  travel(`${isGen(worldOf(dest)) ? 'Set the ship down at' : 'Shuttle down to'} ${PLACES[dest].name} with ${pick.map(crewName).join(' and ')}`); LIFE.landed(dest, S.party.filter(i => CREW[i])); EXPO.landed(dest);
   ledger = [];
   fadeTo(async () => { await showScene(dest); setView('scene'); snd.land(settling()); closeCard(); refresh(); touchDown(dest); });
 }
@@ -2327,7 +2323,7 @@ function descend(dest, pick) {
 const settling = () => !!L.ship && L.ship.t < 1;
 function touchDown(dest) { if (!settling()) return HUSH.by(() => scene('pad', arrive)); setTimeout(() => { if (S.place === dest && !cardOpen) { HUSH.by(() => scene('pad', arrive)); refresh(); } }, 3300); }
 function hop(dest) {
-  ledger = []; hours(1); fuel(-1); ledger = []; S.place = dest; travel(`${isGen(worldOf(dest)) ? 'Flew the ship to' : 'Shuttle hop to'} ${PLACES[dest].name}`);
+  ledger = []; hours(1); fuel(-1); ledger = []; S.place = dest; travel(`${isGen(worldOf(dest)) ? 'Flew the ship to' : 'Shuttle hop to'} ${PLACES[dest].name}`); EXPO.landed(dest);
   fadeTo(async () => { await showScene(dest); snd.land(settling()); closeCard(); refresh(); touchDown(dest); });
 }
 function canLeave() { return !cardOpen || !!cardOpen.querySelector('.x:not(.fold)'); }
@@ -2336,7 +2332,7 @@ function liftOff() {
   ledger = []; hours(1); fuel(-2); ledger = [];
   if (L.ship) L.ship.up = .01; snd.lift(); travel(`${isGen(worldOf(S.place)) ? 'Lifted off from' : 'Shuttle back up from'} ${PLACES[S.place].name}`);
   S.party = ['C']; S.place = null; S.phase = 'orbit'; aboard = null;
-  fadeTo(async () => { setView('bridge'); refresh(); if (S.job.end && !S.seen.doneHint) { S.seen.doneHint = 1; alert('Job done · Leave burns out, or pick a world on the map'); } if (!cardOpen) HUSH.by(() => HUSH.feedCard() || ARC.moment() || LAB.moment() || JUMP.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || SELV.moment() || WINF.moment() || SOLAR.moment() || WEAVE.moment() || BEYOND.moment() || SPHERE.moment() || FALL.moment() || RETURN.moment() || MATES.moment()); });
+  fadeTo(async () => { setView('bridge'); refresh(); if (S.job.end && !S.seen.doneHint) { S.seen.doneHint = 1; alert('Job done · Pick a world on the star map'); } if (!cardOpen) HUSH.by(() => LAW.moment() || HUSH.feedCard() || ARC.moment() || LAB.moment() || JUMP.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || SELV.moment() || WINF.moment() || SOLAR.moment() || WEAVE.moment() || BEYOND.moment() || SPHERE.moment() || FALL.moment() || RETURN.moment() || EXPO.moment() || MATES.moment()); });
 }
 
 // Places you can walk to, pinned on the painting itself. Every open town has one market; MK names the building it is in.
@@ -2616,8 +2612,8 @@ function kesh() {
 function dish() {
   meet('fen', 'Runs the old listening dish');
   if (!S.seen.keshTrust) return seenCard('"Mother says I can\'t let strangers in here."', 'fen');
-  if (S.seen.dish && proven() && !S.seen.told && !(FALL && FALL.fallen())) return card({ who: [{ id: 'fen' }], name: 'Fen', q: `"You've got ${known()} pieces of the story now. <em>The dish could send them out on every Core channel at once.</em> But they'll know it was you."`, opts: [
-    { t: 'Broadcast it all', re: { S: 1, I: 1, J: 1 }, fn: () => { S.seen.told = 'rim'; S.shipDesig = 'Wanted by the Core'; ['S', 'I', 'J'].forEach(i => mood(i, 12)); att('kesh', 2); att('fen', 2); good('deep', 2); travel('Broadcast the Gleaner program on every Core channel'); news('Every Core command channel carried the same broadcast: <em>the Gleaner program</em>. The rim is listening.');
+  if (S.seen.dish && proven() && S.seen.told !== 'rim' && !(FALL && FALL.fallen())) return card({ who: [{ id: 'fen' }], name: 'Fen', q: `${S.seen.told ? '"I know that the Core paid you to keep quiet," says Fen. "Everybody knows. It doesn\'t have to stay like that." ' : ''}"You've got ${known()} pieces of the story now. <em>The dish could send them out on every Core channel at once.</em> But they'll know it was you."`, opts: [
+    { t: 'Broadcast it all', re: { S: 1, I: 1, J: 1 }, fn: () => { S.seen.told = 'rim'; S.shipDesig = 'Wanted by the Core'; LAW.heat(25, 'The broadcast from Hollin'); ['S', 'I', 'J'].forEach(i => mood(i, 12)); att('kesh', 2); att('fen', 2); good('deep', 2); travel('Broadcast the Gleaner program on every Core channel'); news('Every Core command channel carried the same broadcast: <em>the Gleaner program</em>. The rim is listening.');
       outcome({ who: [{ id: 'fen' }], name: 'Fen', txt: 'You tell them everything you know, on every channel the Core has. It takes forty seconds. <em>Then everyone in the room starts cheering.</em>', then: hub }); } },
     { t: 'Not yet', fn: hub },
   ] });
@@ -2707,6 +2703,7 @@ const farHerd = () => S.seen.herd ? seenCard('The far pens are still empty.') : 
 ] });
 // Hob: Seam Seven, a Core quickiron mine behind a salt company's name
 function hobLand() {
+  if (EXPO.isLeft('hob')) { travel('Landed at Seam Seven on Hob. The gate is open'); return hub(); }
   uncover('hob'); learn('kwall'); meet('quill', 'Runs Seam Seven for the Core. Says it is a salt mine');
   const flagged = /Flagged|Forged|Wanted/.test(S.shipDesig);
   if (!flagged) { travel('Landed at Seam Seven on Hob. It is no salt mine'); return outcome({ who: [{ id: 'quill' }], name: 'Overseer Ada Quill', txt: 'Core guards are waiting on the landing pad. There\'s a deep pit with gold kessit walls round it. "We\'re the salt company," she says, and smiles. <em>"You can trade here. But if you tell anyone what you saw, you won\'t be leaving again."</em>', then: hub }); }
@@ -2736,7 +2733,7 @@ Object.assign(GROUND, {
   nine: [{ t: MK('Gas bay'), x: 760, y: 420, fn: gasBay }, { t: 'The scoop', x: 900, y: 620, hotIf: () => !S.seen.scoop, fn: scoop }, { t: 'Lower deck', x: 1180, y: 520, hotIf: () => !S.seen.deck, fn: lowerDeck }],
   ringhold: [{ t: MK('Ice yard'), x: 500, y: 640, fn: iceYard }, { t: 'Ma Ostry', x: 300, y: 520, hotIf: () => !S.seen.feud, fn: feud }, { t: 'Drifting wrecks', x: 1300, y: 760, hotIf: () => !S.seen.drift, fn: drift }],
   kelp: [{ t: MK('Rendering raft'), x: 700, y: 560, fn: oilRaft }, { t: 'Calving pens', x: 960, y: 760, hotIf: () => !S.seen.pens, fn: pens }, { t: 'The far herd', x: 1300, y: 900, hotIf: () => !S.seen.herd, fn: farHerd }],
-  seam7: [{ t: 'Overseer Quill', x: 1390, y: 470, fn: quill }, { t: 'Convict barracks', x: 400, y: 640, hotIf: () => !S.seen.rusk, fn: convicts }, { t: 'The kessit wall', x: 848, y: 560, hotIf: () => !S.seen.kwallS, fn: kWall }],
+  seam7: [{ t: 'Overseer Quill', x: 1390, y: 470, show: () => !EXPO.isLeft('hob'), fn: quill }, { t: 'Convict barracks', x: 400, y: 640, show: () => !EXPO.isLeft('hob'), hotIf: () => !S.seen.rusk, fn: convicts }, { t: 'The kessit wall', x: 848, y: 560, hotIf: () => !S.seen.kwallS, fn: kWall }],
 });
 Object.assign(PLACE_INFO, {
   nine: { mood: () => 'Busy and cheerful', rows: [['Sells', 'Fuel 4.5 cr/m³, brightgas 30 cr/m³'], ['Buyers', 'Port Ashby 110 cr/m³']], about: 'A platform on a mile of pipe in Aster\'s upper clouds. There\'s nothing below it but cloud, and the pressure down there would crush the shuttle.' },
@@ -2898,7 +2895,7 @@ Object.assign(GROUND, {
   orrin: [{ t: MK('Mill workshop'), x: 420, y: 560, fn: workshop }, { t: 'The ferry', x: 1150, y: 780, hotIf: () => !S.seen.ferry, fn: ferry }],
   lantern: [{ t: MK('Fish market'), x: 300, y: 600, fn: lanternMarket }, { t: "Teo's boat", x: 880, y: 800, hotIf: () => !S.seen.frigate || (job('sample') && !job('sample').done), fn: teo }, { t: 'Sea caves', x: 1450, y: 640, hotIf: () => !S.seen.caves, fn: caves }],
   copse: [{ t: 'Market', x: 900, y: 860, fn: smallMarket('') }, { t: 'Old orchard', x: 480, y: 760, hotIf: () => !S.seen.bunkerDone, fn: orchard }, { t: 'East wood', x: 1320, y: 620, hotIf: () => !S.seen.lights, fn: eastWood }],
-  deep: [{ t: MK('Common stores'), x: 700, y: 820, fn: smallMarket('Common stores') }, { t: 'Mother Kesh', x: 520, y: 660, hotIf: () => !S.seen.keshTrust || S.pass || S.cargo.seed || S.cargo.arms, fn: kesh }, { t: 'Listening dish', x: 1150, y: 430, hotIf: () => S.seen.keshTrust && (!S.seen.dish || (known() >= PROOF && !S.seen.told)), fn: dish }, { t: 'The ice field', x: 1380, y: 860, hotIf: () => S.seen.frigate && !S.seen.frT, fn: iceField }],
+  deep: [{ t: MK('Common stores'), x: 700, y: 820, fn: smallMarket('Common stores') }, { t: 'Mother Kesh', x: 520, y: 660, hotIf: () => !S.seen.keshTrust || S.pass || S.cargo.seed || S.cargo.arms, fn: kesh }, { t: 'Listening dish', x: 1150, y: 430, hotIf: () => S.seen.keshTrust && (!S.seen.dish || (proven() && S.seen.told !== 'rim' && !FALL.fallen())), fn: dish }, { t: 'The ice field', x: 1380, y: 860, hotIf: () => S.seen.frigate && !S.seen.frT, fn: iceField }],
 });
 Object.assign(PLACE_INFO, {
   ashby: { mood: () => FALL.down() ? 'Loud. Nobody is watching, and nobody is used to it' : 'Orderly. The Core watches everyone', get rows() { return [['Fuel', '10 cr/m³'], ['Parts', '200 cr a crate'], ['Law', FALL.down() ? 'Whoever is there' : 'Core Agents']]; }, get about() { return FALL.down() ? 'Brannock\'s spaceport. It has glass towers, and streets that used to be clean. There are still cameras on every corner. People wave at them.' : this.core; }, core: 'Brannock\'s spaceport. It has glass towers and clean streets, and the Core Agents photograph everyone who comes in.' },
@@ -2914,7 +2911,7 @@ Object.assign(PLACE_INFO, {
 // crew.js says who and what else is here. This finds each of them a clear spot on the painting.
 function lifePins(spots) {
   const sc = isGen(worldOf(S.place)) ? genScene(S.place) : { ship: { x: -2000, y: -2000 }, spots: [] }, all = [...sc.spots, ...(GROUND[S.place] || []).map(s => [s.x, s.y])];
-  return [...LIFE.pins(S.place), ...ARC.pins(S.place), ...GALLEY.pins(S.place), ...MATES.pins(S.place), ...PODS.pins(S.place), ...SELV.pins(S.place), ...WINF.pins(S.place), ...SOLAR.pins(S.place), ...WEAVE.pins(S.place), ...BEYOND.pins(S.place), ...SPHERE.pins(S.place), ...FALL.pins(S.place), ...RETURN.pins(S.place), ...LAB.pins(S.place), ...JUMP.pins(S.place), ...TRUST.pins(S.place)].map(p => { const [x, y] = freePin({ ship: sc.ship, spots: all }); all.push([x, y]); return { ...p, x, y }; });
+  return [...LIFE.pins(S.place), ...ARC.pins(S.place), ...GALLEY.pins(S.place), ...MATES.pins(S.place), ...PODS.pins(S.place), ...SELV.pins(S.place), ...WINF.pins(S.place), ...SOLAR.pins(S.place), ...WEAVE.pins(S.place), ...BEYOND.pins(S.place), ...SPHERE.pins(S.place), ...FALL.pins(S.place), ...RETURN.pins(S.place), ...EXPO.pins(S.place), ...LAW.pins(S.place), ...LAB.pins(S.place), ...JUMP.pins(S.place), ...TRUST.pins(S.place)].map(p => { const [x, y] = freePin({ ship: sc.ship, spots: all }); all.push([x, y]); return { ...p, x, y }; });
 }
 // solve.js: a pin for whatever is wrong in this town
 function solvePins(spots) {
@@ -2951,7 +2948,7 @@ function renderScene() {
   $('#sJobs').onclick = openTownJobs;
   $('#sLift').onclick = takeOff;
   if ($('#sSerum')) $('#sSerum').onclick = () => { if (canLeave()) decide(); };
-  const spots = (GROUND[S.place] || []).filter(s => !s.show || s.show()); spots.push(...lifePins(spots)); spots.push(...solvePins(spots));
+  const spots = (GROUND[S.place] || []).filter(s => (!s.show || s.show()) && !EXPO.away(s.t)); spots.push(...lifePins(spots)); spots.push(...solvePins(spots));
   for (const a of asideHere()) { // what you put aside waits under its own pin, or a new one
     const p = spots.find(s => s.t === a.src); if (p) { Object.assign(spots[spots.indexOf(p)] = { x: p.x, y: p.y, t: p.t }, { hotIf: () => true, fn: () => bringBack(a) }); continue; }
     const [x, y] = freePin({ ship: isGen(worldOf(S.place)) ? genScene(S.place).ship : { x: -2000, y: -2000 }, spots: spots.map(s => [s.x, s.y]) }); spots.unshift({ t: a.t, x, y, hotIf: () => true, fn: () => bringBack(a) });
@@ -3703,7 +3700,7 @@ let notice = null;
 // Puts a game on the screen: at the start, or when a save is loaded. False if it breaks.
 function enter(s) {
   try {
-    S = s; aboard = null; feedOn = ''; notes = []; CAPT.wear(); aside = []; shopBack = null; if (S.phase === 'ended' && ARC && ARC.wake()) S.score = null; for (const k of Object.values(s.later || {}).flat()) delete s.seen[k]; delete s.later; // scenes put aside and never finished play again
+    S = s; aboard = null; feedOn = ''; notes = []; CAPT.wear(); aside = []; shopBack = null; if (S.phase === 'ended') { if (!(ARC && ARC.wake()) && S.phase === 'ended') { S.phase = 'orbit'; S.place = null; S.flight = null; } S.score = null; } // a run doesn't end by flying away any more for (const k of Object.values(s.later || {}).flat()) delete s.seen[k]; delete s.later; // scenes put aside and never finished play again
     tradeCache = null; ledger = []; lastSide = 'JOBS'; if (bigLog) toggleBig(); closeCard(); if (mapLevel) { setView('bridge'); mapLevel = null; $('#mapPanel').innerHTML = ''; $('#mapPins').innerHTML = ''; }
     clearTimeout(alertTimer); $('#banner').classList.remove('on'); snd.level();
     HOLDS.sync();
@@ -3711,7 +3708,7 @@ function enter(s) {
     refresh(); if (inBelt()) openMap('driftless');
     if (!DANGER.resume() && S.stranded) evStrand(() => {});
     if (S.seen.intro) { const i = $('#intro'); i.classList.remove('on', 'txt'); i.style.display = 'none'; i.querySelector('video').pause(); }
-    if (S.phase === 'ended') endRun(); else showIntro();
+    showIntro();
     if (S.seen.intro && !cardOpen) ARC.again();
     return true;
   } catch (e) { console.error('save', e); return false; }
@@ -3729,7 +3726,7 @@ HOLDS = window.RimHolds({ get S() { return S; }, roll, card, outcome, money, not
 BR = window.RimBridge({ vary: (k, l) => VOYAGE.vary(k, l), print: PRINT, illegal: () => !!YARD && YARD.illegal(), holds: () => HOLDS, get S() { return S; }, CREW, PARTS, card, outcome, closeCard, refresh, alert, travel, markNew, snd, roll, sec, row, A, day, hh, stamp, onPlanet, inBelt, canLeave, partCard, name: crewName, cardOpen: () => cardOpen, view: () => onPlanet() ? 'scene' : mapLevel ? 'map' : 'bridge', breach: breachCard,
   contacts: () => CONTACTSOK(), life: () => LIFE, aboard: i => LIFEOK() ? LIFE.aboard(i) : true, armed: () => INV.armed(), hood: () => INV.has('hood'), banned: () => PROD.risk(), hear: k => ({ jory: evJory, pump: evPump })[k](),
   where: () => S.flight ? `Bound for ${S.flight.leg === 'out' ? 'open space' : WORLDS[S.flight.to || 'reach'].name}` : S.phase === 'space' ? 'Inbound to Calder' : S.world ? WORLDS[S.world].name : 'Open space',
-  danger: () => DANGER, learned: id => !!GALLEY && !!GALLEY.up(id) || !!MATES && MATES.up(id), figure: id => PORTRAIT.has(id) ? { url: facePath(id, 1), full: !GEN_ART.faces[id] } : CAPT.lent(id) ? { url: CAPT.spare(id), full: false } : GALLEY.figure(id) || MATES.figure(id) || RANGE.figure(id), range: () => RANGE, doing });
+  danger: () => DANGER, law: () => LAW, expose: () => EXPO, learned: id => !!GALLEY && !!GALLEY.up(id) || !!MATES && MATES.up(id), figure: id => PORTRAIT.has(id) ? { url: facePath(id, 1), full: !GEN_ART.faces[id] } : CAPT.lent(id) ? { url: CAPT.spare(id), full: false } : GALLEY.figure(id) || MATES.figure(id) || RANGE.figure(id), range: () => RANGE, doing });
 RANGE = window.RimRange({ voyage: () => VOYAGE, pod: () => PODS ? PODS.card() : {}, get S() { return S; }, get HOUR() { return HOUR_MS; }, CREW, PARTS, PLACES, WORLDS, SEC, GEN, sysOf, worldOf, sec, row, card, outcome, closeCard, refresh, alert, travel, note, money, fuel, mood, snd, day, cargoT, attWord, moodWord, onPlanet, inBelt, canLeave, partCard, name: crewName, doing, cardOpen: () => cardOpen, view: () => onPlanet() ? 'scene' : mapLevel ? 'map' : 'bridge',
   aboard: i => LIFEOK() ? LIFE.aboard(i) : true, life: () => LIFE, needs: () => NEEDS, contacts: () => CONTACTS, quiet: () => BR.quiet(), ring: (id, from) => BR.call(id, from) });
 Object.assign(EVENTS, BR.events); BR.wire();
@@ -3795,6 +3792,10 @@ BEYOND = window.RimBeyond(Object.assign(SECTOR, { knows, held, heldSet, blood: (
 SPHERE = window.RimSphere(SECTOR); EVENTS.sphere = () => SPHERE.event(); CONTACTS.WORDS.extra.push(id => SPHERE.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => SPHERE.brief(id));
 FALL = window.RimFall(Object.assign(SECTOR, { loud: g => HUSH.loud(g), alert, roll, sphere: () => SPHERE, weave: () => WEAVE })); EVENTS.fall = () => FALL.event(); CONTACTS.WORDS.extra.push(id => FALL.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => FALL.brief(id));
 RETURN = window.RimReturn(Object.assign(SECTOR, { fall: () => FALL, trust: () => TRUST, fleet: () => FLEET, lab: () => typeof LAB !== 'undefined' ? LAB : null })); EVENTS.back = () => RETURN.event(); CONTACTS.WORDS.extra.push(id => RETURN.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => RETURN.brief(id));
+EXPO = window.RimExpose(Object.assign(SECTOR, { worlds: () => WORLDS, truth: TRUTH, news, expose: () => EXPO, law: () => LAW, isCore: w => CW.is(w) || w === 'brannock', silent: id => !!(SEC.places[id] && GK(id).dark), post: id => SEC.places[id] ? !!GK(id).core || CW.is(id) : ['ashby', 'ferrow', 'rookstack'].includes(id), held, reach, next: () => S.flight && S.flight.to || S.world, keep: n => SAVES.keep('safe', n), keepStory: n => SAVES.keep('story', n),
+  empty: () => { for (const k in S.cargo) if (k !== 'serum') S.cargo[k] = 0; S.hold = {}; HOLDS.sync(); markNew('SHIP'); } })); // empty: the captain's own cargo. What belongs to other people stays aboard
+EVENTS.expose = k => EXPO.event(k); CONTACTS.WORDS.extra.push(id => EXPO.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => EXPO.brief(id));
+LAW = window.RimLaw(SECTOR); EVENTS.law = () => LAW.event(); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(() => LAW.brief());
 EVENTS.beyond = () => BEYOND.event(); CONTACTS.WORDS.extra.push(id => BEYOND.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => BEYOND.brief(id));
 BLOOD = window.RimBlood({ back: () => RETURN ? RETURN.back() : '', beyond: () => BEYOND, danger: () => DANGER, life: () => LIFE, mates: () => MATES, arc: () => ARC, inv: () => INV, get S() { return S; }, CREW, PLACES, A, card, outcome, mood, money, fuel, note, travel, msg, hours, markNew, good, roll, chance, check, sk, snd, hub, refresh, name: crewName, gName, sexOf, held, heldRisk, reach, belt: inBelt, residents: () => NEEDS.residents(), healers: id => !!(SEC.places[id] && GK(id).heal),
   keep: n => SAVES.keep('safe', n), idle: () => !cardOpen && !mapLevel && !bigLog && !asideHere().length && $('#intro').style.display === 'none' });
@@ -3819,6 +3820,6 @@ FLEET = window.RimFleet({ get S() { return S; }, PLACES, WORLDS, SEC, CREW, card
   redraw: () => { if (app && onPlanet()) dressScene(S.place); } });
 if (CONTACTS.TALK) CONTACTS.TALK.extra.push(() => FLEET.brief());
 
-window.__rw = { arrive: () => arrive(), PL: PLACES, get HUSH() { return HUSH; }, msg: (...x) => msg(...x), outcome: o => outcome(o), get QUARTERS() { return QUARTERS; }, get HOLDVIEW() { return HOLDVIEW; }, get LAB() { return LAB; }, FLEET, VOYAGE, get TRUST() { return TRUST; }, SPHERE, FALL, RETURN, JUMP, BLOOD, BEYOND, WEAVE, DANGER, CAPT, get TRADE() { return TRADE; }, get MARKET() { return MARKET; }, courseState, SELV, WINF, SOLAR, PODS, MATES, YARD, SAVES, fitSave, enter, PROD, STORES, GROUND, WORLDS, HOLDS, RANGE, BOARD, BR, GALLEY, ARC, beltLab, endRun, SOLVE, card, LIFE, CONTACTS, NEEDS, BT, ghall, INV, flightTick, evPatrol, ambush, search, liftOff, crewBeat, held, reach, gate, enterBelt, evHeld, heldTown, chart, mapSelect: id => { mapSel = id; renderMap(); }, mapGo, arriveNow: () => scene('pad', arrive), get L() { return L; }, get S() { return S; }, openMap, setCourse: w => { setCourse(w); burnNow(); }, course: setCourse, coreDate, descend, leaveCard, fns: { kesh, iceField, hesper, vaskDeal, cardGame, teo, orchard, marn, raid, villas, yards, dish, eastWood }, burn: startBurn, refresh, newRun, evFire, evStrand, EVENTS, DEEP_IN, ghall, learn, GEN, ECO, fast(ms) { HOUR_MS = ms; }, snd };
+window.__rw = { EXPO, LAW, arrive: () => arrive(), PL: PLACES, get HUSH() { return HUSH; }, msg: (...x) => msg(...x), outcome: o => outcome(o), get QUARTERS() { return QUARTERS; }, get HOLDVIEW() { return HOLDVIEW; }, get LAB() { return LAB; }, FLEET, VOYAGE, get TRUST() { return TRUST; }, SPHERE, FALL, RETURN, JUMP, BLOOD, BEYOND, WEAVE, DANGER, CAPT, get TRADE() { return TRADE; }, get MARKET() { return MARKET; }, courseState, SELV, WINF, SOLAR, PODS, MATES, YARD, SAVES, fitSave, enter, PROD, STORES, GROUND, WORLDS, HOLDS, RANGE, BOARD, BR, GALLEY, ARC, beltLab, endRun, SOLVE, card, LIFE, CONTACTS, NEEDS, BT, ghall, INV, flightTick, evPatrol, ambush, search, liftOff, crewBeat, held, reach, gate, enterBelt, evHeld, heldTown, chart, mapSelect: id => { mapSel = id; renderMap(); }, mapGo, arriveNow: () => scene('pad', arrive), get L() { return L; }, get S() { return S; }, openMap, setCourse: w => { setCourse(w); burnNow(); }, course: setCourse, coreDate, descend, fns: { kesh, iceField, hesper, vaskDeal, cardGame, teo, orchard, marn, raid, villas, yards, dish, eastWood }, burn: startBurn, refresh, newRun, evFire, evStrand, EVENTS, DEEP_IN, ghall, learn, GEN, ECO, fast(ms) { HOUR_MS = ms; }, snd };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

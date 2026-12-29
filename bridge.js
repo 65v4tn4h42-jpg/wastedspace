@@ -14,7 +14,8 @@ window.RimBridge = api => {
     const s = S(), file = [], hold = [], F = (t, n, fix, who) => file.push({ t, n, fix, who }), H = (t, n) => hold.push({ t, n });
     const d = s.shipDesig, crew = Object.keys(s.desig || {}).filter(i => i === 'C' || api.aboard(i));
     if (/Wanted/.test(d)) F(d, 75, 1); else if (/Forged/.test(d)) F(d, 55, 1); else if (/Flagged/.test(d)) F(d, 40, 1);
-    for (const i of crew) { const x = s.desig[i], n = i === 'C' ? 'You' : api.name(i); if (/Wanted/.test(x)) F(`${n}: ${x.toLowerCase()}`, 16, 0, n); else if (/interest/.test(x)) F(`${n}: person of interest`, 10, 0, n); else if (/sympathizer/.test(x)) F(`${n}: rim sympathizer`, 3, 0, n); else if (/Deserter/.test(x)) H(`${n} is a deserter`, 8); }
+    const lw = api.law && api.law() ? api.law().stage() : ''; if (lw) F({ case: 'A case against you', warrant: 'A warrant for your arrest', order: 'A court order to sell the ship' }[lw], { case: 8, warrant: 25, order: 20 }[lw], 0, 'You');
+    for (const i of crew) { if (i === 'C' && lw) continue; const x = s.desig[i], n = i === 'C' ? 'You' : api.name(i); if (/Wanted/.test(x)) F(`${n}: ${x.toLowerCase()}`, 16, 0, n); else if (/interest/.test(x)) F(`${n}: person of interest`, 10, 0, n); else if (/sympathizer/.test(x)) F(`${n}: rim sympathizer`, 3, 0, n); else if (/Deserter/.test(x)) H(`${n} is a deserter`, 8); }
     let g = 0; for (const x of idl().gaps) g += x.n * cl(1 - (s.t - x.t) / FADE, 0, 1); g = Math.min(25, Math.round(g)); if (g) F('Hours with no ID signal', g);
     if (MYSHIP.risk) H(MYSHIP.iron ? 'A whole ship made of quickiron' : 'This used to be a Core ship', MYSHIP.risk);
     for (const [n, x] of api.holds().risk()) H(x, n);
@@ -57,7 +58,7 @@ window.RimBridge = api => {
   setInterval(() => { if (document.hidden || !S() || api.view() !== 'bridge' || dead()) return; at++; const el = $('#core .cl'), l = lines(), x = l[at % l.length]; if (el) { el.className = 'cl ' + (x[1] || ''); el.textContent = x[0]; } }, 5200);
   function coreDetail() {
     const { sec, row, A } = api, r = risk(), off = dead(), li = l => l.map(x => row('+' + x.n, x.t)).join('');
-    return sec('Core registry') + row('Ship', reg()) + row('File', S().shipDesig.replace('hauler', MYSHIP.as || MYSHIP.kind.toLowerCase())) + row('Risk', `<span class="${r.cls === 'r' ? 'bad' : r.cls === 'a' ? 'warn' : ''}">${r.f} of 100, ${r.word.toLowerCase()}</span>`) + row('ID', S().dark ? '<span class="bad">Off</span>' : 'Transmitting') +
+    return (api.expose && api.expose() ? api.law().page() + api.expose().page() : '') + sec('Core registry') + row('Ship', reg()) + row('File', S().shipDesig.replace('hauler', MYSHIP.as || MYSHIP.kind.toLowerCase())) + row('Risk', `<span class="${r.cls === 'r' ? 'bad' : r.cls === 'a' ? 'warn' : ''}">${r.f} of 100, ${r.word.toLowerCase()}</span>`) + row('ID', S().dark ? '<span class="bad">Off</span>' : 'Transmitting') +
       sec('On file') + (r.file.length ? li(r.file) : '<p class="mute">Nothing against you.</p>') +
       sec('If they board') + (r.hold.length ? li(r.hold) : '<p class="mute">Nothing to find.</p>') +
       (r.file.some(x => x.fix) ? '<p>New papers for the ship clear its file. So can a fixer, or a friend in the Core.</p>' : '') +

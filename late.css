@@ -1,0 +1,8 @@
+/* late.css: the later game. The Core's grip and the law (expose.js, law.js). */
+.gripbar{position:relative;height:26px;margin:6px 0 4px;border:1px solid rgba(255,255,255,.22);border-radius:4px;background:rgba(0,0,0,.35);overflow:hidden}
+.gripbar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,rgba(255,106,74,.35),rgba(255,138,106,.75));transition:width .8s}
+.gripbar b{position:absolute;right:8px;top:0;line-height:25px;font-weight:600;color:#fff;text-shadow:0 0 4px #000,0 0 2px #000}
+.gripbar u{position:absolute;top:0;bottom:0;width:2px;background:#fff;opacity:.8}
+.gripbar.law i{background:linear-gradient(90deg,rgba(255,198,90,.3),rgba(255,198,90,.7))}
+.mapPanel .free{color:#8ef59a}
+.gline{display:flex;gap:12px;align-items:baseline;padding:2px 0!important;margin:0!important}.gline b{flex:0 0 36px;text-align:right;color:#8ef59a;font-weight:600}.gline.up b{color:#ff8a6a}

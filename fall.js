@@ -125,7 +125,7 @@
           { t: 'Find a good place to cross it', sub: 'There will be money in this', icon: 'coin', re: { J: 1 }, fn: () => word('cross', anyone('J', 'S', 'T'), 'Wherever there\'s a line, there are people on one side who want what\'s on the other. You find a moon that nobody is watching. <em>Within a week you\'ve carried oranges out, and oil in, and love letters both ways.</em>', { cr: 3500, md: { J: 9, S: 3, I: -2 } }) },
           { t: 'Leave them behind their line', fn: () => word('', anyone('T', 'S', 'J', 'I'), '"Good," somebody says. "They can keep it." <em>But for the rest of the evening, everybody keeps thinking of something else that used to come from there.</em>') }]) },
     };
-    function pickFall() { const l = Object.keys(FALLS).map(k => [k, Math.max(0, FALLS[k].w())]), n = l.reduce((x, y) => x + y[1], 0); let r = Math.random() * n; for (const [k, w] of l) if ((r -= w) < 0) return k; return 'money'; }
+    function pickFall() { const E = a.expose && a.expose(), l = Object.keys(FALLS).map(k => [k, Math.max(0, FALLS[k].w() + (E ? E.fallW(k) : 0))]), n = l.reduce((x, y) => x + y[1], 0); let r = Math.random() * n; for (const [k, w] of l) if ((r -= w) < 0) return k; return 'money'; }
     function core(then) {
       const p = st(), k = p.core && p.core.k || pickFall(); p.core = { k, t: S().t }; const F = FALLS[k]; a.travel(`The Core fell. ${F.n}`); a.addCond('corefell', `The Core has fallen. ${F.n}`, '', 'brannock');
       if (k !== 'small') { S().shipDesig = 'Registered hauler'; if (S().desig && /interest|Deserter/.test(S().desig.S)) S().desig.S = 'Nobody is looking'; } else S().shipDesig = 'From outside the line';
@@ -232,7 +232,7 @@
       ['log', () => canLog() && f().fenT && wait('fenT', 9), then => recording(then)],
       ['kid', () => canSend() && kidOK() && (!f().kidT || wait('kidT', 12)), kid],
       ['sky', () => f().quietT && !f().sky && wait('quietT', 1.5), sky],
-      ['core', () => f().sky && !st().core && wait('sky', 1.5), core],
+      ['core', () => f().sky && !st().core && wait('sky', a.expose && a.expose() ? a.expose().fallDays() : 1.5), core], // the more people know what it did, the sooner it falls (expose.js)
       ['own', () => st().core && !!S().flight && day() > 2 && 'SJTI'.split('').some(i => on(i) && !f()['own_' + i]) && (!f().ownT || wait('ownT', 3.5)), then => { const i = 'SJTI'.split('').find(x => on(x) && !f()['own_' + x]); f()['own_' + i] = 1; f().ownT = S().t; a.mood(i, 8); OWN[i](then); }],
       ['coins', () => st().core && kind() !== 'small' && day() > 5 && !f().coins, coins] ];
     const due = () => S() && S().phase !== 'ended' && S().fall && !(S().belt || {}).in && TALK.find(x => x[1]());
