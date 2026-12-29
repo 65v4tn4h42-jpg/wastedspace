@@ -108,7 +108,7 @@
   }
   const GROW = [null, [.60, 0], [.485, .64], [.40, .53]]; // how much turns green, and how much turns into sea
   async function globeTex(app, art, base, hue, rot, hash) {
-    if (texs[art]) return texs[art]; const P = root.PIXI, st = +art.slice(-1), [g, s] = GROW[st], [b, gr, se] = await Promise.all([base, 'art/planet-n1-33.png', 'art/planet-n1-23.png'].map(k => P.Assets.load(k)));
+    if (texs[art]) return texs[art]; const P = root.PIXI, st = +art.slice(-1), [g, s] = GROW[st], [b, gr, se] = await Promise.all([base, root.RimPlanetPic('n1-33'), root.RimPlanetPic('n1-23')].map(k => P.Assets.load(k)));
     const box = new P.Container(), put = (t, m, al = 1) => { const c = new P.Container(), q = new P.Sprite(t); q.anchor.set(.5); q.position.set(160, 160); q.width = q.height = 320; q.rotation = rot; c.addChild(q); if (m) { const k = new P.Sprite(P.Texture.from(m)); k.width = k.height = 320; c.addChild(k); q.mask = k; } q.alpha = al; box.addChild(c); return q; };
     const f = new P.ColorMatrixFilter(); f.hue(hue, false); put(b).filters = [f]; put(gr, pattern(hash % 997, 200, g, .05), .93); if (s) put(se, pattern(hash % 991 + 5, 200, s, .03), .95);
     const rt = P.RenderTexture.create({ width: 320, height: 320, resolution: 2 }); app.renderer.render(box, { renderTexture: rt }); try { urls[art] = app.renderer.extract.canvas(rt).toDataURL('image/png'); } catch (e) { /* the plain planet is shown */ } box.destroy({ children: true }); return texs[art] = rt;

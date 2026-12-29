@@ -448,8 +448,8 @@ const texWait = {};
 function needTex(art) {
   if (tex['p-' + art]) return tex['p-' + art];
   if (!texWait[art] && app) texWait[art] = (async () => {
-    const gr = /^s-([^-]+)-/.exec(art); if (gr) { const o = BODY_OF['x-' + gr[1]], mine = GEN_ART.planets[gr[1]]; return tex['p-' + art] = await window.RimSettleView.globeTex(app, art, mine ? `art/gen/planet-${gr[1]}.png` : `art/planet-${o.art}.png`, mine ? 0 : o.hue, mine ? 0 : o.rot, GEN.hash(gr[1])); } // a settled planet that gets greener
-    const b = BODY_OF[art], own = b && GEN_ART.planets[b.id], base = own ? `art/gen/planet-${b.id}.png` : `art/planet-${b ? b.art : art}.png`;
+    const gr = /^s-([^-]+)-/.exec(art); if (gr) { const o = BODY_OF['x-' + gr[1]], mine = GEN_ART.planets[gr[1]]; return tex['p-' + art] = await window.RimSettleView.globeTex(app, art, mine ? `art/gen/planet-${gr[1]}.png` : RimPlanetPic(o.art), mine ? 0 : o.hue, mine ? 0 : o.rot, GEN.hash(gr[1])); } // a settled planet that gets greener
+    const b = BODY_OF[art], own = b && GEN_ART.planets[b.id], base = own ? `art/gen/planet-${b.id}.png` : RimPlanetPic(b ? b.art : art);
     const src = await PIXI.Assets.load(base);
     if (!b || own) return tex['p-' + art] = src;
     const s = new PIXI.Sprite(src), box = new PIXI.Container(); s.anchor.set(.5); s.position.set(160, 160); s.rotation = b.rot; box.addChild(s);
@@ -466,8 +466,8 @@ function planetSprite(art) {
 }
 function planetImg(art) {
   if (/^s-/.test(art)) { const u = window.RimSettleView.url(art); if (u) return `<img src="${u}" alt="">`; needTex(art); art = 'x-' + art.split('-')[1]; }
-  const b = BODY_OF[art]; if (!b) return `<img src="art/planet-${art}.png" alt="">`;
-  return GEN_ART.planets[b.id] ? `<img src="art/gen/planet-${b.id}.png" alt="">` : `<img src="art/planet-${b.art}.png" alt="" style="filter:hue-rotate(${b.hue}deg);transform:rotate(${b.rot}rad)">`;
+  const b = BODY_OF[art]; if (!b) return `<img src="${RimPlanetPic(art)}" alt="">`;
+  return GEN_ART.planets[b.id] ? `<img src="art/gen/planet-${b.id}.png" alt="">` : `<img src="${RimPlanetPic(b.art)}" alt="" style="filter:hue-rotate(${b.hue}deg);transform:rotate(${b.rot}rad)">`;
 }
 function glowTex(size = 128) {
   const c = document.createElement('canvas'); c.width = c.height = size;
@@ -499,7 +499,7 @@ async function initPixi() {
   const files = ['bridge4', 'win-deep', 'win-orbit', 'win-dark', 'lamp-red', 'lamp-green', 'lamp-amber'];
   const loaded = await Promise.all(files.map(f => PIXI.Assets.load(`art/${f}.jpg`)));
   files.forEach((f, i) => tex[f] = loaded[i]);
-  await Promise.all(Object.values(PLANET_ART).map(async f => tex['p-' + f] = await PIXI.Assets.load(`art/planet-${f}.png`)));
+  await Promise.all(Object.values(PLANET_ART).map(async f => tex['p-' + f] = await PIXI.Assets.load(RimPlanetPic(f))));
 
   L.bridge = new PIXI.Container(); L.scene = new PIXI.Container(); L.top = new PIXI.Container();
   app.stage.addChild(L.bridge, L.scene, L.top);
