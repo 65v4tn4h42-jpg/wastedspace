@@ -81,7 +81,7 @@ window.RimShips = (() => {
       ['Has been promised a piece of land, but hasn\'t seen it yet.', 'They promised us twenty acres. I\'ve only seen it on a map. Do you know if it rains there?'],
       ['A carpenter. Has heard that they need them.', 'I\'m a carpenter. They told me there are two hundred families living in tents, so I shouldn\'t run out of work.'],
       ['Lost the farm after the war.', 'The bank took our farm after the war. I still know how to farm, though. I just need some ground.'],
-      ['Following a brother who left last year.', 'My brother went last year. He writes that it\'s wonderful. But he always says that.'],
+      ['Following a brother who left in the spring.', 'My brother went in the spring. He writes that it\'s wonderful. But he always says that.'],
       ['Wants to live further from the Core.', 'I want to live somewhere without a Core Agent on every corner. Is it like that out there?'],
       ['Worked in a factory for ten years, and wants to work outside.', 'I spent ten years in a factory with no windows. I want to work outside, even if it\'s cold.'],
       ['A teacher. The new town has no school yet.', 'I\'m a teacher. They have sixty children and no school. I\'ve brought four boxes of books.'],

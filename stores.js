@@ -14,8 +14,9 @@
     const S = () => a.S, last = {};
     const deals = () => S().haggle = S().haggle || {};
     const deal = id => { const d = deals()[id]; return d && S().t - d.t < HOURS ? d : null; };
-    // what the Core store makes of the ship's file
-    function file() { const f = a.risk().f; return f >= 70 ? { no: 1 } : f >= 40 ? { x: 1.25, txt: '<span class="warn">Your ship\'s file is flagged, so you pay 25% more here.</span>' } : { x: 1, txt: 'Fixed Core prices. Your file is checked when you pay.' }; }
+    // what the Core store makes of the ship's file. Once the Core has gone, whoever worked there keeps it open and doesn't look at files
+    const law = () => !root.RimCore || root.RimCore.lawful(a.worldOf ? a.worldOf(S().place) : ''), NAME = () => law() ? 'Core store' : 'Old Core store';
+    function file() { if (!law()) return { x: 1, txt: 'The prices haven\'t changed. Nobody checks your file any more.' }; const f = a.risk().f; return f >= 70 ? { no: 1 } : f >= 40 ? { x: 1.25, txt: '<span class="warn">Your ship\'s file is flagged, so you pay 25% more here.</span>' } : { x: 1, txt: 'Fixed Core prices. Your file is checked when you pay.' }; }
 
     const hasCore = id => ['ferrow', 'ashby', 'rookstack'].includes(id) || a.corePost(id); // the towns with a Core store
 
@@ -59,7 +60,7 @@
       if (tab) last[key] = tab;
       const again = () => o.again ? o.again() : open(o), T = { food: [], sell: [], fresh: [], goods: [], beasts: [], ship: [], under: [], desk: [] }, N = a.needs(), P = n => r5(n * x);
       const buy = (tb, t, sub, price, icon, get, txt, off, vol, k) => { const p = tb === 'ship' ? P(price) : price; T[tb].push({ t, sub, vol, icon, cost: `${p} cr`, dis: k ? off : S().credits < p || off, look: k && { k, no: S().credits < p ? 'You don\'t have enough money' : '', back: again }, fn: () => { a.money(-p); get(); a.outcome({ txt, then: again }); } }); };
-      if (f && f.no) return a.card({ close: true, html: head('Core store', town) + '<p class="q"><span class="bad">Your ship is on the wanted list. They won\'t sell you anything.</span></p>', opts: [...(o.extra || []).filter(e => e.tab === 'desk' || e.k), { t: 'Leave', fn: a.leave }] });
+      if (f && f.no) return a.card({ close: true, html: head(NAME(), town) + '<p class="q"><span class="bad">Your ship is on the wanted list. They won\'t sell you anything.</span></p>', opts: [...(o.extra || []).filter(e => e.tab === 'desk' || e.k), { t: 'Leave', fn: a.leave }] });
       const eat = !o.quiet && N.sells(id);
       if (eat) T.food.push(...N.foodOpts({ core: !!o.core, basic: !!o.core || !hasCore(id), x, back: again }));
       if (o.fuel) buy('ship', 'Fuel', `10 m³ · you have ${Math.round(S().fuel)} of ${TANK}`, o.fuel, 'fuel', () => a.fuel(10), 'The tanks are filled.', a.inv().full());
@@ -83,10 +84,10 @@
       const tabs = Object.keys(TABS).filter(k => T[k].length); if (!tabs.includes(last[key])) last[key] = tabs[0];
       const on = last[key], opts = T[on] ? [...T[on]] : [];
       if (!o.core && !d && (on === 'food' || on === 'ship')) opts.push(haggle(id, again));
-      opts.push({ t: o.core ? 'Leave the Core store' : 'Leave the market', fn: a.leave });
+      opts.push({ t: o.core ? law() ? 'Leave the Core store' : 'Leave' : 'Leave the market', fn: a.leave });
       const line = f ? f.txt : d ? (d.ok ? `You haggled: 15% off food, fuel and parts until ${a.hh(d.t + HOURS)} on day ${a.day(d.t + HOURS)}.` : '') : '';
-      const el = a.card({ close: true, opts, html: head(o.core ? 'Core store' : 'Market', o.name && !o.core ? o.name : '') +
-        (tabs.length > 1 ? `<div class="stabs" role="tablist">${tabs.map(k => `<button role="tab" data-tab="${k}" aria-selected="${k === on}">${k === 'ship' && yard && T.ship.every(e => e.t === 'Fuel') ? 'Fuel' : TABS[k]}</button>`).join('')}</div>` : '') +
+      const el = a.card({ close: true, opts, html: head(o.core ? NAME() : 'Market', o.name && !o.core ? o.name : '') +
+        (tabs.length > 1 ? `<div class="stabs" role="tablist">${tabs.map(k => `<button role="tab" data-tab="${k}" aria-selected="${k === on}">${k === 'ship' && yard && T.ship.every(e => e.t === 'Fuel') ? 'Fuel' : k === 'desk' && !law() ? 'The old office' : TABS[k]}</button>`).join('')}</div>` : '') +
         (on === 'ship' && !o.core && !yard && Y ? `<p class="sline">Ship parts and upgrades are sold in shipyards. ${Y.nearest()}</p>` : '') +
         (on === 'food' ? N.foodHead() : on === 'sell' ? `<p class="sline">Free in the hold: ${N.free()} of ${a.cap()}${held ? `<br>${held}` : ''}</p>` : on === 'goods' ? `${o.q ? `<p class="q">${o.q}</p>` : ''}<p class="sline">Free in the hold: ${N.free()}</p>` : on === 'beasts' ? `<p class="q">${a.herd().shelfQ(id)}</p><p class="sline">Free in the hold: ${N.free()}</p>` : '') + (line && on !== 'beasts' && on !== 'goods' && on !== 'sell' && on !== 'desk' && on !== 'under' ? `<p class="sline">${line}</p>` : '') });
       el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { last[key] = b.dataset.tab; again(); });

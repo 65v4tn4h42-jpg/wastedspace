@@ -24,7 +24,7 @@
         { t: 'Ines asks him why he ran away', test: ['I', 'empathy', 48, 10, 'Empathy'], win: [['His mum is going to marry a man called Roger, and nobody asked Danny what he thought. Ines talks to him for an hour. Then he sends his mum a message, and he goes home on the next mail boat.', { md: { I: 6, J: 3, T: 3 }, later: [9, 'Danny', 'Mum cried, and then she shouted. Roger built me a radio. <em>It\'s quite a good radio. I\'m using it now.</em>'] }]], lose: [['He won\'t tell her. You send him home on a mail boat, and he doesn\'t say goodbye.', { md: { I: -3 } }]] },
         { t: 'Put him to work until you can send him home', food: 1, md: { T: 5, J: 4, S: 2 }, r: [['He can get his arm into places where nobody else can. He helps to fix half of the engine room before the mail boat comes for him.', { part: { injector: 12, coolant: 12 } }], ['Jory teaches him to play cards. When the mail boat comes for him, he has nineteen credits, and they all used to be Jory\'s.', { need: 'J', md: { J: 4 } }]] },
         { t: 'Turn round and take him home', h: 8, fuel: 4, md: { I: 3, S: -3 }, r: [['His mum is waiting on the landing pad. She has been there for two days. She holds on to him, and she won\'t let go.', { md: { I: 5, T: 5, J: 4, S: 4 } }]] },
-        { t: 'Hand him to the next Core cutter', md: { I: -9, T: -8, J: -8, S: -8 }, r: [['They write down his name, and they give you a small reward. Danny looks at you the whole time.', { cr: 50 }]] }]); } },
+        !(root.RimCore && !root.RimCore.lawful('')) && { t: 'Hand him to the next Core cutter', md: { I: -9, T: -8, J: -8, S: -8 }, r: [['They write down his name, and they give you a small reward. Danny looks at you the whole time.', { cr: 50 }]] }]); } },
 
 
 

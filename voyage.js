@@ -38,7 +38,7 @@
       if (o.food > 0) { if (!a.needs().feed(o.food, 'tins') && !a.needs().feed(1, 'tins')) a.note('No room for the food', 'n'); } else if (o.food) { const t = Math.min(s.cargo.stores, a.needs().weigh(-o.food)); s.cargo.stores = Math.max(0, +(s.cargo.stores - t).toFixed(2)); a.note(`−${a.needs().m3(t)} food`, 'n'); }
       for (const k in o.part || {}) a.part(k, o.part[k]); if (o.decoy) { s.gear.decoy = Math.max(0, (s.gear.decoy || 0) + o.decoy); a.note(`${o.decoy > 0 ? '+1' : '−1'} decoy`, o.decoy > 0 ? 'p' : 'n'); }
       for (const k in o.good || {}) if (a.PLACES[k]) a.good(k, o.good[k]);
-      if (o.file === 'flag') { s.shipDesig = 'Flagged for review'; a.note('Ship: Flagged', 'n'); } else if (o.file === 'clear' && /Flagged/.test(s.shipDesig)) { s.shipDesig = 'Registered hauler'; a.note('Ship: cleared', 'p'); }
+      if (root.RimCore && !root.RimCore.lawful('')) { /* nobody keeps files any more */ } else if (o.file === 'flag') { s.shipDesig = 'Flagged for review'; a.note('Ship: Flagged', 'n'); } else if (o.file === 'clear' && /Flagged/.test(s.shipDesig)) { s.shipDesig = 'Registered hauler'; a.note('Ship: cleared', 'p'); }
       if (o.air) { s.o2 = Math.max(Math.min(s.o2, 30), s.o2 - o.air); a.note(`Air ${s.o2}%`, 'n'); } if (o.leak) { s.press = Math.min(s.press, 80); a.note('Hull leaking', 'n'); }
       if (o.clear && s.flight) for (const h in s.flight.plan) s.flight.plan[h] = s.flight.plan[h].filter(e => e !== 'patrol'); // nobody will stop you on this trip
       if (o.f) Object.assign(f(), o.f); if (o.at) f()[o.at] = s.t; if (o.later) for (const [d, from, x] of Array.isArray(o.later[0]) ? o.later : [o.later]) st().mail.push({ t: s.t + (d + Math.random()) * DAY, from, x });

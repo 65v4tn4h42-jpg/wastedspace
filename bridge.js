@@ -10,7 +10,9 @@ window.RimBridge = api => {
 
   /* ------------------------------------------------ the ship's standing with the Core */
   // What they have on file, and what they would find if they came aboard. Points out of 100.
+  const gone = () => !!(window.RimCore && !window.RimCore.lawful('')), silence = () => gone() ? window.RimCore.now('', 'The Core has stopped sending', 'The Core only sends behind its line now') : '';
   function risk() {
+    if (gone()) return { file: [], hold: [], f: 0, b: 0, word: 'Clear', cls: 'g' }; // nobody keeps files, and nobody comes aboard to look
     const s = S(), file = [], hold = [], F = (t, n, fix, who) => file.push({ t, n, fix, who }), H = (t, n) => hold.push({ t, n });
     const d = s.shipDesig, crew = Object.keys(s.desig || {}).filter(i => i === 'C' || api.aboard(i));
     if (/Wanted/.test(d)) F(d, 75, 1); else if (/Forged/.test(d)) F(d, 55, 1); else if (/Flagged/.test(d)) F(d, 40, 1);
@@ -47,7 +49,7 @@ window.RimBridge = api => {
   let at = 0;
   const sided = () => { const F = api.sides && api.sides(); return F && F.on() ? F : null; };
   function core() {
-    const el = $('#core'); if (!el) return; const s = S(), r = risk(), off = dead(), F = sided();
+    const el = $('#core'); if (!el) return; const s = S(), r = risk(), F = sided(), off = !F && silence() || dead();
     if (F) { const p = F.plate(); el.className = 'sides' + (off ? ' off' : ''); el.style.setProperty('--c', p.col); el.setAttribute('aria-label', `Who holds what. You: ${p.who}. ${p.line[0]}`); el.innerHTML = `<span class="cast">Who holds what<i>-</i>${off ? '<b>Off air</b>' : '<b class="lv">Live</b>'}</span><span class="ch"><b>You</b><em>${p.who}</em></span>${p.bar}<span class="cl ${p.line[1] || ''}">${p.line[0]}</span>`; return; } el.style.removeProperty('--c');
     el.className = off ? 'off' : r.cls; el.classList.toggle('sel', !!(s.detail && s.detail.type === 'core'));
     el.setAttribute('aria-label', off ? `Core registry: no signal, ${off}` : `Core registry. ${r.word}. Legal risk ${r.f} of 100${r.b ? `, ${r.f + r.b} if they board` : ''}`);
@@ -55,10 +57,11 @@ window.RimBridge = api => {
     el.innerHTML = `<span class="cast">Core ID Citizen Broadcast<i>-</i>${off ? '<b>Off air</b>' : '<b class="lv">Live</b><i>-</i><b>Verified</b>'}</span>
       <span class="ch">${SEAL}<b>${reg()}</b><em>${off ? 'No signal' : r.word}</em></span>
       <span class="cm"><span class="cb"><i style="width:${off ? 0 : r.f}%"></i><u style="width:${off ? 0 : r.b}%"></u></span><b>${off ? '--' : r.f}</b></span>
-      <span class="cl ${!off && x[1] || ''}">${off ? (s.dark ? `Last heard day ${api.day(idl().off)}, ${api.hh(idl().off)}` : off) : x[0]}</span>`;
+      <span class="cl ${!off && x[1] || ''}">${off ? (s.dark && !gone() ? `Last heard day ${api.day(idl().off)}, ${api.hh(idl().off)}` : off) : x[0]}</span>`;
   }
-  setInterval(() => { if (document.hidden || !S() || api.view() !== 'bridge' || dead()) return; at++; const el = $('#core .cl'), F = sided(), l = F ? [F.plate().line] : lines(), x = l[at % l.length]; if (el) { el.className = 'cl ' + (x[1] || ''); el.textContent = x[0]; } }, 5200);
+  setInterval(() => { if (document.hidden || !S() || api.view() !== 'bridge' || dead() || silence() && !sided()) return; at++; const el = $('#core .cl'), F = sided(), l = F ? [F.plate().line] : lines(), x = l[at % l.length]; if (el) { el.className = 'cl ' + (x[1] || ''); el.textContent = x[0]; } }, 5200);
   function coreDetail() {
+    if (gone()) return (api.expose && api.expose() ? api.law().page() + api.expose().page() : '') + api.sec('Core registry') + api.row('Ship', reg()) + api.row('ID', S().dark ? '<span class="bad">Off</span>' : 'Transmitting') + `<p>${silence()}. Nobody keeps a file on this ship any more.</p>`;
     const { sec, row, A } = api, r = risk(), off = dead(), li = l => l.map(x => row('+' + x.n, x.t)).join('');
     return (api.expose && api.expose() ? api.law().page() + api.expose().page() : '') + sec('Core registry') + row('Ship', reg()) + row('File', S().shipDesig.replace('hauler', MYSHIP.as || MYSHIP.kind.toLowerCase())) + row('Risk', `<span class="${r.cls === 'r' ? 'bad' : r.cls === 'a' ? 'warn' : ''}">${r.f} of 100, ${r.word.toLowerCase()}</span>`) + row('ID', S().dark ? '<span class="bad">Off</span>' : 'Transmitting') +
       sec('On file') + (r.file.length ? li(r.file) : '<p class="mute">Nothing against you.</p>') +
@@ -180,7 +183,7 @@ window.RimBridge = api => {
     if (api.range()) api.range().mark();
     if (l) { l.className = 'plamp ' + cm; l.title = { off: quiet() + '', idle: 'Contacts · call someone', ring: dial.el ? 'Ringing · press to stop' : 'Someone is calling · press to pick up', live: 'Line open · press to hang up' }[cm]; l.setAttribute('aria-label', l.title); }
     if (w) { w.className = 'plamp ' + (tr ? 'bad' : ''); w.title = tr || 'Ship check'; w.setAttribute('aria-label', w.title); }
-    const b = $('#idSw'); if (b) { b.classList.toggle('on', !S().dark); b.setAttribute('aria-pressed', !S().dark); b.title = S().dark ? 'ID off. Hidden from radar, no calls. A cutter can still see you, or read your heat' : 'ID on. Calls and jobs reach you, and the Core knows where you are'; }
+    const b = $('#idSw'); if (b) { b.classList.toggle('on', !S().dark); b.setAttribute('aria-pressed', !S().dark); b.title = S().dark ? `ID off. Hidden from radar, no calls. ${gone() ? 'Another ship' : 'A cutter'} can still see you, or read your heat` : `ID on. Calls and jobs reach you, and ${gone() ? 'everybody can see' : 'the Core knows'} where you are`; }
   }
   function render() { core(); sync(); }
   function wire() { $('#comLamp').onclick = commPress; $('#warnLamp').onclick = warnPress; // the ID reader: a finger on the glass, like Burn and the star map

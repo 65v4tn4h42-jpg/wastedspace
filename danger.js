@@ -30,7 +30,7 @@
   const GRIEF = {
     cassian: ['"I keep starting letters to Ines. I\'ve got nine of them now."', '"She was right to leave here. I never told her that."'],
     nell: ['"I wanted to ask Ines about a patient yesterday. I had the radio in my hand before I remembered."', '"She taught my girls to stitch. They were better at it by the evening. I\'ll always be grateful for that."'],
-    dessa: ['"I heard about Sol. I keep thinking he\'s going to walk in and say something stupid about the coffee."', '"I was angry with him for eleven years. I\'d like some of that time back."'],
+    dessa: ['"I heard about Sol. I keep thinking he\'s going to walk in and say something stupid about the coffee."', '"I was angry with him for four years. I\'d like some of that time back."'],
     cade: ['"I\'ve put Jory on the list, with the rest of the Ring. I wrote his name myself."', '"He didn\'t owe me anything, in the end. I should have told him that."'],
     delphine: ['"Nobody sits on Jory\'s stool. I told them it\'s broken."', '"I put his tab in the stove. He\'d have laughed at that."'],
     ruth: ['"I still set a place for Tobiah on Sundays. I know. I just haven\'t stopped yet."', '"You were good to my boy. He said so in every letter."'],
@@ -38,8 +38,8 @@
     tull: ['"Tobiah learned to walk in this yard. He held on to that old crane."'],
   };
   const MAIL = {
-    I: [['Cassian Wray', 'They\'ve sent me a form about Ines, because I\'m still down as her family. It asks what she did. I wrote that she looked after people. If there\'s anything of hers you don\'t know what to do with, I\'d like to have it.'], ['Nell Barrow', 'I heard about Ines. The whole ward stopped for a minute. If any of you are hurt, come here first, and you won\'t pay for it.']],
-    S: [['Dessa Kway', 'They told me about Sol. Thank you for letting me know yourselves, and not leaving it to the Core. Was he flying when it happened? I hope he was flying.']],
+    I: [['Cassian Wray', () => (root.RimCore && !root.RimCore.lawful('') ? 'I heard about Ines. I wanted to write down what she did, for the hospital, and I couldn\'t find the words. I wrote that she looked after people.' : 'They\'ve sent me a form about Ines, because I\'m still down as her family. It asks what she did. I wrote that she looked after people.') + ' If there\'s anything of hers you don\'t know what to do with, I\'d like to have it.'], ['Nell Barrow', 'I heard about Ines. The whole ward stopped for a minute. If any of you are hurt, come here first, and you won\'t pay for it.']],
+    S: [['Dessa Kway', () => 'They told me about Sol. Thank you for letting me know yourselves' + (root.RimCore && !root.RimCore.lawful('') ? '' : ', and not leaving it to the Core') + '. Was he flying when it happened? I hope he was flying.']],
     J: [['Cade Lorrimer', 'I heard about Jory. There were nine of us from the Ring, and now there are eight. I\'ve torn up what he owed me.'], ['Delphine Achard', 'Somebody just told me about Jory. I closed the bar for the night. I\'ve never done that before.']],
     T: [['Ruth', 'I got the letter about Tobiah. I\'ve read it a lot of times. He wrote to me every week and he always said he was happy with you. I wanted you to know that.'], ['Ma Tull', 'I heard about my nephew. There\'s work for you at my yard whenever you want it, and no charge. He\'d have wanted that.']],
   };
@@ -287,7 +287,7 @@
       if (d3()) { if (!ring) { ring = 1; setTimeout(() => { ring = 0; if (d3() && a.idle()) lostCard(); }, 300); } return; } // the list of saves was closed again
       if (d.power && !broken('reactor')) { d.power = null; s.stranded = false; } heal();
       for (const k in s.parts) { if (s.parts[k] > 25) delete d.warned[k]; else if (!d.warned[k]) { d.warned[k] = 1; a.msg(able('T') ? a.name('T') : 'Watcher', `${broken(k) ? `The ${low(a.PARTS[k].name)} ${/s$/.test(a.PARTS[k].name) ? 'are' : 'is'} broken.` : `The ${low(a.PARTS[k].name)} ${/s$/.test(a.PARTS[k].name) ? 'are' : 'is'} nearly worn out.`} ${FAILS[k]}${broken(k) ? '' : /s$/.test(a.PARTS[k].name) ? ' if they break' : ' if it breaks'}. <em>A spare would fix it, or any yard.</em>`, { warn: 1 }); } }
-      if (d.mail) for (const m of [...d.mail]) if (s.t >= m.t) { d.mail = d.mail.filter(x => x !== m); for (const [f, x] of MAIL[m.k] || []) a.msg(f, x); }
+      if (d.mail) for (const m of [...d.mail]) if (s.t >= m.t) { d.mail = d.mail.filter(x => x !== m); for (const [f, x] of MAIL[m.k] || []) a.msg(f, typeof x === 'function' ? x() : x); }
       if ((s.fire || d.power) && a.idle() && !ring) { ring = 1; setTimeout(() => { ring = 0; if (!a.idle()) return; if (S().fire) fire(); else if (st().power) power(); }, 600); } // its card was lost: bring it back
       if (asking() && a.idle() && !s.fire && !s.stranded && !ring) { ring = 1; setTimeout(() => { ring = 0; const k = asking(); if (k && a.idle() && !S().fire && !S().stranded) { dying(k); a.refresh(); } }, 500); }
     }

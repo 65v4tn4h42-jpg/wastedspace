@@ -17,16 +17,17 @@
     const S = () => api.S, D = 24; let on = 0, held = [];
     const plain = h => String(h || '').replace(/<(button|img|svg|style)\b[^>]*>([\s\S]*?<\/\1>)?/g, '').replace(/<\/?(p|div|br|h\d|li|ul|section)\b[^>]*>/g, ' ').replace(/<(?!\/?(em|b)\b)[^>]*>/g, '').replace(/\s+/g, ' ').trim();
     const from = o => plain(o.name) || (o.who && typeof o.who[0] === 'string' ? api.name(o.who[0]) : '') || 'Your own log';
+    const now1 = (o, x) => o.raw || !api.say ? x : api.say(x, o.her ? 'I' : '', o); // names whoever has the job now, as on a card
     const put = () => { for (const h of held) if (h.txt) S().msgs.push({ t: S().t, from: h.from, txt: h.txt, read: false, story: 1 }); held = []; };
     function by(fn) { on++; try { return fn(); } finally { on--; if (!on) put(); } }
     // from card(): true when the card must not open
     function card(o) {
       if (!on || o.big || o.must) return null; const l = o.opts || [], can = l.filter(p => !p.dis);
       if (l.length > 1 || l.length && !can.length || o.job || /<(button|input|textarea|select)\b|data-go/.test(o.html || '')) { const was = held; held = []; return { show: { ...o, html: was.map(h => `<p class="outcome">${h.txt}</p>`).join('') + (o.html || '') } }; }
-      held.push({ from: from(o), txt: plain(`${o.html || ''} ${o.q || ''}`) }); const go = can[0]; if (go && go.fn) api.clean(go.fn); return { filed: 1 };
+      held.push({ from: now1(o, from(o)), txt: now1(o, plain(`${o.html || ''} ${o.q || ''}`)) }); const go = can[0]; if (go && go.fn) api.clean(go.fn); return { filed: 1 };
     }
     function outcome(o, deltas) { // true when it has been written down
-      if (!on || o.big || o.job) return false; held.push({ from: from(o), txt: [plain(o.txt), deltas && `(${deltas})`].filter(Boolean).join(' ') }); if (o.then) api.clean(o.then); return true;
+      if (!on || o.big || o.job) return false; held.push({ from: now1(o, from(o)), txt: now1(o, [plain(o.txt), deltas && `(${deltas})`].filter(Boolean).join(' ')) }); if (o.then) api.clean(o.then); return true;
     }
 
     const loud = fn => { const w = on; on = 0; try { return fn(); } finally { on = w; } }; // a turning point of the story: it may stop you

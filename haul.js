@@ -78,8 +78,8 @@
     }
     function risk(r, x) { // trouble in how many trips of 100, and which. It comes from where the route goes and what the load is worth
       const m = fresh(); if (m.risk[r]) return m.risk[r]; const c = x.c, edge = [c.w, c.v].includes(a.worldOf('deep')), s = a.sides && a.sides(), war = s && s.danger && [c.w, c.v].some(w => s.danger(w)), core = [c.w, c.v].some(w => /^g[45]\d/.test(w)) && root.RimCore && root.RimCore.lawful && root.RimCore.lawful(''), v = c.pax ? x.fare * 14 : x.sell || 0;
-      const far = edge ? 9 : 0, dear = v > 2400 ? 5 : v > 1300 ? 2.5 : 0, o = { bad: Math.min(24, 1.4 + .9 * x.h + far + dear + (war ? 6 : 0)), edge, w: { engine: 4, storm: Math.min(3, x.h * .7), ill: 1.5, pirates: .5 + dear * .8 + (war ? 4 : 0), ...(core ? { customs: 3 } : {}), ...(edge || x.h >= 4 ? { glit: edge ? 2.5 : .7 } : {}), ...(edge || war || dear > 4 || x.h >= 6 ? { taken: 1.2 } : {}) } };
-      o.t = edge ? 'It\'s right next to the Driftless' : war ? 'There\'s fighting there' : dear ? 'Pirates like a load like this' : x.h >= 4 ? 'It\'s a long way' : ''; return m.risk[r] = o;
+      const over = !!(S().fall && S().fall.wipe), far = edge && !over ? 9 : 0, dear = v > 2400 ? 5 : v > 1300 ? 2.5 : 0, o = { bad: Math.min(24, 1.4 + .9 * x.h + far + dear + (war ? 6 : 0)), edge, w: { engine: 4, storm: Math.min(3, x.h * .7), ill: 1.5, pirates: .5 + dear * .8 + (war ? 4 : 0), ...(core ? { customs: 3 } : {}), ...((edge || x.h >= 4) && !over ? { glit: edge ? 2.5 : .7 } : {}), ...(edge || war || dear > 4 || x.h >= 6 ? { taken: 1.2 } : {}) } };
+      o.t = edge && !over ? 'It\'s right next to the Driftless' : war ? 'There\'s fighting there' : dear ? 'Pirates like a load like this' : x.h >= 4 ? 'It\'s a long way' : ''; return m.risk[r] = o;
     }
     const others = (k, r) => { const c = cut3(r); return c ? Object.keys(own()).filter(q => q !== k && SHIP[q] && own()[q].next && (cut3(own()[q].r) || {}).b === c.b && (cut3(own()[q].r) || {}).g === c.g).length : 0; };
     const Gr = (k, o) => p => SHIP[k].posts.includes(p) ? grade(o.posts[p] || 'hire', p) - 2 : 0, crew$ = (k, o) => sum(SHIP[k].posts.map(p => wage(o.posts[p] || 'hire', p)));

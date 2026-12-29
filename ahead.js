@@ -31,7 +31,7 @@
     }
     // What a captain would have by then: some money, a few goods, and friends on a dozen planets.
     function friends() {
-      const s = S(); s.credits = Math.max(s.credits, 60000); Object.assign(s.seen, { jory: 1, tut: 1, pump: 1, customs: 1 }); if (s.ic) delete s.ic.J; /* the first days are over */ for (const [g, n] of [['tools', 2], ['timber', 2], ['grain', 3]]) if ((s.hold[g] || 0) < n && a.room() >= n - (s.hold[g] || 0)) s.hold[g] = n;
+      const s = S(); s.credits = Math.max(s.credits, 60000); Object.assign(s.seen, { jory: 1, tut: 1, pump: 1, customs: 1, keshTrust: 1, dish: 1 }); /* the dish on Hollin was used, so Kesh doesn't meet the captain with rifles */ if (s.ic) delete s.ic.J; /* the first days are over */ for (const [g, n] of [['tools', 2], ['timber', 2], ['grain', 3]]) if ((s.hold[g] || 0) < n && a.room() >= n - (s.hold[g] || 0)) s.hold[g] = n;
       for (const id of ['marn', 'hesper', 'nell', 'tull', 'ruth', 'posy', 'delphine', 'dace', 'corwin', 'teo', 'arden', 'kesh', 'fen', 'ona', 'gage', 'daws', 'mae', 'bel', 'cade', 'dessa']) { const r = s.res[id]; if (r && !r.gone && !r.dead) { r.known = true; r.att = Math.max(r.att || 0, 2); } }
       s.truth = s.truth || []; for (const k of ['minute', 'first', 'nerve', 'lattice']) if (!s.truth.includes(k)) s.truth.push(k);
     }

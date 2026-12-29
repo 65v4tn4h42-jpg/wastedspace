@@ -120,7 +120,7 @@ window.RimFleet = a => {
     const s = S(), out = []; for (const i of ['S', 'T', 'J', 'I']) if (aboard(i)) a.mood(i, sold && i === 'T' ? 2 : 6);
     if (me() !== 'hauler' && sold === 'hauler' && aboard('T')) { a.mood('T', -8); out.push(`${YOU('T')} goes back into the hauler on ${a.sexOf('T') === 'f' ? 'her' : 'his'} own before you leave. When ${a.sexOf('T') === 'f' ? 'she' : 'he'} comes out, ${a.sexOf('T') === 'f' ? 'she\'s' : 'he\'s'} holding the old kettle. <em>"I'm not leaving this," ${a.sexOf('T') === 'f' ? 'she' : 'he'} says.</em>`); }
     else out.push('Everybody carries their own things across, and there\'s an argument about who gets which cabin. <em>By the evening it already smells like home.</em>');
-    return out.join(' ') + (s.hull ? ` The new number is ${s.hull}, and the Core has nothing on file for it.` : '');
+    return out.join(' ') + (s.hull ? ` The new number is ${s.hull}${gone() ? '' : ', and the Core has nothing on file for it'}.` : '');
   }
   function buy(k, keepIt, back) {
     const p = S().place, was = me(), t = keepIt ? 0 : worth(was), c = price(k) - t; a.keep(`Before buying ${SHIPS[k].the}`);
@@ -129,7 +129,8 @@ window.RimFleet = a => {
   }
   const facts = k => { const s = as(k), h = SHIPS.hauler, m = me(), z = as(m), cmp = (v, w, more) => v === w ? '' : (v > w) === !!more ? 'up' : 'dn', R = (t, v, c) => `<span class="${c}"><small>${t}</small><b>${v}</b></span>`;
     return `<div class="fstat">${R('Holds', `${M3(sizeOf(k)) || total(k)} m³`, k === m ? '' : cmp(sizeOf(k), CAP, 1))}${R('Bunks', s.bunks, cmp(s.bunks, z.bunks, 1))}${R('Fuel tank', `${s.tank} m³`, cmp(s.tank, z.tank, 1))}${R('Trip time', `${Math.round(s.fast * 100)}%`, cmp(s.fast, z.fast))}${R('Fuel use', `${Math.round(s.burn * 100)}%`, cmp(s.burn, z.burn))}${R('Damage', `${Math.round(s.hurt * 100)}%`, cmp(s.hurt, z.hurt))}${R('To run', s.keep ? `${s.keep} cr a day` : 'Nothing', cmp(s.keep, z.keep))}</div>`; };
-  const marks = k => `<ul class="fgb">${SHIPS[k].good.map(x => `<li class="ok">${x}</li>`).join('')}${SHIPS[k].bad.map(x => `<li class="no">${x}</li>`).join('')}</ul>`;
+  const gone = () => !!(window.RimCore && !window.RimCore.lawful('')); // the Core has fallen: it can't want a ship back, or see a picture of one
+  const marks = k => `<ul class="fgb">${SHIPS[k].good.map(x => `<li class="ok">${x}</li>`).join('')}${SHIPS[k].bad.filter(x => !/^The Core /.test(x) || !gone()).map(x => `<li class="no">${x}</li>`).join('')}</ul>`;
   const pic = shipPic, john = k => !!(SHIPS[k].art && SHIPS[k].art.john);
   // John's film of her coming down to land. stay: somebody tapped her picture, so it stays until they tap it away
   const film = (k, stay) => { if (john(k)) window.RimFilm.show({ name: 'ship', label: `${SHIPS[k].n} comes down to land`, src: `ships/${k}.mp4`, pic: `ships/${k}-wide.jpg`, back: 1, ar: 1.5, whole: 1, stay }); };
@@ -223,7 +224,7 @@ window.RimFleet = a => {
         { t: 'Stop and help them', sub: 'No money this week', re: { I: 1, S: 1 }, fn: () => { for (const i of ['I', 'S', 'T']) if (aboard(i)) a.mood(i, 4); if (Math.random() < .5) { const x = num(wk * 1.5); a.money(x); return end(`"Eleven people, and one of them owns a bank. <em>She's sent us ${cr(x)} cr.</em>"`); } end('"Eleven people. We put them down at the next port. They\'ve got nothing, so they gave us a song."'); } },
         { t: 'Report it and keep going', re: { I: -1, S: -1 }, fn: () => { a.money(wk); for (const i of ['I', 'S']) if (aboard(i)) a.mood(i, -6); end(c.kind ? '"No," says Sister Dray. She turns the ship round anyway. <em>"Take it out of my share." The money comes on time.</em>' : 'There\'s a long silence on the line. "All right," says the captain. <em>The money comes on time.</em>'); } }]),
       found: () => card(`"This is going to sound odd," says ${c.n}. "There was a crate drifting out here, with nobody's name on it. <em>There's a buyer who doesn't want to know where it came from.</em>"`, [
-        { t: 'Sell it', icon: 'coin', cost: `+${num(wk * 3)} cr`, fn: () => { a.money(num(wk * 3)); if (Math.random() < .3) { o.file = 'Flagged for review'; return end('"Sold. But the buyer took a picture of the ship. <em>I think the Core might have it now.</em>"'); } end('"Sold. We never had this conversation."'); } },
+        { t: 'Sell it', icon: 'coin', cost: `+${num(wk * 3)} cr`, fn: () => { a.money(num(wk * 3)); if (!gone() && Math.random() < .3) { o.file = 'Flagged for review'; return end('"Sold. But the buyer took a picture of the ship. <em>I think the Core might have it now.</em>"'); } end('"Sold. We never had this conversation."'); } },
         { t: 'Take it to the lost property office', fn: () => { a.money(wk); end('"They looked at me as if I was mad. It belonged to a school. <em>They\'ve put your name on a bench.</em>"'); } }]),
       late: () => card(`"My sister's getting married," says ${c.n}. "It's a week away from here, and a week back. <em>Can I go?</em>"`, [
         { t: 'Of course. Take the ship', sub: 'No money for two weeks', fn: () => { end('"I won\'t forget this. I\'ll save you some cake." <em>You can hear people cheering behind them.</em>'); w.next = S().t + 14 * D; w.glad = 1; } },

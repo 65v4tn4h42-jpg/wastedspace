@@ -61,7 +61,7 @@ window.RimJobs = api => {
 
   /* ------------------------------------------------------------ threat */
   // What a careful captain could tell from the offer itself. A lying client is only counted once you know they lie.
-  const KNOWN = { haul: [0], cores: [0], letter: [0], coat: [1, 'Nobody can say who left it'], ring: [1, 'Nobody can say who built it'], med: [2, 'They want people who won\'t talk, and they won\'t say why'], pim: [2, 'The levy office is looking for Pim'], kessit: [3, 'Unlicensed kessit. The Guild and the Core both want it'], sample: [3, 'It\'s alive, or it moves like it is'] };
+  const KNOWN = { haul: [0], cores: [0], letter: [0], coat: [1, 'Nobody can say who left it'], ring: [1, 'Nobody can say who built it'], med: [2, 'They want people who won\'t talk, and they won\'t say why'], pim: [2, 'The levy office is looking for Pim'], get kessit() { return [3, window.RimCore && !window.RimCore.lawful('') ? 'Unlicensed kessit. The Guild wants it back' : 'Unlicensed kessit. The Guild and the Core both want it']; }, sample: [3, 'It\'s alive, or it moves like it is'] };
   function threat(j) {
     let n = 0; const why = [], add = (k, x) => { n += k; why.push(x); };
     if (KNOWN[j.id]) { n = KNOWN[j.id][0]; if (KNOWN[j.id][1]) why.push(KNOWN[j.id][1]); }

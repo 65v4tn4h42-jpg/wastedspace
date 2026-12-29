@@ -73,7 +73,7 @@ window.RimShip = (() => {
     // Their bed is green, the bunkmate's is amber, and their cabin has walls. It starts with the whole ship and moves in.
     cabins: { n: 'Living quarters', p: [0, -.3, .5], mid: 1, in: 1, view: [-.62, .72], far: .56, zoom: (t, o, c) => o.born && performance.now() - o.born < 1100 && !still.matches ? 1 : c.far * .86,
       aim: (o, c) => { const r = roomAt(o); if (!r) return c.p; const l = [r, ...(r.mates || []).map(q => o.rooms[q])].map(x => bedMid(x.bed)), m = [0, 1, 2].map(q => l.reduce((n, e) => n + e[q], 0) / l.length); return m.map((e, q) => e * .8 + c.p[q] * .2); },
-      cap: (t, o) => { const r = roomAt(o), m = r && (r.mates || []).map(q => o.rooms[q].n === 'You' ? 'you' : o.rooms[q].n); return r ? `${r.n}${m.length ? ` and ${m.join(' and ')}` : ''}${r.where ? `. ${r.where}` : ''}` : ''; },
+      cap: (t, o) => { const r = roomAt(o), m = r && (r.mates || []).map(q => o.rooms[q].n === 'You' ? 'you' : o.rooms[q].n.replace(/^Passenger for/, 'the passenger for')); return r ? `${r.n}${m.length ? ` and ${m.join(' and ')}` : ''}${r.where ? `. ${r.where}` : ''}` : ''; },
       parts: (t, o) => { const r = roomAt(o), l = (o.rooms || []).map((x, n) => ({ ...x, bed: bedAt(x, n) })), L = [], mine = r ? bedAt(r, l.findIndex(x => x.n === r.n)) : -1, near = r && r.mates || [];
         for (let c = 0, all = NOW.beds ? NOW.beds.length : o.bunks || 8; c < all; c++) { const b = own(c), [x, y, q] = CAB(c, all), k = l.findIndex(e => e.bed === c); L.push(...tag(b ? b.f : cabin(c, all), c === mine && k >= 0 ? 'lit' : near.includes(k) ? 'mate' : 'dim'));
           if (k >= 0 && !l[k].out) L.push(...tag(b ? b.who : body(x, y, q), c === mine || near.includes(k) ? 'bottle' : 'sleeper')); }

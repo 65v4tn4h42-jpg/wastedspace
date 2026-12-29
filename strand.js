@@ -275,19 +275,20 @@
     }
     const mailNow = (from, x, o) => a.msg(from, x, o);
     function mail() { const p = st(); if (!p.mail.length) return; const due = p.mail.filter(m => m.t <= S().t); if (!due.length) return; const m = due[0]; p.mail.splice(p.mail.indexOf(m), 1); if (m.k && T.DO[m.k] && T.DO[m.k](m) === 0) return; if (m.x) a.msg(m.from, m.x); } // one letter a day
-    function clock() {
+    function clock(fresh) { // fresh: it's a new day
       for (const r of open()) {
         if (def(r).solo && r.met) { jobSay(r); continue; } // she counts her own air (Everyone Welcome)
         for (const k of bad(r)) if (r.tr[k].due && S().t >= r.tr[k].due) { fixed(r, k); mailNow(nm(lead(r)), T.SAY.came(r, k)); }
-        const L = LEN(r); if (L <= 5 && L > 0 && !r.f.w5) { r.f.w5 = 1; a.msg(r.met ? nm(lead(r)) : 'Rim news relay', T.SAY.soon(r), { warn: 1 }); } jobSay(r); if (L > 0 || def(r).hollow) continue;
+        const L = LEN(r); if (L <= 5 && L > 0 && !r.f.w5 && !((r.tr[clk(r)] || {}).due < r.end)) { r.f.w5 = 1; a.msg(r.met ? nm(lead(r)) : 'Rim news relay', T.SAY.soon(r), { warn: 1 }); } jobSay(r); if (L > 0 || def(r).hollow) continue;
         if (!r.met) { if (L > -2) continue; if (Math.random() < .5) { const n = Math.round(r.n * .6); a.msg('Rim news relay', T.SAY.others(r, n)); over(r, `Another ship got there first. ${nn(n)} people are alive`); } else die(r, r.n); continue; }
-        const k = Math.min(r.n, Math.max(3, Math.round(r.n0 * .08))); r.n -= k; r.dead += k; st().tot.dead += k; if (r.n <= 5) { die(r, r.n); continue; } if (!r.f.died) { r.f.died = 1; md({ I: -5, S: -3, J: -3, T: -3 }); a.msg(nm(lead(r)), T.SAY.dying(r, k), { warn: 1 }); } jobSay(r);
+        if (!fresh) continue; const k = Math.min(r.n, Math.max(3, Math.round(r.n0 * .08))); r.n -= k; r.dead += k; st().tot.dead += k; if (r.n <= 5) { die(r, r.n); continue; } if (!r.f.died) { r.f.died = 1; md({ I: -5, S: -3, J: -3, T: -3 }); a.msg(nm(lead(r)), T.SAY.dying(r, k), { warn: 1 }); } jobSay(r);
       }
     }
     function over(r, txt) { r.st = 'end'; r.t1 = S().t; endJob(r, txt); st().next = Math.max(st().next || 0, S().t + 8 * D * gap()); clean(); }
     function die(r, n) { st().tot.dead += n; r.dead += n; r.n = 0; st().lost.push({ key: r.key, name: def(r).name, n: r.dead, t: S().t }); md({ I: -10, S: -6, J: -6, T: -6 }); if (lead(r) && S().res['sr_' + lead(r)]) S().res['sr_' + lead(r)].dead = 1; a.travel(T.SAY.gone(r)); over(r, `Nobody got to them in time. ${nn(r.dead)} people died`); }
     const may = () => { const s = S(), p = st(); return (seen() >= 4 || s.ahead) && s.t >= p.next && open().length < 2 && !!slot() && !stop() && !(s.belt || {}).in && !s.stranded && s.phase !== 'ended' && s.phase !== 'space'; };
-    function daily() { if (!S() || S().phase === 'ended') return; st(); mail(); clock(); walk(); T.roundUp(); clean(); T.hubDay(); T.search(); if (may()) { st().next = S().t + (11 + Math.random() * 6) * D * gap(); hear(); } }
+    function daily() { // game.js calls this every time that the screen is drawn. What happens once a day asks for a new day
+      if (!S() || S().phase === 'ended') return; const p = st(), today = Math.floor(S().t / D), fresh = p.dn !== today; p.dn = today; if (fresh) mail(); clock(fresh); walk(); T.roundUp(); clean(); if (fresh) T.hubDay(); T.search(); if (may()) { st().next = S().t + (11 + Math.random() * 6) * D * gap(); hear(); } }
     function moment() { if (S() && S().course) soon(S().course); if (!S() || S().phase !== 'orbit' || S().flight) return false; clean(); soon(S().world); const r = behind(); if (r && !stop()) { bring(r); return true; } return T.moment ? T.moment() : false; }
     const pins = p => { const l = [], r = S().phase === 'planet' && behind(); if (r && !is(p)) l.push({ t: `The ${def(r).name} is waiting`, hotIf: () => true, fn: () => bring(r) }); if (st().in && drops(p) && wof(p) !== HUBW) l.push({ t: 'Let the people off', hotIf: () => true, fn: () => drop(p) }); return [...l, ...(T.pins ? T.pins(p) : [])]; };
 

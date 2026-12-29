@@ -68,7 +68,8 @@ window.RimTalk = api => {
     farm: { talk: 'Slow, weather first, business last.', after: 'To sell the crop and find out if it rained anywhere else.', hint: 'the field they left fallow', secret: 'Nothing drifts over the north field. Not dust, not seed. So they stopped planting it.' },
     keeper: { talk: 'Scientist too long alone. Precise, then suddenly not.', after: 'To have someone else check the numbers.', hint: 'readings they stopped sending', secret: 'They stopped sending their readings when somebody wrote back asking only about the metal.' },
   };
-  const sheet = id => SHEET[id] || KSHEET[api.kind(id)] || KSHEET.trade;
+  KSHEET.was = { talk: 'Used to work for the Core. A bit lost, a bit relieved, not sure who to be polite to.', after: 'To find out what other people are doing now, and whether anybody still blames them.', hint: 'orders they carried out', secret: 'The last orders said to stop counting the ships that did not come back. They kept counting. They still have the list.' };
+  const sheet = id => { const x = SHEET[id] || KSHEET[api.kind(id)] || KSHEET.trade, y = api.after && api.after(id); return y && y.sheet ? { ...x, leak: 0, ...y.sheet } : x; };
   const MOVES = { money: 'plain money, about 400 credits', revenge: 'a chance to get even with whoever wronged you', pride: 'being told, sincerely, that nobody else could do it', guilt: 'hearing who will suffer if you stay out of it', love: 'being reminded of somebody you would do it for', company: 'being wanted, and not left alone', curious: 'hearing about something strange you have never seen', safe: 'a believable promise that your name stays out of it', justice: 'hearing that somebody will get away with it' };
   const extra = []; // other modules can push id => 'a line this character should know today', or ''
 
@@ -80,7 +81,7 @@ window.RimTalk = api => {
     const eco = api.ECO.what ? [api.ECO.what(api.worldOf(r.place)), api.ECO.life(api.worldOf(r.place))].filter(Boolean).join(' ') : '', off = api.offers(id), price = o => o.cost ? `, ${o.cost} credits` : '';
     return `You are playing one character on a radio call in a video game. The player is the captain of a small old freighter. Stay in character throughout. Be a real person with your own business, moods and pride, not a helper.
 
-${WORLD}
+${WORLD}${api.noCore && api.noCore() ? ' THAT WAS BEFORE. The Core has fallen since then: there are no Core Agents, patrols, files, levy or advertisements any more, and nobody knows yet what comes next.' : ''}
 
 YOU ARE ${r.name}, ${r.role}, at ${P.name}${W ? ` on ${W.name}` : ''}.${P.about ? ' ' + P.about : ''} ${eco}
 How you talk: ${sh.talk}

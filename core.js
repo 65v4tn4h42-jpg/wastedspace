@@ -13,8 +13,8 @@
   const EARTH = {
     // the two lines everybody knows about it
     about: () => 'Everybody\'s family came from here, if you go back far enough. Nobody ruined it in the end. People left, a few at a time, and it grew back. There are four towns on it now, and everything else is trees. Don\'t use the old maps. The sea has moved.',
-    law: () => now('The Core closed it a hundred and ten years ago, so that it could grow back. It\'s grown back. They haven\'t opened it. You need a permit to land, and they give those out on the Moon.',
-      'The Core kept it closed for a hundred and ten years. There isn\'t anybody to keep it closed now. So far people have been very polite about it.',
+    law: () => now('The Core closed it ninety years ago, so that it could grow back. It\'s grown back. They haven\'t opened it. You need a permit to land, and they give those out on the Moon.',
+      'The Core kept it closed for ninety years. There isn\'t anybody to keep it closed now. So far people have been very polite about it.',
       'It\'s inside the Core\'s line. The Core has five gardens left, and this is the one that it would mind losing.'),
     lights: 'The old cities still light up at night. Nobody lives in them. The lights are on a timer, and nobody has ever found the switch.',
     short: () => now('Closed. You need a permit', 'Anybody can land here now', 'Inside the Core\'s line'),

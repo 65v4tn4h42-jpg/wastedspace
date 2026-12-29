@@ -26,7 +26,7 @@ window.RimOld = a => {
   /* ---------------------------------------------------------------- money */
   // Has stopped working for good, or found a job? A town of the captain's and half a bar both pay a wage
   const REST = /quiet life|long rest|retired/, stopped = k => { const o = rec(k); return !!o && o.why !== 'settled' && REST.test(o.why) && !(k === 'J' && L().st().bar) && !P(k).job; };
-  const P = k => { const o = st(), t = (rec(k) || {}).t || S().t; if (!o[k]) o[k] = { sum: 0, f: 60 + (k.length * 37 % 9) * 20, wk: 0, t0: S().t, next: S().t + 7 * D, j: [], mail: [], got: 0 }; const p = o[k]; if (p.left !== t && rec(k)) { if (p.left !== undefined) { p.wk = 0; p.job = 0; p.next = S().t + 7 * D; } p.left = t; } return p; };
+  const P = k => { const o = st(), t = (rec(k) || {}).t || S().t; if (!o[k]) o[k] = { sum: 0, f: 60 + (k.length * 37 % 9) * 20, wk: 0, t0: S().t, next: S().t + 7 * D, j: [], mail: [], got: 0 }; const p = o[k]; if (p.left !== t && rec(k)) { if (p.left !== undefined) { p.wk = 0; p.job = 0; p.next = S().t + 7 * D; p.mail.forEach((m, i) => m.t = Math.max(m.t, S().t + (4 + 3 * i) * D)); } p.left = t; } return p; };
   const has = k => own(k) ? L().st()[k].cash : P(k).f, put = (k, n) => { const v = Math.max(0, Math.round(has(k) + n)); if (own(k)) L().st()[k].cash = v; else P(k).f = v; };
   const state = k => { const v = has(k); return v < LIVING && (stopped(k) || P(k).job) ? ['Short of money', 'r'] : v < 400 ? ['Getting by', 'a'] : v < 2000 ? ['Doing well', 'g'] : ['Has everything ' + he(k) + ' needs', 'g']; };
   const jot = (k, x, d) => { const l = P(k).j; l.unshift({ t: S().t, x, d }); l.length = Math.min(l.length, 10); };
@@ -56,16 +56,18 @@ window.RimOld = a => {
   }
   function weekly(k, n) { const p = P(k); p.wk = n; p.next = Math.min(p.next, S().t + 7 * D); jot(k, n ? `You promised ${n} cr every week` : 'You stopped the weekly money', n ? 1 : 0); if (n) { give(k, n, 1); p.next = S().t + 7 * D; } }
 
+  const coming = k => { const j = S().jmp; return !!(j && (j.ride && j.ride[k] || j.want && j.want[k])); }; // on the way back to us, or waiting for us to land
+  const SHORT1 = ['I\'m all right, but things cost more here than I thought. I\'m counting every credit.', 'It\'s quiet here, and I sleep well. I may have to look for work, though. The money is nearly gone.', 'The rent went up again this week. I\'m eating a lot of soup.', 'I sold my good boots. It\'s all right, I\'ve got another pair.', 'I said that I\'d never work another night. I may have to say something else now.'];
   function week(k) {
     const p = P(k), o = rec(k); put(k, stopped(k) ? -LIVING : p.job || has(k) < 300 ? 5 : 0);
     if (p.wk) { if (give(k, p.wk, 1)) p.miss = 0; else if (!p.miss) { p.miss = 1; jot(k, 'The weekly money didn\'t come', -1); a.travel(`No weekly money for ${full(k)}: ${why(k, p.wk).toLowerCase() || 'it could not be sent'}`); } }
-    if (o && stopped(k) && has(k) < LIVING) { p.low = (p.low || 0) + 1; if (p.low === 1) { jot(k, 'Is nearly out of money', -1); if (!p.told && !quiet() && !(LAST() && LAST().hush && LAST().hush())) { p.told = 1; a.msg(full(k), T(k, pick(['I\'m all right, but things cost more here than I thought. I\'m counting every credit.', 'It\'s quiet here, and I sleep well. I may have to look for work, though. The money is nearly gone.']))); } }
+    if (o && stopped(k) && has(k) < LIVING) { p.low = (p.low || 0) + 1; if (p.low === 1) { jot(k, 'Is nearly out of money', -1); if (!p.told && !coming(k) && !quiet() && !(LAST() && LAST().hush && LAST().hush())) { const n = all().filter(x => P(x).told).length; p.told = 1; a.msg(full(k), T(k, SHORT1[n % SHORT1.length])); } }
       if (p.low > 3) { p.job = 1; p.low = 0; jot(k, T(k, pick(['Washes dishes at night to pay the rent', 'Unloads ships in the morning, with a bad back', 'Cleans the market hall after it closes'])), -1); } }
   }
   function daily() {
     if (!S() || !S().life || S().phase === 'ended' || !L() || !M() || !G()) return;
     for (const k of all()) { const p = P(k); for (let i = 0; p.next <= S().t && i < 12; i++) { p.next += 7 * D; week(k); } if (p.next <= S().t) p.next = S().t + 7 * D;
-      if (p.mail.length && !quiet() && !(LAST() && LAST().hush && LAST().hush())) for (const m of p.mail.filter(m => m.t <= S().t)) { a.msg(full(k), m.x); if (m.j) jot(k, T(k, m.j), 1); jot(k, `"${m.x}"`); p.mail = p.mail.filter(x => x !== m); } }
+      if (p.mail.length && !quiet() && !coming(k) && !(LAST() && LAST().hush && LAST().hush())) for (const m of p.mail.filter(m => m.t <= S().t)) { a.msg(full(k), m.x); if (m.j) jot(k, T(k, m.j), 1); jot(k, `"${m.x}"`); p.mail = p.mail.filter(x => x !== m); } }
   }
 
   /* ----------------------------------------------------- what they do for you */
@@ -100,5 +102,5 @@ window.RimOld = a => {
   // for the page of an empty post, and for the card in their town
   const opt = k => is(k) ? [{ t: `Send ${nm(k)} credits`, icon: 'coin', sub: `${state(k)[0]}<br>${home(k)}`, g: 'gone', fn: () => page(k, 'send') }] : [];
   const line = k => `${state(k)[1] === 'r' ? `<span class="warn">${state(k)[0]}</span><br>` : ''}${home(k)}`;
-  return { st, is, all, four, purse: (k, n) => { if (n) put(k, n); return has(k); }, page, opt, give, weekly, daily, state, line, name: full, test: { P, week, has, stopped, favour, dreams, why } };
+  return { st, is, all, four, gift: k => ({ sum: P(k).sum, t: Math.max(P(k).last || 0, (rec(k) || {}).t || 0) }), purse: (k, n) => { if (n) put(k, n); return has(k); }, page, opt, give, weekly, daily, state, line, name: full, test: { P, week, has, stopped, favour, dreams, why } };
 };

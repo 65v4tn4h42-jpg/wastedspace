@@ -73,6 +73,7 @@ root.RimNeeds = function (a) {
       if (drop) { crew().forEach(i => { G.crew[i].c = Math.max(0, G.crew[i].c - drop); }); if (starving()) life('hungry'); a.alert(starving() ? 'Nothing to eat · crew losing heart' : 'Half rations · crew grumbling'); }
       if (G.flight) for (let i = 0; i < k * 2; i++) { const p = Object.keys(G.parts), x = p[Math.floor(Math.random() * p.length)]; if ((!mt() || Math.random() < mt().wear()) && Math.random() < (window.RimFit ? RimFit('wear') : 1)) G.parts[x] = Math.max(5, G.parts[x] - 1); } }
     if (G.t >= s.pay && !s.asked) { s.asked = 1; ask('payday'); }
+    else if (s.asked && !G.flight && G.t >= s.pay && !(s.wait || []).includes('payday')) (s.wait = s.wait || []).push('payday'); // the flight ended before it was asked. Next flight, then
   }
 
   /* ----------------------------------------------------------- the cards */
