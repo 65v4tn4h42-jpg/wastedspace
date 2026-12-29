@@ -41,7 +41,7 @@
     for (const o of m) { o.x = Math.round(Math.max(40, Math.min(W - 40, o.x))); o.y = Math.round(Math.max(150, Math.min(H - 50, o.y))); if (o.x < 500 && o.y < 180) o.y = 190; if (o.x > 1390 && o.y < 110) o.y = 120; } return l;
   }
   // o: face (html of a face), l (size 1 to 3), pct (how far the building work is), hot, sub (a second line)
-  const pin = (k, t, o = {}) => `<span class="stl">${t}<small>${o.sub || ''}</small></span><i class="stpi" ${o.pct != null ? `style="--p:${Math.round(o.pct * 100)}%"` : ''}><small class="stf">${o.face || ico(k)}</small></i>${o.face ? `<u>${ico(k)}</u>` : ''}${o.l ? `<s aria-hidden="true">${'<b></b>'.repeat(o.l)}</s>` : ''}`;
+  const pin = (k, t, o = {}) => `<span class="stl">${t}<small>${o.sub || ''}</small></span><i class="stpi" ${o.pct != null ? `style="--p:${Math.round(o.pct * 100)}%"` : ''}><small class="stf">${o.face || ico(k)}</small></i>${o.face ? `<u>${o.u || ico(k)}</u>` : ''}${o.l ? `<s aria-hidden="true">${'<b></b>'.repeat(o.l)}</s>` : ''}`;
 
   /* ================================================================ one building as a small picture */
   const COLS = 8, KEYS = ['homes', 'green', 'works', 'store', 'yard', 'clinic', 'lab', 'school', 'watch', 'radio', 'inn', 'barn', 'air', 'water', 'warm', 'soil'], ROWS = 6;
