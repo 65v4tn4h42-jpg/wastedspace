@@ -8,7 +8,7 @@ window.RimSound = api => {
   const IPHONE = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   // Short sounds: volume, and how many seconds before the same one may play again. The third is another sound's file.
   const ONE = {
-    click: [.9, .04], switch: [.5, .1], scan: [.6, .2], msg: [.55, 2], ping: [.28, 1, 'msg'], ring: [.65, 1.2], static: [.7, .9], alarm: [.6, 4], coins: [.5, .5], crate: [.45, .4],
+    click: [.9, .04], switch: [.5, .1], scan: [.6, .2], msg: [.55, 2], ping: [.28, 1, 'msg'], ring: [.6, 1.2, 'ring2'], static: [.7, .9], alarm: [.6, 4], coins: [.5, .5], crate: [.45, .4],
     burn: [.65, 1], cut: [.55, 1], jump: [.7, 2], land: [.7, 2], lift: [.65, 2], clank: [.35, 2], steam: [.35, 2], horn: [.35, 5], tin: [.35, 2], bird: [.32, 2], bird2: [.32, 2],
   };
   // Backgrounds that repeat: volume, length in seconds, how slowly they come in. The file holds PAD seconds more on both sides, so that no phone leaves a gap at the join.
@@ -27,7 +27,7 @@ window.RimSound = api => {
   function build() {
     ctx = new AC(); out = ctx.createGain(); stuck = false; for (const k in beds) delete beds[k];
     const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .2; out.connect(lim); lim.connect(ctx.destination); // several loud sounds at once must not crackle
-    for (const k in ONE) if (!ONE[k][2] && !LATER.includes(k)) get(k); if (!timer) timer = setInterval(level, 500);
+    for (const k in ONE) if (!LATER.includes(k)) get(ONE[k][2] || k); if (!timer) timer = setInterval(level, 500);
   }
   function wake(e) { // from every tap and key
     touched = now(); if (!on || !AC || (e && e.target instanceof Element && e.target.closest('#sndBtn'))) return; // its own button decides for itself
@@ -47,7 +47,7 @@ window.RimSound = api => {
   function play(k, o = {}) {
     if (!on || !ctx || mic || document.hidden) return false; const t = now(), [v, gap, file] = ONE[k], b = buf[file || k];
     if (ctx.state !== 'running' && t - woke > 700) return false; // never save sounds up: they would all play at once later
-    if (t - (last[k] ?? -1e9) < gap * 1000) return false; if (!b) { get(file || k); return false; }
+    if (!o.more && t - (last[k] ?? -1e9) < gap * 1000) return false; if (!b) { get(file || k); return false; }
     last[k] = any = t; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.playbackRate.value = (o.rate || 1) * (1 + rnd(-.5, .5) * (o.vary ?? .05)); g.gain.value = v * (o.vol ?? 1); s.connect(g);
     if (o.pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = o.pan; g.connect(p); p.connect(out); } else g.connect(out);
     s.start(ctx.currentTime + (o.wait || 0), b.lead + (o.from || 0)); return true;
@@ -89,12 +89,12 @@ window.RimSound = api => {
   addEventListener('click', e => { const b = e.target instanceof Element && e.target.closest('button,[role=button],a[href],[data-go],[data-tab]'); if (!b || b.disabled) return; const t = any; setTimeout(() => { if (any === t) play('click', { vol: .8 }); }, 0); }, true);
   document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend().catch(() => {}); else if (on) { fails = 0; ctx.resume().catch(() => {}); level(); } });
   addEventListener('lw', e => { film = e.detail && e.detail.on ? 1 : 0; level(); }); // the moving picture of the living world: everything else goes quiet under it
-  setTimeout(() => { if (on && AC) for (const k in ONE) if (!ONE[k][2] && !LATER.includes(k)) grab(k).catch(() => {}); }, 2500); // after the pictures, so that the first tap finds them here
+  setTimeout(() => { if (on && AC) for (const k in ONE) if (!LATER.includes(k)) grab(ONE[k][2] || k).catch(() => {}); }, 2500); // after the pictures, so that the first tap finds them here
 
   const me = {
     start: wake, level, isOn: () => on, button,
     toggle() { on = !on; try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch (e) { /* private window */ } if (on) wake(); level(); if (!on && ctx) { const c = ctx; setTimeout(() => { if (!on && c === ctx) c.suspend().catch(() => {}); }, 1500); } return on; },
-    click() { play('click', { vary: .12 }); }, ping() { play('ping', { rate: 1.5 }); }, scan() { play('scan'); }, switch(up = 1) { play('switch', { rate: up ? 1 : .86 }); }, ring() { play('ring', { vary: 0 }); }, static() { play('static'); }, alarm() { play('alarm', { vary: 0 }); },
+    click() { play('click', { vary: .12 }); }, ping() { play('ping', { rate: 1.5 }); }, scan() { play('scan'); }, switch(up = 1) { play('switch', { rate: up ? 1 : .86 }); }, ring(n) { play('ring', { vary: 0 }); if (n > 1) play('ring', { vary: 0, wait: 1.9, vol: .7, more: 1 }); }, static() { play('static'); }, alarm() { play('alarm', { vary: 0 }); }, // the ring is a soft chime. Somebody who calls the captain is heard twice
     msg() { if (now() - (last.static ?? -1e9) > 1500) play('msg', { vary: 0 }); }, // on the radio, the static has already been heard
     coins(d) { play('coins', d > 0 ? { rate: 1.05 } : { rate: .93, vol: .75 }); }, crate() { play('crate', { vary: .14 }); },
     cargo(n) { const d = n - held, s = api.S; held = n; if (whose !== s) { whose = s; return; } if (Math.abs(d) >= .25 && (d > 0 || s.phase === 'planet')) play('crate', { vary: .14, wait: .12 }); }, // refresh() says what is aboard. Out there, what gets less was eaten

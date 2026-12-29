@@ -353,7 +353,7 @@ window.RimContacts = api => {
   // A call with nothing behind it any more: they are gone, they work for us now, or it has been settled. It must not ring.
   const stale = x => !R(x.id) || mate(x.id) || (x.k !== 'bust' && !!shut(x.id)) || (x.k === 'debt' && !debtOf(x.id)) || (x.k === 'due' && !(C2(x.id).fav < 0)) || !(INB[x.k] || ASK[x.k]);
   const tells = k => ['link', 'warn', 'share', 'bust'].includes(k) || !!ASK[k] && !INB[k] && !/\b(card|call|plan|put)\(/.test(String(ASK[k].run)); // nothing to decide
-  const ring = x => { if (stale(x)) { if (ASK[x.k] && R(x.id) && !mate(x.id)) alert(`${nm(x.id)} · no answer`); return; } if (tells(x.k)) return api.hush(() => api.inCall(line(x.id, {}), () => INB[x.k] ? INB[x.k](x) : ASK[x.k].run(x.id, x.x, ASK[x.k].odds ? ASK[x.k].odds(x.id) : 0))); st().in.push({ ...x, t: S().t }); snd.ring(); markNew('CONTACTS'); alert(`Call waiting · ${nm(x.id)}`); };
+  const ring = x => { if (stale(x)) { if (ASK[x.k] && R(x.id) && !mate(x.id)) alert(`${nm(x.id)} · no answer`); return; } if (tells(x.k)) return api.hush(() => api.inCall(line(x.id, {}), () => INB[x.k] ? INB[x.k](x) : ASK[x.k].run(x.id, x.x, ASK[x.k].odds ? ASK[x.k].odds(x.id) : 0))); st().in.push({ ...x, t: S().t }); snd.ring(2); markNew('CONTACTS'); alert(`Call waiting · ${nm(x.id)}`); };
   function tick() { // from refresh(): cheap, and safe to run many times in the same hour
     const s = st(), t = S().t; if (S().phase === 'ended') return;
     S().jobs.forEach(j => { if (j.c && !j.done && t > j.c.due) { j.done = 1; j.status = 'Too late. They found someone else'; att(j.from, -1); if (j.c.fav) { C(j.from).fav = 0; att(j.from, -1); } alert(`Too late · ${j.short}`); } });
