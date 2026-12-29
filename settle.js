@@ -172,7 +172,7 @@
     /* ================================================================ when it starts */
     const fallen = () => { const f = a.fall && a.fall(); return !!(f && f.fallen && f.fallen()); }, grip = () => { const x = a.expose && a.expose(); return x && x.grip ? x.grip() : 100; };
     const friends = () => Object.keys(S().res).filter(id => R(id).known && R(id).att >= 2 && !dead(id)).length + FOUR.filter(aboard).length + Object.keys(MT() ? MT().st().on : {}).length;
-    const ready = () => fallen() || grip() <= 60 || friends() >= 5 && S().t >= 14 * D, open = () => has() && !!st().f.open;
+    const ready = () => S().sand ? S().t - S().sand.t0 > 10 * D : fallen() || grip() <= 60 || friends() >= 5 && S().t >= 14 * D, open = () => has() && !!st().f.open;
     const nearest = n => { const l = Object.keys(BODY).filter(w => !(at(w) && at(w).on) && a.canReach(BODY[w].sys)); const d = w => a.sysDays(BODY[w].sys); return l.sort((x, y) => d(x) - d(y) || H(x, 97) - H(y, 97)).slice(0, n); };
     const job = () => S().jobs.find(j => j.id === 'settle' && !j.done), endJob = t => { const j = job(); if (j) { j.done = 1; j.status = t; a.markNew('JOBS'); } };
     function begin() {

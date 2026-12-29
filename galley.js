@@ -134,7 +134,7 @@ root.RimGalley = function (a) {
     if (cook() && !N().starving()) cooked(k);
     if (c) { g.cm = cl((g.cm === undefined ? 60 : g.cm) + (N().starving() ? -6 : N().st().half ? -3 : m === 'A' ? 2 : 0) * k, 0, 100);
       if (g.cm < 15 && G.phase === 'planet') { const n = CHEF[c].n; let_go(); if (a.jump && a.jump()) a.jump().quit(c, 'a job that pays'); a.msg(n, 'I\'m leaving. <em>I wasn\'t being paid or fed properly.</em> Good luck.'); a.travel(`${n} quit and left the ship`); } }
-    if (!g.seen.hint && !cook() && G.t - g.t0 >= 6) { g.seen.hint = 1; a.msg(on('I') ? 'Ines' : 'Galley', 'We\'re all taking turns cooking, and none of us are doing it well. <em>We should pick one person.</em> Jory is the best cook we have. Tap the food gauge on the console to choose.'); }
+    if (!g.seen.hint && !cook() && G.t - g.t0 >= 6 && (!G.sand || CREWS.some(on))) { g.seen.hint = 1; a.msg(on('I') ? 'Ines' : 'Galley', 'We\'re all taking turns cooking, and none of us are doing it well. <em>We should pick one person.</em> Jory is the best cook we have. Tap the food gauge on the console to choose.'); }
   }
   // A cook who has left goes back to their own town, and stays in Contacts.
   const goHome = k => { person(k); const r = S().res[k]; r.known = true; r.att = Math.max(r.att, (st().cm === undefined ? 60 : st().cm) >= 60 ? 1 : 0); if (!r.notes.includes('Cooked for us')) r.notes.push('Cooked for us'); };

@@ -86,6 +86,7 @@ root.RimNeeds = function (a) {
   }
   function payday() {
     const s = st(), all = bill(), half = Math.round(all / 2), have = S().credits, n = crew().length + (gal() ? gal().mouths() : 0) + (mt() ? mt().mouths() : 0); if (!n) { s.asked = 0; s.pay += WEEK; return; }
+    if (a.sand && a.sand() && a.sand().auto('pay') && have >= all) return paid(all, 2);
     const R = bd() && bd().raise(), no = R ? () => bd().refuse(R.k) : () => {}, r1 = R && HANDS.includes(R.k) ? { [R.k]: -1 } : {};
     a.card({ html: `<p class="q">Payday. ${n === 1 ? 'One hand is' : `${n} hands are`} owed <em>${all} cr</em>${s.owed ? `, and ${s.owed} of that is late` : ''}.${R ? ` <em>${R.n} gets ${R.now} cr a day, and is asking for ${R.want}.</em>` : ''}</p>`, opts: [
       ...(R ? [{ t: `Pay everyone, and give ${R.n} the raise`, icon: 'coin', cost: `${all} cr`, sub: `${(R.want - R.now) * 7} cr more each week from now on`, dis: have < all, re: up(1), fn: () => { bd().give(R.k); paid(all, 2); a.outcome({ txt: `Everyone is paid in full. ${R.n} counts it, and then counts it again.` }); } }] : []),

@@ -45,7 +45,7 @@
       tell(k, bye + (cook(k) ? ' <em>You need a new cook.</em>' : ''), post ? () => M().fill(post, then, 0, k) : then, { name: `${full(k)} is leaving us` });
     }
     // Everybody who is away and could come back. Reads crew.js too, so somebody who left in an older save counts.
-    const away = k => own(k) ? L().away(k) && !L().st().out[k].dead && !['retired', 'settled'].includes(L().st().out[k].why) : !!st().left[k] && !aboard(k) && !(M().st().lost || {})[k];
+    const away = k => own(k) ? L().away(k) && !L().st().out[k].dead && !['retired', 'settled', 'sand'].includes(L().st().out[k].why) : !!st().left[k] && !aboard(k) && !(M().st().lost || {})[k];
     const gone = () => [...IDS, ...Object.keys(st().left)].filter(away), rec = k => own(k) ? L().st().out[k] : st().left[k], where = k => rec(k).at, since = k => (S().t - rec(k).t) / D;
     const move = (k, p) => { rec(k).at = p; if (hire(k)) { M().st().at[k] = p; M().person(k).place = p; } else if (cook(k)) S().res[k].place = p; };
     // Is there a place for them? One of the four always gets the old job back. A cook needs the galley to be free.

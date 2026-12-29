@@ -12,7 +12,7 @@ window.RimOld = a => {
 
   /* ------------------------------------------------------------------ who */
   const hand = k => !!M() && !!M().HANDS[k], chef = k => !!G() && !!G().CHEF[k];
-  const rec = k => own(k) ? L().st().out[k] : (S().jmp && S().jmp.left || {})[k] || null; // when and why, if it is known
+  const rec = k => own(k) ? (o => o && o.why === 'sand' ? null : o)(L().st().out[k]) : (S().jmp && S().jmp.left || {})[k] || null; // when and why, if it is known
   const aboard = k => own(k) ? !L().away(k) : hand(k) ? M().is(k) : G().chef() === k;
   const is = k => { if (!S() || !S().life || !L() || !M() || !G() || aboard(k)) return false; if (own(k)) return !!rec(k) && !rec(k).dead;
     const r = S().res[k]; return (hand(k) || chef(k)) && !!r && !r.dead && !(M().st().lost || {})[k] && (r.notes || []).some(n => n === 'Worked aboard our ship' || n === 'Cooked for us'); };

@@ -20,6 +20,7 @@
   const cap = x => x[0].toUpperCase() + x.slice(1), like = (w, n) => w[0] < 'a' ? cap(n) : n;
   function word(w, to, prev, next, end) { // to: what they are now. next: the word that follows. end: something else comes first, such as a full stop
     const l = w.toLowerCase();
+    if (to === 'y') return l === 'he' || l === 'she' ? '\uE001' + like(w, 'you') : l === 'himself' || l === 'herself' ? 'yourself' : l === 'hers' || l === 'his' && (end || !next) ? 'yours' : l === 'his' || !(end || !next || NOTNOUN.test(next)) && l === 'her' ? like(w, 'your') : 'you'; // the captain (RimYou puts the verbs right)
     if (to === 'f') return like(w, l === 'he' ? 'she' : l === 'him' ? 'her' : l === 'himself' ? 'herself' : end || !next ? 'hers' : 'her');
     if (l === 'she') return like(w, 'he'); if (l === 'herself') return like(w, 'himself'); if (l === 'hers') return like(w, 'his');
     return like(w, end || !next || NOTNOUN.test(next) || LETS.test(prev) && VERB.test(next) ? 'him' : 'his');
@@ -88,4 +89,36 @@
     return h.replace(/\uE000[SIJT]/g, '');
   }
   root.RimStandIn = { MARK, fix };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* ------------------------------------------------- when the captain has to do it
+   Nobody else is aboard, so crew.js puts "You" where Sol, Ines, Jory or Tobiah stood. "You wipes his hands and says" is wrong, so this turns it into "You wipe your hands and say".
+   RimYou.fix(html): the marks are \uE001 before a "you" that used to be he or she. A "You" with a capital letter and a verb with an s after it is always one that was put in. */
+(function (root) {
+  const V = new Set('looks puts goes takes is asks gets comes writes sits does tells gives turns thinks reads knows holds wants walks stops stands keeps makes counts opens lets finds shows sees laughs starts leaves waits pays picks flies works listens eats likes means checks stays shuts tries runs shakes nods pulls climbs folds needs watches moves shouts calls cuts points carries closes sends stamps wipes pushes drops brings sleeps drinks pats owes wakes lives cries remembers waves uses falls hangs lifts follows builds fills throws draws pours breathes lowers hums misses sings locks forgets lies mends straightens smiles helps treats hits whispers answers thanks empties smells crosses sells teaches hates fixes blows cleans plays shoots wins feels catches bends knocks touches explains leans rings breaks buys tears rubs understands blinks hugs washes salutes kisses weighs leads scratches wears hears presses spends agrees loses bangs dies grins burns speaks sets rides seems sneezes tastes reaches slides steals whistles lays passes worries decides unlocks bites notices owns drifts kicks claps earns believes rolls steers slips learns saves screams cheats frowns belongs sews sweats swears drives boils dreams meets cracks stares complains loves grabs polishes sighs unties coughs hooks pricks adds cooks bakes pokes finishes enjoys faints deserves squeezes frightens panics unfolds skims hauls unplugs types digs borrows wets oils bolts stirs whines kneels beats tidies respects inspects chooses spills hurts argues searches chases fits hovers vouches forces pretends distracts joins examines lends admits shudders scrapes dips bows lights delivers persuades rebuilds brushes visits sweeps mentions wastes feeds sticks spells grinds licks drips underlines snores hurries sniffs winds jumps unrolls survives hides deletes bumps dances warns tucks divides stumbles cares brakes slows says has was asks stays throws welds pretends wraps copies returns snaps enters depends winches seals scans hands'.split(' '));
+  const IRR = { is: 'are', was: 'were', has: 'have', does: 'do', goes: 'go', 'isn\'t': 'aren\'t', 'wasn\'t': 'weren\'t', 'hasn\'t': 'haven\'t', 'doesn\'t': 'don\'t' }, NO = /^(always|perhaps|across|this|his|yes|plus|less|its|as|us|unless|towards|sometimes|besides|yourself|yours|others|ours|afterwards|days|hours|minutes|credits|loads|bits|pass|miss|cross|press|dress|guess|kiss|toss)$/;
+  const base = v => IRR[v] || (/(?:ch|sh|ss|x|zz|o)es$/.test(v) ? v.slice(0, -2) : /[^aeiou]ies$/.test(v) && !/^(dies|lies|ties|unties)$/.test(v) ? v.slice(0, -3) + 'y' : v.slice(0, -1));
+  const ADV = '(?: (?:just|only|always|never|still|already|slowly|also|quietly|then|even|really|almost|often|sometimes|gently|carefully|finally|suddenly|probably|both|all|now|usually|once|nearly))*', AFTER = new RegExp(`^(${ADV} )([a-z]+(?:n't)?s?|[a-z]+n't)\\b(?!')`);
+  const SAYS = 'says|asks|shouts|whispers|calls|answers|sings|adds|mutters|agrees|explains';
+  // One piece of text without tags: everything between two full stops belongs to one "you"
+  function part(x) {
+    x = x.replace(new RegExp(`\\b(${SAYS}) (?:\uE001[yY]ou|You)\\b`, 'g'), (m, v) => `you ${base(v)}`).replace(/\bYou and You\b/g, 'You').replace(/\bSend You to ([a-z]+)([^.<,]*)/g, (m, v, r) => `${v[0].toUpperCase() + v.slice(1)}${r.trimEnd()} yourself`).replace(/\b(Ask|Let|Have|Get|Tell) You(?: to)? ([a-z]+)([^.<,]*)/g, (m, a, v, r) => /^(about|what|why|how|if|for|with|the|a|and)$/.test(v) ? m : `${v[0].toUpperCase() + v.slice(1)}${r.trimEnd()} yourself${/\s$/.test(r) ? ' ' : ''}`).replace(/\bSend You (out|in|down|up|over|there|across)\b/g, 'Go $1 yourself');
+    let out = '', rest = x, m; const SUB = /\uE001[yY]ou|\bYou\b/;
+    while ((m = SUB.exec(rest))) {
+      out += rest.slice(0, m.index); rest = rest.slice(m.index + m[0].length); const mark = m[0][0] === '\uE001', w = mark ? m[0].slice(1) : 'You', q = AFTER.exec(rest); let hit = mark;
+      if (/^'s\b/.test(rest)) { const r = rest.slice(2); if (/^ (been|got|had|found|lost|gone|done|taken|seen|made|never|already|told|given|left) /.test(r)) rest = `'ve${r}`; else if (mark || /^ (going|not|very|too|a|the|in|on|at|still|so|only|just|always|right|ill|hurt|asleep|awake|angry|here|there|out|all) /.test(r)) rest = `'re${r}`; else { out += `${w}r${/^ (<|[a-z])/.test(r) ? '' : 's'}`; rest = r; continue; } hit = true; }
+      else if (q && (IRR[q[2]] || /s$/.test(q[2]) && !NO.test(q[2]))) { rest = q[1] + base(q[2]) + rest.slice(q[0].length); hit = true; }
+      out += w; if (!hit) continue;
+      // the other verbs of the same sentence: "and looks", "but says", ", picks"
+      const end = rest.search(/[.!?"]|\uE001[yY]ou|\bYou\b|\b(?:Sol|Ines|Jory|Tobiah|he|she|it|they|who|which|that|while|as|when|because|if)\b/), s = end < 0 ? rest : rest.slice(0, end); out += s.replace(/((?:,| and| but| or| then|, and|, but|, then)(?: (?:just|then|slowly|quietly|never|still|only|even))? )([a-z]+s|[a-z]+n't)\b/g, (y, c, v) => IRR[v] || V.has(v) && !(v === 'hands' && !/^ /.test(s.slice(s.indexOf(y) + y.length))) ? c + base(v) : y); rest = end < 0 ? '' : rest.slice(end);
+    }
+    return self(out + rest);
+  }
+  // "You look at you" and "You tell you that": they were talking to the captain, and now there's only the captain
+  const self = x => !/\b[yY]ou\b[^.!?"]*\byou\b/.test(x) ? x : x.replace(/(^|[.!?>"] ?)You (?:won't |don't |can't |only |just )?(?:look|glance|smile|nod|stare|wink|point|grin|wave)(?: up| back| over)?(?: at| to)? you(?: for a (?:while|moment|long time))?(?:, and (?:then )?you)?([.!?]) ?/g, '$1')
+    .replace(/\b([yY])ou tell you (?=that|why|how|what|about|where)/g, '$1ou find out ').replace(/\b([yY])ou (?:give|hand|bring) you\b/g, '$1ou get').replace(/\b([yY])ou ask you\b/g, '$1ou wonder').replace(/\b([yY])ou show you\b/g, '$1ou find').replace(/\b([yY])ou take you\b/g, '$1ou go').replace(/\b([yY]ou(?:'re)? )([^.,;!?"]*?) you\b(?! [a-z]+(?:'t)? |'|r| (?:will|can|do|did|are|were|have|had|would|could|should|must)\b)/g, (m, y, t) => /\b(?:he|she|it|they|who|somebody|nobody|everybody|people|[A-Z][a-z]+)\b/.test(t) ? m : `${y}${t} yourself`);
+  // "You" in the middle of a sentence gets a small letter
+  const small = h => h.replace(/([a-z0-9,;:)]|,") (<[^>]+>)?You(r|rself|'re|'ve|'ll|'d)?\b/g, (m, p, t, r) => `${p} ${t || ''}you${r || ''}`).replace(/([.!?]") You (say|ask|shout|whisper|call|answer|sing|add|mutter)\b/g, '$1 you $2');
+  function fix(html) { if (!/\uE001|You/.test(html)) return html; return small(html.split(/(<[^>]*>)/).map((x, i) => i % 2 || !x ? x : part(x)).join('')).replace(/\uE001/g, ''); }
+  root.RimYou = { fix, base };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -89,7 +89,7 @@ window.RimContacts = api => {
   const kind0 = id => (CAST[id] && CAST[id].k) || R(id).k || (LF() && LF().kind && LF().kind(id)) || ROLE[R(id).role] || 'trade', kind = id => { const k = kind0(id); return k === 'core' && noCore(id) ? 'was' : k; };
   const tie = id => { const t = CAST[id] && CAST[id].tie; return t && aboard(t) ? t : ''; };
   const DAY1 = ['cassian', 'dessa', 'cade', 'ruth'];
-  const isContact = id => !!R(id) && !!PLACES[R(id).place] && !(id === 'pim' && (S().pass || !S().seen.pimHome && (job('pim') || {}).done !== 1)) && (R(id).known || !!C2(id).how || DAY1.includes(id));
+  const isContact = id => !!R(id) && !!PLACES[R(id).place] && !(id === 'pim' && (S().pass || !S().seen.pimHome && (job('pim') || {}).done !== 1)) && (R(id).known || !!C2(id).how || DAY1.includes(id) && !S().sand);
   const C2 = id => st().c[id] || {};
   // A hired cook is aboard: they are in the list and can be called (galley.js answers), but they are not somebody to ask favours of.
   const GAL = () => api.galley && api.galley(), HOST = id => api.host && api.host(id), mate = id => !!HOST(id), aboardIds = () => [GAL() && GAL().chef(), ...(api.mates && api.mates() ? api.mates().all() : [])].filter(i => i && R(i));

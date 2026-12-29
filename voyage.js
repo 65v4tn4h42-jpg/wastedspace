@@ -70,7 +70,7 @@
     // The scenes that were here before this file. cool: days before one can come back. w: how likely, against the others.
     const OLD = { trader: { g: 'shop', cool: 18, w: 1, radio: 1 }, lure: { g: 'mayday', cool: 24, w: 1, radio: 1 }, breach: { g: 'trouble', cool: 9, w: 3 }, derelict: { g: 'find', cool: 22, w: 1 }, pod: { g: 'mayday', cool: 0, w: 5, when: () => a.pods().ready(), radio: 1 } };
     const get = id => OLD[id] || X.SCENE[id] || {}, times = id => (st().seen[id] || [0])[0], since = id => st().seen[id] ? S().t - st().seen[id][1] : 1e9;
-    const ready = id => { const x = get(id); return (!times(id) || (x.cool === undefined ? 0 : 1) && since(id) > x.cool * DAY) && (!x.when || !!x.when()) && [].concat(x.need || []).every(on); };
+    const ready = id => { const x = get(id); return !(S().sand && ['pod', 'echo', 'quarantine', 'lights'].includes(id)) && (!times(id) || (x.cool === undefined ? 0 : 1) && since(id) > x.cool * DAY) && (!x.when || !!x.when()) && [].concat(x.need || []).every(on); };
     // n scenes for one flight, as event ids. far: outside the Calder system. Follow-ups that are due come first.
     function draw(n, far) {
       const out = [], had = new Set(), last = st().group; let l = [...Object.keys(OLD), ...Object.keys(X.SCENE)].filter(id => ready(id) && (far || !get(id).far));

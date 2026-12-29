@@ -75,10 +75,10 @@ window.RimCrew = api => {
     if (MT()) for (const k of MT().all()) known[MT().first(k)] = sex(k); if (chef && api.galley && api.galley()) known[(api.galley().CHEF[chef] || {}).n ? api.galley().CHEF[chef].n.split(' ')[0] : ''] = sex(chef);
     for (const id of IDS) if (aboard(id) || id === keep) known[CREW[id].name] = sex(id);
     for (const id of IDS) if (!aboard(id) && id !== keep) {
-      const n = name(id), by = st().sub[id] && !api.off(id) ? held(id) : cover(id), other = !!by && sex(by) !== sex(id), m = other ? W.MARK + id : ''; if (other) swaps[id] = sex(by);
+      const n = name(id), by = st().sub[id] && !api.off(id) ? held(id) : cover(id), alone = n === 'You' && !!window.RimYou, other = alone || !!by && sex(by) !== sex(id), m = other ? W.MARK + id : ''; if (other) swaps[id] = alone ? 'y' : sex(by);
       h = h.replace(new RegExp(`\\b${CREW[id].name}\\b(?!'s father)`, 'g'), m + n).replace(new RegExp(`((?:\uE000[SIJT]|\\b)${n}) and (?:\uE000[SIJT])?${n}\\b`, 'g'), '$1');
     }
-    const l = (o && o.who || []).filter(w => IDS.includes(w)); return Object.keys(swaps).length ? W.fix(h, swaps, l.length === 1 ? l[0] : '', l.join(''), known) : h;
+    const l = (o && o.who || []).filter(w => IDS.includes(w)); if (!Object.keys(swaps).length) return h; h = W.fix(h, swaps, l.length === 1 ? l[0] : '', l.join(''), known); return Object.values(swaps).includes('y') ? window.RimYou.fix(h) : h; // nobody aboard: the captain does it
   }
   const MT = () => api.mates && api.mates(), held = id => MT() ? MT().at(id) : ''; // hands.js: whoever was hired into this post
   function faceOf(id, o = {}) { const n = st().sub[id]; if (held(id)) return MT().faceOf(held(id), o); return `<div class="face ${o.sm ? 'sm' : ''} ${o.off || !n ? 'off' : ''}" style="--c:${moodCol(id)};--p:${n ? S().crew[id].c : 0}" title="${n || 'Nobody in the post'}">${n ? n.split(' ').map(w => w[0]).join('') : '·'}</div>`; }
@@ -109,7 +109,7 @@ window.RimCrew = api => {
     T: s => [tie('posy') > 0 && 'Keeps a letter in his toolbox, under the good wrench', s.farm.seed && 'Is growing seeds on top of the reactor, where it\'s warm', S().crew.T.c < 40 && 'Eats his meals in the engine room', S().parts.coolant < 50 && 'Has been talking to the coolant pump. It still isn\'t working right', 'Fixed the galley door without being asked', 'Wrote to his mother', 'Drew a plan for a glasshouse on the back of a parts list'],
   };
   function daily() {
-    const s = st(), d = Math.floor(S().t / D); settle(); if (S().phase === 'ended' || d <= s.day) return; const n = Math.min(4, d - s.day); s.day = d;
+    const s = st(), d = Math.floor(S().t / D); settle(); if (S().phase === 'ended' || d <= s.day) return; if (S().sand) { s.day = d; return; } const n = Math.min(4, d - s.day); s.day = d;
     const p = IDS.filter(aboard); if (p.length) { const id = pick(p); jot(id, pick(HABIT[id](s).filter(Boolean))); }
     if (aboard('J') && s.tea > 0 && !seen('wean')) s.tea = cl(s.tea + 3 * n, 0, 100);
     if (seen('wean') && s.tea > 0) { s.tea = cl(s.tea - 7 * n, 0, 100); if (!s.tea) { both('J', 8, 12); jot('J', 'Has gone eleven nights without the tea. He\'s dreaming again', 1); alert('Jory is off the tea'); } }

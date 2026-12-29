@@ -43,11 +43,12 @@ window.RimCaptain = api => {
         ['There were people down there', 1, 5, 6, '"I\'d like to think I\'d have gone in once," says Jory. He thinks about it. "Maybe twice."', 'Asked you about the mine'],
         ['I should have gone a tenth time', 0, 2, 7, 'Jory doesn\'t make a joke. He puts his hand on your shoulder for a second, and then he goes to check the locks.', 'Asked you about the mine'] ] } },
   };
-  const ORDER = ['vega', 'cole', 'callan', 'grant'], me = () => S() && CAPS[S().cap] || null, SK = { Read: 'Read people', Lead: 'Lead', Nerve: 'Nerve' };
+  const SAND = () => (window.RimSandOpen || {}).CAPT || {}; // the same four people, for a sandbox game (sandbox.js): they haven't bought a ship yet
+  const ORDER = ['vega', 'cole', 'callan', 'grant'], me = () => { const c = S() && CAPS[S().cap] || null; return c && S().sand ? { ...c, ...SAND()[S().cap] } : c; }, SK = { Read: 'Read people', Lead: 'Lead', Nerve: 'Nerve' };
   function know(s, id, note) { const r = s.res[id]; if (!r) return; r.att = Math.max(r.att, 1); r.notes = [...r.notes, note]; }
   // The crew sheet holds the captain's skills, so it has to be put right each time a game is opened.
   function wear() { const c = me() || OLD; C.skills = { ...c.skills }; C.home = c.home; C.loyal = c.loyal; C.values = c.values; }
-  function choose(k) { const s = S(), c = CAPS[k]; s.cap = k; s.desig.C = c.file; c.start(s); for (const i in s.crew) s.crew[i].c = Math.max(0, Math.min(100, s.crew[i].c)); wear(); }
+  function choose(k, sand) { const s = S(), c = sand ? { ...CAPS[k], ...SAND()[k] } : CAPS[k]; s.cap = k; s.desig.C = c.file; c.start(s); for (const i in s.crew) s.crew[i].c = Math.max(0, Math.min(100, s.crew[i].c)); wear(); }
   const face = () => (me() || { face: 'C' }).face;
   const lent = id => !!me() && id !== 'C' && me().face === id, spare = id => window.RimPortrait ? window.RimPortrait.uri('cap_' + id, me().spare) : '';
   // One of the crew asks about it, a few days in. crew.js plays it like its other talks.
@@ -56,10 +57,10 @@ window.RimCaptain = api => {
 
   const pips = n => `<span class="pips">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
   // The choice, drawn into box. done(key) once somebody is picked.
-  function pick(box, done) {
-    let at = ORDER[0];
-    box.innerHTML = `<h2>Choose your captain</h2><div class="caps" role="radiogroup" aria-label="Captains">${ORDER.map(k => `<button role="radio" data-cap="${k}"><img src="art/faces/${CAPS[k].pic}.jpg" alt=""><b>${CAPS[k].name}</b><span>${CAPS[k].line}</span></button>`).join('')}</div><div class="capd" aria-live="polite"></div><button class="capgo"></button>`;
-    const show = k => { at = k; const c = CAPS[k];
+  function pick(box, done, sand) { // sand: for a sandbox game
+    let at = ORDER[0]; const CAPS1 = sand ? Object.fromEntries(ORDER.map(k => [k, { ...CAPS[k], ...SAND()[k] }])) : CAPS;
+    box.innerHTML = `<h2>Choose your captain</h2><div class="caps" role="radiogroup" aria-label="Captains">${ORDER.map(k => `<button role="radio" data-cap="${k}"><img src="art/faces/${CAPS1[k].pic}.jpg" alt=""><b>${CAPS1[k].name}</b><span>${CAPS1[k].line}</span></button>`).join('')}</div><div class="capd" aria-live="polite"></div><button class="capgo"></button>`;
+    const show = k => { at = k; const c = CAPS1[k];
       box.querySelectorAll('[data-cap]').forEach(b => { const on = b.dataset.cap === k; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; });
       const d = box.querySelector('.capd'); d.scrollTop = 0;
       d.innerHTML = `<div class="capt"><h3>${c.name}<small>${c.age} · ${c.home.replace(' (rim)', '')}</small></h3><p>${c.past}</p></div><div class="caps5">${Object.entries(c.skills).map(([n, v]) => `<span>${SK[n]}</span>${pips(v)}`).join('')}</div><ul>${c.plus.map(x => `<li class="p">${x}</li>`).join('')}${c.minus.map(x => `<li class="n">${x}</li>`).join('')}</ul>`;

@@ -483,7 +483,7 @@
     }
     // For the plate at the bottom left of the bridge, which used to be the Core's.
     let turn = 0;
-    const plate = () => { const A = A0(), l = [...EXTRA.flatMap(m => m.lines ? m.lines() : []), ...(A ? [[`${W(A.w)} is waiting for you, ${left()} days`, 'w']] : []), ...[...IDS].sort((x, y) => worlds(y).length - worlds(x).length).map(id => [`${name(id)}: ${pct(worlds(id).length)}`]), ...st().log.slice(0, 2).map(x => [x.x ? x.x : `${W(x.w)} ${x.id === 'you' ? 'looks to you' : x.id ? `is with ${nm(x.id)}` : `left ${nm(x.was)}`}`])], x = l[turn++ % l.length], w = st().with; return { bar: bar(), who: w ? name(w) : 'Nobody\'s ship', col: w ? col(w) : '#a9c6d6', line: x }; };
+    const plate = () => { const A = A0(), l = [...EXTRA.flatMap(m => m.lines ? m.lines() : []), ...(A ? [[`${W(A.w)} is waiting for you, ${left()} days`, 'w']] : []), ...[...IDS].sort((x, y) => worlds(y).length - worlds(x).length).map(id => [`${name(id)}: ${pct(worlds(id).length)}`]), ...st().log.slice(0, 2).map(x => [x.x ? x.x : `${W(x.w)} ${x.id === 'you' ? 'looks to you' : x.id ? `is with ${nm(x.id)}` : `left ${nm(x.was)}`}`])], x = l[turn++ % l.length], w = st().with; return { bar: bar(), who: HOOK.who && HOOK.who() || (w ? name(w) : 'Nobody\'s ship'), col: w ? col(w) : HOOK.who && HOOK.who() ? col('you') : '#a9c6d6', line: x }; };
     const mark = w => { const id = of(w); return id ? { id, col: col(id), hex: SIDE[id].hex, n: name(id) } : null; };
     const key = l => !is() ? '' : `<p class="sdkey">${all5().filter(k => worlds(k).some(w => !l || l.includes(w))).map(k => `<span>${dot(k)}${name(k)}</span>`).join('')}</p>`; // the colours, for the maps
     // The facts about a planet or a town were written before there were sides.
