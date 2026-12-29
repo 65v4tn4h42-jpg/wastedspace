@@ -278,14 +278,13 @@
       if (w.ev) return w; const n = (w.due - S().t) / D, m = WHO[w.id], h = kit(w.id), E = st().evs, ok = x => !x.when || x.when(h, w), own = Object.keys(!came(w.id) && m.mid || {}).filter(k => !E[w.id + ':' + k] && ok(m.mid[k])).map(k => w.id + ':' + k), l = Object.keys(EVENTS).filter(k => ok(EVENTS[k])).sort((x, y) => (E[x] || 0) - (E[y] || 0) || Math.random() - .5).slice(0, 4).sort(() => Math.random() - .5);
       const k = [...own.slice(0, 1), ...l].slice(0, n >= 12 ? 2 : n >= 4 || own.length ? 1 : 0); w.ev = k.map((x, i) => ({ k: x, t: S().t + D * n * (i + 1) / (k.length + 1) })); return w;
     }
+    // The days go by one at a time, like any other stay (stay.js). Whatever happens on the way (w.ev) can make it longer or shorter. When the captain has had enough, the work goes on.
     let waiting = 0;
     function wait(w) {
-      if (waiting) return; waiting = 1; a.clear();
-      a.fade(() => { try { let n = 0; while (S().t < w.due - .01 && n++ < 90) {
-        a.hours(Math.min(D, w.due - S().t)); a.redraw(); if (a.card1()) return a.clear(); // something that can't wait. The work goes on, and so can the waiting
-        const e = (w.ev || []).find(x => !x.done && S().t >= x.t), E = e && evOf(w, e.k); if (e) e.done = 1; if (E) { st().evs[e.k] = S().t; a.clear(); return E.go(kit(w.id), w, () => wait(w)); } }
-      } finally { waiting = 0; }
-      if (!st().work.includes(w)) return a.hub(); a.clear(); const n = Math.floor((S().t - w.t) / D), up = Math.min(9, Math.round(n / 7 * 3)); if (a.needs().weeks) a.needs().weeks(); if (up > 0) all(up); if (n >= 7) a.good(w.p, 1); finish(w); a.redraw(); });
+      const SY = a.stay(); if (SY.on) return; waiting = 1; a.clear();
+      const each = () => { const e = (w.ev || []).find(x => !x.done && S().t >= x.t), E = e && evOf(w, e.k); if (e) e.done = 1; if (E) { st().evs[e.k] = S().t; a.clear(); E.go(kit(w.id), w, () => {}); } };
+      const end = (n, all1) => { waiting = 0; if (!all1 || !st().work.includes(w)) return a.hub(); a.clear(); const up = Math.min(9, Math.round(Math.floor((S().t - w.t) / D) / 7 * 3)); if (up > 0) all(up); finish(w); a.redraw(); };
+      if (!SY.go({ goal: 'part:' + w.n, say: `Until ${the(w.k)} ${is(w.k)} ready`, each, then: end, gone: () => { waiting = 0; } })) end(0, S().t >= w.due - .01);
     }
     function stopIt(w) {
       const id = w.id, half = w.cr ? r10(w.cr * .5) : 0, m = WHO[id]; a.card({ ...hd(id), close: true, q: run(m.stop, kit(id), w) || `"I've cut half of it already," says ${first(id)}. <em>"${half ? `I can give you ${cr(half)} cr back, but the materials are gone` : 'The materials are gone, you know'}."</em>`, opts: [{ t: 'Stop the work', icon: 'coin', ...(half ? { cost: `+${half} cr` } : {}), fn: () => { st().work = st().work.filter(x => x !== w); if (half) a.money(half); if (w.stay) a.hours(D); st().jobs[id] = Math.max(0, jobsAt(id) - 1); a.travel(`Stopped the work on ${the(w.k)} at ${PL[w.p].name}`); a.outcome({ ...who(id), txt: `${cap(first(id))} pulls a sheet over it. "Somebody else will want it."`, then: a.hub }); } }, { t: 'Back', fn: a.hub }] });

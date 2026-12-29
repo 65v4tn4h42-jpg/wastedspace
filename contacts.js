@@ -391,8 +391,8 @@ window.RimContacts = api => {
     const b = calm1 && ASKS.due(); if (b) ring(b);
   }
   const pend = () => [...st().out].sort((a, b) => a.due - b.due);
-  function waitFor() { // sit by the radio until the next answer. The hours are real: food, pay and everything else runs on
-    const o = pend()[0]; if (!o || quiet() || S().flight || api.busy()) return; const h = Math.max(1, o.due - S().t); api.hours(h); travel(`Waited ${h} h for ${nm(o.id)} to answer`); refresh();
+  function waitFor() { // sit by the radio until the next answer. The hours are real: food, pay and everything else runs on (stay.js)
+    const o = pend()[0]; if (!o || quiet() || S().flight || api.busy()) return; const t = S().t; api.stay().go({ goal: 'call:' + o.id, say: `Until ${nm(o.id)} answers`, then: () => { travel(`Waited ${Math.round(S().t - t)} h for ${nm(o.id)} to answer`); refresh(); } });
   }
 
   /* ------------------------------------------------------ in the flight */

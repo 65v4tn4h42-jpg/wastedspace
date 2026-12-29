@@ -1,0 +1,37 @@
+/* stay.css: days that go by in one place (stay.js). --a is the color of the screen: amber in a town, light blue as a hologram (settle.css) */
+
+/* the page: what they build, who helps, how long */
+.stymoon{width:.9em;height:.9em;vertical-align:-.08em}
+.card.stay .styjobs{margin:0 0 12px}.card.stay .styjobs.n1,.card.stay .styjobs.n2,.card.stay .styjobs.n3{grid-template-columns:repeat(3,1fr)}.card.stay .styjobs.n4{grid-template-columns:repeat(4,1fr)}
+.styjob .styship{object-fit:contain;padding:8px;box-sizing:border-box}.sttile.styjob.now{border-color:#ffc65a;box-shadow:inset 0 0 0 1px #ffc65a}.styjob s{opacity:.6}.styjob em{font-style:normal;color:rgb(var(--ok))}
+.styjobs.n1 .sttile{grid-column:1/-1;display:grid;grid-template-columns:220px 1fr;gap:0 16px;align-items:center}.styjobs.n1 .stth{grid-row:1/3}.styjobs.n1 .sttile>b{align-self:end;font-size:21px}.styjobs.n1 .sttile>small{align-self:start;margin:0 2px;font-size:18px}
+.card.stay .stywhos{margin:0 0 14px}.stpost.stywho{grid-template-columns:44px 1fr;padding:5px 8px}.stpost.stywho .face{grid-row:1/3;width:44px;height:44px}.stywho.on{border-color:rgba(var(--ok),.5)}.stywho.on small{color:rgb(var(--ok))}.stywho.no .face{filter:grayscale(.8) brightness(.7)}.stywho small em{font-style:normal;color:#ffc65a}.stpost.stywho:disabled{cursor:default;opacity:.6}
+.stybad{display:block;margin-top:3px;color:#ff9f86}.card .styahead{margin:0 0 12px;font-size:18px}
+/* the end of it */
+.stylist p{display:flex;gap:12px;align-items:flex-start;margin:0 0 9px;font-size:18px;line-height:1.35}.stylist .ic{flex:none;width:24px;height:24px}.stylist .ic svg{width:24px;height:24px;display:block}.stylist p.bad{color:#ff9f86}.stylist b{font-weight:400}
+.card.stydone .go{margin-top:8px}
+
+/* the date on the bridge can be pressed */
+button.nhead{all:unset;box-sizing:border-box;cursor:pointer;grid-column:1/-1;display:flex;justify-content:center;align-items:baseline;gap:16px;height:25px;font-size:21px;line-height:24px;color:rgba(196,243,248,.78);border-bottom:1px solid rgba(127,230,240,.24);margin:0 36px}
+button.nhead .stymoon{align-self:center;color:#ffd58a}button.nhead:is(:hover,:focus-visible){color:#fff;border-bottom-color:#7fe6f0}button.nhead:is(:hover,:focus-visible) .stymoon{filter:drop-shadow(0 0 6px #ffc65a)}
+#sTools #sStay .stymoon{margin-left:8px;color:#ffd58a}
+
+/* ---------------------------------------------------------------- while the days go by: over everything, also over a phone's own layout */
+#stay,.stayoff{position:fixed;inset:0;z-index:75;opacity:0;transition:opacity .35s;font-family:'Share Tech Mono',monospace;cursor:default;--a:127,230,240;--g:6,20,24}#stay.gnd,.stayoff.gnd{--a:255,207,122;--g:20,13,5}#stay.on{opacity:1}#stay.held,.stayoff{opacity:0;pointer-events:none}#stay.held .sbar{visibility:hidden}
+#stay>i,.stayoff>i{position:absolute;inset:0;opacity:0;pointer-events:none}.snight{background:linear-gradient(#030716,#0a1533 65%,#111a30)}.sdusk{background:linear-gradient(rgba(90,40,70,.35),rgba(255,120,50,.75))}
+#stay.long>.snight,#stay:not(.long)>.snight{will-change:opacity}#stay.long.on>.snight{opacity:.42;transition:opacity 1.2s}
+.sbar{position:absolute;left:50%;bottom:max(22px,calc(env(safe-area-inset-bottom) + 14px));transform:translateX(-50%);width:min(560px,calc(100vw - 24px));box-sizing:border-box;padding:14px 18px 16px;border-radius:6px;border:1px solid rgba(var(--a),.55);background:rgba(var(--g),.96);box-shadow:0 10px 50px rgba(0,0,0,.55),0 0 24px rgba(var(--a),.12);display:grid;grid-template-columns:1fr auto;gap:10px 16px;align-items:center;color:#f4f1e8}
+.sbar p{margin:0}.sdate{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;line-height:1;white-space:nowrap}.sdate b{font-weight:400;font-size:28px;color:rgb(var(--a))}.sdate small{font-size:17px;color:rgba(var(--a),.85)}
+.strack{grid-column:1/-1;display:block;height:6px;border-radius:3px;background:rgba(var(--a),.18);overflow:hidden}.strack i{display:block;height:100%;width:0;border-radius:3px;background:rgb(var(--a));transition:width .4s linear}
+.snews{grid-column:1/-1;font-size:17px;line-height:1.35;min-height:2.7em}
+.sbtn{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;padding:0 16px;display:grid;place-items:center;border-radius:5px;border:1px solid rgba(var(--a),.55);background:rgba(var(--a),.1);font-size:17px;text-transform:uppercase;letter-spacing:.04em;color:rgb(var(--a));white-space:nowrap}.sbar .sbtns{grid-row:1;grid-column:2;display:grid;grid-template-columns:1fr;gap:10px}.sbar:not(.ask) .sgo{display:none}.sbar.ask .sdate{grid-column:1/-1}.sbar.ask .sbtns{grid-row:auto;grid-column:1/-1;grid-template-columns:1fr 1fr}.sbar.ask .snews{min-height:0}.sgo{border-color:#ffc65a;background:rgba(255,198,90,.2);color:#ffe2a8}.sbtn:is(:hover,:focus-visible){background:rgba(var(--a),.22)}.sbtn:focus-visible{outline:2px solid rgb(var(--a));outline-offset:2px}.sbtn:disabled{opacity:.5}
+@media (max-height:480px){.sbar{padding:9px 14px 11px;gap:6px 14px;bottom:8px}.snews{min-height:1.35em}.sdate b{font-size:24px}}
+@media (prefers-reduced-motion:reduce){#stay,.stayoff,.strack i{transition:none}#stay.on>.snight{opacity:.42}}
+
+/* phone */
+.pk .card.stay .styjobs{grid-template-columns:repeat(2,1fr)}.pk .styjobs.n1 .sttile{grid-template-columns:130px 1fr}.pk .stpost.stywho{min-height:56px}.pk button.nhead{font-size:15px;line-height:20px;height:28px;margin:0 0 2px}
+@media (min-width:640px){.pk.wide .card.stay .styjobs{grid-template-columns:repeat(3,1fr)}}
+.pk .card.stpage.stay h3.shop>small{display:block;margin:4px 0 0}.pk #sTools .tool{flex:1 1 auto;padding:0 8px;white-space:nowrap}
+/* with the Watcher's line (sandbox) there's only room for the moon: next to the line on a phone on its side, next to the jobs on an upright one */
+.pk #sTools:has(.wtool) #sStay{font-size:0;flex:0 0 48px}.pk #sTools:has(.wtool) #sStay .stymoon{width:20px;height:20px;margin:0}.pk.wide #sTools:has(.wtool){flex-wrap:wrap}.pk.wide #sTools:has(.wtool) .wtool{flex:1 0 calc(100% - 56px)}
+.stywho .stgr{font-style:normal;margin-left:7px;min-width:0;padding:0 6px;font-size:14px}
