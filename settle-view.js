@@ -51,7 +51,7 @@
   }
 
   // The same, but large and sharp: a piece of the ground with the building on it, cut out of the pictures of the town. paint(card) draws it once the card is there.
-  const imgs = {}, load = u => imgs[u] || (imgs[u] = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { delete imgs[u]; no(new Error(u)); }; i.src = u; }));
+  const imgs = {}, load = u => imgs[u] || (imgs[u] = root.RimPacks && root.RimPacks.has(u) ? root.RimPacks.image(u).catch(e => { delete imgs[u]; throw e; }) : new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { delete imgs[u]; no(new Error(u)); }; i.src = u; }));
   const has = (land, k, l, stage) => !!kit(land, stage).p[k + l];
   const big = (land, w, k, l, stage, pct) => kit(land, stage).p[k + l] ? `<canvas class="stbig" width="1040" height="548" data-b='${JSON.stringify([land, w, k + l, stage, pct == null ? 1 : pct])}'></canvas>` : '';
   function lit(sheet, r, t) { // one piece of the kit in the light of this stage
