@@ -103,6 +103,6 @@
     const tip = w => { const l = here1(w), s = l.find(id => (sick(id) || {}).bad && !sick(id).help); if (s) return `${nm(s)} is very ill. Medicine would help${lv(w, 'clinic') > 1 ? '' : lv(w, 'clinic') ? ', and so would a bigger clinic' : ', and so would a clinic'}.`; const q = l.find(id => out(id).want); if (q) return `${nm(q)} ${FOUR.includes(q) ? 'would like to come back to the ship' : 'wants to go home. You could talk about it'}.`; const r = at(w).row; return r && out(r.a) && out(r.b) ? `${nm(r.a)} and ${nm(r.b)} aren't speaking to each other.` : ''; };
     const shift = (w, d) => { const r = at(w).row; if (r) { r.t += d; r.next += d; } for (const id of people(w)) { const o = out(id); if (o.sick) o.sick.t += d; if (o.want) o.want += d; if (o.ask) o.ask.t += d; } }; // the town stood empty for d hours
     EXT.push({ id: 'folk', day });
-    return { sick, gl, low: low1, care, fall, day, tag, line, opts, talked, moved, newJob, tip, shift, leave, goal, parts, shock, row: rowOf, peace };
+    return { add, sick, gl, low: low1, care, fall, day, tag, line, opts, talked, moved, newJob, tip, shift, leave, goal, parts, shock, row: rowOf, peace };
   };
 })(window);

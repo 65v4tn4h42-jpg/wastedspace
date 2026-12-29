@@ -35,13 +35,39 @@
     const q = kit(land, 0), p = k => { const s = q.s[k]; return s ? [Math.max(170, Math.min(W - 170, flip(w, s[0]))), Math.max(250, s[1] - 26)] : null; }, x = flip(w, q.ship.x), y = q.ship.y;
     return [[Math.max(150, Math.min(W - 150, x + (x > W / 2 ? -1 : 1) * (q.ship.w * .5 + 130))), y + 24], find && p('x_' + find) || p('works1') || [420, 560], p('homes1') || [848, 660]];
   }
-  // Signs that would lie on top of each other move apart.
-  function apart(l, min = 58) {
+  // Where a sign points to: the middle of the roof. A mast or a tower is so high that the sign hangs beside it.
+  function roof(land, w, k, l = 1, stage = 0) { const [x, y] = spot(land, w, k, l, stage), b = BIG[k] ? null : box(land, w, k, l, stage); return [x, b ? Math.max(b.y + 6, y - 90, 118) : y]; }
+  // The signs. On phones they are numbers, and the names stand in the list beside the picture (pocket.js).
+  const phone = () => !!(root.RimPocket && root.RimPocket.on); let ctx = null; const SZ = new Map(), bare = t => String(t).replace(/<[^>]*>/g, '').replace(/&\w+;/g, '&'), tw = (t, px) => { ctx = ctx || document.createElement('canvas').getContext('2d'); ctx.font = `${px}px "Share Tech Mono",monospace`; return ctx.measureText(bare(t)).width; };
+  function apart0(l, min = 84) {
     const m = l.filter(o => o.cls); for (let i = 0; i < 40; i++) { let ok = 1; for (const a of m) for (const b of m) if (a !== b) { const dx = b.x - a.x || .5, dy = (b.y - a.y) * 1.05, d = Math.hypot(dx, dy); if (d < min) { const s = (min - d) / d / 2; a.x -= dx * s; b.x += dx * s; if (Math.abs(dy) > 4) { a.y -= dy * s * .5; b.y += dy * s * .5; } ok = 0; } } if (ok) break; }
-    for (const o of m) { o.x = Math.round(Math.max(40, Math.min(W - 40, o.x))); o.y = Math.round(Math.max(150, Math.min(H - 50, o.y))); if (o.x < 500 && o.y < 180) o.y = 190; if (o.x > 1390 && o.y < 110) o.y = 120; } return l;
+    for (const o of m) { o.x = Math.round(cl(o.x, 50, W - 50)); o.y = Math.round(cl(o.y, 150, H - 50)); } return l;
   }
-  // o: face (html of a face), l (size 1 to 3), pct (how far the building work is), hot, sub (a second line)
-  const pin = (k, t, o = {}) => `<span class="stl">${t}<small>${o.sub || ''}</small></span><i class="stpi" ${o.pct != null ? `style="--p:${Math.round(o.pct * 100)}%"` : ''}><small class="stf">${o.face || ico(k)}</small></i>${o.face ? `<u>${o.u || ico(k)}</u>` : ''}${o.l ? `<s aria-hidden="true">${'<b></b>'.repeat(o.l)}</s>` : ''}`;
+  // Every sign stands above its roof, and never on top of another one or on the buttons of the screen. A thin line leads to the roof.
+  // Each entry: x, y (the roof), cls 'stp', html from pin(). at: [x, y, width, height] of everything else that shouldn't be covered (the ship).
+  const cl = (v, a, b) => Math.max(a, Math.min(b, v)), BARS = [[355, 123, 480, 222], [1440, 55, 480, 84], [220, 1106, 440, 96]], over = (x, y, w, h, r, g) => { const dx = (w + r[2]) / 2 + g - Math.abs(x - r[0]), dy = (h + r[3]) / 2 + g - Math.abs(y - r[1]); return dx > 0 && dy > 0 ? dx * dy : 0; };
+  const crosses = (x1, y1, x2, y2, [x, y, w, h]) => { for (let i = 0; i <= 8; i++) if (Math.abs(x1 + (x2 - x1) * i / 8 - x) < w / 2 + 3 && Math.abs(y1 + (y2 - y1) * i / 8 - y) < h / 2 + 3) return true; return false; };
+  function apart(l, at = []) {
+    if (phone()) return apart0(l); const m = l.filter(o => /\bstp\b/.test(o.cls || '')), put = [], fix = [...BARS, ...l.filter(o => !m.includes(o)).map(o => [o.x, o.y, tw(o.t || '', 19) + 46, 44])];
+    for (const o of m) { o.rx = o.x; o.ry = o.y; } for (const o of [...m].sort((p, q) => /big/.test(q.cls) - /big/.test(p.cls) || q.y - p.y)) {
+      const [w, h] = SZ.get(o.html) || [tw(o.t, 18) + 62, 40], ax = o.x, ay = o.y, big = /big/.test(o.cls), y0 = big ? ay : ay - 16 - h / 2; let best = null;
+      for (let i = 0; i < 34; i++) for (let j = 0; j < 27; j++) { // from the best place outwards: higher up, a little lower, and to both sides
+        const dy = i < 26 ? -i * 9 : (i - 25) * 9, dx = (j % 2 ? -1 : 1) * Math.ceil(j / 2) * 14, x = cl(ax + dx, w / 2 + 8, W - w / 2 - 8), y = cl(y0 + dy, 112, H - h / 2 - 16), c0 = Math.abs(x - ax) * .75 + Math.abs(y - y0) * (y > y0 ? 1.6 : 1); if (best && c0 >= best[0]) continue;
+        if (put.some(r => over(x, y, w, h, r, 6)) || fix.some(r => over(x, y, w, h, r, 6))) continue; let c = c0; for (const r of at) c += over(x, y, w, h, r, 0) * .012;
+        const sx = cl(ax, x - w / 2 + 16, x + w / 2 - 16), sy = ay < y ? y - h / 2 : y + h / 2; for (const r of put) if (crosses(sx, sy, ax, ay, r)) c += 70; // its line would run through another sign
+        for (const q of m) if (q !== o && over(x, y, w, h, [q.rx, q.ry, 8, 8], 2)) c += 60; // it would cover the roof that another sign points to
+        if (!best || c < best[0]) best = [c, x, y];
+      }
+      const x = Math.round(best ? best[1] : cl(ax, w / 2 + 8, W - w / 2 - 8)), y = Math.round(best ? best[2] : cl(y0, 112, H - 60)); o.x = x; o.y = y; put.push([x, y, w, h, x, y]); if (big) continue;
+      const up = ay < y, sx = cl(ax, x - w / 2 + 16, x + w / 2 - 16), sy = up ? y - h / 2 : y + h / 2, len = Math.hypot(ax - sx, ay - sy); if (Math.abs(ay - y) > h / 2 + 2) o.html += `<em class="stln" style="left:calc(50% + ${Math.round(sx - x)}px);${up ? 'top:0' : 'top:100%'};height:${Math.round(len)}px;transform:rotate(${(Math.atan2(sx - ax, ay - sy) * 180 / Math.PI).toFixed(1)}deg)"></em>`;
+    } return l;
+  }
+  // t: what the building is. o: own (the name that the town gave it), who (whoever works there), sub (what's going on there), face (html of a face), u (a small sign on the face), pct (how far the building work is), hot
+  function pin(k, t, o = {}) {
+    const big = /big/.test(o.cls || ''), n = o.own || t, s = [o.own && `<span>${t}</span>`, o.sub && `<span>${o.sub}</span>`, o.who && `<span class="w">${o.who}</span>`].filter(Boolean), two = o.own || o.sub, line = [o.own && t, o.sub].filter(Boolean).join(' · ');
+    const h = `<i class="stpi" ${o.pct != null ? `style="--p:${Math.round(o.pct * 100)}%"` : ''}>${ico(o.ico || k)}</i><span class="stl">${n}<small ${two ? '' : 'class="h"'}>${s.join('')}</small></span>${o.face ? `<small class="stw">${o.face}${o.u ? `<u>${o.u}</u>` : ''}</small>` : ''}`;
+    SZ.set(h, [Math.ceil((big ? 74 : 62) + Math.max(tw(n, big ? 21 : 18), two ? tw(line, 15) : 0) + (o.face ? big ? 53 : 48 : 0)), big ? 54 : two ? 48 : o.face ? 46 : 40]); if (SZ.size > 400) SZ.delete(SZ.keys().next().value); return h;
+  }
 
   /* ================================================================ one building as a small picture */
   const COLS = 8, KEYS = ['homes', 'green', 'works', 'store', 'yard', 'clinic', 'lab', 'school', 'watch', 'radio', 'inn', 'barn', 'air', 'water', 'warm', 'soil'], ROWS = 6;
@@ -115,5 +141,5 @@
   }
 
   const ready = land => !!ART()[land]; // a land without pictures can't be settled yet
-  root.RimSettleView = { ready, icons: { crew: ico('people'), eye: ico('eye'), flag: ico('flag'), orbit: ico('orbit'), talk: ico('talk') }, ico, pin, spot, spots, box, apart, thumb, has, big, paint, plate, scene, picture, smoke, globe, isGlobe, globeTex, url: art => urls[art] || '', kit, KEYS, set flip(f) { flipOf = f; } };
+  root.RimSettleView = { ready, icons: { crew: ico('people'), eye: ico('eye'), flag: ico('flag'), orbit: ico('orbit'), talk: ico('talk') }, ico, pin, spot, roof, spots, box, apart, thumb, has, big, paint, plate, scene, picture, smoke, globe, isGlobe, globeTex, url: art => urls[art] || '', kit, KEYS, set flip(f) { flipOf = f; } };
 })(window);

@@ -61,8 +61,8 @@ const WORLDS = {
     pins: { ashby: [500, 450], copse: [300, 430], millbrook: [330, 560], tessel: [640, 580], greyhaven: [430, 690], orrin: [250, 700], lantern: [610, 790] },
     svc: { ashby: ['Core store', 'Market', 'Fixer', 'Core Agents'], millbrook: ['Market', 'Farmers'], tessel: ['Market', 'Lounge', 'Villas'], greyhaven: ['Market', 'Memorial', 'Rim folk'], orrin: ['Market', 'Ferry'], lantern: ['Market', 'Smugglers'], copse: ['Market', 'Woods'] } },
   pell: { name: 'Pell', art: 'r-pell@2x', tint: 0xe8b890, sub: 'Dust world · refineries · four settlements',
-    chips: ['Dust storms', 'Refineries', 'Core garrison', '~17,000 people'],
-    rows: [['Type', 'Dust world'], ['Air', 'Breathable, gritty'], ['Climate', 'Dust storms'], ['Goods', 'Fuel, glowcrystal, salvage'], ['People', '~17,000'], ['Rule', 'Core garrison at Rookstack'], ['Past', 'Bombed in the war']],
+    chips: ['Dust storms', 'Refineries', 'Core garrison', '~18,000 people'],
+    rows: [['Type', 'Dust world'], ['Air', 'Breathable, gritty'], ['Climate', 'Dust storms'], ['Goods', 'Fuel, glowcrystal, salvage'], ['People', '~18,000'], ['Rule', 'Core garrison at Rookstack'], ['Past', 'Bombed in the war']],
     about: 'Bombed in the war, then mined for what was left. It has refineries, scrap towns and a wrecked Core cruiser. Fuel is the only cheap thing here.',
     towns: ['wreckers', 'glasslight', 'rookstack', 'haddon'], pins: { wreckers: [300, 480], glasslight: [520, 560], rookstack: [380, 700], haddon: [600, 760] },
     svc: { wreckers: ['Market', 'Salvage', 'Old Core outpost'], glasslight: ['Market', 'Glowcrystal'], rookstack: ['Core store', 'Market', 'Cheap fuel', 'Strike', 'Core fortress'], haddon: ['Market', 'Caravans'] } },
@@ -122,7 +122,7 @@ for (const w of Object.values(SEC.worlds)) {
   const B = { ...GEN.BIOMES[w.biome], ...(w.bio || {}) }, n = w.towns.length, open = w.towns.filter(t => SEC.places[t].kind !== 'silent');
   WORLDS[w.id] = { gen: 1, sys: w.sys, name: w.name, art: 'x-' + w.id, tint: B.tint, rich: BTY.isRich(w.id), boom: BTY.boom(w.id), sub: `${B.t} · ${n === 1 ? 'one settlement' : n + ' settlements'}`,
     core: w.core && CW.is(w.id), get chips() { return [...(BTY.boom(w.id) ? ['Booming'] : BTY.isRich(w.id) ? ['Rich'] : BTY.allOf(w.id).length > 1 ? [`${BTY.allOf(w.id).length + 1} resources`] : []), B.air, cap(gName(ECO.sig(w.id))), ...(w.core && CW.lawful(w.id) ? ['Core law'] : []), ...(SOLAR && SOLAR.chip(w.id) ? [SOLAR.chip(w.id)] : [])]; },
-    get rows() { return [['Type', B.t], ['Air', B.air], ['Climate', B.clim], ['Known for', GOOD.mini(ECO.sig(w.id)) + cap(gName(ECO.sig(w.id)))], ...(BTY.allOf(w.id).length ? [['Rich in', richIn(w.id)]] : []), ['Also sells', B.makes.map(g => GOOD.mini(g) + gName(g)).join('<br>')], ['Needs', ECO.wants(w.id).map(([g, why]) => `${GOOD.mini(g)}${gName(g)}: ${why}`).join('<br>')], ['Also buys', B.wants.map(g => GOOD.mini(g) + gName(g)).join('<br>')], ['People', '~' + w.pop.toLocaleString()], ['Rule', w.core || CW.is(w.id) ? CW.rule(w.id, FALL && (FALL.st().f || {}).rule) : 'Unaligned']]; },
+    get rows() { return [['Type', B.t], ['Air', B.air], ['Climate', B.clim], ['Known for', GOOD.mini(ECO.sig(w.id)) + cap(gName(ECO.sig(w.id)))], ...(BTY.allOf(w.id).length ? [['Rich in', richIn(w.id)]] : []), ['Also sells', B.makes.map(g => GOOD.mini(g) + gName(g)).join('<br>')], ['Needs', ECO.wants(w.id).map(([g, why]) => `${GOOD.mini(g)}${gName(g)}: ${why}`).join('<br>')], ['Also buys', B.wants.map(g => GOOD.mini(g) + gName(g)).join('<br>')], ['People', '~' + (w.pop >= 1000 && (w.towns || []).length > 1 ? Math.round(w.pop / 100) * 100 : w.pop).toLocaleString()], ['Rule', w.core || CW.is(w.id) ? CW.rule(w.id, FALL && (FALL.st().f || {}).rule) : 'Unaligned']]; },
     get about() { return `${BTY.line(w.id) ? BTY.line(w.id) + '</p><p>' : ''}${ECO.what(w.id)}</p><p>${ECO.life(w.id)}`; },
     towns: w.towns, pins: Object.fromEntries(w.towns.map((t, i) => [t, w.pins && w.pins[t] || GPIN[i]])),
     svc: Object.fromEntries(w.towns.map(t => { const K = GEN.KINDS[SEC.places[t].kind]; return [t, K.dark ? ['No signal'] : [...(K.core ? ['Core store'] : []), 'Market', 'Work', ...(K.fuel ? ['Fuel'] : []), ...(K.heal ? ['Clinic'] : []), ...(K.gear ? ['Gadgets'] : []), ...(K.core ? ['Core Agents'] : [])]]; })) };
@@ -3112,7 +3112,7 @@ function shipPin() {
 // How many people live here, and on the whole planet
 function folkLine(id) {
   const w = worldOf(id), W1 = WORLDS[w] || {}, r = ((w === 'reach' ? PLANET_ROWS : W1.rows) || []).find(q => q[0] === 'People'), n = String((PLACES[id] || {}).pop || ''), no = t => !t || /^(None|Nobody)$/.test(t), ship = STRAND && STRAND.is(id), all = r ? String(r[1]) : '';
-  if (no(n) && no(all)) return ''; return `<small class="ppl">${RimSettleView.ico('people')}<span>${no(n) ? 'Nobody lives here' : `<b>${n}</b> ${ship ? 'aboard' : 'in town'}`}${no(all) || ship ? '' : ` · <b>${all}</b> on ${w === 'reach' ? "Calder's Reach" : W1.name}`}</span></small>`;
+  if (no(n) && no(all)) return ''; return `<small class="ppl">${RimSettleView.ico('people')}<span>${no(n) ? 'Nobody lives here' : `<b>${n}</b> ${ship ? 'aboard' : 'in town'}`}${no(all) || ship ? '' : ` · <b>${all}</b> ${w === 'g40p2' ? 'left on' : 'on'} ${w === 'reach' ? "Calder's Reach" : W1.name}`}</span></small>`; // Earth: everybody left, and four small towns are all that there is (EARTH in core.js)
 }
 function renderScene() {
   const p = PLACES[S.place];
