@@ -48,8 +48,9 @@
 
   // a: what game.js hands over
   const TEN = .8, WORD = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+  const SZ = root.RimSize;
   function play(a) {
-    const S = () => a.S, r1 = n => +n.toFixed(1), per = v => `${r1(v / 10)} cr`; // v is for 10 m³, like every price in the code
+    const S = () => a.S, r1 = n => +n.toFixed(1), per = (v, k) => `${+(v / SZ.of(k)).toFixed(v / SZ.of(k) < 10 ? 1 : 0)} cr`; // v is for a load, like every price in the code. A load is 10 m³, or less: sizes.js
     const home = () => S().world || 'reach', secOf = w => a.sec(w), secName = w => a.secName(w).replace(' Sector', '');
     let memo = {}, stamp = '';
     // every town that wants it, and what the next 10 m³ would fetch there today. Best first
@@ -65,47 +66,48 @@
     // the average of the towns that want it, in this cluster if there are any
     function average(k) { const l = buyers(k), me = l.filter(x => x.sec === secOf(home())); return { v: mean(me.length ? me : l), near: !!me.length }; }
     const sign = (v, avg) => !avg ? '' : v > avg * 1.03 ? 'up' : v < avg * .97 ? 'dn' : 'eq';
-    const tag = (v, avg) => { const s = sign(v, avg); return `<b class="mk ${s}">${{ up: '▲ ', dn: '▼ ', eq: '= ' }[s] || ''}${per(v)}</b>`; };
+    const tag = (v, avg, k) => { const s = sign(v, avg); return `<b class="mk ${s}">${{ up: '▲ ', dn: '▼ ', eq: '= ' }[s] || ''}${per(v, k)}</b>`; };
     const dist = x => x.id === S().place && S().phase === 'planet' ? 'here' : x.w === home() ? 'this planet' : x.d < 1 ? 'this star' : `${x.d} day${x.d > 1 ? 's' : ''}`;
     const L = t => `<span class="mkl">${t}</span>`;
-    const avgTxt = A => `average ${per(A.v)}${A.near ? '' : ' elsewhere'}`;
-    const bestTxt = x => `Best ${per(x.v)}${x.d >= 1 ? `, ${x.d} d` : ''} ${ADR.of(x.id)}`;
+    const avgTxt = (A, k) => `average ${per(A.v, k)}${A.near ? '' : ' elsewhere'}`;
+    const bestTxt = (x, k) => `Best ${per(x.v, k)}${x.d >= 1 ? `, ${x.d} d` : ''} ${ADR.of(x.id)}`;
     // the two short lines under a good you could sell here for v
-    function sellLine(k, v) { const l = buyers(k), A = average(k); if (!l.length) return L(`${per(v)} a m³. Nobody is looking for it`); return L(`${tag(v, A.v)} a m³, ${avgTxt(A)}`) + L(v >= l[0].v - .5 ? 'Best price today' : bestTxt(l[0])); }
+    function sellLine(k, v) { const l = buyers(k), A = average(k); if (!l.length) return L(`${per(v, k)} a m³. Nobody is looking for it`); return L(`${tag(v, A.v, k)} a m³, ${avgTxt(A, k)}`) + L(v >= l[0].v - .5 ? 'Best price today' : bestTxt(l[0], k)); }
     // and under a good you could buy here for v: green when towns pay more for it than it costs
-    function buyLine(k, v) { const l = buyers(k), A = average(k); return l.length ? L(`${per(v)} a m³. Sells for about <b class="mk ${A.v > v ? 'up' : 'dn'}">${per(A.v)}</b>${A.near ? '' : ' elsewhere'}`) + L(bestTxt(l[0])) : L(`${per(v)} a m³. Nobody is looking for it`); }
+    function buyLine(k, v) { const l = buyers(k), A = average(k); return l.length ? L(`${per(v, k)} a m³. Sells for about <b class="mk ${A.v > v ? 'up' : 'dn'}">${per(A.v, k)}</b>${A.near ? '' : ' elsewhere'}`) + L(bestTxt(l[0], k)) : L(`${per(v, k)} a m³. Nobody is looking for it`); }
     // the whole picture, one block for each cluster: the average, and the town that pays the most
     function table(k) {
       const l = buyers(k), me = secOf(home()), secs = [...new Set([me, ...l.map(x => x.sec)])]; if (!l.length) return '<p class="mute">No town is looking for this. Any market will take it, but they won\'t pay much.</p>' + notes(k);
       return `<div class="mkt">${secs.map(s => { const q = l.filter(x => x.sec === s), x = q[0], boom = x && a.boomEnd(x.w);
-        return `<div class="${x && x === l[0] ? 'top' : ''}"><p class="mkh">${ADR.of(s)}<em>${x ? `average ${per(mean(q))}` : 'nobody wants it'}</em></p>` + (x ? `<p class="mkb">${ADR.of(x.id, { to: 'star' })}<em>${per(x.v)}<small>${dist(x)}</small></em></p>${x === l[0] || boom ? `<p class="mkn">${[x === l[0] ? 'Highest price today' : '', boom ? `booming until day ${boom}` : ''].filter(Boolean).join(', ')}</p>` : ''}` : '') + '</div>'; }).join('')}</div>${notes(k)}`;
+        return `<div class="${x && x === l[0] ? 'top' : ''}"><p class="mkh">${ADR.of(s)}<em>${x ? `average ${per(mean(q), k)}` : 'nobody wants it'}</em></p>` + (x ? `<p class="mkb">${ADR.of(x.id, { to: 'star' })}<em>${per(x.v, k)}<small>${dist(x)}</small></em></p>${x === l[0] || boom ? `<p class="mkn">${[x === l[0] ? 'Highest price today' : '', boom ? `booming until day ${boom}` : ''].filter(Boolean).join(', ')}</p>` : ''}` : '') + '</div>'; }).join('')}</div>${notes(k)}`;
     }
     const notes = k => a.notes ? a.notes(bare(k)) : '';
     const title = (k, name) => `<h3 class="shop mkt1">${mini(k)}<span>${name[0].toUpperCase() + name.slice(1)}<small>${(KIND[kind(k)] || { n: 'Goods' }).n}</small></span></h3>`;
     const what = k => ECO.HOW[bare(k)] ? `<p class="q">${ECO.HOW[bare(k)]}</p>` : '';
+    const loadTxt = k => SZ.of(k) < 10 ? `A load is only ${SZ.t(k)}. ` : '';
     // On a phone the list of towns fills the screen, so there the buttons come before it
     const buyFirst = el => { if (el && document.querySelector('.pk')) el.append(...el.querySelectorAll('.mkc,.mkt,.mkw')); return el; };
-    // The buttons that buy a good by the load (10 m³): one, three, ten at 20% off, and, when ten is too many, as many as you can take.
+    // The buttons that buy a good by the load (10 m³ of most goods, less of small ones: sizes.js): one, three, ten at 20% off, and, when ten is too many, as many as you can take.
     // each = the price of a load, bulk = what three or more loads cost as a share of that, stock = how many loads they will sell, max = the most they ever sell in a week.
     // TEN must stay above what the same town pays back: at most 60% for a good it makes, see offer() in stores.js.
-    function loads({ each, bulk = 1, stock = 99, max = 99, icon, own = '', get }) {
-      const r5 = v => Math.round(v / 5) * 5, cr = S().credits, price = m => m === 10 ? r5(each * 10 * TEN) : m >= 3 && bulk < 1 ? r5(each * m * bulk) : each * m, can = m => m <= stock && a.fits(m) && cr >= price(m);
-      const why = m => m > stock ? 'They can\'t spare that much' : !a.fits(m) ? 'Not enough room' : cr < price(m) ? 'You don\'t have enough money' : '';
-      const row = (m, t, sub) => ({ t, sub, vol: m, icon, cost: `${price(m)} cr`, dis: !can(m), fn: () => { a.money(-price(m)); get(m); } });
+    function loads({ k, each, bulk = 1, stock = 99, max = 99, icon, own = '', get }) {
+      const r5 = v => Math.round(v / 5) * 5, cr = S().credits, u = SZ.u(k), fits = m => a.fits(+(m * u).toFixed(3)), price = m => m === 10 ? r5(each * 10 * TEN) : m >= 3 && bulk < 1 ? r5(each * m * bulk) : each * m, can = m => m <= stock && fits(m) && cr >= price(m);
+      const why = m => m > stock ? 'They can\'t spare that much' : !fits(m) ? 'Not enough room' : cr < price(m) ? 'You don\'t have enough money' : '';
+      const row = (m, t, sub) => ({ t, sub, vol: +(m * u).toFixed(3), icon, cost: `${price(m)} cr`, dis: !can(m), fn: () => { a.money(-price(m)); get(m); } });
       const out = [row(1, 'Buy one load', own), row(3, 'Buy three loads', why(3) || (bulk < 1 ? 'Cheaper by the load' : ''))];
       if (max >= 10) out.push(row(10, 'Buy ten loads', `20% off, you save ${each * 10 - price(10)} cr${why(10) ? `. ${why(10)}` : ''}`));
-      if (!can(10)) { let m = 9; while (m > 1 && !can(m)) m--; if (m > 1 && m !== 3) out.push(row(m, `Buy ${WORD[m]} loads`, m === stock ? 'Everything they can spare' : !a.fits(m + 1) ? 'As many as you have room for' : 'As many as you can pay for')); }
+      if (!can(10)) { let m = 9; while (m > 1 && !can(m)) m--; if (m > 1 && m !== 3) out.push(row(m, `Buy ${WORD[m]} loads`, m === stock ? 'Everything they can spare' : !fits(m + 1) ? 'As many as you have room for' : 'As many as you can pay for')); }
       return out;
     }
     // an ordinary good on a market shelf. Rich worlds' goods have their own card (goodCard in bounty.js), with the same table on it
     function goodCard(g, cost, back) {
-      const s = S(), n = s.hold[g] || 0, buy = loads({ each: cost, icon: icon(g), get: m => { s.hold[g] = (s.hold[g] || 0) + m; a.sync(); goodCard(g, cost, back); } });
-      return buyFirst(a.card({ close: true, html: title(g, a.gName(g)) + what(g) + `<p class="sline">${n ? `You hold ${a.vol(n)}. ` : ''}It costs ${per(cost)} a m³ here.</p><h5 class="mkc">What towns pay for a m³</h5>` + table('g-' + g), opts: [...buy, { t: 'Back', fn: back }] }));
+      const s = S(), n = s.hold[g] || 0, buy = loads({ k: g, each: cost, icon: icon(g), get: m => { s.hold[g] = (s.hold[g] || 0) + m; a.sync(); goodCard(g, cost, back); } });
+      return buyFirst(a.card({ close: true, html: title(g, a.gName(g)) + what(g) + `<p class="sline">${n ? `You hold ${SZ.t(g, n)}. ` : ''}${loadTxt(g)}It costs ${per(cost, g)} a m³ here.</p><h5 class="mkc">What towns pay for a m³</h5>` + table('g-' + g), opts: [...buy, { t: 'Back', fn: back }] }));
     }
     // the same card for special cargo (S.cargo), such as kessit and ring ice, at the few places that sell it
     function cargoCard(k, cost, q, back) {
-      const s = S(), n = s.cargo[k] || 0, c = a.cargo(k), buy = loads({ each: cost, icon: icon(k), get: m => { s.cargo[k] = +((s.cargo[k] || 0) + m).toFixed(1); a.note(`+${a.vol(m)} ${c.n.toLowerCase()}`, 'p'); a.sync(); cargoCard(k, cost, q, back); } });
-      return buyFirst(a.card({ close: true, html: title(k, c.n) + `<p class="q">${q}</p><p class="sline">${n ? `You hold ${a.vol(n)}. ` : ''}It costs ${per(cost)} a m³ here.</p><h5 class="mkc">What towns pay for a m³</h5>` + table(k), opts: [...buy, { t: 'Back', fn: back }] }));
+      const s = S(), n = s.cargo[k] || 0, c = a.cargo(k), buy = loads({ k, each: cost, icon: icon(k), get: m => { s.cargo[k] = +((s.cargo[k] || 0) + m).toFixed(1); a.note(`+${SZ.t(k, m)} ${c.n.toLowerCase()}`, 'p'); a.sync(); cargoCard(k, cost, q, back); } });
+      return buyFirst(a.card({ close: true, html: title(k, c.n) + `<p class="q">${q}</p><p class="sline">${n ? `You hold ${SZ.t(k, n)}. ` : ''}${loadTxt(k)}It costs ${per(cost, k)} a m³ here.</p><h5 class="mkc">What towns pay for a m³</h5>` + table(k), opts: [...buy, { t: 'Back', fn: back }] }));
     }
     return { buyers, average, sellLine, buyLine, table, title, what, loads, buyFirst, goodCard, cargoCard, mini, icon, kind, tag };
   }

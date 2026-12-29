@@ -18,6 +18,7 @@ window.RimHoldView = (() => {
     aft:   { n: [4, 3, 3], s: [4.2, 2.9, 3.4], draw: L => { for (const z of [-1.9, 0, 1.9]) L(frame(2.4, 3.2, z), z < 0 ? .55 : .2); for (const y of [.7, 1.5, 2.3]) L([[-2.4, y, -1.9], [2.4, y, -1.9]], .3); L(ring(-1.9, .75, 1.5), .5); L(ring(-1.9, .4, 1.5), .4); } },
     side:  { n: [2, 3, 6], s: [4.4, 2.6, 6.6], aisle: 1.7, draw: L => { for (const s of [-1, 1]) for (let i = 0; i <= 6; i++) { const z = -3.35 + i * 1.115; L([[s * 2.3, 0, z], [s * 2.3, 2.75, z], [s * .85, 2.75, z]], .28); if (i < 6) for (const y of [.9, 1.8]) L([[s * 2.3, y, z], [s * 2.3, y, z + 1.115]], .3); } for (const x of [-.55, .55]) L([[x, 0, -3.35], [x, 0, 3.35]], .5); } },
     cold:  { n: [3, 3, 4], s: [3.2, 2.7, 3.8], draw: L => { for (const z of [-2.1, 2.1]) L([[-1.85, 0, z], [-1.85, 2.95, z], [1.85, 2.95, z], [1.85, 0, z]], z < 0 ? .55 : .22); for (const y of [.95, 1.85]) L([[-1.85, y, 2.1], [-1.85, y, -2.1], [1.85, y, -2.1]], .3); for (const x of [-.9, 0, .9]) L([[x, 2.95, -2.1], [x, 2.95, 2.1]], .22); L([[-.7, 2.5, -2.1], [.7, 2.5, -2.1], [.7, 2.85, -2.1], [-.7, 2.85, -2.1], [-.7, 2.5, -2.1]], .5); } },
+    parts: { n: [4, 4, 4], s: [4.2, 2.8, 3.6], draw: L => { for (const z of [-2, 2]) L(frame(2.4, 3.1, z), z < 0 ? .55 : .2); for (const y of [.7, 1.4, 2.1]) L([[-2.4, y, 2], [-2.4, y, -2], [2.4, y, -2], [2.4, y, 2]], .3); for (const x of [-1.2, 0, 1.2]) L([[x, 0, -2], [x, 2.8, -2]], .3); } },
     floor: { n: [4, 1, 6], s: [4.6, .95, 6.6], draw: L => { for (let i = 0; i <= 6; i++) L([[-2.45, 1.25, -3.5 + i * 1.166], [2.45, 1.25, -3.5 + i * 1.166]], .38); for (const x of [-2.45, -.8, .8, 2.45]) L([[x, 1.25, -3.5], [x, 1.25, 3.5]], .38); for (const x of [-2.45, 2.45]) for (const z of [-3.5, 3.5]) L([[x, 0, z], [x, 1.25, z]], .4); } },
     duct:  { n: [1, 1, 8], s: [.92, .92, 7.6], round: 1, draw: L => { for (let i = 0; i <= 8; i++) L(ring(-3.9 + i * .975, .82, .46), i % 8 ? .3 : .6); for (let k = 0; k < 6; k++) { const a = k / 6 * 6.2832; L([[Math.cos(a) * .82, .46 + Math.sin(a) * .82, -3.9], [Math.cos(a) * .82, .46 + Math.sin(a) * .82, 3.9]], .2); } } },
   };
@@ -132,17 +133,20 @@ window.RimHoldView = (() => {
     const isBay = d => !!d && d.type === 'bay' && !!a.holds.H[d.id], open = () => isBay(S().detail) && !a.away();
     // two colors for anything aboard: bright on top, darker below. x is a part of a hold from HOLDS.view()
     const pair = c => { const h = hex(c); return [toHex(mix(h, [255, 255, 255], .16)), toHex(mix(h, [0, 0, 0], .42))]; };
-    function tint(x) { const j = x.job && a.hue(x.job); if (j) return j; if (x.own) return x.food ? a.galley().tint(x.food)[0] : ''; const k = a.good.KIND[a.good.kind(x.k)]; return k ? k.c : /^j-/.test(x.k) ? '#c4f3f8' : '#93a5a6'; }
+    function tint(x) { const j = x.job && a.hue(x.job); if (j) return j; if (x.k === 'x-kit') return GEAR[x.kind || 'scrap'][0]; if (x.own) return x.food ? a.galley().tint(x.food)[0] : ''; const k = a.good.KIND[a.good.kind(x.k)]; return k ? k.c : /^j-/.test(x.k) ? '#c4f3f8' : '#93a5a6'; }
     // The food in one part of a hold, kind by kind. Every hold with food in it has some of everything.
     function food(t) {
       const G = a.galley(), l = G.sync(), all = l.reduce((n, x) => n + x.t, 0), by = {}; if (!all) return [];
       for (const x of l) { const f = G.FOOD[x.k], q = by[x.k] || (by[x.k] = { k: 'stores', own: 1, food: x.k, t: 0, kind: f[1], q: f[2], left: Infinity }); q.t += x.t * t / all; if (f[3]) q.left = Math.min(q.left, f[3] - (S().t - x.b) / 24); }
       const order = Object.keys(G.GROUP); return Object.values(by).sort((x, y) => order.indexOf(x.kind) - order.indexOf(y.kind) || y.q - x.q);
     }
-    const parts = x => x.own && x.k === 'stores' ? food(x.t) : [x];
+    // Spares, scrap and gadgets, one kind each. What doesn't fit in the parts hold stands somewhere else, a share of everything.
+    const GEAR = { spare: ['#ff9a5c', 'tools'], scrap: ['#b9c7d6', 'crate'], gear: ['#ffe45c', 'cells'] };
+    function kit(t) { const l = a.kit(), all = l.reduce((n, x) => n + x.t, 0); return all ? l.map(x => ({ ...x, k: 'x-kit', own: 1, t: x.t * t / all })) : []; }
+    const parts = x => x.own && x.k === 'stores' ? food(x.t) : x.k === 'x-kit' && !x.item ? kit(x.t) : [x];
     function lots(h) {
-      const by = {}, out = []; for (const x of h.in.flatMap(parts)) { const id = x.food ? 'f-' + x.food : x.k + '|' + (x.job ? x.job.id : ''); if (by[id]) by[id].t += x.t; else out.push(by[id] = { ...x, id }); }
-      for (const l of out) { const c = l.food ? a.galley().tint(l.food) : pair(tint(l)); l.c = c; l.hi = hex(c[0]); l.lo = hex(c[1]); l.mine = !l.job; l.cls = a.good.kind(l.k); l.shape = SHAPE[l.food ? l.kind : /^j-/.test(l.k) ? l.hot ? 'sealed' : 'job' : l.cls] || 'crate'; }
+      const by = {}, out = []; for (const x of h.in.flatMap(parts)) { const id = x.item ? 'i-' + x.item : x.food ? 'f-' + x.food : x.k + '|' + (x.job ? x.job.id : ''); if (by[id]) by[id].t += x.t; else out.push(by[id] = { ...x, id }); }
+      for (const l of out) { const c = l.food ? a.galley().tint(l.food) : pair(tint(l)); l.c = c; l.hi = hex(c[0]); l.lo = hex(c[1]); l.mine = !l.job; l.cls = a.good.kind(l.k); l.shape = l.item ? GEAR[l.kind][1] : SHAPE[l.food ? l.kind : /^j-/.test(l.k) ? l.hot ? 'sealed' : 'job' : l.cls] || 'crate'; }
       return out;
     }
 
@@ -151,11 +155,12 @@ window.RimHoldView = (() => {
     const way = town => { const w = a.worldOf(town); if (!w) return ''; if (w === S().world && S().phase !== 'space') return go('mapat:' + town, 'On the map'); const [ok, why] = a.course(w); return ok ? go('aim:' + w, 'Set course') : `<small class="hvn">${why}</small>`; };
     function prices(l, c) {
       const b = a.market().buyers(l.k); if (!b.length) return row('Worth', 'No town is looking for it') + '<p class="hvm">Any market will take it, for less.</p>';
-      const best = b[0], near = [...b].sort((x, y) => x.d - y.d || y.v - x.v)[0], line = (x, t) => `<div class="hvs"><span><i>${t}</i>${ADR.of(x.id)}<small>${a.dist(x)} · about ${a.sum(l.t, x.v)} cr for all of it</small></span><em>${+(x.v / 10).toFixed(1)} cr<small>a m³</small></em>${way(x.id)}</div>`;
+      const best = b[0], near = [...b].sort((x, y) => x.d - y.d || y.v - x.v)[0], line = (x, t) => `<div class="hvs"><span><i>${t}</i>${ADR.of(x.id)}<small>${a.dist(x)} · about ${a.sum(l.t / window.RimSize.u(l.k), x.v)} cr for all of it</small></span><em>${+(x.v / window.RimSize.of(l.k)).toFixed(1)} cr<small>a m³</small></em>${way(x.id)}</div>`;
       return line(best, near.id === best.id ? 'Best price, and the nearest' : 'Best price') + (near.id === best.id ? '' : line(near, 'Nearest'));
     }
     function more(l, h) {
       const c = a.manifest().find(x => x.k === l.k) || { n: l.k, buy: [] }, to = a.holds.LIST.map(x => [x, a.holds.room(l.k, x.id)]).filter(([x, n]) => n > .0005 && x.id !== h.id); let o = '';
+      if (l.item) return `<div class="hvd"><p>${l.d}</p><div class="hvg">${l.kind === 'scrap' ? go('rig:bin', 'What the crew could build') : go('bay:items', 'All items')}</div></div>`;
       if (l.food) { const G = a.galley(), n = Math.ceil(l.left);
         o += row('Quality', `<i class="hvq">${[1, 2, 3, 4, 5].map(q => `<u style="${q <= l.q ? `background:${G.tint(l.food, q)[0]}` : ''}"></u>`).join('')}</i>${G.pill(['', 'E', 'D', 'C', 'B', 'A'][l.q])}`) + row('Keeps', l.left === Infinity ? 'For good' : n <= 0 ? '<span class="warn">Going bad now</span>' : `<span class="${n <= 2 ? 'warn' : ''}">${n} more day${n === 1 ? '' : 's'}</span>`) + `<div class="hvg">${go('need:food', 'Food and cook')}</div>`;
       } else {
@@ -168,9 +173,9 @@ window.RimHoldView = (() => {
     }
     function side(h, L) {
       const M = Object.fromEntries(a.manifest().map(c => [c.k, c])), G = a.galley();
-      return (L.length ? L.map(l => { const n = l.food ? cap(G.FOOD[l.food][0]) : M[l.k] ? M[l.k].n : l.k, k = a.good.KIND[l.cls], on = l.id === pick;
-        return `<div class="hvl ${on ? 'on' : ''}"><button data-lot="${l.id}" aria-expanded="${on}"><i class="hvw ${l.hot ? 'ctb' : ''}" style="--a:${l.c[0]};--b:${l.c[1]}"></i><span><b>${n}</b><small>${l.job ? l.job.short : l.food ? `${G.GROUP[l.kind]}, grade ${['', 'E', 'D', 'C', 'B', 'A'][l.q]}` : k ? k.n : 'Ours'}</small></span><em>${a.vol(l.t)}</em></button>${on ? more(l, h) : ''}</div>`; }).join('') : '<p class="hvm">It\'s empty.</p>') +
-        `<p class="hvm hvi">${h.d}${h.hid ? ` A search finds what's in here ${h.odds[a.flagged() ? 1 : 0]}% of the time.` : ''}</p><div class="hvg hvf">${L.length ? go('restow:', 'Restow the ship') : ''}${go('bay:all', 'All cargo')}${a.holds.plans(h.id) ? go('bay:build', 'Make it bigger') : ''}</div>`;
+      return (L.length ? L.map(l => { const n = l.item ? `${l.n}${l.c > 1 ? ` ×${l.c}` : ''}` : l.food ? cap(G.FOOD[l.food][0]) : M[l.k] ? M[l.k].n : l.k, k = a.good.KIND[l.cls], on = l.id === pick;
+        return `<div class="hvl ${on ? 'on' : ''}"><button data-lot="${l.id}" aria-expanded="${on}"><i class="hvw ${l.hot ? 'ctb' : ''}" style="--a:${l.c[0]};--b:${l.c[1]}"></i><span><b>${n}</b><small>${l.item ? { spare: 'For repairs', scrap: 'Scrap part', gear: 'Gadget' }[l.kind] : l.job ? l.job.short : l.food ? `${G.GROUP[l.kind]}, grade ${['', 'E', 'D', 'C', 'B', 'A'][l.q]}` : k ? k.n : 'Ours'}</small></span><em>${a.vol(l.t)}</em></button>${on ? more(l, h) : ''}</div>`; }).join('') : '<p class="hvm">It\'s empty.</p>') +
+        `<p class="hvm hvi">${h.d}${h.hid ? ` A search finds what's in here ${h.odds[a.flagged() ? 1 : 0]}% of the time.` : ''}</p><div class="hvg hvf">${L.length && !h.only ? go('restow:', 'Restow the ship') : ''}${go('bay:all', 'All cargo')}${a.holds.plans(h.id) ? go('bay:build', 'Make it bigger') : ''}</div>`;
     }
     // Called whenever the left screen is drawn again. Only changes what is different.
     function render() {

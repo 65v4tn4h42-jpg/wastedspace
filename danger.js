@@ -166,7 +166,7 @@
       if (f.shut > 0) { f.shut--; if (!f.shut) say.push('The doors are too hot to hold any longer.'); }
       else if (h >= 2 && to) { f.h[to] = 1; if (got('slow')) f.shut = 2; say.push(`<em>The fire has reached ${the(to)}.</em>`); a.snd.alarm(); }
       if (f.h.engine >= 2) a.part('reactor', f.h.engine >= 3 ? -8 : -4);
-      if (Math.max(f.h.aft || 0, f.h.hold || 0) >= 2) { const l = a.lots().filter(l => !l.parts.length && !l.own && l.t > .05), x = l.length ? pick(l) : null; if (x) { const n = Math.min(1, x.t); a.drop(x.k, n); a.note(`−${+(n * 10).toFixed(1)} m³ ${a.goods(x.k)}`, 'n'); say.push('Some of the cargo is burning.'); } else a.part('clamps', -6); }
+      if (Math.max(f.h.aft || 0, f.h.hold || 0) >= 2) { const l = a.lots().filter(l => !l.parts.length && !l.own && l.t > .05), x = l.length ? pick(l) : null; if (x) { const n = Math.min(1, x.n); a.drop(x.k, n); a.note(`−${+(n * 10).toFixed(1)} m³ ${a.goods(x.k)}`, 'n'); say.push('Some of the cargo is burning.'); } else a.part('clamps', -6); }
       if (f.h.cabins >= 1) { const v = victims(), k = v.length ? pick(v) : ''; if (k) { hurt(k, 'Breathed in smoke in the cabins'); say.push(`The cabins are full of smoke, and ${nm(k)} ${is(k)} hurt.`); } if (f.h.cabins >= 2 && s.cargo.stores > .1) { s.cargo.stores = +(s.cargo.stores * .85).toFixed(3); a.note('Food burned', 'n'); } }
       if (f.h.bridge) a.part('nav', -15); s.o2 = Math.max(Math.min(s.o2, 50), s.o2 - 2 * lit().length); return say.join(' ');
     }

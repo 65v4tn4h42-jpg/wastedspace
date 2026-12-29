@@ -129,7 +129,7 @@
     const lead = () => fit('I') ? 'I' : all().filter(fit).sort((x, y) => med(y) - med(x) || (x === 'C') - (y === 'C'))[0] || 'C';
     const says = k => v2(k, `says ${nm(k)}`, 'you say'), cap = x => up(x);
     const good = g => ({ kessit: 'Kessit', oil: 'Mireback oil', pearl: 'Still pearl', pullstone: 'Pull stone', eeloil: 'Old eel oil', blackmoss: 'Black moss', deafcoral: 'Deaf coral', rustlily: 'Rust lily', ironworm: 'Iron worms', longroot: 'Long root', snailmilk: 'Snail milk' })[g] || up(a.gName(g)), stock = g => (S().hold[g] || 0) + (typeof S().cargo[g] === 'number' ? S().cargo[g] : 0);
-    const tier = g => ING[g] ? ING[g].r : 0, unit = g => UNIT[tier(g)], inS = g => (st().box[g] || 0) > 0 || stock(g) >= unit(g), m3 = g => `${Math.round(unit(g) * 10)} m³`;
+    const tier = g => ING[g] ? ING[g].r : 0, unit = g => UNIT[tier(g)] > 1 ? UNIT[tier(g)] : Math.min(1, +(UNIT[tier(g)] / root.RimSize.u(g)).toFixed(3)), inS = g => (st().box[g] || 0) > 0 || stock(g) >= unit(g), m3 = g => root.RimSize.t(g, unit(g));
     const price = g => { const x = ING[g], l = st(); return Math.round(x.cr * l.prop[g].c * (l.friends.includes(x.w) ? .75 : 1) / 10) * 10; }, again = g => { const t = st().found[g]; return t === undefined || S().t - t > AGAIN[ING[g].r] * D; };
     const src = g => ING[g].wild ? `${RARE[ING[g].r]}. Only an expedition can bring more` : `${RARE[ING[g].r]}${price(g) ? `, about ${price(g).toLocaleString()} cr` : ''}<br>${ADR.of(ING[g].p)}`;
     const at = p => `${PL[p].name}, on ${a.worldName(PL[p].world || a.worldOf(p))}`;

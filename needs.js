@@ -101,8 +101,8 @@ root.RimNeeds = function (a) {
   const up = d => Object.fromEntries(crew().map(i => [i, d]));
   function hungry() {
     const G = S(), o = [];
-    if (G.cargo.seed > 0) o.push({ t: 'Eat the seed stock', sub: '10 m³ of cargo you could have sold', icon: 'crate', fn: () => { G.cargo.seed = Math.max(0, G.cargo.seed - 1); feed(6, 'bars'); a.outcome({ txt: 'It doesn\'t taste of much, but it is food.' }); } });
-    for (const g of ['grain', 'nightwheat', 'winterfruit']) if ((G.hold || {})[g] > 0) o.push({ t: `Open the ${a.gName(g)}`, sub: '10 m³ of the cargo', icon: 'crate', fn: () => { if (!--G.hold[g]) delete G.hold[g]; feed(8, g); a.outcome({ txt: 'The crew eat some of the cargo.' }); } });
+    if (G.cargo.seed > 0) o.push({ t: 'Eat the seed stock', sub: `${window.RimSize.t('seed')} of cargo you could have sold`, icon: 'crate', fn: () => { G.cargo.seed = Math.max(0, G.cargo.seed - 1); feed(2, 'bars'); a.outcome({ txt: 'It doesn\'t taste of much, but it is food.' }); } });
+    for (const g of ['grain', 'nightwheat', 'winterfruit']) if ((G.hold || {})[g] > 0) o.push({ t: `Open the ${a.gName(g)}`, sub: `${window.RimSize.t(g)} of the cargo`, icon: 'crate', fn: () => { if (!--G.hold[g]) delete G.hold[g]; feed(8, g); a.outcome({ txt: 'The crew eat some of the cargo.' }); } });
     if (G.credits >= 220 && !G.dark) o.push({ t: 'Hail a passing hauler', sub: '4 days of food, at their price', vol: { t: weigh(4), own: 1 }, icon: 'coin', cost: '220 cr', fn: () => { a.money(-220); feed(4, { bars: 2, tins: 1, tinfruit: 1 }); a.outcome({ txt: 'They sell you four days of food at a high price.' }); } });
     o.push({ t: 'Go without food', sub: 'Everyone works worse until they eat', re: up(-1), fn: () => { crew().forEach(i => a.mood(i, -5)); life('hungry'); a.outcome({ txt: '"We can manage for a few days," says somebody. "Not much longer."' }); } });
     a.card({ who: G.crew.I.gone ? undefined : ['I'], name: G.crew.I.gone ? '' : a.name('I'), sub: 'Galley', q: '"We\'re out of food, captain. <em>What do you want to do?</em>"', opts: o });

@@ -37,7 +37,7 @@
     /* ------------------------------------------------------------------- goods */
     const FOOD = ['keepbread', 'redcorn', 'seed', 'nightwheat', 'grain', 'patseed', 'riverox', 'longmilk', 'fattail', 'meadowmilk', 'winterfruit', 'tellhoney', 'rootbrick'];
     const have = g => (S().hold[g] || 0) + (S().cargo[g] || 0), take = (g, n) => { for (const h of [S().hold, S().cargo]) { const x = Math.min(h[g] || 0, n); if (x) { h[g] = +(h[g] - x).toFixed(1); n -= x; if (h[g] <= 0 && h === S().hold) delete h[g]; } } };
-    const gn = g => g === 'seed' ? 'seed stock' : a.gName(g), food = n => FOOD.find(g => have(g) >= n), give = (g, n) => { const k = Math.min(n, Math.floor(a.room())); if (k < 1) return 0; S().hold[g] = (S().hold[g] || 0) + k; a.note(`+${k * 10} m³ ${gn(g)}`, 'p'); return k; };
+    const gn = g => g === 'seed' ? 'seed stock' : a.gName(g), food = n => FOOD.find(g => have(g) >= n), give = (g, n) => { const k = Math.min(n, Math.floor(a.room() / window.RimSize.u(g) + 1e-6)); if (k < 1) return 0; S().hold[g] = (S().hold[g] || 0) + k; a.note(`+${k * 10} m³ ${gn(g)}`, 'p'); return k; };
 
     /* ----------------------------------------------------- the crates: what is known */
     const CLUE = {

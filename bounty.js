@@ -136,7 +136,7 @@
     // Some goods are really rare: a town has only so many loads of them for you in a week
     const week = g => GOODS[g][6] || 0, left = g => { const q = (S().week || {})[g]; return week(g) ? Math.max(0, week(g) - (q && S().t - q.t < 168 ? q.n : 0)) : 99; };
     const took = (g, k) => { if (!week(g)) return; const w = S().week || (S().week = {}), q = w[g]; if (q && S().t - q.t < 168) q.n += k; else w[g] = { t: S().t, n: k }; };
-    const spare = g => { if (!week(g)) return ''; const n = left(g), d = Math.max(1, Math.ceil((168 - (S().t - ((S().week || {})[g] || { t: S().t }).t)) / 24)); return n ? `They can spare ${M3(n)} m³ this week.` : `They have no more to spare. Ask again in ${d} day${d > 1 ? 's' : ''}.`; };
+    const spare = g => { if (!week(g)) return ''; const n = left(g), d = Math.max(1, Math.ceil((168 - (S().t - ((S().week || {})[g] || { t: S().t }).t)) / 24)); return n ? `They can spare ${root.RimSize.t(g, n)} this week.` : `They have no more to spare. Ask again in ${d} day${d > 1 ? 's' : ''}.`; };
     const omenOn = () => a.deep() >= 2 && a.reach() >= 3;
     const strike = () => strikeAt(S().t), hot = w => S().t >= 17 * 24 && strike().w === w;
     const effect = g => { const e = ab(g), PN = a.PARTS, o = [];
@@ -156,15 +156,15 @@
     // one good, on one card: what it is, what it does for you, who wants it, and the button that matters
     function goodCard(g, o) {
       const id = S().place, n = held(g), price = o.shop ? askAt(id, g) : 0, e = ab(g), again = () => goodCard(g, o), opts = [];
-      if (o.shop) opts.push(...a.market().loads({ each: price, bulk: .92, stock: left(g), max: week(g) || 99, icon: a.market().icon(g), own: n ? `You hold ${M3(n)} m³` : '', get: k => { S().hold[g] = (S().hold[g] || 0) + k; took(g, k); a.sync(); again(); } }));
+      if (o.shop) opts.push(...a.market().loads({ k: g, each: price, bulk: .92, stock: left(g), max: week(g) || 99, icon: a.market().icon(g), own: n ? `You hold ${root.RimSize.t(g, n)}` : '', get: k => { S().hold[g] = (S().hold[g] || 0) + k; took(g, k); a.sync(); again(); } }));
       if (n && e.use) opts.push({ t: e.use, sub: `−10 m³ · ${effect(g)}`, icon: a.market().icon(g), fn: () => use(g, o.back) });
       if (n && e.pet) opts.push({ t: S().pet ? 'Swap it for the one aboard' : 'Keep it with the crew', sub: `Takes no hold space · ${effect(g)}`, icon: 'b_paw', fn: () => adopt(g, o.back) });
       if (STOCK && STOCK.live(g) && a.herd && a.herd()) opts.push({ t: 'What they need, and where they could live', icon: a.market().icon(g), fn: () => a.herd().test.beast(g, { back: again }) });
       opts.push({ t: 'Back', fn: o.back });
-      const el = a.card({ close: true, html: `${a.market().title(g, GOODS[g][0])}<p class="q">${GOODS[g][3]}</p>${effect(g) ? `<p class="sline">Use it aboard: ${effect(g)}</p>` : ''}${price ? `<p class="sline">It costs ${price / 10} cr a m³ here. ${spare(g)}</p>` : ''}<h5 class="mkc">What towns pay for a m³</h5>${a.market().table('g-' + g)}`, opts }); if (o.shop) a.market().buyFirst(el);
+      const el = a.card({ close: true, html: `${a.market().title(g, GOODS[g][0])}<p class="q">${GOODS[g][3]}</p>${effect(g) ? `<p class="sline">Use it aboard: ${effect(g)}</p>` : ''}${price ? `<p class="sline">${root.RimSize.of(g) < 10 ? `A load is only ${root.RimSize.t(g)}. ` : ''}It costs ${+(price / root.RimSize.of(g)).toFixed(1)} cr a m³ here. ${spare(g)}</p>` : ''}<h5 class="mkc">What towns pay for a m³</h5>${a.market().table('g-' + g)}`, opts }); if (o.shop) a.market().buyFirst(el);
     }
     // what a rich world sells at its markets, and whether there is anything new to go out for
-    const wares = (id, w, back) => goodsAt(id, w).map(g => ({ t: cap(GOODS[g][0]), sub: (held(g) ? `You hold ${M3(held(g))} m³` : '') + a.market().buyLine('g-' + g, askAt(id, g)), vol: 1, icon: a.market().icon(g), cost: `${askAt(id, g)} cr`, fn: () => goodCard(g, { shop: 1, back }) }));
+    const wares = (id, w, back) => goodsAt(id, w).map(g => ({ t: cap(GOODS[g][0]), sub: (held(g) ? `You hold ${root.RimSize.t(g, held(g))}` : '') + a.market().buyLine('g-' + g, askAt(id, g)), vol: { t: 1, g }, icon: a.market().icon(g), cost: `${askAt(id, g)} cr`, fn: () => goodCard(g, { shop: 1, back }) }));
     const canGo = w => !!RICH[w].go && !(S().seen['wild_' + w] && S().t - S().seen['wild_' + w] < 8 * 24);
     function outing(id, w) {
       const [q, who, win, lose] = RICH[w].go, R = RICH[w].wild ? { ...RICH[w], goods: RICH[w].wild } : RICH[w], h = G.hash(w + Math.floor(S().t / 24));
@@ -179,9 +179,9 @@
     function hold() {
       const gs = Object.keys(S().hold), p = S().pet, rich = gs.filter(g => GOODS[g]), plain = gs.filter(g => !GOODS[g]);
       a.card({ close: true, html: `<p class="q">${M3(a.cargoT())} of ${M3(CAP)} m³ aboard.</p>`, opts: [
-        ...(p ? [{ t: cap(GOODS[p][0]), sub: `With the crew · ${effect(p)}`, icon: 'b_paw', vol: 1, dis: a.cargoT() + 1 > CAP, cost: 'To the hold', fn: () => { S().hold[p] = (S().hold[p] || 0) + 1; S().pet = null; hold(); } }] : []),
-        ...rich.map(g => ({ t: cap(GOODS[g][0]), sub: effect(g) || KIND[kind(g)].n, icon: a.market().icon(g), cost: `${M3(held(g))} m³`, fn: () => goodCard(g, { back: hold }) })),
-        ...plain.map(g => ({ t: cap(G.GOODS[g][0]), sub: KIND[a.market().kind(g)] ? KIND[a.market().kind(g)].n : '', icon: a.market().icon(g), cost: `${M3(S().hold[g])} m³`, fn: () => a.card({ close: true, html: a.market().title(g, G.GOODS[g][0]) + a.market().what(g) + '<h5 class="mkc">What towns pay for a m³</h5>' + a.market().table('g-' + g), opts: [{ t: 'Back', fn: hold }] }) })),
+        ...(p ? [{ t: cap(GOODS[p][0]), sub: `With the crew · ${effect(p)}`, icon: 'b_paw', vol: { t: 1, g: p }, dis: a.cargoT() + root.RimSize.u(p) > CAP, cost: 'To the hold', fn: () => { S().hold[p] = (S().hold[p] || 0) + 1; S().pet = null; hold(); } }] : []),
+        ...rich.map(g => ({ t: cap(GOODS[g][0]), sub: effect(g) || KIND[kind(g)].n, icon: a.market().icon(g), cost: root.RimSize.t(g, held(g)), fn: () => goodCard(g, { back: hold }) })),
+        ...plain.map(g => ({ t: cap(G.GOODS[g][0]), sub: KIND[a.market().kind(g)] ? KIND[a.market().kind(g)].n : '', icon: a.market().icon(g), cost: root.RimSize.t(g, S().hold[g]), fn: () => a.card({ close: true, html: a.market().title(g, G.GOODS[g][0]) + a.market().what(g) + '<h5 class="mkc">What towns pay for a m³</h5>' + a.market().table('g-' + g), opts: [{ t: 'Back', fn: hold }] }) })),
       ] });
     }
     // once a day: fresh food, good company, and news of the latest strike

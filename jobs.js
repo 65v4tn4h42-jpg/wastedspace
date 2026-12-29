@@ -53,7 +53,7 @@ window.RimJobs = api => {
   const atOf = j => j.place || (PLACES[LOC[j.id]] ? LOC[j.id] : ''); // the town of a job or a task
   const spotOf = j => { if (!MANY[j.id] || j.place || j.legs || j.done) return ''; const k = [base(), S().phase === 'planet' && S().place, Math.floor(S().t / 6)].join(), f = found[j.id]; if (f && f.k === k) return f.p; const x = near(MANY[j.id]()), p = x ? x.p : ''; found[j.id] = { k, p }; return p; };
   // j.legs: the stops of an offer you haven't answered. c.at: where to buy what you promised to bring, until you have it.
-  const todo = j => j.r ? j.r.stops.filter(s => !s.done) : j.legs ? j.legs : j.c && j.c.at && short(j) > 0 ? [{ p: j.c.at, a: `Buy ${gName(j.c.g)}`, t: short(j) }, { p: j.place, a: 'Hand it over', t: -j.c.n }] : atOf(j) || spotOf(j) ? [{ p: atOf(j) || spotOf(j) }] : [];
+  const todo = j => j.r ? j.r.stops.filter(s => !s.done) : j.legs ? j.legs : j.c && j.c.at && short(j) > 0 ? [{ p: j.c.at, a: `Buy ${gName(j.c.g)}`, t: short(j) * RimSize.u(j.c.g) }, { p: j.place, a: 'Hand it over', t: -j.c.n * RimSize.u(j.c.g) }] : atOf(j) || spotOf(j) ? [{ p: atOf(j) || spotOf(j) }] : [];
   const short = j => one(Math.max(0, j.c.n - (S().hold[j.c.g] || 0)));
   const fuels = e => e.r ? `${e.f ? `${e.f} m³ + ` : ''}${e.r} m³ reserve` : `${e.f} m³`; // what comes from the main tank, and from the reserve while it is in use
   const cost = j => { const q = todo(j); return q.length ? route(q, null, j.on, 1) : null; }; // j.on: what an offer would put aboard before you leave
@@ -141,7 +141,7 @@ window.RimJobs = api => {
   function fromTown(p) { // the work a generated town is already offering, heard over the radio
     const o = gJob(p); if (!o || !api.jobKey) return null; const key = p + ':' + o.bucket; if (all().some(j => j.key === key)) return null;
     const w = SEC.places[p].who, to = PLACES[o.to].name, n = { cargo: gName(o.good), sealed: 'a sealed crate', rider: api.RIDERS[o.rider][0] }[o.k];
-    const j = { id: id(), key, bucket: o.bucket, from: w, pay: o.pay, short: { cargo: `${cap(n)} to ${to}`, rider: `Passenger to ${to}`, sealed: `Sealed crate to ${to}` }[o.k], q: { cargo: `${M3(o.t)} cubic meters of ${n}. It's all legal.`, rider: `One passenger: ${n}.`, sealed: 'One crate. Don\'t open it, and don\'t let the Core open it.' }[o.k],
+    const j = { id: id(), key, bucket: o.bucket, from: w, pay: o.pay, short: { cargo: `${cap(n)} to ${to}`, rider: `Passenger to ${to}`, sealed: `Sealed crate to ${to}` }[o.k], q: { cargo: `${M3(o.t)}\u2060 cubic meters of ${n}. It's all legal.`, rider: `One passenger: ${n}.`, sealed: 'One crate. Don\'t open it, and don\'t let the Core open it.' }[o.k],
       r: { x: 'haul', home: p, sealed: o.k === 'sealed' ? 1 : 0, cargo: n, rider: o.k === 'rider' ? o.rider : null, stops: [{ p, a: o.k === 'rider' ? 'Pick up the passenger' : `Load ${n}`, t: o.t, x: 'load', first: 1, ...(o.k === 'rider' ? { who: 1 } : {}) }, { p: o.to, a: 'Deliver', t: -o.t, x: 'end', ...(o.k === 'rider' ? { who: -1 } : {}) }] } };
     return seal(j);
   }
@@ -375,25 +375,25 @@ window.RimJobs = api => {
     const by = {}; for (const g of gs) for (const [p, v] of api.sellers(g)) { const w = worldOf(p), o = by[w]; if (!o || v < o.v) by[w] = { g, p, w, v }; }
     return Object.values(by).map(o => ({ ...o, ...(o.w === base() ? { h: 0, f: 0, r: 0 } : trip(o.w)) })).sort((a, b) => a.h - b.h || a.v - b.v).slice(0, n);
   }
-  const per = v => `${CUR}${one(v / 10)} a m³`;
+  const per = (v, g) => `${CUR}${one(v / RimSize.of(g || ''))} a m³`;
   function srcRow(o, name, price, plain) { // one place to go: what, where, how far, and the way to point the ship there
     const here = o.w === base(), at0 = here && S().phase === 'planet' && S().place === o.p;
     return `<li><span class="jsw">${name ? `<span class="jsg">${o.g ? api.mini(o.g) : ''}${name}</span>` : ''}<span class="lo1">${ADR.of(o.p)}</span><span class="jsn">${price ? `<span>${price}</span>` : ''}${here ? `<span>${at0 ? 'You\'re here' : 'On this planet'}</span>` : `<span>${CLOCK}${dur(o.h)}</span><span class="${o.f > S().fuel ? 'lo' : ''}">${ICO.fuel}${fuels(o)}</span>`}</span></span>${plain ? '' : aim(o.w)}</li>`;
   }
   const srcList = (t, L) => L.length ? `<h5 class="jsh">${t}</h5><ul class="jsl">${L.join('')}</ul>` : '';
-  const needTxt = W => `${M3(W.n)} m³ ${W.name || gn(W.g[0])}`;
+  const needTxt = W => W.g.length > 1 && new Set(W.g.map(RimSize.of)).size > 1 ? `${W.n === 1 ? 'one load' : `${one(W.n)} loads`} of ${W.name || gn(W.g[0])}` : `${RimSize.t(W.g[0], W.n)} ${W.name || gn(W.g[0])}`;
   const needChip = j => { const W = wants(j); if (!W) return ''; if (j.wants) { const n = lacking(j); return `<span class="jneed ${n ? '' : 'ok'}">${n ? `Needs ${n} more thing${n > 1 ? 's' : ''}` : 'You have everything it needs'}</span>`; } const ok = most(W) >= W.n; return `<span class="jneed ${ok ? 'ok' : ''}">${api.mini(W.g[0])}${ok ? 'You have the' : 'Needs'} ${needTxt(W)}</span>`; };
   function sources(j, brief) { // brief: on the card of whoever asks, only the two nearest places and nothing to press
     if (state(j) === 'done') return '';
-    if (j.id === 'cores') return srcList('Who buys them', api.buyers('cores').map(x => ({ g: 'cores', p: x.id, w: x.w, v: x.v, ...(x.w === base() ? { h: 0, f: 0, r: 0 } : trip(x.w)) })).sort((a, b) => a.h - b.h).slice(0, 3).map(o => srcRow(o, '', per(o.v))));
+    if (j.id === 'cores') return srcList('Who buys them', api.buyers('cores').map(x => ({ g: 'cores', p: x.id, w: x.w, v: x.v, ...(x.w === base() ? { h: 0, f: 0, r: 0 } : trip(x.w)) })).sort((a, b) => a.h - b.h).slice(0, 3).map(o => srcRow(o, '', per(o.v, o.g))));
     if (j.id === 'lab-cure') return srcList('Where to look', api.leads().map(x => ({ g: x.g, p: x.p, w: worldOf(x.p), n: x.n, cr: x.cr })).map(o => ({ ...o, ...(o.w === base() ? { h: 0, f: 0, r: 0 } : trip(o.w)) })).sort((a, b) => a.h - b.h).slice(0, 4).map(o => srcRow(o, o.n, o.cr ? `about ${CUR}${o.cr}` : '')));
     if (j.see) return srcList('Who to ask', j.see.filter(x => PLACES[x[1]]).map(([n, p]) => { const w = worldOf(p); return { n, p, w, ...(w === base() ? { h: 0, f: 0, r: 0 } : trip(w)) }; }).sort((a, b) => a.h - b.h).slice(0, 3).map(o => srcRow(o, o.n, ''))); // j.see: [[name, town], ...], people who can help with a task
     if (j.wants && wants(j)) return multi(j).map(W => W.got ? `<p class="jneed ok">${api.mini(W.got)}<span>✓ ${cap(W.name)}: your ${gn(W.got)}</span></p>`
-      : `<p class="jneed"><span>✗ ${cap(W.name)}: ${M3(W.n)} m³ of ${W.or}</span></p>` + (brief ? '' : `<ul class="jsl">${sellers(W.buy || W.g, 2).map(o => srcRow(o, cap(gn(o.g)), per(o.v))).join('')}</ul>`)).join('');
+      : `<p class="jneed"><span>✗ ${cap(W.name)}: ${W.n === 1 ? 'a load' : W.n < 1 ? 'half a load' : `${one(W.n)} loads`} of ${W.or}</span></p>` + (brief ? '' : `<ul class="jsl">${sellers(W.buy || W.g, 2).map(o => srcRow(o, cap(gn(o.g)), per(o.v, o.g))).join('')}</ul>`)).join('');
     const W = wants(j); if (!W) return ''; const got = most(W); if (got >= W.n) return `<p class="jneed ok">${api.mini(W.g[0])}You have the ${needTxt(W)} in the hold</p>`;
-    const L = sellers(W.g, brief ? 2 : 3), top = `<p class="jneed">${api.mini(W.g[0])}Needs ${needTxt(W)}${got ? `. You have ${M3(got)} m³` : ''}</p>`, more = []; // other goods that would do: the nearest place for each of the two easiest to reach
-    if (W.also && !brief) { const mine = W.also.filter(g => held(g) >= W.n); if (mine.length) more.push(`<p class="jneed ok">${api.mini(mine[0])}Your ${gn(mine[0])} would also work</p>`); more.push(srcList(L.length ? 'These would also work' : 'These would work', W.also.filter(g => !mine.includes(g)).map(g => sellers([g], 1)[0]).filter(Boolean).sort((a, b) => a.h - b.h || a.v - b.v).slice(0, 2).map(o => srcRow(o, cap(gn(o.g)), per(o.v))))); }
-    const ours = api.ours ? api.ours(W.g) : ''; return top + ours + (L.length ? srcList('Where to buy it', L.map(o => srcRow(o, W.g.length > 1 ? cap(gn(o.g)) : '', per(o.v), brief))) : ours ? '' : `<p class="mute">No market sells ${W.name || gn(W.g[0])}.</p>`) + more.join('');
+    const L = sellers(W.g, brief ? 2 : 3), top = `<p class="jneed">${api.mini(W.g[0])}Needs ${needTxt(W)}${got ? `. You have ${W.g.length > 1 ? `${one(got)} load${got === 1 ? '' : 's'}` : RimSize.t(W.g[0], got)}` : ''}</p>`, more = []; // other goods that would do: the nearest place for each of the two easiest to reach
+    if (W.also && !brief) { const mine = W.also.filter(g => held(g) >= W.n); if (mine.length) more.push(`<p class="jneed ok">${api.mini(mine[0])}Your ${gn(mine[0])} would also work</p>`); more.push(srcList(L.length ? 'These would also work' : 'These would work', W.also.filter(g => !mine.includes(g)).map(g => sellers([g], 1)[0]).filter(Boolean).sort((a, b) => a.h - b.h || a.v - b.v).slice(0, 2).map(o => srcRow(o, cap(gn(o.g)), per(o.v, o.g))))); }
+    const ours = api.ours ? api.ours(W.g) : ''; return top + ours + (L.length ? srcList('Where to buy it', L.map(o => srcRow(o, W.g.length > 1 ? cap(gn(o.g)) : '', per(o.v, o.g), brief))) : ours ? '' : `<p class="mute">No market sells ${W.name || gn(W.g[0])}.</p>`) + more.join('');
   }
   const MAPICO = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.400" aria-hidden="true"><path d="M6 3H2.500v10.500H13V10M9 2.500h4.500V7M13.500 2.500L7.500 8.500"/></svg>';
   const pin = p => { const w = WORLDS[worldOf(p)], c = (w.pins && w.pins[p]) || { saltmere: [400, 520], ferrow: [560, 650], kettle: [300, 760], flats: [260, 470] }[p] || [470, 600]; return [50 + (c[0] - 470) / 6.72, 50 + (c[1] - 600) / 6.72]; }; // the planet map draws its globe at 470,600 and 672 across

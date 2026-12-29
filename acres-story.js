@@ -31,7 +31,7 @@
     const back = { t: 'Back', fn: () => a.hub() }, poor = n => S().credits < n, pay = n => ({ icon: 'coin', cost: `${n} cr`, dis: poor(n) });
     const newJob = j => { if (!S().jobs.some(x => x.id === j.id)) S().jobs.push({ pay: null, ...j }); a.markNew('JOBS'); }, openJob = id => S().jobs.find(x => x.id === id && !x.done);
     const endJob = (id, status) => { const j = openJob(id); if (j) { j.done = 1; j.status = status; a.markNew('JOBS'); } }, setJob = (id, o) => { const j = openJob(id); if (j) { Object.assign(j, o); a.markNew('JOBS'); } };
-    const give = (g, n) => { const k = Math.min(n, Math.floor(a.room())); if (k < 1) { a.note('The hold is full', 'n'); return 0; } S().hold[g] = (S().hold[g] || 0) + k; a.note(`+${k * 10} m³ ${a.gName(g)}`, 'p'); return k; };
+    const give = (g, n) => { const k = Math.min(n, Math.floor(a.room() / window.RimSize.u(g) + 1e-6)); if (k < 1) { a.note('The hold is full', 'n'); return 0; } S().hold[g] = (S().hold[g] || 0) + k; a.note(`+${k * 10} m³ ${a.gName(g)}`, 'p'); return k; };
     const hurt = (i, why) => { const d = a.danger && a.danger(); if (d && d.hit) d.hit(i, why); };
 
     /* ================================================================ the empty planets */

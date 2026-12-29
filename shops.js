@@ -82,7 +82,7 @@
     };
 
     /* ================================================================ materials */
-    const spare = g => { const l = S().hold[g] ? a.holds().lots().find(x => x.k === 'g-' + g) : null; return l ? +(l.t - l.parts.reduce((n, p) => n + p.t, 0)).toFixed(3) : 0; }; // without what is promised to a job
+    const spare = g => { const l = S().hold[g] ? a.holds().lots().find(x => x.k === 'g-' + g) : null; return l ? +(l.n - l.parts.reduce((n, p) => n + p.n, 0)).toFixed(3) : 0; }; // without what is promised to a job
     function take(g, n) { S().hold[g] = +(S().hold[g] - n).toFixed(3); if (S().hold[g] <= .001) delete S().hold[g]; a.note(`−${M(n)} ${gn(g)}`, 'n'); a.markNew('SHIP'); }
     // What goes into each need of a design: [{ k, n, i, own, g, l, ok }]. l: every good aboard that would do. sel: what the captain chose instead of the first one.
     function mats(id, k, sel = {}) {
