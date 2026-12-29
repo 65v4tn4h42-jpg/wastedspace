@@ -3944,7 +3944,8 @@ SETTLE = window.RimSettle(Object.assign(Object.create(SECTOR), { fleet: () => FL
 SECTOR.settle = () => SETTLE; // for factions.js, war.js, jump.js, expose.js
 SECTOR.haul = () => HAUL; // for settle.js and shops.js. Other files use window.RimHauls
 HAUL = window.RimHaul(Object.assign(Object.create(SECTOR), { A, sec, CREW, WORLDS, face, worldOf, sysOf, day, roll, snd, close: () => { ledger = []; closeCard(); refresh(); }, keep: n => SAVES.keep('backup', n), hub: () => { ledger = []; hub(); refresh(); }, mates: () => MATES, life: () => LIFE, bonds: () => BONDS, sides: () => FAC,
-  card: o => card({ raw: 1, purse: 1, ...o }), outcome: o => outcome({ raw: 1, ...o }), hops: (x, y) => sysOf(x) === sysOf(y) ? 0 : jumpDays(x, y) }));
+  card: o => card({ raw: 1, purse: 1, ...o }), outcome: o => outcome({ raw: 1, ...o }), hops: (x, y) => sysOf(x) === sysOf(y) ? 0 : jumpDays(x, y),
+  sells: g => sellersOf(g), buys: g => MARKET.buyers('g-' + g), sat: (id, g) => satOf(id, g), trade: () => TRADE, gName, goods: () => Object.keys(GEN.GOODS), kindOf: g => GOOD.kind(g), mini: g => GOOD.mini(g), towns: () => Object.keys(SEC.places).filter(i => !GEN.KINDS[SEC.places[i].kind].dark), boom: w => { const s = BTY.strikeAt(S.t); return S.t >= 17 * 24 && s.w === w; }, rich: w => BTY.isRich(w) }));
 for (const k in RimSettleView.icons) if (!ICON[k]) ICON[k] = RimSettleView.icons[k];
 CONTACTS.WORDS.extra.push(id => SETTLE.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => SETTLE.brief(id));
 

@@ -101,7 +101,7 @@ window.RimJobs = api => {
   const unread = () => all().filter(j => state(j) === 'new').length, active = () => S().jobs.filter(j => state(j) === 'on');
   // the pair on the Jobs tab and the town button: accepted / open offers. The second is white while any of them is unread.
   const count = () => { const a = active().filter(j => !task(j)).length, o = all().filter(j => ['new', 'read'].includes(state(j))).length; return `<span class="jn2" title="${a} active, ${o} open"><b class="jct">${a}</b>/<b class="${unread() ? 'jun' : 'jop'}">${o}</b></span>`; };
-  const tasks = () => (n => n ? `<span class="jn2"><b class="jct">${n}</b></span>` : '')(active().filter(task).length);
+  const tasks = () => (n => n ? `<span class="jn2"><b class="jct">${n}</b></span>` : '')(active().filter(task).length + (window.RimHauls ? RimHauls.asking().length : 0)); // the captains of our transporters ask here too, see haul.js
   const read = id => { const j = find(id); if (!j) return; see = null; if (j.st === 'new') j.st = 'read'; j.seen = 1; };
 
   /* ------------------------------------------------------------ complex work */
@@ -488,7 +488,7 @@ window.RimJobs = api => {
     if (!p) { order = L.map(j => j.id); group = Object.fromEntries(L.map(j => [j.id, still && group[j.id] || secOf(j)])); }
     const block = (t, l) => l.length ? `<h4 class="jsec">${t}</h4>${l.map(item).join('')}` : '', here = p ? L.filter(j => local(j, p)) : [], away = L.filter(j => !here.includes(j));
     const body = p ? `<h4 class="jsec">${ADR.head(p)}</h4>${here.map(item).join('') || '<p class="mute">Nothing posted here today.</p>'}` + block('Elsewhere', away.filter(j => !task(j))) + block('Tasks', away.filter(task))
-      : (kind === 'TASKS' ? ['To do', 'Find out'] : ['Accepted', 'Offers']).map(t => block(t, L.filter(j => group[j.id] === t))).join('') || `<p class="mute">${kind === 'TASKS' ? 'Nothing to do right now.' : 'No work right now.'}</p>`;
+      : ['', ...(kind === 'TASKS' ? ['To do', 'Find out'] : ['Accepted', 'Offers'])].map(t => !t ? kind === 'TASKS' && window.RimHauls ? RimHauls.tasks() : '' : block(t, L.filter(j => group[j.id] === t))).join('') || `<p class="mute">${kind === 'TASKS' ? 'Nothing to do right now.' : 'No work right now.'}</p>`;
     return (S().dark && kind === 'JOBS' ? '<p class="mute">ID off. No new work can reach you.</p>' : '') + body + (old.length ? `<div class="jold" data-go="jb_past:x" tabindex="0">${st().past ? '▾' : '▸'} ${old.length} finished</div>` + (st().past ? [...old].reverse().map(j => `<div class="jb done ${openId() === j.id ? 'sel' : ''}" data-go="job:${j.id}" tabindex="0"><i class="jm">✓</i><span class="jt">${j.short}</span><span class="je">${j.status}</span></div>`).join('') : '') : '');
   }
   // Every stop in order: the town, planet and cluster, what you do there, and the time and fuel to get to it.
