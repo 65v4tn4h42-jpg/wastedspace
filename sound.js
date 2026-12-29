@@ -15,8 +15,8 @@ window.RimSound = api => {
   const IPHONE = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), C = window.RimCues, words = s => (s || '').trim().split(/\s+/).filter(Boolean), any1 = l => l[Math.floor(Math.random() * l.length)];
   // Short sounds: volume, and how many seconds before the same one may play again. The third is another sound's file.
   const ONE = {
-    click: [.9, .04], switch: [.5, .1], scan: [.6, .2], msg: [.55, 2], ping: [.28, 1, 'msg'], ring: [.6, 1.2, 'ring2'], static: [.7, .9], alarm: [.75, 4, 'warn'], coins: [.5, .5], crate: [.45, .4],
-    burn: [.65, 1], cut: [.55, 1], jump: [.7, 2], land: [.7, 2], lift: [.65, 2], clank: [.6, 2], steam: [.6, 2], horn: [.6, 5], tin: [.6, 2], bird: [.7, 2], bird2: [.7, 2],
+    click: [.9, .04], switch: [.5, .1], scan: [.6, .2], msg: [.55, 2], ping: [.28, 1, 'msg'], ring: [.6, 1.2, 'ring2'], static: [.7, .9], alarm: [.75, 4, 'warn'], coins: [.5, .5], crate: [.38, .4],
+    burn: [.6, 1], cut: [.55, 1], jump: [.55, 2], land: [.6, 2], lift: [.6, 2], gavel: [.5, 1], clank: [.6, 2], steam: [.6, 2], horn: [.6, 5], tin: [.6, 2], bird: [.7, 2], bird2: [.7, 2],
     zoom: [.5, .3], holo: [.5, 1], holx: [.45, 1], pick: [.6, .5], hang: [.6, .5], good: [.5, 1], bad: [.5, 1], gravel: [.5, 1], steps: [.5, 1], snow: [.5, 1], wade: [.5, 1], star: [1, .1], done: [.6, 3], learn: [.6, 3], loss: [.7, 20],
   }, REST = [.6, 1.5], one = k => ONE[k] || REST; // the second set was brought to the right loudness when it was cut
   const AT = {}, SFX = window.RimSfx; for (const p in SFX) { let at = 0; for (const x of words(SFX[p][1])) { const [n, size] = x.split(':'); AT[n] = [p, at, +size]; at += +size; } } // where each sound is: pack, first byte, bytes
@@ -25,9 +25,9 @@ window.RimSound = api => {
   const HAND = Object.keys(AT).filter(k => AT[k][0] === 'hand'), LATER = ['ship', 'crew', 'danger', 'street', 'places', 'nature']; // the first pack is always at hand. The others come when they are needed, or one by one while nothing else happens
   // Backgrounds that repeat: volume, length in seconds, how slowly they come in. The file holds PAD seconds more on both sides, so that no phone leaves a gap at the join.
   const BED = {
-    idle: [.5, 18, .9], run: [.6, 10.5, .7], wind: [.45, 13, 1.3], harbor: [.55, 13, 1.3], fields: [.62, 13, 1.3], works: [.62, 13, 1.3], city: [.6, 12.1, 1.3], hall: [.6, 13, 1], tavern: [.6, 10.5, .7], indoor: [.6, 13, .8], frost: [.6, 11.5, 1.3], jungle: [.6, 13, 1.3],
-    cave: [.6, 12.1, 1], river: [.6, 13, 1.2], fire: [.6, 12.7, .7], leak: [.5, 12.2, .5], drone: [.6, 8, 2], front: [.6, 7.4, 1.6], lab: [.6, 13, .9], night: [.6, 13, 1.6], barn: [.6, 12, .9], shower: [.6, 13, .9],
-    flutes: [.6, 28, 2], grass: [.62, 11.6, 1.5], surf: [.55, 13, 1.5], lava: [.6, 10.7, 1.5], stonehum: [.6, 7.4, 2], spring: [.6, 12.6, 1.5],
+    idle: [.5, 18, .9], run: [.6, 10.5, .7], wind: [.45, 13, 1.3], harbor: [.55, 13, 1.3], fields: [.6, 25.5, 1.6], works: [.62, 13.1, 1.3], city: [.6, 13.1, 1.3], hall: [.6, 11.4, 1], tavern: [.6, 10.5, .7], indoor: [.6, 13, .8], frost: [.6, 11.5, 1.3], jungle: [.6, 13, 1.3],
+    cave: [.6, 13.1, 1], river: [.6, 13, 1.2], fire: [.6, 12.7, .7], leak: [.5, 13.1, .5], drone: [.6, 8, 2], front: [.6, 7.4, 1.6], lab: [.6, 13, .9], night: [.6, 13, 1.6], barn: [.6, 12, .9], shower: [.6, 13, .9],
+    flutes: [.6, 28, 2], grass: [.62, 11.4, 1.5], surf: [.55, 13, 1.5], lava: [.6, 13.1, 1.5], stonehum: [.6, 13.1, 2], spring: [.6, 13.1, 1.5], court: [.6, 11.4, 1.5], wire: [.8, 11.6, 1],
   }, PAD = .25, MEM = 42e6; // bytes of unpacked sound to keep: an iPhone closes a page that takes too much
   // How a place answers: how many seconds it rings, how much of it comes back, how dull it is, and for rocks the seconds and strength of what they send back. Open air and very small rooms have next to nothing.
   const ROOMS = { ship: [.45, .18, 3200], room: [.5, .2, 4200], hall: [1.4, .24, 3800], cave: [2.4, .36, 1900], street: [.9, .16, 3000], rocks: [.95, .24, 2200, .3, 1, .64, .45] }, INTO = { tavern: 'room', indoor: 'room', lab: 'room', barn: 'room', works: 'hall', hall: 'hall', cave: 'cave' };
@@ -35,7 +35,8 @@ window.RimSound = api => {
   // The voice of each ship: how high her hum is, how high her engine, how loud. 1 is the old hauler. The two best ones never creak.
   const HUM = { piper: [1.18, 1.2, 1], magpie: [.96, 1.05, .9], wide: [.92, .9, 1], ox: [.78, .75, 1.15], constable: [.86, .85, 1.1], josephine: [1.08, 1, .65], quicksilver: [1.35, 1.3, .7] }, mine_ = () => (window.MYSHIP || {}).id, hum = () => HUM[mine_()] || [1, 1, 1], pitch = k => k === 'idle' ? hum()[0] : k === 'run' ? hum()[1] : 1;
 
-  let hear = '', low = 0, cool = 0;
+  const LINE = [['highpass', 480], ['lowpass', 2900]], HEARD = [...Object.keys(BED), ...Object.keys(BED).map(k => '@' + k)]; // @wind is the wind behind somebody who calls: the same background, as thin as a radio makes it
+  let hear = '', low = 0, cool = 0, far = '', scene = {};
   let on = true, ctx = null, out = null, stuck = false, fails = 0, woke = -1e9, touched = now(), check = 0, timer = 0, any = 0, push = 0, next = 0, mic = false, film = null, whose = null, held = 0;
   try { on = localStorage.getItem(KEY) !== 'off'; } catch (e) { /* private window: it just isn't remembered */ }
   const raw = {}, buf = {}, busy = {}, miss = {}, last = {}, used = {}, beds = {}, halls = {}, log = [], oops = {};
@@ -65,7 +66,7 @@ window.RimSound = api => {
   function lead(b) { // an mp3 starts with a moment of silence. Skip it, so that a click is heard on the tap
     const d = b.getChannelData(0), n = Math.min(d.length, b.sampleRate * .07); let top = 0; for (let i = 0; i < d.length; i += 7) top = Math.max(top, Math.abs(d[i])); for (let i = 0; i < n; i++) if (Math.abs(d[i]) > top * .03) return Math.max(0, i / b.sampleRate - .002); return 0; }
   function tidy() { // what hasn't been heard for longest goes first. Its pack stays, so it is back in a moment
-    const size = b => b.length * b.numberOfChannels * 4, l = Object.keys(buf).filter(k => !HAND.includes(k) && !beds[k]).sort((x, y) => used[x] - used[y]); let all = Object.values(buf).reduce((n, b) => n + size(b), 0);
+    const size = b => b.length * b.numberOfChannels * 4, l = Object.keys(buf).filter(k => !HAND.includes(k) && !beds[k] && !beds['@' + k]).sort((x, y) => used[x] - used[y]); let all = Object.values(buf).reduce((n, b) => n + size(b), 0);
     while (all > MEM && l.length > 1) { const k = l.shift(); all -= size(buf[k]); delete buf[k]; }
   }
 
@@ -83,10 +84,11 @@ window.RimSound = api => {
     if (!o.more && t - (last[k] ?? -1e9) < gap * 1000) return false; const f = other(file || k), b = buf[f];
     if (!b) { get(f).then(x => { if (x && o.late && now() - t < o.late * 1000 && (!o.el || o.el.isConnected)) play(k, { ...o, late: 0 }); }); return false; }
     last[k] = used[f] = t; if (!o.side) any = t; log.push(`${k}@${(t / 1000 + (o.wait || 0)).toFixed(1)}`); if (log.length > 200) log.shift(); const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.playbackRate.value = (o.rate || 1) * (1 + rnd(-.5, .5) * (o.vary ?? .05)); g.gain.value = v * (o.vol ?? 1); s.connect(g); let end = g;
-    if (o.line) for (const [type, hz] of [['highpass', 480], ['lowpass', 2900]]) { const q = ctx.createBiquadFilter(); q.type = type; q.frequency.value = hz; end.connect(q); end = q; }
+    if (o.line) end = thin(end);
     if (o.pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = o.pan; end.connect(p); end = p; } end.connect(out); if (hear && !o.line && !DRY.includes(k)) end.connect(hall(hear));
     s.start(ctx.currentTime + (o.wait || 0), b.lead + (o.from || 0)); return true;
   }
+  const thin = end => { for (const [type, hz] of LINE) { const q = ctx.createBiquadFilter(); q.type = type; q.frequency.value = hz; end.connect(q); end = q; } return end; };
   const after = (sec, k, o = {}) => { if (!on || !ctx) return 0; const f = one(k)[2] || k; if (!buf[f]) get(f); return setTimeout(() => { if (!o.el || o.el.isConnected) play(k, { late: 1.2, side: 1, ...o }); }, sec * 1000); };
 
   /* ------------------------------------------------------- what is around */
@@ -101,8 +103,8 @@ window.RimSound = api => {
       if (x.stage > 1) { b.fields = x.stage > 2 ? .9 : .5; n.push('bird', 'bird2', 'leaves'); } if (x.air < 40 && !C.TOWN[id]) n.push('mask', 'mask'); if (x.build) n.push('hammer', 'saw', 'hammer'); const B = { barn: 'dog', works: 'clank drill', yard: 'weld winch', school: 'school', radio: 'static', inn: 'laugh clink', store: 'shopbell truck', clinic: 'steps', green: 'drip', watch: 'steps' }; for (const k of x.has) n.push(...words(B[k])); if (x.has.includes('works')) b.works = .35;
     }
     n.push(...mine(api.herds(id)));
-    if (dark()) { n = n.filter(k => !C.DAYTIME.includes(k)); if (b.fields || b.jungle) { for (const k of ['fields', 'jungle']) if (b[k]) b[k] *= .4; b.night = 1; n.push('frogs'); } } else if (hour() < 7.5 && (t.kind === 'farm' || n.includes('hen'))) n.push('rooster', 'rooster');
-    const f = api.front(); if (f && f.w === api.S.world) { b.front = .9; n = [...words(C.WARS), ...words(C.WARS), ...n.filter(k => !C.DAYTIME.includes(k))]; }
+    if (dark()) { n = n.filter(k => !C.DAYTIME.includes(k)); if (b.fields || b.jungle) { for (const k of ['fields', 'jungle']) if (b[k]) b[k] *= .4; b.night = 1; n.push('frogs'); if (!x) n.push('owl'); } } else if (hour() < 7.5 && (t.kind === 'farm' || n.includes('hen'))) n.push('rooster', 'rooster');
+    const f = api.front(); if (f && f.w === (t.w || api.S.world)) { b.front = .9; n = [...words(C.WARS), ...words(C.WARS), ...n.filter(k => !C.DAYTIME.includes(k))]; }
     return [b, n];
   }
   const going = s => !!s.flight && !s.flight.hold && !s.stranded, folk = s => Object.values(s.crew || {}).some(c => c && !c.gone);
@@ -115,6 +117,7 @@ window.RimSound = api => {
     if (!outside()) return boss() ? '' : 'ship'; if (inside) return INTO[Object.keys(inside[0])[0]] || ''; const t = api.town(api.S.place) || {}, [b] = town(api.S.place);
     return b.cave > .5 ? 'cave' : b.hall >= .4 || b.indoor >= .9 ? 'hall' : b.city ? 'street' : C.ROCKY.includes(api.S.place) || (t.stl ? t.stl.land : t.biome) === 'canyon' ? 'rocks' : '';
   }
+  const yonder = () => line && far && !(outside() && far === api.S.place) ? town(far) : null; // the place of the person on the line
   const around = () => outside() ? inside ? [inside[0], inside[1], 6, 18] : (t => [...t, ...(t[1].length > 3 ? [7, 20] : [14, 40])])(town(api.S.place)) : aboard();
 
   /* --------------------------------------------------------- backgrounds */
@@ -123,22 +126,23 @@ window.RimSound = api => {
     const s = api.S, w = {}; if (quiet()) return w;
     const k = (film ? film.beds ? .1 : .2 : 1) * (api.call() ? .5 : 1) * (now() < low ? .3 : 1), go = now() < push || going(s), her = hum()[2];
     if (outside()) { const [b] = town(s.place), far = inside ? .25 : 1; for (const x in b) w[x] = b[x] * k * far; if (inside) join(w, Object.fromEntries(Object.entries(inside[0]).map(([x, v]) => [x, v * k]))); }
-    else { w.idle = k * her * (go ? .6 : api.belt() ? .4 : s.stranded || s.dark ? .3 : 1); if (go) w.run = k * her; if (api.belt() || boss()) w.drone = k; if (s.press < 100) w.leak = k * .8; if (s.fire) w.fire = k; } // in the Driftless the engines are dead, and on the bridge of a parked ship you hear the ship, not the town
+    else { w.idle = k * her * (go ? .6 : api.belt() ? .4 : s.stranded ? .3 : s.dark ? .4 : 1); if (go) w.run = k * her; if (api.belt() || boss()) w.drone = k; if (s.press < 100) w.leak = k * .8; if (s.fire) w.fire = k; } // in the Driftless the engines are dead, and on the bridge of a parked ship you hear the ship, not the town
+    if (line) { w.wire = 1; const y = yonder(); if (y) for (const [x, v] of Object.entries(y[0]).sort((a, b) => b[1] - a[1]).slice(0, 2)) w['@' + x] = v * .85; } else if (shown) join(w, Object.fromEntries(Object.entries(scene).map(([x, v]) => [x, v * k])));
     if (film && film.beds) join(w, film.beds); return w;
   }
-  function begin(k) { const s = ctx.createBufferSource(), g = ctx.createGain(), n = BED[k][1]; s.buffer = buf[k]; s.loop = true; s.loopStart = PAD; s.loopEnd = PAD + n; s.playbackRate.value = pitch(k); g.gain.value = 0; s.connect(g); g.connect(out); s.start(0, PAD + Math.random() * n); return { s, g, v: 0, fresh: 1 }; }
+  function begin(k, f) { const s = ctx.createBufferSource(), g = ctx.createGain(), n = BED[f][1]; s.buffer = buf[f]; s.loop = true; s.loopStart = PAD; s.loopEnd = PAD + n; s.playbackRate.value = pitch(k); g.gain.value = 0; s.connect(g); (k === f ? g : thin(g)).connect(out); s.start(0, PAD + Math.random() * n); return { s, g, v: 0, fresh: 1 }; }
   let spot = '', lately = '';
   function level() { // twice a second, so that no screen has to remember to call it
     if (!ctx) return; mic = !!document.querySelector('.tkmic.on'); // the microphone is listening
     const s = api.S, w = want(), t = ctx.currentTime; if (s && s.stranded && beds.run && beds.run.v) play('cut', { side: 1 }); if (s) { watch(s); hear = where(); }
-    for (const k in BED) {
-      const v = w[k] || 0; if (!beds[k]) { if (!v) continue; if (!buf[k]) { get(k); continue; } beds[k] = begin(k); }
-      const b = beds[k]; used[k] = now(); if (Math.abs(b.s.playbackRate.value - pitch(k)) > .01) b.s.playbackRate.value = pitch(k); if (b.v === v) continue; clearTimeout(b.end); b.g.gain.cancelScheduledValues(t); b.g.gain.setTargetAtTime(v * BED[k][0], t, v && b.fresh ? BED[k][2] : .4); b.v = v; b.fresh = 0;
-      if (!v) b.end = setTimeout(() => { if (beds[k] !== b || b.v) return; try { b.s.stop(); } catch (e) { /* its engine is gone */ } b.g.disconnect(); delete beds[k]; tidy(); }, 2600);
+    for (const k of HEARD) {
+      const f = k.replace('@', ''), v = w[k] || 0; if (!beds[k]) { if (!v) continue; if (!buf[f]) { get(f); continue; } beds[k] = begin(k, f); }
+      const b = beds[k]; used[f] = now(); if (Math.abs(b.s.playbackRate.value - pitch(k)) > .01) b.s.playbackRate.value = pitch(k); if (b.v === v) continue; clearTimeout(b.end); b.g.gain.cancelScheduledValues(t); b.g.gain.setTargetAtTime(v * BED[f][0], t, quiet() ? .2 : v && b.fresh ? BED[f][2] : /idle|run/.test(f) ? .9 : .7); b.v = v; b.fresh = 0;
+      if (!v) b.end = setTimeout(() => { if (beds[k] !== b || b.v) return; try { b.s.stop(); } catch (e) { /* its engine is gone */ } b.g.disconnect(); delete beds[k]; tidy(); }, 4500);
     }
     if (!film && !quiet()) { // the small sounds
       const here = outside() ? s.place + (inside ? '/' + inside[2] : '') : 'ship'; if (here !== spot) { spot = here; next = now() + rnd(3, here === 'ship' ? 20 : 7) * 1000; }
-      if (now() > next) { const [, l, x, y] = around(), m = l.filter(k => k !== lately); next = now() + rnd(x, y) * 1000; if (l.length) { lately = any1(m.length ? m : l); play(lately, { pan: rnd(-.7, .7), vol: rnd(.3, .6) * (api.call() ? .4 : 1), vary: .14, late: 3, side: 1 }); } }
+      if (now() > next) { const there = Math.random() < .7 && yonder(), [, l, x, y] = there ? [0, there[1], 6, 15] : around(), m = l.filter(k => k !== lately); next = now() + rnd(x, y) * 1000; if (l.length) { lately = any1(m.length ? m : l); play(lately, { ...(there ? { line: 1, vol: rnd(.4, .65) } : { pan: rnd(-.7, .7), vol: rnd(.3, .6) * (api.call() ? .4 : 1) }), vary: .14, late: 3, side: 1 }); } }
     }
     if (now() - touched > 3.1e5 && ctx.state === 'running') ctx.suspend().catch(() => {});
   }
@@ -176,10 +180,12 @@ window.RimSound = api => {
     for (const [k, n, i] of tell(q, had ? 1 : 2)) { if (now() - (last[k] ?? -1e9) < HUSHED[n] * 1000 || k === chose && now() - pressed < 300) continue; at = Math.max(at, base + Math.min(4.5, i / 22)); after(at, k, { el, line: call, vol: (call ? .7 : 1) * [0, .7, .9, 1][n] }); at += 1.3; had = 1; } // about as fast as somebody reads
     if (!had && !outside() && o.sub) { const r = C.ROOM.find(([x]) => x.test(o.sub)); if (r && now() - (room[r[1]] ?? -1e9) > 6e4) { room[r[1]] = now(); after(at, any1(words(r[1])), { el, vol: .6 }); } }
   }
+  const onLine = el => !!el && (!!el.call && !el.classList.contains('ringing') || el.classList.contains('tk')); // the open talk (talk.js) is a call too
   const label = el => { const f = el.flow || {}; return /stbld|stflat/.test(el.className) ? txt(el, '.nm b,h3') : f.src && !/^(pad|ramp)$/.test(f.src) ? f.src : ''; };
   function cards() { // a card has opened, changed or closed
     const box = $('cards'), el = box && [...box.children].reverse().find(x => x.o) || null; if (el === shown) return glow(); shown = el;
-    const live = !!el && !!el.call && !el.classList.contains('ringing'); if (live && !line) { line = true; play('pick', { side: 1 }); } else if (!live && line) setTimeout(() => { if (line && !(shown && shown.call)) { line = false; play('hang', { side: 1 }); } }, 300);
+    const live = onLine(el), who = live && el.o.who && el.o.who[0], r0 = who && (api.S.res || {})[who.id]; if (live && r0 && r0.place) far = r0.place; if (live && !line) { line = true; if (!r0) far = ''; next = Math.min(next, now() + rnd(2, 5) * 1000); play('pick', { side: 1 }); } else if (!live && line) setTimeout(() => { if (line && !onLine(shown)) { line = false; far = ''; play('hang', { side: 1 }); } }, 300);
+    if (el && !live) { const q = `${el.o.name}. ${el.o.sub || ''}. ${txt(el, '.q,.outcome').replace(/"[^"]*"/g, ' ')}`, l = C.SCENE.filter(([, , r]) => r.test(q)), f = el.flow; if (l.length || !f || f !== scene.of) { scene = Object.fromEntries(l.map(([k, v]) => [k, v])); Object.defineProperty(scene, 'of', { value: f }); } } // a story in a full hall, or in the rain. It stays for the next page of the same story
     const at = el && outside() ? label(el) : '', r = at && C.INSIDE.find(([, x]) => x.test(at)); if (r) { if (!inside || inside[2] !== at) { const own = r[0] === 'barn' ? mine(api.herds(api.S.place)) : []; inside = [{ [r[0]]: 1 }, own.length ? own : words(r[2]), at]; } } else if (el) inside = null; else setTimeout(() => { if (!shown) inside = null; }, 500);
     glow(); if (el && ctx && on) { story(el); el.querySelectorAll('.opt').forEach((b, i) => { const k = i < 5 && choice(b); if (k) grab(k).catch(() => {}); }); }
   }
@@ -226,8 +232,8 @@ window.RimSound = api => {
     coins(d) { play('coins', d > 0 ? { rate: 1.05 } : { rate: .93, vol: .75 }); }, crate() { play('crate', { vary: .14 }); },
     cargo(n) { const d = n - held, s = api.S; held = n; if (whose !== s) { whose = s; return; } if (Math.abs(d) >= .25 && (d > 0 || s.phase === 'planet')) play('crate', { vary: .14, wait: .12 }); }, // refresh() says what is aboard. Out there, what gets less was eaten
     burn(go) { const f = api.S && api.S.flight; if (go) { push = f ? 0 : now() + 3000; play(f && f.jump && !f.h && !f.acc ? 'jump' : 'burn', { rate: gear() }); } else { push = 0; if (beds.run && beds.run.v) play('cut', { rate: gear() }); } level(); },
-    land(ship) { play('land', ship ? { vary: 0 } : { from: 2.1, vol: .6 }); after(ship ? 5 : 2.6, 'airlock', { vol: .7 }); }, lift() { play('lift', { rate: gear() }); }, // the thump comes 3.4 seconds in, when the ship touches the ground. Where no ship is drawn, only the end is heard
-    tell, get now() { return { on, state: ctx && ctx.state, beds: Object.fromEntries(Object.entries(beds).map(([k, b]) => [k, b.v])), have: Object.keys(buf), packs: Object.keys(raw), names: Object.keys(AT), bytes: Object.values(buf).reduce((n, b) => n + b.length * b.numberOfChannels * 4, 0), last: { ...last }, miss: { ...miss }, log: [...log], inside: inside && inside[2], around: api.S && around(), want: want(), hear, turn: { ...turn }, more: MORE, line, lit, stuck, fails, ctx, out }; }, // for the tests
+    land(ship) { play('land', ship ? { vary: 0 } : { from: 2.1, vol: .6 }); after(ship ? 5.2 : 2.8, 'airlock', { vol: .55 }); }, lift() { play('lift', { rate: gear() }); }, // the thump comes 3.4 seconds in, when the ship touches the ground. Where no ship is drawn, only the end is heard
+    tell, get now() { return { on, state: ctx && ctx.state, beds: Object.fromEntries(Object.entries(beds).map(([k, b]) => [k, b.v])), have: Object.keys(buf), packs: Object.keys(raw), names: Object.keys(AT), bytes: Object.values(buf).reduce((n, b) => n + b.length * b.numberOfChannels * 4, 0), last: { ...last }, miss: { ...miss }, log: [...log], inside: inside && inside[2], around: api.S && around(), want: want(), hear, turn: { ...turn }, more: MORE, line, far, scene: { ...scene }, lit, stuck, fails, ctx, out }; }, // for the tests
   };
   for (const k of Object.keys(me)) { const f = k !== 'now' && me[k]; if (typeof f === 'function') me[k] = safe(f); }
   return me;

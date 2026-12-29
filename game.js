@@ -2396,7 +2396,7 @@ function evAir() {
 /* ------------------------------------------------------------ sound */
 // See sound.js. town: what kind of place it is, which decides what you hear there. stl: a place the captain founded, or an empty planet.
 const stlHear = id => { if (!SETTLE || !SETTLE.is(id)) return null; const w = SETTLE.wof(id), x = SETTLE.on(w) ? SETTLE.bank(w) : null, live = !!x && !x.off; return { land: SETTLE.land(w), stage: x ? SETTLE.stage(w) : 0, air: x ? x.c.air : 0, build: live && x.jobs.length > 0, has: live ? Object.keys(x.b).filter(k => x.b[k]) : [] }; };
-const snd = window.RimSound({ get S() { return S; }, call: () => !!BR && BR.comm() === 'live', aboard: inShip, belt: () => inBelt(), herds: p => HERD ? HERD.herds(p).map(h => h[0]) : [], front: () => WAR.front(), town: id => { const p = SEC.places[id] || {}; return { stl: stlHear(id), kind: p.kind, biome: CW.is(id) && p.biome || (SEC.worlds[p.world] || {}).biome }; } });
+const snd = window.RimSound({ get S() { return S; }, call: () => !!BR && BR.comm() === 'live', aboard: inShip, belt: () => inBelt(), herds: p => HERD ? HERD.herds(p).map(h => h[0]) : [], front: () => WAR.front(), town: id => { const p = SEC.places[id] || {}; return { stl: stlHear(id), w: p.world, kind: p.kind, biome: CW.is(id) && p.biome || (SEC.worlds[p.world] || {}).biome }; } });
 
 /* landing */
 function descend(dest, pick) {

@@ -194,6 +194,13 @@ window.RimCues = (() => {
     swellpup: 'critter', eel: 'tank', limber: 'critter', weaver: 'skitter', divespider: 'skitter', strider: 'beast', fattail: 'sheep', greyhorse: 'horse', cavegoat: 'goat', hushmoth: 'skitter', lacbeetle: 'skitter', icefish: 'tank', prawn: 'tank',
   };
 
+  // SCENE  what is around while a story is open, by its words (not what people say): background, how loud
+  const SCENE = [
+    ['court', .9, /\bcourtroom\b|\bthe jury\b|\b(?:hall|room|church|theater|station) is (?:very )?(?:full|packed)\b|\bfull (?:hall|room|house)\b|\beverybody(?:'s| is) (?:here|in the (?:hall|room|square))\b|\bhundreds of people\b|\bsit down on the floor in rows\b|\b(?:the|a) (?:big )?(?:crowd|audience)\b|^The hall\b|^Assembly\b|\bthe vote\b/i],
+    ['tavern', .7, /\bthe (?:party|wedding|feast|dance|lounge)\b|\blong table\b|\baccordion\b|\bon the bar\b/i],
+    ['shower', .9, /\b(?:it(?:'s| is| starts| has started)(?: to)? (?:still )?rain(?:ing|s)?|in the rain|the rain (?:is|falls|comes|starts|runs|doesn't)|rain on the)\b/i],
+    ['wind', .8, /\b(?:snow|sand|dust)storm\b|\bthe storm\b|\bthe wind (?:is|blows|howls|gets|takes|pulls)\b/i],
+  ];
   // INSIDE  what goes on around you while a page of that place is open: background, the name on the pin (or on the page of a building), small sounds.
   const INSIDE = [
     ['tavern', /lounge|\bbar\b|long weekend|tavern|\binn\b|canteen|cafe|cook looking|gunhand|pilot looking|dockside fixer|back room/i, 'laugh clink cards pour fiddle piano mug bar'],
@@ -253,5 +260,5 @@ window.RimCues = (() => {
     hand: [[0, 'indoor', .5], [.3, 'glitter', 1], [2.4, 'dust', .9], [3.8, 'glitter', .7]],
     poster: [[.1, 'page', 1]], picture: [[.1, 'page', .9]],
   };
-  return { WALK, HERE, ROCKY, FLY, FOLK, TELL, NOT, OFF, PLACE, ROLE, DO, ICON, VOICE, INSIDE, PAGE, ROOM, LAND, KIND, TOWN, DAYTIME, WARS, BELT, SHIP, MEALS, COOK, SLEEP, BOSS, FILM };
+  return { WALK, HERE, ROCKY, FLY, FOLK, TELL, NOT, OFF, PLACE, ROLE, DO, ICON, VOICE, SCENE, INSIDE, PAGE, ROOM, LAND, KIND, TOWN, DAYTIME, WARS, BELT, SHIP, MEALS, COOK, SLEEP, BOSS, FILM };
 })();
