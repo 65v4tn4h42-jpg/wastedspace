@@ -1459,7 +1459,7 @@ function renderHelm() {
   h.innerHTML = `<div class="scanrow"><button id="hGo" class="scan ${scanning ? 'read' : ''}" aria-disabled="${st === 'none' || st === 'dead'}" aria-label="${why}" title="${why}"><span class="glass">${PRINT}<i></i></span></button><b class="slab">${lab}</b><b class="slab chart">Star<br>map</b><button id="hMap" class="scan ${charting ? 'read' : ''} ${st === 'none' && orbit && !to ? 'pickme' : ''}" aria-label="Star map" title="Star map"><span class="glass">${PRINT}<i></i></span></button></div>
     <div class="hb">${btn('hLand', -1, 'Land', orbit && !land)}${land ? btn('hUp', 1, 'Lift off', 1) : btn('hOut', 1, 'Leave this star. Opens the sector map', orbit)}</div>`;
   $('#hGo').onclick = () => {
-    if (scanning) return; if (!fuelOk && canLeave() && INV.helps(to)) { snd.click(); clearHolos(); if (!cardOpen) INV.short(to); return; } if (st === 'none' || st === 'dead') { snd.click(); return alert(why, 3500); } if (st === 'ready') { clearHolos(); if (cardOpen) return; }
+    if (scanning) return; clearHolos(); if (!fuelOk && canLeave() && INV.helps(to)) { snd.click(); if (!cardOpen) INV.short(to); return; } if (st === 'none' || st === 'dead') { snd.click(); return alert(why, 3500); } if (st === 'ready' && cardOpen) return;
     if (f) { snd.click(); return holdBurn(); }
     scanning = 1; snd.scan(); $('#hGo').classList.add('read'); setTimeout(() => { scanning = 0; if (S.flight || cardOpen && !canLeave()) return renderHelm(); burnNow(); renderHelm(); }, 750);
   };
@@ -1895,7 +1895,8 @@ let cardOpen = null, inCard = false; // inCard: a card that isn't raw is being d
 let till = ''; // the town where you are buying or selling
 const creds = () => `${S.credits.toLocaleString('en-US')} cr`;
 const loadNow = () => `${M3(cargoT())}/${M3(CAP)} m³`, loadCls = () => cargoT() > CAP - .0005 ? 'full' : '';
-const showPurse = () => { document.querySelectorAll('.purse b,#sPlate .cash').forEach(b => { b.innerHTML = money$(creds()); }); const l = $('#sPlate .load'); if (l) { l.textContent = loadNow(); l.className = 'load ' + loadCls(); } };
+const showPurse = () => { document.querySelectorAll('.purse b,#sPlate .cash').forEach(b => { b.innerHTML = money$(creds()); }); const l = $('#sPlate .load'); if (l) { l.textContent = loadNow(); l.className = 'load ' + loadCls(); } const d = $('#sPlate .fd'); if (d) d.innerHTML = foodNow(); };
+const foodNow = () => { const g = NEEDS.gauges().find(x => x.id === 'food'); return `<b class="${g.cls}" title="${g.line}">${g.big} m³</b>`; }; // the food aboard, in the town header (John, 2026-12-29)
 function purse(o) {
   if (!inTown() || o.raw && !o.purse) return ''; if (shopBack && shopBack.place === S.place || (o.opts || []).some(p => /\d cr\b/.test(p.cost || ''))) till = S.place;
   return till === S.place ? `<div class="purse" title="Your credits"><span>You have </span><b>${creds()}</b></div>` : '';
@@ -1907,10 +1908,11 @@ function purse(o) {
 let aside = [], flow = null, shopBack = null;
 // John, 2026-12-27: pressing Burn clears every open hologram. A choice made before the burn is only put aside: it stays on the amber
 // button, and neither the burn nor the flight waits for it. A question that comes up in flight still holds the flight.
+// John, 2026-12-29: "whenever you press burn, close active hologram". So every press does it, also without a destination and when it holds the burn.
 function clearHolos() {
   for (let i = 0; cardOpen && i < 5; i++) { const el = cardOpen; dismiss(el); if (cardOpen === el) break; }
   if (!S.flight) aside.forEach(a => { if (!a.place) { a.gate = false; a.late = 1; } });
-  if (S.detail && S.detail.type === 'job') S.detail = null; closeFeed();
+  closeFeed(); S.detail = null; // jobs, holds and pages
   refresh();
 }
 const asideHere = () => aside.filter(a => a.place === (inTown() ? S.place : null));
@@ -1940,7 +1942,7 @@ function bringBack(a) {
 }
 // Something here needs an answer first: show it. True if there was.
 function owed() { const a = asideHere().filter(a => a.gate).pop(); if (a) bringBack(a); return !!a; }
-function paintAside() { const a = !inTown() && !cardOpen && asideHere().pop(), b = $('#later'); b.hidden = !a; if (a) { b.textContent = a.t; b.onclick = () => bringBack(a); } }
+function paintAside() { if (NEEDS && S && inTown()) showPurse(); const a = !inTown() && !cardOpen && asideHere().pop(), b = $('#later'); b.hidden = !a; if (a) { b.textContent = a.t; b.onclick = () => bringBack(a); } }
 /* A call is a card with a Back and an End call button. callNow is the call being made while a card's function runs, so every card
    that function opens belongs to the same call. o.call starts one ({ back, end, must }), and o.call: null leaves it.
    back: the step before. end: what hanging up means, if it means something. must: they want an answer, so ending puts the card aside.
@@ -3017,7 +3019,7 @@ function shipPin() {
 }
 function renderScene() {
   const p = PLACES[S.place];
-  $('#sPlate').innerHTML = `${ADR.head(S.place)}<small class="adl">${ADR.of(S.place, { up: 1, loud: 1 })}</small><small>${coreDate(S.t)} · ${hh(S.t)} · ${p.short}</small><small class="pn"><span>You have <b class="cash">${money$(creds())}</b></span><span title="Cargo space used">${ICO.cargo}Cargo <b class="load ${loadCls()}">${loadNow()}</b></span></small>`;
+  $('#sPlate').innerHTML = `${ADR.head(S.place)}<small class="adl">${ADR.of(S.place, { up: 1, loud: 1 })}</small><small>${coreDate(S.t)} · ${hh(S.t)} · ${p.short}</small><small class="pn"><span>You have <b class="cash">${money$(creds())}</b></span><span title="Cargo space used">${ICO.cargo}Cargo <b class="load ${loadCls()}">${loadNow()}</b></span><span>${NEED_ICO.food}Food <i class="fd">${foodNow()}</i></span></small>`;
   $('#party').innerHTML = S.party.map(id => `<button data-c="${id}" aria-label="${id === 'C' ? CREW.C.name : crewName(id)}">${face(id)}</button>`).join('') + INV.chip();
   $('#party').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { if (canLeave()) crewCard(b.dataset.c); });
   $('#sTools').innerHTML = (S.job.stage === 3 ? '<button class="tool amb" id="sSerum">Serum crate: decide</button>' : '') +
