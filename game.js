@@ -2679,9 +2679,9 @@ function iceField() {
 const ARRIVE = { ashby: ashbyGate, deep: hollinLand, seam7: hobLand };
 /* --------------------------- harvest worlds: one outpost each, built around one rare local thing */
 const sellX = (k, rate, label, txt, then, extra) => S.cargo[k] ? [{ k, tab: 'sell', t: `Sell the ${label}`, sub: vol(S.cargo[k]), icon: 'coin', cost: `+${Math.round(S.cargo[k] * rate)} cr`, fn: () => { money(Math.round(S.cargo[k] * rate)); S.cargo[k] = 0; extra && extra(); travel(`Sold ${label} at ${PLACES[S.place].name}`); outcome({ txt, then }); } }] : [];
-const buyX = (k, cost, label, txt, then) => ({ t: cap(label), sub: MARKET.buyLine(k, cost), vol: 1, icon: GOOD.icon(k), cost: `${cost} cr`, dis: S.credits < cost || cargoT() + 1 > CAP, fn: () => { money(-cost); S.cargo[k] = +((S.cargo[k] || 0) + 1).toFixed(1); note(`+10 m³ ${label}`, 'p'); outcome({ txt, then }); } });
+const buyX = (k, cost, label, txt, then) => ({ t: cap(label), sub: MARKET.buyLine(k, cost), vol: 1, icon: GOOD.icon(k), cost: `${cost} cr`, fn: () => MARKET.cargoCard(k, cost, txt, then) }); // the card sells one, three or ten loads
 // Aster: Skimmer Nine
-const gasBay = () => { meet('hale', 'Runs Skimmer Nine. Doesn\'t ask what the tankers carry'); shop({ again: gasBay, name: 'Gas bay', q: 'This is the gas bay. You can hear brightgas hissing in the pipes. <em>Fuel here is the cheapest in the system.</em>', fuel: 45, extra: [buyX('gas', 300, 'brightgas', 'You get a pressure tank, covered in frost.', gasBay)] }); };
+const gasBay = () => { meet('hale', 'Runs Skimmer Nine. Doesn\'t ask what the tankers carry'); shop({ again: gasBay, name: 'Gas bay', q: 'This is the gas bay. You can hear brightgas hissing in the pipes. <em>Fuel here is the cheapest in the system.</em>', fuel: 45, extra: [buyX('gas', 300, 'brightgas', 'It comes in a pressure tank, covered in frost.', gasBay)] }); };
 function scoop() {
   if (S.seen.scoop) return seenCard('The scoop isn\'t moving. Hale won\'t let you try again.', 'hale');
   const o = has('S') ? chance(35, 10, sk('S', 'Piloting')) : 25, w = has('S') ? 'S' : 'C';
@@ -2697,7 +2697,7 @@ const lowerDeck = () => S.seen.deck ? seenCard('They\'ve welded the lower deck s
   { id: 'C', t: 'Pick the hatch lock', odds: chance(20, 10, sk('C', 'Nerve')), ok: () => { money(400); uncover('aster'); return 'It\'s full of canisters, and there\'s a cash box. You take the cash.'; }, bad: () => { S.shipDesig = 'Flagged for review'; return 'You set off an alarm. Hale covers for you, but it goes in your file.'; } },
 ] });
 // Callow: Ringhold
-const iceYard = () => { meet('ostry', 'Head of the Ostry ice family. Hates the Callans'); shop({ again: iceYard, name: 'Ice yard', fits: 1, q: 'This is the Ostry ice yard. They sell blocks of ring ice, as clear as glass. <em>Dry worlds pay well for it.</em>', fuel: 110, crate: 210, extra: [buyX('ice', S.seen.icePeace ? 80 : 150, 'ring ice', 'You get a block of ice that\'s older than the sun here.', iceYard)] }); };
+const iceYard = () => { meet('ostry', 'Head of the Ostry ice family. Hates the Callans'); shop({ again: iceYard, name: 'Ice yard', fits: 1, q: 'This is the Ostry ice yard. They sell blocks of ring ice, as clear as glass. <em>Dry worlds pay well for it.</em>', fuel: 110, crate: 210, extra: [buyX('ice', S.seen.icePeace ? 80 : 150, 'ring ice', 'It comes in big blocks. The ice is older than the sun here.', iceYard)] }); };
 function feud() {
   if (S.seen.feud) return seenCard(S.seen.icePeace ? '"We\'re still talking to the Callans. I never thought I\'d say that."' : '"The Callans won\'t try that again."', 'ostry');
   const jo = chance(35, 10, sk('J', 'Shooting')), co = chance(25, 10, sk('C', 'Read'));
@@ -2714,7 +2714,7 @@ const drift = () => S.seen.drift ? seenCard('There\'s nothing new here.') : sear
   { id: 'J', t: 'Jory boards a drifting yacht', odds: chance(35, 10, sk('J', 'Grit')), ok: () => { money(700); return 'It belonged to a Core official. There\'s seven hundred in the safe.'; }, bad: () => { mood('J', -5); return 'There\'s nothing inside, and he cracks his helmet.'; } },
 ] });
 // Mire: Kelpline
-const oilRaft = () => { meet('holloway', 'Mireback rancher. Loves the beasts, sells them anyway'); shop({ again: oilRaft, name: 'Rendering raft', q: 'This is where they make mireback oil. It\'s gold and clean. <em>Core homes burn it in their lamps.</em>', fuel: 120, extra: [buyX('oil', 500, 'mireback oil', 'You get a barrel of oil. It smells of rain.', oilRaft)] }); };
+const oilRaft = () => { meet('holloway', 'Mireback rancher. Loves the beasts, sells them anyway'); shop({ again: oilRaft, name: 'Rendering raft', q: 'This is where they make mireback oil. It\'s gold and clean. <em>Core homes burn it in their lamps.</em>', fuel: 120, extra: [buyX('oil', 500, 'mireback oil', 'It comes in barrels, and it smells of rain.', oilRaft)] }); };
 function pens() {
   if (S.seen.pens) return seenCard('The calves are calling to each other across the pens.', 'holloway');
   const io = chance(35, 10, sk('I', 'Medicine'));
@@ -2847,7 +2847,7 @@ function caravan() {
 Object.assign(ARRIVE, {});
 // Ichor, a moon of Aster: one port at a fissure that weeps kessit, a golden resin worth a fortune.
 const kessitShop = () => shop({ again: kessitShop, name: 'Guild exchange', q: 'This is the Guild exchange. You can buy kessit here legally, at the Guild\'s price.', fuel: 110, extra: [
-  { t: 'Kessit', vol: 1, sub: 'Core worlds pay double', icon: 'crate', cost: '700 cr', dis: S.credits < 700 || cargoT() + 1 > CAP, fn: () => { money(-700); S.cargo.kessit = (S.cargo.kessit || 0) + 1; note('+10 m³ kessit', 'p'); outcome({ txt: 'You get a sealed drum. It\'s warm, and it smells like honey and iron.', then: kessitShop }); } },
+  { t: 'Kessit', vol: 1, sub: 'Core worlds pay double', icon: 'crate', cost: '700 cr', fn: () => MARKET.cargoCard('kessit', 700, 'It comes in sealed drums. It\'s warm, and it smells like honey and iron.', kessitShop) },
 ] });
 function wall() {
   const left = ['S', 'T', 'J'].filter(i => !S.seen['wall' + i]);
@@ -3779,7 +3779,7 @@ TRADE = window.RimTradePlay({ get S() { return S; }, PLACES, news, addCond, trav
 CONTACTS.WORDS.extra.push(id => TRADE.rumor(id));
 TRUST = window.RimTrust({ get S() { return S; }, get CAP() { return CAP; }, contacts: CONTACTS, trade: () => TRADE, life: () => LIFE, card, outcome, money, note, travel, alert, mood, chance, roll, check, sk, CREW, SEC, GEN, WORLDS, PLACES, gName, cap, good, meet, A, sec, row, attWord, markNew, hours, day, worldOf, away: daysTo, hops: (x, y) => sysOf(x) === sysOf(y) ? 0 : jumpDays(x, y), cargoT, news, addCond, part, fuel, hub, refresh });
 if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => TRUST.brief(id));
-MARKET = GOOD.play({ notes: x => TRADE.notes(x), get S() { return S; }, PLACES, card, money, gName, vol, worldOf, away: daysTo, fits: n => cargoT() + n <= CAP, sync: () => { ledger = []; },
+MARKET = GOOD.play({ cargo: k => CARGO[k], note, notes: x => TRADE.notes(x), get S() { return S; }, PLACES, card, money, gName, vol, worldOf, away: daysTo, fits: n => cargoT() + n <= CAP, sync: () => { ledger = []; },
   towns: () => ['haddon', ...Object.keys(SEC.places)], price: townPays, special: k => CARGO[k] && CARGO[k].buy || [], sec: w => secOf(sysOf(w)), secName: w => MAPS[secOf(sysOf(w))].title, worldName: w => w === 'reach' ? "Calder's Reach" : WORLDS[w].name,
   boomEnd: w => { const s = BTY.strikeAt(S.t); return S.t >= 17 * 24 && s.w === w ? day(s.end) : 0; } });
 const STORES_NAME = k => k.slice(0, 2) === 'g-' ? gName(k.slice(2)) : CARGO[k] ? CARGO[k].n[0].toLowerCase() + CARGO[k].n.slice(1) : k;

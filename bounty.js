@@ -152,13 +152,12 @@
       a.outcome({ txt: `${GOODS[g][4].pet}.${old ? ` The ${GOODS[old][0].replace(/s$/, '')} goes back in the hold.` : ''}`, then }); };
     // one good, on one card: what it is, what it does for you, who wants it, and the button that matters
     function goodCard(g, o) {
-      const id = S().place, n = held(g), price = o.shop ? askAt(id, g) : 0, bulk = Math.round(price * 3 * .92 / 5) * 5, room = k => a.cargoT() + k <= CAP, e = ab(g), again = () => goodCard(g, o), opts = [];
-      const buy = (k, c) => () => { a.money(-c); S().hold[g] = (S().hold[g] || 0) + k; took(g, k); a.sync(); again(); }, lack = k => left(g) < k;
-      if (o.shop) opts.push({ t: 'Buy one load', sub: n ? `You hold ${M3(n)} m³` : '', vol: 1, icon: 'b_' + kind(g), cost: `${price} cr`, dis: S().credits < price || !room(1) || lack(1), fn: buy(1, price) }, { t: 'Buy three loads', sub: lack(3) ? 'They can\'t spare that much' : room(3) ? 'Cheaper by the load' : 'Not enough room', vol: 3, icon: 'b_' + kind(g), cost: `${bulk} cr`, dis: S().credits < bulk || !room(3) || lack(3), fn: buy(3, bulk) });
+      const id = S().place, n = held(g), price = o.shop ? askAt(id, g) : 0, e = ab(g), again = () => goodCard(g, o), opts = [];
+      if (o.shop) opts.push(...a.market().loads({ each: price, bulk: .92, stock: left(g), max: week(g) || 99, icon: 'b_' + kind(g), own: n ? `You hold ${M3(n)} m³` : '', get: k => { S().hold[g] = (S().hold[g] || 0) + k; took(g, k); a.sync(); again(); } }));
       if (n && e.use) opts.push({ t: e.use, sub: `−10 m³ · ${effect(g)}`, icon: 'b_' + kind(g), fn: () => use(g, o.back) });
       if (n && e.pet) opts.push({ t: S().pet ? 'Swap it for the one aboard' : 'Keep it with the crew', sub: `Takes no hold space · ${effect(g)}`, icon: 'b_paw', fn: () => adopt(g, o.back) });
       opts.push({ t: 'Back', fn: o.back });
-      a.card({ close: true, html: `${a.market().title(g, GOODS[g][0])}<p class="q">${GOODS[g][3]}</p>${effect(g) ? `<p class="sline">Use it aboard: ${effect(g)}</p>` : ''}${price ? `<p class="sline">It costs ${price / 10} cr a m³ here. ${spare(g)}</p>` : ''}<h5 class="mkc">What towns pay for a m³</h5>${a.market().table('g-' + g)}`, opts });
+      const el = a.card({ close: true, html: `${a.market().title(g, GOODS[g][0])}<p class="q">${GOODS[g][3]}</p>${effect(g) ? `<p class="sline">Use it aboard: ${effect(g)}</p>` : ''}${price ? `<p class="sline">It costs ${price / 10} cr a m³ here. ${spare(g)}</p>` : ''}<h5 class="mkc">What towns pay for a m³</h5>${a.market().table('g-' + g)}`, opts }); if (o.shop) a.market().buyFirst(el);
     }
     // what a rich world sells at its markets, and whether there is anything new to go out for
     const wares = (id, w, back) => goodsAt(id, w).map(g => ({ t: cap(GOODS[g][0]), sub: (held(g) ? `You hold ${M3(held(g))} m³` : '') + a.market().buyLine('g-' + g, askAt(id, g)), vol: 1, icon: 'b_' + kind(g), cost: `${askAt(id, g)} cr`, fn: () => goodCard(g, { shop: 1, back }) }));
