@@ -3605,8 +3605,7 @@ function endRun() {
   const leaving = Object.keys(CREW).filter(i => i !== 'C' && LIFE.aboard(i) && S.crew[i].c < 20);
   const ending0 = { pike: 'Paid by Pike', clinic: 'Serum to the clinic', split: 'Split the serum', splitfail: 'Split, caught lying', spoiled: 'Serum lost', concord: 'Returned to the Core' }[S.job.end] || 'Job left undone', extra = [S.seen.pimDone && 'Pim hidden on Hollin', S.seen.dish && 'Heard the glitter answer the Core', known() && `◈ ${known()} / ${TRUTH_N} of the Core's secret`, S.seen.told === 'rim' && 'Told the rim', S.seen.told === 'core' && 'Sold the truth', S.seen.laced && 'Quickiron engine', deep() && `◇ ${deep()} / ${DRIFT_N} of the Driftless`, S.seen.freed && 'Cut the reins at Bitter Camp', S.seen.reined && 'Used the reins', S.belt && S.belt.end && BELT_END[S.belt.end][0], ...ARC.tags()].filter(Boolean), ending = [ending0, ...extra].join('</span><span class="tag">');
   // What happened and the ways on come first, so that the buttons are in view on every screen. The long list of the game so far goes under them.
-  const born = S.arc && S.arc.end === 'mouth', back = born && SAVES.list().find(e => e.name === 'Before the birth');
-  const top = born ? `<p class="q"><em>${ARC.after() ? 'Ines\'s child came out of its shell' : 'Ines\'s baby was born'}, and it ate everything.</em> Her father had made it that way, and it wasn't changed in time. That's one way this story can end. You can go back and try to change it.</p>` : '<p class="q"><em>You\'ve stopped flying for now.</em> This is your game so far. You can go on whenever you like.</p>';
+  const top = '<p class="q"><em>You\'ve stopped flying for now.</em> This is your game so far. You can go on whenever you like.</p>';
   const more = `<div style="display:flex;align-items:baseline;gap:14px;margin:6px 0 2px"><span style="font:600 54px Inter;color:${earned >= 0 ? '#ffc65a' : '#ff8a6a'}">${earned >= 0 ? '+' : ''}${earned.toLocaleString()}</span><span style="color:var(--dim)">credits earned · score</span></div>
     <div class="tags" style="margin:10px 0 14px"><span class="tag">${ending}</span><span class="tag">${S.shipDesig.replace('hauler', MYSHIP.as || MYSHIP.kind.toLowerCase())}</span><span class="tag">Fuel ${Math.round(S.fuel)} m³</span></div>
     <div class="picker">${['S', 'I', 'J', 'T'].map(i => `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--dim);font-size:15px">${face(i)}${moodWord(S.crew[i].c)}</div>`).join('')}</div>
@@ -3614,7 +3613,7 @@ function endRun() {
     ${leaving.length ? `<p class="outcome" style="color:#ff9f86;margin-top:12px">${leaving.map(i => CREW[i].name).join(' and ')} ${leaving.length > 1 ? 'are' : 'is'} packing a bag.</p>` : ''}
     ${LIFE.epilogue()}`;
   const el = card({ html: top, must: 1, raw: 1, opts: [
-    ...(born ? [{ t: 'Go back to before the birth', sub: 'You get three more weeks to change the baby', fn: () => back ? SAVES.load(back.id) : (ARC.undo(), S.score = null, enter(S), ARC.again()) }] : [{ t: 'Keep flying', sub: `Turn back to ${WORLDS[S.world].name}`, fn: () => { S.phase = 'orbit'; S.flight = null; S.score = null; travel(`Turned back to ${WORLDS[S.world].name}`); setView('bridge'); } }]),
+    { t: 'Keep flying', sub: `Turn back to ${WORLDS[S.world].name}`, fn: () => { S.phase = 'orbit'; S.flight = null; S.score = null; travel(`Turned back to ${WORLDS[S.world].name}`); setView('bridge'); } },
     { t: 'Load a saved game', fn: () => SAVES.loadCard() },
     { t: 'Start a new run', sub: 'This one stays under Load game', fn: newRun },
   ] }), so = document.createElement('div'); so.className = 'sofar'; so.style.marginTop = '18px'; so.innerHTML = money$(more); el.append(so); el.style.width = '620px';
@@ -3704,7 +3703,7 @@ let notice = null;
 // Puts a game on the screen: at the start, or when a save is loaded. False if it breaks.
 function enter(s) {
   try {
-    S = s; aboard = null; feedOn = ''; notes = []; CAPT.wear(); aside = []; shopBack = null; for (const k of Object.values(s.later || {}).flat()) delete s.seen[k]; delete s.later; // scenes put aside and never finished play again
+    S = s; aboard = null; feedOn = ''; notes = []; CAPT.wear(); aside = []; shopBack = null; if (S.phase === 'ended' && ARC && ARC.wake()) S.score = null; for (const k of Object.values(s.later || {}).flat()) delete s.seen[k]; delete s.later; // scenes put aside and never finished play again
     tradeCache = null; ledger = []; lastSide = 'JOBS'; if (bigLog) toggleBig(); closeCard(); if (mapLevel) { setView('bridge'); mapLevel = null; $('#mapPanel').innerHTML = ''; $('#mapPins').innerHTML = ''; }
     clearTimeout(alertTimer); $('#banner').classList.remove('on'); snd.level();
     HOLDS.sync();
@@ -3713,13 +3712,14 @@ function enter(s) {
     if (!DANGER.resume() && S.stranded) evStrand(() => {});
     if (S.seen.intro) { const i = $('#intro'); i.classList.remove('on', 'txt'); i.style.display = 'none'; i.querySelector('video').pause(); }
     if (S.phase === 'ended') endRun(); else showIntro();
+    if (S.seen.intro && !cardOpen) ARC.again();
     return true;
   } catch (e) { console.error('save', e); return false; }
 }
 SOLVE = window.RimSolve({ get S() { return S; }, card, outcome, money, mood, fuel, part, good, att, meet, note, travel, news, msg, alert, addCond, roll, sk, hours, day, markNew, job, hub, has, cap, learn, CREW, PLACES, WORLDS, SEC, GEN, ECO, BTY, worldOf, sysOf, sysName, jumpDays,
   cr: money$, clear: () => { ledger = []; }, shut: () => { ledger = []; closeCard(); }, dirty: () => { tradeCache = null; }, inv: () => INV, contacts: () => CONTACTSOK(), life: () => LIFEOK() });
 ICON.idea = SOLVE.icons.idea;
-SAVES = window.RimSaves({ again: () => ARC && ARC.again(), get S() { return S; }, fit: fitSave, enter, card, close: () => { closeCard(); refresh(); }, alert, later: (...a) => { notice = a; }, money: money$, free: () => !cardOpen && !aside.length && !mapLevel && !bigLog && $('#intro').style.display === 'none' && !(S.flight && S.flight.queue.length),
+SAVES = window.RimSaves({ get S() { return S; }, fit: fitSave, enter, card, close: () => { closeCard(); refresh(); }, alert, later: (...a) => { notice = a; }, money: money$, free: () => !cardOpen && !aside.length && !mapLevel && !bigLog && $('#intro').style.display === 'none' && !(S.flight && S.flight.queue.length),
   sum: s => ({ d: day(s.t), w: s.phase === 'planet' && s.place && PLACES[s.place] ? PLACES[s.place].name : s.phase === 'ended' ? 'Run over' : s.flight ? 'In flight' : s.phase === 'space' ? 'On the way in' : s.world && WORLDS[s.world] ? WORLDS[s.world].name : 'Open space', cr: s.credits }) });
 HOLDVIEW = window.RimHoldView.play({ get S() { return S; }, away: () => !!bigLog || inTown(), get holds() { return HOLDS; }, good: GOOD, market: () => MARKET, galley: () => GALLEY, hue: j => BOARD.hue(j), PLACES, manifest, vol, M3, day, worldOf, HOT: HOT_ICO, money: money$,
   course: w => { const c = courseState(w); return !c[0] && INV.helps(w) ? [true, ''] : c; }, flagged: () => /Flagged|Forged|Wanted/.test(S.shipDesig), use: k => /^g-/.test(k) && BT.effect(k.slice(2)) && (BTY.GOODS[k.slice(2)][1] !== 'hoof' || !!(BTY.GOODS[k.slice(2)][4] || {}).pet), click: () => snd.click(),
@@ -3745,7 +3745,7 @@ EVENTS.tail = id => BOARD.tail(id);
 for (const k in PLACES) GROUND[k].push({ get t() { return BOARD.label(k); }, board: 1, x: 690, y: 930, show: () => !!BOARD.here(k), hotIf: () => true, fn: () => BOARD.run(k) }); // the next stop of a job from the board
 LIFE = window.RimCrew({ trust: () => TRUST, jump: () => JUMP, capt: CAPT, danger: () => DANGER, off: id => !!YARD && YARD.off(id), get S() { return S; }, card, outcome, mood, money, fuel, note, alert, markNew, travel, msg, news, roll, chance, check, sk, good, hours, meet, face, CREW, PLACES, GRADE, moodWord, moodCol, doing, knows, learn, deep, day, snd, hub, has, cargoT, gName,
   feed: d => NEEDS.feed(d), vol: d => NEEDS.vol(d), booming: () => BT.booming(S.world), rich: () => !!WORLDS[S.world].rich || S.world === 'brannock', worldName: w => WORLDS[w].name, portrait: id => PORTRAIT.has(id) ? `<img class="fig" src="${facePath(id)}" alt="">` : face(id), invTags: id => (t => t ? `<div class="tags">${t}</div>` : '')(INV.crewTags(id) + GALLEY.tags(id)), invOpts: id => [...(LAB ? LAB.crewOpts(id) : []), ...INV.crewOpts(id), ...GALLEY.crewOpts(id)], learnOpt: id => [...GALLEY.learnOpt(id), ...MATES.learnOpt(id)], mates: () => MATES, arc: () => ARC });
-ARC = window.RimArc({ loud: g => HUSH.loud(g), hungry: c => HUSH && HUSH.hungry(c), board: () => BOARD, openJob: id => { if (inTown()) openTownJobs(); else S.side = BOARD.tabOf(id); S.detail = { type: 'job', id }; BOARD.read(id); refresh(); }, sphere: () => SPHERE, selv: () => SELV, weave: () => WEAVE, keep: n => SAVES.keep('story', n), get S() { return S; }, card, outcome, mood, money, fuel, part, note, alert, markNew, travel, msg, news, roll, chance, check, sk, good, hours, day, knows, learn, has, hub, CREW, PLACES, WORLDS, gName, deep, reach, held, heldSet, addCond, sysOf, irow, A, sec, endRun, life: () => LIFE,
+ARC = window.RimArc({ loud: g => HUSH.loud(g), hungry: c => HUSH && HUSH.hungry(c), board: () => BOARD, openJob: id => { if (inTown()) openTownJobs(); else S.side = BOARD.tabOf(id); S.detail = { type: 'job', id }; BOARD.read(id); refresh(); }, sphere: () => SPHERE, selv: () => SELV, weave: () => WEAVE, keep: n => SAVES.keep('story', n), get S() { return S; }, card, outcome, mood, money, fuel, part, note, alert, markNew, travel, msg, news, roll, chance, check, sk, good, hours, day, knows, learn, has, hub, CREW, PLACES, WORLDS, gName, deep, reach, held, heldSet, addCond, sysOf, irow, A, sec, endRun, life: () => LIFE, danger: () => DANGER,
   rich: () => !!WORLDS[S.world].rich || S.world === 'brannock', beast: () => S.pet ? gName(S.pet) : (k => k && gName(k))(Object.keys(S.hold).find(g => ['riverox', 'ironcrab', 'woolback', 'longmilk', 'fattail'].includes(g))) });
 Object.assign(EVENTS, ARC.events);
 TRADE = window.RimTradePlay({ get S() { return S; }, PLACES, news, addCond, travel, day, away: daysTo, worldOf, hours, outcome, kind: id => CONTACTS.kindOf ? CONTACTS.kindOf(id) : 'trade', hops: (x, y) => sysOf(x) === sysOf(y) ? 0 : jumpDays(x, y) });

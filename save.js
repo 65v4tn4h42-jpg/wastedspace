@@ -229,7 +229,6 @@ window.RimSaves = api => {
     if (!out.s) return api.alert(out.bad === 'newer' ? 'This save needs a newer version. Reload the page and try again' : 'This save doesn\'t open in this version. It\'s still kept', 7000);
     const was = JSON.stringify(api.S); if (!lostShip(api.S) && ![...keeps.values()].some(k => k.json === was)) keep('backup', 'Before loading a save', was);
     touched = moved = true; if (!api.enter(out.s)) { api.enter(read(was).s); return api.alert('This save doesn\'t open in this version. It\'s still kept', 7000); }
-    if (/^Before the birth/.test(e.name) && api.again) api.again(); // enough time to do it differently
     auto(); push();
   }
   return { first, begun, auto, keep, list, load, read, lost, older, saveCard, loadCard, status, meta: () => meta, V, get cloud() { return cloud; }, get held() { return held; }, get ready() { return ready; } };
