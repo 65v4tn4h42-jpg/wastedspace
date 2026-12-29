@@ -1,0 +1,39 @@
+/* The profile of anybody aboard, laid out by dossier.js. One scrolling column, and every choice is the same row: icon, words, how people feel, price or odds. */
+#cards .card.card.dossier.dv{display:block;overflow:hidden;padding:18px 20px 16px;--dx:clamp(60px,calc(44px/var(--k,1)),112px)}
+#cards .card.dossier.dv:not(.holo){height:640px}
+.dv .dos.dos{display:grid;grid-template-columns:200px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:0 26px;height:100%;margin:0}
+.dv .dos.dos aside{display:flex;flex-direction:column;gap:5px;min-height:0;overflow-y:auto;scrollbar-width:none}.dv .dos.dos aside>*{flex:none}
+.dv .dos.dos aside>.fig{width:132px;height:138px;margin-bottom:4px}.dv .dos.dos aside>.face{width:96px;height:96px;margin:0 0 6px}
+.dv .dos.dos aside>.pn{align-self:start}.dv .pn b{font-size:25px;line-height:1.12;overflow-wrap:anywhere}.dv.cook .pn b{font-size:22px}
+.dv .dos.dos main{display:flex;flex-direction:column;min-height:0;min-width:0;padding:0;overflow:visible}
+.dv header{flex:none;display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:calc(var(--dx) - 8px);margin-right:calc(var(--dx) + 2px);padding-bottom:8px}
+.dv header p{margin:0;font-size:18px;line-height:1.35;color:#f4ecdc}.dv header p.dim{font-size:16px}.dv header section{margin:0;padding:0;border:0}
+.dv.dpage header{flex-direction:row;align-items:center;justify-content:flex-start;gap:16px}.dv h4{margin:0;font:inherit;font-size:22px;color:#f4ecdc}
+.dv .dbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 8px 4px 0;scrollbar-width:thin;scrollbar-color:rgba(255,207,122,.4) transparent}
+.dv .dbody>h5{margin:14px 0 6px;font:inherit;font-size:16px;color:var(--amber)}.dv .dbody>section:first-child{border-top:0;padding-top:0}
+.dv .dbody>p{margin:0 0 8px;font-size:18px;line-height:1.42;color:#f4ecdc}.dv .dbody>p.dim{font-size:16px}
+.dv .dlist{display:grid;gap:7px}.dv .dgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px}.dv :is(.dlist,.dgrid)+:is(.dlist,.dgrid){margin-top:14px}.dv .dbody>:is(p,section)+.dlist{margin-top:12px}
+.dv.dv .opt.opt{display:grid;grid-template-columns:30px minmax(0,1fr) auto 76px;grid-column:auto;align-items:center;gap:0 10px;width:100%;min-height:max(52px,calc(44px/var(--k,1)));height:auto;margin:0;padding:7px 12px;font-size:18px;line-height:1.25;text-align:left}
+.dv.dv.noval .dlist .opt.opt{grid-template-columns:30px minmax(0,1fr) auto}
+.dv.dv .opt.dmenu,.dv.dv .dgrid .opt.opt{grid-template-columns:30px minmax(0,1fr) auto}
+.dv .opt .ic{grid-column:1;width:28px;height:28px;color:rgb(255,207,122)}.dv .opt .lb{grid-column:2;min-width:0;overflow-wrap:break-word}.dv .opt .lb small{font-size:15px;line-height:1.3;margin-top:1px}
+.dv .opt .reacts{grid-column:3;padding-right:4px}.dv .opt :is(.cost,.odds){grid-column:4;justify-self:end;margin:0;white-space:nowrap}.dv .opt .cost~.odds{grid-row:2}
+.dv.dv .dgrid .opt.opt:last-child:nth-child(odd){grid-column:1/-1}
+.dv .opt.dmenu::after{content:"›";grid-column:3;font-size:26px;line-height:1;opacity:.75}
+.dv .opt.hotg{border-left-color:#ffc65a!important}.dv .opt.hotg .lb small{color:#ffd27a!important}.dv .opt.hotg .ic{color:#ffc65a}
+.dv.dv .opt.dback{display:inline-flex;flex:none;width:auto;gap:8px;padding:4px 16px 4px 12px;font-size:18px}.dv .dback i{font-style:normal;font-size:26px;line-height:1}
+.dv .dnot{margin-top:16px}.dv .dnot h5{margin:0 0 4px;font:inherit;font-size:16px;color:var(--amber)}
+.dv .dnot li{padding:3px 0;font-size:16px;line-height:1.35;color:#a89f8d}.dv .dnot b{font-weight:500;color:#cfc6b4}.dv .dnot span::before{content:". "}
+.dv .dsk{max-width:420px;margin:0 0 12px;font-size:17px}
+/* over the console */
+#cards .card.card.holo.dossier.dv{height:496px;max-height:none}
+.holo.dv h4,.holo.dv header p,.holo.dv .dbody>p{color:#e6fbff}.holo.dv .dbody>h5,.holo.dv .dnot h5{color:rgb(var(--h))}.holo.dv .dbody{scrollbar-color:rgba(var(--h),.45) transparent}.holo.dv .dbody>p.dim,.holo.dv header p.dim{color:rgba(var(--h),.8)}
+.holo.dv .opt .ic{color:rgb(var(--h))}.holo.dv .dnot li{color:rgba(var(--h),.78)}.holo.dv .dnot b{color:#cfeaf0}
+/* phones: the whole screen scrolls. A group's page keeps only the name */
+.pk #deck #cards .card.card.card.dossier.dv{overflow-y:auto;padding:14px 12px calc(24px + env(safe-area-inset-bottom,0px));height:auto!important}
+.pk #deck .card.card.dv .dos{display:block;height:auto}.pk #deck .card.dv .dos aside{display:grid;grid-template-columns:84px minmax(0,1fr);gap:2px 12px;margin:0 0 12px;min-height:92px}
+.pk #deck .card.dv .dos aside>*{grid-column:2}.pk #deck .card.dv .dos aside>.fig,.pk #deck .card.dv .dos aside>.face{grid-column:1;grid-row:1/9;width:84px;height:92px;margin:0;align-self:start}
+.pk #deck .card.dv.dpage .dos aside{display:none}.pk #deck .card.dv .dos main{display:block}.pk .dv header{min-height:0;margin-right:0;padding-bottom:10px}.pk .dv.dpage header{min-height:52px;margin-right:60px}
+.pk .dv .dbody{overflow:visible;padding:0}.pk #deck .card.card.dv .opt{display:grid;margin:0;padding:8px 10px;gap:0 8px;grid-template-columns:28px minmax(0,1fr) auto 62px}
+.pk #deck .card.card.dv.noval .dlist .opt,.pk #deck .card.card.dv .dgrid .opt{grid-template-columns:28px minmax(0,1fr) auto}.pk #deck .card.card.dv .opt.dback{display:inline-flex;width:auto}
+.pk:not(.wide) .dv .dgrid{grid-template-columns:minmax(0,1fr)}

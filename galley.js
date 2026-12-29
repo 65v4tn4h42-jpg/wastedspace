@@ -244,19 +244,18 @@ root.RimGalley = function (a) {
     return `<button data-go="crew:${k}" data-crew="${k}" class="${out() ? 'gone' : ''}" title="${t}" aria-label="${t}">${faceOf(k)}<span ${cm() < 45 ? `style="color:${col(cm())}"` : ''}>${nameOf(k)}</span></button>`; }
   // a skill to choose, for whoever cooks: the sign on their face, and the first line of their profile
   const upFor = id => { const g = st(); return !!g.up && g.up === id && g.up === cook(); }, learnOpt = id => upFor(id) ? [{ t: 'Choose a skill to improve', sub: 'Cooking', icon: 'pot', fn: learned }] : [];
-  function profile(k) {
+  // The profile, laid out by dossier.js. page: which part is open
+  function profile(k, page) {
     if (!isChef(k)) return; person(k); a.snd.click();
-    const c = CHEF[k], first = nameOf(k), says = on(c.crew[0]) ? c.crew : null, SEC = (t, b) => `<section><h5>${t}</h5>${b}</section>`, m = cm(), days = st().since ? Math.floor((S().t - st().since) / 24) : -1;
-    const el = a.card({ raw: 1, close: true, html: `<div class="dos"><aside><img class="fig" src="${img(k)}" alt=""><div class="pn"><b>${c.n}</b><span>${c.role}</span></div><p class="dnow">From ${a.PLACES[c.at].name}</p>${days >= 0 ? `<p class="dnow">${days < 1 ? 'Came aboard today' : `${days} day${days > 1 ? 's' : ''} aboard`}</p>` : ''}<p class="dnow">${now()}</p><div class="meter"><i style="width:${m}%;background:${col(m)}"></i></div><p class="dnow" style="color:${col(m)}">${a.moodWord(m)}</p>${a.jump && a.jump() && a.jump().flag(k) ? `<p class="dnow"><i class="dot r"></i>${a.jump().flag(k)}</p>` : ''}<p class="dnow">Paid ${c.wage} cr a day</p></aside><main><p class="past">${c.past}</p>`
-      + SEC('Cooking skills', `<ul class="cks">${Object.keys(SKILL).map(s => { const v = Math.min(5, skillsOf(k)[s]); return `<li><b>${SKILL[s][0]}</b><i class="${v ? '' : 'no'}">${LET[v] || '–'}</i><span>${SKILL[s][1]}</span></li>`; }).join('')}</ul>`)
-      + (a.mates && a.mates().work(k) ? SEC('Other work', a.mates().work(k)) : '')
-      + SEC('Meals now', `<p>${N().starving() ? 'There is no food aboard.' : `${WORD[meals()]}, grade ${meals()}. Food aboard: ${N().m3(total())}, ${Math.floor(N().days())} days.`}</p>`)
-      + (says ? SEC(`${a.name(says[0])} says`, `<p>"${says[1]}"</p>`) : '')
-      + SEC('Likes · can\'t stand', `<div class="two"><ul class="plus">${c.likes.map(x => `<li>${x}</li>`).join('')}</ul><ul class="minus">${c.hates.map(x => `<li>${x}</li>`).join('')}</ul></div>`) + '</main></div>',
-      opts: [...learnOpt(k), { t: 'Call', sub: 'On the intercom', icon: 'talk', fn: () => call(k) },
-        { t: 'Plan a special supper', sub: supperNo() || 'Everyone eats together', icon: 'pot', dis: !!supperNo(), fn: supper },
-        { t: `Let ${first} go`, sub: S().phase === 'orbit' ? 'They leave the ship here' : 'Only in orbit around a planet', dis: S().phase !== 'orbit', fn: () => assign(() => {}) }] });
-    el.classList.add('dossier', 'cook'); el.dataset.crew = k; el.scrollTop = 0; if (a.mark) a.mark(); return el;
+    const c = CHEF[k], first = nameOf(k), says = on(c.crew[0]) ? c.crew : null, SEC = (t, b) => `<section><h5>${t}</h5>${b}</section>`, m = cm(), days = st().since ? Math.floor((S().t - st().since) / 24) : -1, f = a.jump && a.jump() && a.jump().flag(k), no = supperNo();
+    const el = a.dossier.open({ id: k, first, page, again: x => profile(k, x), cls: ['cook'],
+      side: `<img class="fig" src="${img(k)}" alt=""><div class="pn"><b>${c.n}</b><span>${c.role}</span></div><p class="dnow">From ${a.PLACES[c.at].name}</p>${days >= 0 ? `<p class="dnow">${days < 1 ? 'Came aboard today' : `${days} day${days > 1 ? 's' : ''} aboard`}</p>` : ''}<p class="dnow">${now()}</p><div class="meter"><i style="width:${m}%;background:${col(m)}"></i></div><p class="dnow" style="color:${col(m)}">${a.moodWord(m)}</p>${f ? `<p class="dnow"><i class="dot r"></i>${f}</p>` : ''}`,
+      main: `<p>${N().starving() ? 'There is no food aboard.' : `${WORD[meals()]} meals, grade ${meals()}. Food for ${Math.floor(N().days())} days.`}</p>`,
+      now: [...learnOpt(k).map(o => ({ ...o, g: 'work', hot: 1 })), { t: 'Call', g: 'work', sub: 'On the intercom', icon: 'talk', fn: () => call(k) }, { t: 'Plan a special supper', g: 'work', sub: no || 'Everyone eats together', icon: 'pot', dis: !!no, fn: supper }],
+      groups: [{ k: 'work', t: 'Skills and pay', icon: 'bars', sub: `Paid ${c.wage} cr a day`, html: SEC('Cooking skills', `<ul class="cks">${Object.keys(SKILL).map(s => { const v = Math.min(5, skillsOf(k)[s]); return `<li><b>${SKILL[s][0]}</b><i class="${v ? '' : 'no'}">${LET[v] || '–'}</i><span>${SKILL[s][1]}</span></li>`; }).join('')}</ul>`) + (a.mates && a.mates().work(k) ? SEC('Other work', a.mates().work(k)) : '') + SEC('Pay', `<p>${c.wage} cr a day.</p>`),
+        opts: [{ t: `Let ${first} go`, icon: 'door', sub: S().phase === 'orbit' ? 'They leave the ship here' : 'Only in orbit around a planet', dis: S().phase !== 'orbit', fn: () => assign(() => {}) }] },
+        { k: 'about', t: `About ${first}`, icon: 'person', sub: 'Past and likes', html: `<p class="past">${c.past}</p>` + (says ? SEC(`${a.name(says[0])} says`, `<p>"${says[1]}"</p>`) : '') + SEC('Likes · can\'t stand', `<div class="two"><ul class="plus">${c.likes.map(x => `<li>${x}</li>`).join('')}</ul><ul class="minus">${c.hates.map(x => `<li>${x}</li>`).join('')}</ul></div>`) }] });
+    if (a.mark) a.mark(); return el;
   }
   const about = k => a.row('Role', CHEF[k].role) + a.row('Where', 'Aboard your ship') + a.row('Doing', now()) + a.row('Mood', `<span style="color:${col(cm())}">${a.moodWord(cm())}</span>`) + a.row('Pay', `${CHEF[k].wage} cr a day`) + `<p>▸ ${CHEF[k].was}</p>`;
   const lackLine = () => { const l = Object.keys(GROUP).filter(x => !kinds().includes(x)).map(x => GROUP[x].toLowerCase()); return l.length ? `The ship is out of: ${l.join(', ')}.` : 'The stores have some of everything.'; };
