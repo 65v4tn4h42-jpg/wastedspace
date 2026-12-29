@@ -10,7 +10,7 @@
 window.RimSaves = api => {
   const V = 2, KEY = 'rimward-v2', META = 'rimward-meta', KEEP = 'rimward-keep:', DEV = 'rimward-dev';
   const STEPS = {}; // STEPS[2] = s => { ...; s.v = 3; } turns a version 2 save into version 3
-  const LIMIT = { early: 4, backup: 8, safe: 6 }; // safe: before each burn and when a danger starts, for when the ship is lost (danger.js)
+  const LIMIT = { early: 4, backup: 8, safe: 6, story: 4 }; // safe: before each burn and when a danger starts, for when the ship is lost (danger.js)
   const lostShip = s => !!(s && s.dng && s.dng.lost); // a ship that is already lost is never worth a backup
   // named and unreadable saves are never dropped by the game
   const PUSH_MS = 10000, EARLY_MS = 20 * 60000;
@@ -47,13 +47,13 @@ window.RimSaves = api => {
   /* ------------------------------------------------- named saves and backups */
   for (let i = 0, ks = []; ; i++) { let k = null; try { k = localStorage.key(i); } catch (e) {} if (k === null) { ks.forEach(k => { try { const e = JSON.parse(get(k)); if (e && e.id) keeps.set(e.id, e); } catch (e) {} }); break; } if (k.startsWith(KEEP)) ks.push(k); }
   const store = e => { const { z, ...rest } = e; put(KEEP + e.id, JSON.stringify(e.json ? rest : e)); };
-  // kind: named (the player's), early (every 20 minutes), backup (before something replaced it), bad (could not be read)
+  // kind: story (before a scene that can end the game, one of each, see arc.js), named (the player's), early (every 20 minutes), backup (before something replaced it), bad (could not be read)
   function keep(kind, name, json) {
     json = json || JSON.stringify(api.S);
     if (kind !== 'named' && kind !== 'bad') { const same = [...keeps.values()].find(e => e.json === json && (kind !== 'safe' || e.kind === 'safe' && e.name === name)); if (same) return same; }
     let sum = null; try { sum = api.sum(JSON.parse(json)); } catch (e) {}
     const e = { id: (kind === 'bad' ? 'x' : 's') + uid(), kind, name, at: Date.now(), sum, json };
-    if (kind === 'safe') [...keeps.values()].filter(x => x.kind === 'safe' && x.name === name).forEach(x => remove(x.id)); // only the last one of each
+    if (kind === 'safe' || kind === 'story') [...keeps.values()].filter(x => x.kind === kind && x.name === name).forEach(x => remove(x.id)); // only the last one of each
     keeps.set(e.id, e); trim(); store(e); queue(e.id); return e;
   }
   function trim() { for (const k in LIMIT) [...keeps.values()].filter(e => e.kind === k).sort((a, b) => b.at - a.at).slice(LIMIT[k]).forEach(e => remove(e.id)); }
@@ -229,6 +229,7 @@ window.RimSaves = api => {
     if (!out.s) return api.alert(out.bad === 'newer' ? 'This save needs a newer version. Reload the page and try again' : 'This save doesn\'t open in this version. It\'s still kept', 7000);
     const was = JSON.stringify(api.S); if (!lostShip(api.S) && ![...keeps.values()].some(k => k.json === was)) keep('backup', 'Before loading a save', was);
     touched = moved = true; if (!api.enter(out.s)) { api.enter(read(was).s); return api.alert('This save doesn\'t open in this version. It\'s still kept', 7000); }
+    if (/^Before the birth/.test(e.name) && api.again) api.again(); // enough time to do it differently
     auto(); push();
   }
   return { first, begun, auto, keep, list, load, read, lost, older, saveCard, loadCard, status, meta: () => meta, V, get cloud() { return cloud; }, get held() { return held; }, get ready() { return ready; } };
