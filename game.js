@@ -1875,7 +1875,7 @@ function worldPanel(w) {
 const PAINTED = new Set(['C', 'S', 'I', 'J', 'T', 'pike', 'dace', 'nell', 'tull', 'varga', 'corwin', 'vask', 'hesper', 'pim', 'daws', 'marn', 'bel', 'teo', 'kesh', 'fen', 'gage', 'pip', 'arden', 'ona', 'mae']);
 Object.keys(GEN_ART.faces).forEach(k => PAINTED.add(k));
 const PORTRAIT = { has: id => PAINTED.has(id) && !CAPT.lent(id) }; // whoever has the captain's face gets a drawn one
-const facePath = (id, full) => id === 'C' ? `art/faces/${CAPT.face()}${full ? '-full' : ''}.jpg` : GEN_ART.faces[id] ? `art/gen/face-${id}.jpg` : `art/faces/${id}${full ? '-full' : ''}.jpg`;
+const facePath = (id, full) => full && window.FACE_FULL && FACE_FULL[id === 'C' ? CAPT.face() : id] && (id === 'C' || !GEN_ART.faces[id]) ? FACE_FULL[id === 'C' ? CAPT.face() : id] : id === 'C' ? `art/faces/${CAPT.face()}${full ? '-full' : ''}.jpg` : GEN_ART.faces[id] ? `art/gen/face-${id}.jpg` : `art/faces/${id}${full ? '-full' : ''}.jpg`;
 const pic = id => PORTRAIT.has(id) ? `background-image:url(${facePath(id)});background-size:cover;background-position:center;` : '';
 function face(id, o = {}) {
   if (inCard && CREW[id] && YARD && YARD.off(id)) id = LIFE && LIFE.stand(id) || 'C'; // out with the shuttle: whoever does their work

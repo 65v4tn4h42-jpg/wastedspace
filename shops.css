@@ -23,4 +23,5 @@
 .ymat.ok{color:#8ef59a}.ymat.ok::after{content:'\2713'}
 .pk .ymat{white-space:normal}
 .pk .yd .stabs{gap:4px 14px}.pk .yd .stabs button{font-size:15px}
-.pk .yd .shfact{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.yd .shfact{grid-template-columns:repeat(auto-fill,minmax(152px,1fr))}.pk .yd .shfact{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.card:not(.holo)>.shd .shch>.shfact:only-child{flex:1;max-width:none}.pk .card.card>.shd .shch>.shfact{max-width:none;margin:0 0 8px}
