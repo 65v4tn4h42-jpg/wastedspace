@@ -54,7 +54,7 @@ window.RimHoldView = (() => {
     fruit: () => [...box(0, 0, 0, .92, .46, .92, 'dk'), ...[[-.27, -.27], [0, -.27], [.27, -.27], [-.27, 0], [0, 0], [.27, 0], [-.27, .27], [0, .27], [.27, .27]].flatMap(([x, z]) => ball(x, .42, z, .15))],
     jars: () => [-.3, 0, .3].flatMap(x => [-.3, 0, .3].flatMap(z => [...can(x, 0, z, .13, .56, '', 6), ...can(x, .56, z, .1, .1, 'dk', 6)])),
   };
-  const SHAPE = { food: 'sacks', water: 'tank', cloth: 'rolls', build: 'planks', metal: 'bars', power: 'cells', tool: 'tools', med: 'medical', arms: 'guns', leaf: 'bale', tar: 'drums', gem: 'gems', hoof: 'cage', paw: 'cage', bug: 'cage', fin: 'tank', job: 'freight', sealed: 'sealed', treat: 'fruit',
+  const SHAPE = { food: 'sacks', water: 'tank', cloth: 'rolls', build: 'planks', metal: 'bars', power: 'cells', tool: 'tools', med: 'medical', arms: 'guns', leaf: 'bale', tar: 'drums', gem: 'gems', hoof: 'cage', paw: 'cage', bug: 'cage', fin: 'tank', drink: 'sacks', dye: 'drums', job: 'freight', sealed: 'sealed', treat: 'fruit',
     staple: 'sacks', meat: 'hams', green: 'greens', fruit: 'fruit', spice: 'jars' };
   const solids = {}, solid = k => solids[k] || (solids[k] = PACK[k]());
 

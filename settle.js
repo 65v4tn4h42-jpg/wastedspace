@@ -256,7 +256,7 @@
       const Y1 = a.shops && a.shops(), done1 = k => k === 'yard' && !!(Y1 && Y1.YD && Y1.YD.hot(pid(w))); // a part is ready in our shipyard
       for (const k of [...BK1, ...MK]) if (lv(w, k)) o.push(pin(k, nameOf(w, k, lv(w, k)), () => bcard(w, k), { l: lv(w, k), hot: done1(k), face: who1(w, k) && face(who1(w, k)), sub: who1(w, k) ? nm(who1(w, k)) : '', cls: hurt(w, k) ? 'hurt' : '' }));
       for (const g of guests()) o.push({ t: `Offer ${g.n} a home here`, ...xy(V.spot(l, w, 'guest')), hotIf: () => true, fn: () => home(w, g) });
-      V.apart(o); return [...o, ...listX('pins', w), ...a.common(pid(w))];
+      V.apart(o); return [...o, ...listX('pins', w, k => V.spot(l, w, k, lv(w, k), stage(w))), ...a.common(pid(w))]; // an entry of EXT can ask where a building stands
     }
     const findOf = w => /^A survey team left flags/.test(BODY[w].info) ? 'flags' : /^Damaged in the war/.test(BODY[w].info) ? 'ruin' : /^There's a beacon here/.test(BODY[w].info) ? 'beacon' : w === 'g34p3' ? 'grave' : '';
     // What stands there, for settle-view.js: every building in its size, the people on the roads, and what was lying on the planet before.

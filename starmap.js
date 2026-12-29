@@ -187,7 +187,7 @@
       panel(level, sel); if (n) { draw(n, 0); names(n); }
     }
     // what a rich world is known for (bounty.js), one symbol for each kind of wealth
-    const rich = w => { const B = root.RimBounty; if (!B || !B.isRich(w)) return ''; return `<i class="rich ${B.boom(w) ? 'boom' : ''}">${[...new Set(B.goodsOf(w).map(k => B.GOODS[k] && B.GOODS[k][1]).filter(Boolean))].slice(0, 3).map(B.svg).join('')}</i>`; };
+    const rich = w => { const B = root.RimBounty; if (!B || !(B.allOf ? B.allOf(w).length : B.isRich(w))) return ''; return `<i class="rich ${B.boom(w) ? 'boom' : ''}">${[...new Set((B.allOf || B.goodsOf)(w).map(k => B.GOODS[k] && B.GOODS[k][1]).filter(Boolean))].slice(0, 3).map(B.svg).join('')}</i>`; };
     const open = p => { const q = cur ? project(cur.c, at(p.id)) : { x: W / 2, y: H / 2 }; g.go(p.go, q.x, q.y); };
     const touch = () => { if (cur) cur.dirty = true; };
     function panel(level, sel) {

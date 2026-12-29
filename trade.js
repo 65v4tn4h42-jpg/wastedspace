@@ -24,6 +24,7 @@
       tool: ['the main workshop on {w} has burned down', 'they are opening a new factory on {w}'], med: ['a fever is spreading on {w}', 'a mine collapsed on {w}, and the clinics are full'], leaf: ['the healers on {w} have run out of supplies', 'a fever is spreading on {w}'],
       bug: ['the winter was so hard on {w} that nearly every small animal died'], fin: ['the fish ponds on {w} have run dry'],
       gem: ['the instrument makers on {w} have a big Core order to fill'], tar: ['the fuel depot on {w} has burned down'], hoof: ['a sickness has killed most of the herds on {w}'], paw: ['they are opening new mines on {w}, and they need working animals'],
+      drink: ['the kitchens on {w} have run out of anything warm to drink', 'there is going to be a very big wedding on {w}, and everybody is invited'], dye: ['they are painting the whole town on {w} before the festival', 'the dye works on {w} have burned down'],
       treat: ['there is going to be a very big wedding on {w}, and everybody is invited', 'a rich family on {w} is giving a party, and they want to show off'],
     },
     // why the world that makes it has less of it than usual
@@ -46,12 +47,12 @@
   const sysAt = w => SEC.worlds[w] ? SEC.worlds[w].sys : (/^(g\d+)p\d+$/.exec(w) || [])[1] || 'calder', secAt = w => { const y = SEC.systems.find(s => s.id === sysAt(w)); return y ? y.sec || 'outer' : 'cluster'; };
   const daysOff = (w, v) => sysAt(w) === sysAt(v) ? 0 : root.RimChart.days(sysAt(w), sysAt(v));
   G.far = (w, g) => ECO.WHERE[g] ? 1 + STEEP * Math.max(0, daysOff(w, ECO.WHERE[g]) - 1) : 1;
-  const C = root.RimCore, X = root.RimStock, A5 = root.RimAcres, M6 = root.RimMiddle, late = g => M6 && M6.good(g) ? 4 : A5 && A5.good(g) ? 3 : X && X.good(g) ? 2 : C && C.good(g) ? 1 : 0, inCore = w => /^g[456]\d/.test(w); // the Core Sector came last (core.js). What it added must not move the prices, the news and the gaps that a saved game already has
+  const C = root.RimCore, X = root.RimStock, A5 = root.RimAcres, M6 = root.RimMiddle, KN = root.RimKinds, late = g => KN && KN.good(g) ? 5 : M6 && M6.good(g) ? 4 : A5 && A5.good(g) ? 3 : X && X.good(g) ? 2 : C && C.good(g) ? 1 : 0, inCore = w => /^g[456]\d/.test(w); // the Core Sector came last (core.js). What it added must not move the prices, the news and the gaps that a saved game already has
   const plain = G.trade; let RARE = null;
   function rare() { // { town: [goods] }
     if (RARE) return RARE; RARE = {}; const T = Object.values(SEC.places).filter(p => !G.KINDS[p.kind].dark && SEC.worlds[p.world]), secs = [...new Set(T.map(p => secAt(p.world)))], want = {};
     for (const p of T) { const t = plain(p); for (const g in t) if (t[g].sell) want[secAt(p.world) + g] = 1; }
-    for (const g of Object.keys(ECO.WHERE).sort((x, y) => late(x) - late(y))) for (const s of secs) if (!want[s + g] && s !== secAt(ECO.WHERE[g])) T.filter(p => secAt(p.world) === s).map(p => [(RARE[p.id] || []).length + G.hash('rare' + p.id + g) % 100 / 101, p.id]).sort((x, y) => x[0] - y[0]).slice(0, 2).forEach(([, id]) => (RARE[id] = RARE[id] || []).push(g));
+    for (const g of Object.keys(ECO.WHERE).sort((x, y) => late(x) - late(y))) for (const s of secs) if (!want[s + g] && s !== secAt(ECO.WHERE[g]) && !(late(g) === 5 && s === 'acres')) T.filter(p => secAt(p.world) === s).map(p => [(RARE[p.id] || []).length + G.hash('rare' + p.id + g) % 100 / 101, p.id]).sort((x, y) => x[0] - y[0]).slice(0, late(g) === 5 ? 1 : 2).forEach(([, id]) => (RARE[id] = RARE[id] || []).push(g));
     return RARE;
   }
   G.trade = p => {
@@ -76,10 +77,11 @@
     let memo = {}, mseed = 0;
     function ev(n) { // the event that begins in the two days after n * EVERY
       const seed = st().seed; if (seed !== mseed) { mseed = seed; memo = {}; now.key = ''; } if (memo[n] !== undefined) return memo[n];
-      const beast = n > 15e5, core = !beast && n > 5e5, at = n - (beast ? 2e6 : core ? 1e6 : 0), r = G.rng(G.hash('mkt' + seed + ':' + n)), all = worlds(), ids = Object.keys(all).filter(w => beast || inCore(w) === core).sort(), pick = l => l[Math.floor(r() * l.length)], w = pick(ids), x = r(), start = (at + r()) * EVERY, end = start + (10 + r() * 8) * D, e = { n, w, start, end };
+      const kin = n > 25e5, beast = !kin && n > 15e5, core = !beast && !kin && n > 5e5, at = n % 1e6, r = G.rng(G.hash('mkt' + seed + ':' + n)), all = worlds(), ids = Object.keys(all).filter(w => kin || beast || inCore(w) === core).sort(), pick = l => l[Math.floor(r() * l.length)], w = pick(ids), x = r(), start = (at + r()) * EVERY, end = start + (10 + r() * 8) * D, e = { n, w, start, end };
       const line = (k, g) => { const l = WHY.own[g] && WHY.own[g][k] || WHY[k][M.kind(g)] || WHY[k]['']; return pick(l).replace('{w}', name(w)); };
       const old = l => l.filter(g => core ? late(g) < 2 : !late(g));
-      if (beast) { const g = pick(Object.keys(X.GOODS).filter(g => ECO.WHERE[g] !== w && !all[w].buy.has(g) && G.GOODS[g][1] <= 1000 && (WHY.own[g] || WHY.need[M.kind(g)]))), had = all[w].sell.has(g); Object.assign(e, { k: had ? 'need' : 'new', g, x: had ? pick([1.35, 1.5, 1.65]) : 1.8 }); e.why = line('need', g); }
+      if (kin) { const g = pick(Object.keys(KN.LIST)), home = KN.HOME[g]; if (x < .5) { const had = all[w].sell.has(g); if (w === home) return memo[n] = null; Object.assign(e, { k: had ? 'need' : 'new', g, x: had ? pick([1.35, 1.5, 1.65]) : 1.8 }); e.why = line('need', g); } else { Object.assign(e, x < .75 ? { k: 'fail', g, x: 1.25 } : { k: 'glut', g, x: .72 }); e.w = home; e.why = pick(WHY[e.k][M.kind(g)] || WHY[e.k]['']).replace('{w}', name(home)); } }
+      else if (beast) { const g = pick(Object.keys(X.GOODS).filter(g => ECO.WHERE[g] !== w && !all[w].buy.has(g) && G.GOODS[g][1] <= 1000 && (WHY.own[g] || WHY.need[M.kind(g)]))), had = all[w].sell.has(g); Object.assign(e, { k: had ? 'need' : 'new', g, x: had ? pick([1.35, 1.5, 1.65]) : 1.8 }); e.why = line('need', g); }
       else if (x < .36) { const g = pick(old([...all[w].sell])); Object.assign(e, { k: 'need', g, x: pick([1.35, 1.5, 1.65]) }); e.why = line('need', g); }
       else if (x < .54) { const l = old(Object.keys(G.GOODS)).filter(g => G.GOODS[g][1] <= 420 && !all[w].buy.has(g) && !all[w].sell.has(g) && WHY.need[M.kind(g)]), g = pick(l); Object.assign(e, { k: 'new', g, x: 1.8 }); e.why = line('need', g); }
       else if (x < .7) { const g = pick([...all[w].buy]); Object.assign(e, { k: 'fail', g, x: 1.25 }); e.why = line('fail', g); }
@@ -87,7 +89,7 @@
       else { const g = pick(old([...all[w].sell])); Object.assign(e, { k: 'full', g, x: .65 }); e.why = pick(WHY.full).replace('{w}', name(w)); }
       return memo[n] = e.g ? e : null;
     }
-    const span = (from, to) => { const o = []; for (let n = Math.floor(from / EVERY); n <= Math.floor(to / EVERY); n++) for (const m of [n, ...(C && n % 3 === 0 ? [n + 1e6] : []), ...(X && n % 3 === 1 ? [n + 2e6] : [])]) { const e = ev(m); if (e) o.push(e); } return o; }; // the Core Sector has something every six days, and so have the animals
+    const span = (from, to) => { const o = []; for (let n = Math.floor(from / EVERY); n <= Math.floor(to / EVERY); n++) for (const m of [n, ...(C && n % 3 === 0 ? [n + 1e6] : []), ...(X && n % 3 === 1 ? [n + 2e6] : []), ...(KN && n % 3 === 2 ? [n + 3e6] : [])]) { const e = ev(m); if (e) o.push(e); } return o; }; // the Core Sector has something every six days, and so have the animals
     const force = e => clamp(Math.min((S().t - e.start) / D, (e.end - S().t) / (3 * D)), 0, 1); // a day to take hold, three to die down
     function now() { const t = S().t, key = st().seed + '|' + t; if (now.key !== key) { now.key = key; now.l = span(t - 19 * D, t).filter(e => e.start <= t && e.end > t && !(root.RimLast && root.RimLast.off(e.w))); } return now.l; }
     const drift = (id, g) => 1 + .05 * Math.sin(S().t / (D * 2.6) + G.hash(id + g) % 628 / 100);
@@ -178,9 +180,9 @@
       if ((s.cond || []).some(c => /^mk-?\d/.test(c.k) && !keys.has(c.k))) s.cond = s.cond.filter(c => !/^mk-?\d/.test(c.k) || keys.has(c.k));
       const fresh = live.filter(e => knowsOf(e.w) && !(k.said || (k.said = {}))[e.n]); if (!fresh.length) return;
       const first = !k.on; k.on = 1; const near = [];
-      for (const e of fresh) { k.said[e.n] = 1; a.addCond('mk' + e.n, `${cap(e.why)}. ${effect(e)}, ${until(e)}`, e.k === 'full' || e.k === 'fail' ? 'warn' : '', e.w); if (!first && e.end - s.t > (a.away(e.w) + 1) * D && (k.heard[e.n] || a.away(e.w) <= 5)) near.push(e); }
+      for (const e of fresh) { k.said[e.n] = 1; a.addCond('mk' + e.n, `${cap(e.why)}. ${effect(e)}, ${until(e)}`, e.k === 'full' || e.k === 'fail' ? 'warn' : '', e.w); if (!first && !(e.n > 25e5 && !(s.hold || {})[e.g] && !(s.kin && s.kin.got && s.kin.got[KN.FAMOF[e.g]])) && e.end - s.t > (a.away(e.w) + 1) * D && (k.heard[e.n] || a.away(e.w) <= 5)) near.push(e); }
       if (!(root.RimLast && root.RimLast.hush())) near.sort((x, y) => a.away(x.w) - a.away(y.w)).slice(0, 2).forEach(e => a.news(`${cap(e.why)}. <em>${effect(e)}, ${until(e)}.</em>`));
-      for (const m of ['said', 'heard']) for (const i in k[m]) if ((+i > 5e5 ? +i - 1e6 : +i) < n - 12) delete k[m][i];
+      for (const m of ['said', 'heard']) for (const i in k[m]) if (+i % 1e6 < n - 12) delete k[m][i];
     }
     const price = e => ((G.trade(SEC.places[e.id]) || {})[e.g] || {}).sell || 0, ahead = n => span(S().t + D, S().t + n * D).filter(e => e.start > S().t && knowsOf(e.w));
     return { gapTxt, knowsOf, learn, known: gapsKnown, open: open2, source, price, ahead, early, heard: e => !!st().heard[e.n], hear, soon: (e, n) => n > 5 ? soon(e).replace(/in (a|the next) few days/, `in about ${n} days`) : soon(e), gaps, sold, odd, now, coming, ev, st, pays, asks, rumor, ask, notes, why, daily, force };
