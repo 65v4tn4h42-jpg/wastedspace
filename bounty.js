@@ -114,7 +114,7 @@
   if (WILD) Object.assign(FROM, WILD.HOME); if (STOCK) Object.assign(FROM, STOCK.HOME);
   for (const [g, d] of Object.entries(GOODS)) { G.GOODS[g] = [d[0], d[2]]; Object.defineProperty(ECO.HOW, g, { enumerable: true, configurable: true, get: () => GOODS[g][3] }); if (FROM[g]) ECO.WHERE[g] = FROM[g]; }
   const oldMade = ECO.whereMade; ECO.whereMade = g => FROM[g] ? `${worldName(FROM[g])}, ${starName(FROM[g]).replace(/^The /, 'the ')}` : oldMade(g);
-  const lean = Object.keys(SEC.worlds).filter(w => !RICH[w] && !/^g[2345]\d/.test(w)).sort();
+  const lean = Object.keys(SEC.worlds).filter(w => !RICH[w] && !/^g[23456]\d/.test(w)).sort();
   const strikeAt = t => { const n = Math.floor(t / 240), r = G.rng(G.hash('strike' + n)), w = lean[Math.floor(r() * lean.length)]; return { n, w, txt: STRIKE[Math.floor(r() * STRIKE.length)](G.GOODS[ECO.sig(w)][0]), end: (n + 1) * 240 }; };
   const buyersOf = g => Object.entries(GOODS[g][5]);
   // what each world pays for the rich goods. Fixed per town, like the other prices.

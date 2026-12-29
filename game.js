@@ -247,7 +247,7 @@ let VOYAGE = null; // what happens during a flight, and how often it can come ba
 let JUMP = null; // why people leave the ship, and how they come back, see jump.js
 let TRUST = null; // close friends, what they bring, and the worlds they leave you, see trust.js
 let WEAVE = null; // where the new sectors meet the older people and stories, see weave.js
-let SELV = null, WINF = null, ACRES = null; // the stories of the Selvage and Windfall Sectors, see selvage-story.js and windfall-story.js
+let SELV = null, WINF = null, ACRES = null, MIDW = null; // the stories of the Selvage and Windfall Sectors, see selvage-story.js and windfall-story.js
 let SOLAR = null; // the stories of the Core Sector, and who may land on Earth, see core-story.js
 let PODS = null; // lifepods and the people taken from them, see pods.js
 let MATES = null; // who can be hired, and what everybody aboard has learned, see hands.js
@@ -1019,6 +1019,7 @@ function belongings() {
     ['Core products', 'prods:', PROD.items()],
     ['Ships', 'fleet:', FLEET.kept().map(k => ({ ic: ICO.sig, n: SHIPS[k].n, c: 1, d: FLEET.where(k) })).concat(HAUL ? HAUL.items().map(x => ({ ic: ICO.sig, ...x })) : [])],
     ['Built into the ship', 'fitted:', SHOPS.items().map(x => ({ ic: ICO.spare, n: x.n, c: 1, d: x.d }))],
+    ['The Round', '', MIDW ? MIDW.items().map(x => ({ ic: ICO.sig, ...x })) : []],
     ['Field book', '', ACRES ? ACRES.items().map(x => ({ ic: ICO.sig, ...x })) : []],
     ['Your settlements', '', SETTLE ? SETTLE.items().map(x => ({ ic: ICO.sig, ...x })) : []],
     ['Worlds you own', '', TRUST.list().map(x => ({ ic: ICO.sig, ...x }))],
@@ -1522,7 +1523,7 @@ const BODY = (id, t, s, art, rx, a, sc, info, o = {}) => ({ id, t, s, art, rx, a
 const MAPS = {
   galaxy: { title: 'The galaxy', pic: () => 'galaxy', pins: [
     { id: 'core', x: 748, y: 553, t: 'Core Sector', get s() { return CW.now('The rich worlds', 'Nobody runs it now', 'Five gardens and a line'); }, go: 'core', sec: 'core' },
-    { id: 'middle', x: 361, y: 494, t: 'Middle worlds', s: 'Old colonies', info: 'Old colonies, quiet and dull. The Core Republic is strict here, and it charges fees for everything.' },
+    { id: 'middle', x: 890, y: 684, t: 'Middle Worlds', s: 'The first colonies', go: 'middle', sec: 'middle' },
     { id: 'sector', x: 1156, y: 540, t: 'Tamber Sector', s: 'Rim worlds', go: 'cluster', you: 1, sec: 'cluster' },
     { id: 'wayfarer', x: 978, y: 318, t: 'Wayfarer Sector', s: 'Open space', go: 'outer', sec: 'outer' },
     { id: 'selvage', x: 1286, y: 300, t: 'Selvage Sector', s: 'Cut off since the war', go: 'selvage', sec: 'selvage' },
@@ -1540,6 +1541,7 @@ const MAPS = {
     { id: 'wayfarer', x: 1390, y: 560, t: 'Wayfarer Sector ▸', s: `${SEC.systems.filter(y => !y.sec).length} stars · open space`, col: 0x9fe8ff, go: 'outer' },
     { id: 'sallow', x: 230, y: 900, t: 'Sallow', s: '5 planets · farm worlds', col: 0xfff4d8, go: 'sallow' },
     { id: 'core', gate: 1, x: 60, y: 60, t: '◂ Core Sector', s: 'The rich worlds', col: 0xfff0c0, go: 'core' },
+    { id: 'middle', gate: 1, x: 60, y: 900, t: '◂ Middle Worlds', s: 'The first colonies', col: 0xd8e0ff, go: 'middle' },
   ] },
   calder: { title: 'Calder system', star: ['Calder', 'Orange star', 'An old, steady star. It gives Calder\'s Reach its amber skies.', '255,170,90'], belt: [670, 715], pins: [
     BODY('cinder', 'Cinder', 'Scorched rock', 'lava', 200, -.9, .09, 'Too close to the star. Nobody lives on Cinder.'),
@@ -1600,6 +1602,8 @@ MAPS.windfall = { title: 'Windfall Sector', seed: 53, pins: [{ id: 'backwindfall
 MAPS.core = { title: 'Core Sector', seed: 59, pins: [{ id: 'backcore', gate: 1, x: 900, y: 900, t: 'Tamber Sector ▸', s: 'Wick, and the way home', col: 0xffe2b0, go: 'cluster' }, ...starPins('core')] };
 // The sixth, south of Wayfarer: empty planets that you could live on (acres.js).
 MAPS.acres = { title: 'Far Acres', seed: 61, pins: [{ id: 'backacres', gate: 1, x: 900, y: 60, t: '◂ Wayfarer Sector', s: 'The way back', col: 0x9fe8ff, go: 'outer' }, ...starPins('acres').map(p => ({ ...p, s: `${p.s} · ${SEC.systems.find(y => y.id === p.id).bodies.filter(b => b.wild).length} you could live on` }))] };
+// The seventh, between the Core and Tamber: the first colonies (middle.js).
+MAPS.middle = { title: 'Middle Worlds', seed: 67, pins: [{ id: 'backmiddle', gate: 1, x: 900, y: 60, t: 'Tamber Sector ▸', s: 'Sallow, and the way back', col: 0xffe2b0, go: 'cluster' }, ...starPins('middle')] };
 const low1 = t => /^(Earth|The Core)\b/.test(t) ? t : t[0].toLowerCase() + t.slice(1); // 'Ice moon' in the middle of a line
 SEC.systems.forEach((y, i) => {
   MAPS[y.id] = { title: y.map || y.name + ' system', gen: 1, sec: y.sec, seed: 100 + i * 7, star: [y.name, y.sun[0], y.about || `${y.sun[0]}. ${y.bodies.length} planets, ${y.bodies.filter(b => b.live).length} of them settled.`, y.sun[1]], belt: (() => { const j = Math.floor(y.bodies.length / 2), a = y.bodies[j - 1].rx, b = y.bodies[j].rx, m = (a + b) / 2; return [m - 18, m + 18]; })(),
@@ -1621,7 +1625,7 @@ MAPS.driftless = { title: 'The Driftless', belt: 1, pic: () => beltOpen() ? 'bel
 ]; } };
 const isSys = l => !!(MAPS[l] && MAPS[l].star);
 const secOf = l => MAPS[l] && MAPS[l].gen ? MAPS[l].sec || 'outer' : 'cluster';
-const isSec = l => l === 'cluster' || l === 'outer' || l === 'selvage' || l === 'windfall' || l === 'core' || l === 'acres';
+const isSec = l => l === 'cluster' || l === 'outer' || l === 'selvage' || l === 'windfall' || l === 'core' || l === 'acres' || l === 'middle';
 // where something is, with the same icons on every screen (address.js)
 const ADR = window.ADR = window.RimAddress({ PLACES, WORLDS, MAPS, worldOf, sysOf, secOf, isSec, get S() { return S; }, flat: () => inTown() || !!bigLog });
 const pinSub = p => p.world && isSys(mapLevel) && mapLevel === sysOf(S.world) && p.id !== S.world && S.phase !== 'space' && !S.flight ? `${hopH(S.world, p.id)} h · ${farT(S.world, p.id)}` : p.go && (p.id === sysOf(S.world) || (p.sec && p.sec === secOf(sysOf(S.world)))) ? (p.sec ? 'You are here' : p.s + ' · you are here') : p.s;
@@ -1656,6 +1660,7 @@ function paintMap(level) {
   if (level === 'outer') { blob(420, 420, 480, 'rgba(60,150,150,A)', .13); blob(1250, 380, 460, 'rgba(90,80,190,A)', .15); blob(820, 860, 520, 'rgba(200,110,70,A)', .10); blob(1500, 900, 300, 'rgba(120,60,150,A)', .12); }
   if (level === 'selvage') { blob(500, 480, 520, 'rgba(210,150,70,A)', .12); blob(1200, 420, 480, 'rgba(70,120,190,A)', .13); blob(880, 880, 500, 'rgba(150,60,70,A)', .11); }
   if (level === 'core') { blob(520, 460, 520, 'rgba(235,215,160,A)', .13); blob(1180, 400, 480, 'rgba(90,140,210,A)', .12); blob(860, 880, 500, 'rgba(110,170,120,A)', .10); }
+  if (level === 'middle') { blob(520, 460, 540, 'rgba(150,160,210,A)', .12); blob(1180, 400, 480, 'rgba(210,170,130,A)', .12); blob(860, 900, 500, 'rgba(120,150,150,A)', .11); }
   if (level === 'acres') { blob(520, 440, 540, 'rgba(110,190,90,A)', .13); blob(1180, 420, 480, 'rgba(60,150,150,A)', .13); blob(860, 900, 500, 'rgba(220,170,80,A)', .11); }
   if (level === 'windfall') { blob(460, 420, 520, 'rgba(230,180,60,A)', .13); blob(1180, 360, 500, 'rgba(170,60,120,A)', .12); blob(820, 900, 520, 'rgba(40,130,130,A)', .12); }
   if (isSec(level)) {
@@ -1719,7 +1724,7 @@ function shipOnMap(level) {
 }
 // The 3D sector chart (starmap.js), and what it needs from the game.
 let chartObj = null;
-const chart = () => chartObj || (chartObj = CH.init({ supply: () => [...(SETTLE && S && S.stl ? SETTLE.lines.map() : []), ...(HAUL && S && S.haul ? HAUL.map() : [])], sphere: () => SPHERE ? SPHERE.size() : 0, sky: () => !!FALL && FALL.sky(), wake: () => FIN && FIN.spot(), rest: () => FIN && FIN.sleep(), W, H, MAPS, $, glow, sysOf, isGen, planetImg, get S() { return S; }, get level() { return mapLevel; }, get sel() { return mapSel; },
+const chart = () => chartObj || (chartObj = CH.init({ supply: () => [...(MIDW && S ? MIDW.lanes() : []), ...(SETTLE && S && S.stl ? SETTLE.lines.map() : []), ...(HAUL && S && S.haul ? HAUL.map() : [])], sphere: () => SPHERE ? SPHERE.size() : 0, sky: () => !!FALL && FALL.sky(), wake: () => FIN && FIN.spot(), rest: () => FIN && FIN.sleep(), W, H, MAPS, $, glow, sysOf, isGen, planetImg, get S() { return S; }, get level() { return mapLevel; }, get sel() { return mapSel; },
   backdrop: l => mapCache[l] || (mapCache[l] = paintMap(l)), legDone: () => (S.flight.h + S.flight.acc / stepMs()) / S.flight.total,
   pick: id => { mapSel = mapSel === id ? null : id; mapTown = null; renderMap(); }, go: (l, x, y, w) => mapGo(l, x, y, false, w), known: w => cap(gName(ECO.sig(w))), settled: y => ((MAPS[y] || {}).pins || []).filter(b => WORLDS[b.id]).map(b => [b.t, WORLDS[b.id].towns.length + (b.id === 'reach' && S.job.stage === 2 ? 1 : 0), b.id]), sides: () => FAC && FAC.on() ? FAC : null, openTop: id => openTop(id), secAt: () => secOf(sysOf(S.world || 'reach')),
   jumpFuel: w => jumpFuel(w), pace: n => INV.pace(n), warp: () => (YARD ? YARD.warp() : 1) * MYSHIP.fast }));
@@ -1801,7 +1806,7 @@ function drawMap() {
   $('#mapClose').style.display = inBelt() ? 'none' : '';
   if (mapLevel === 'driftless') return beltPanel(panel, sel);
   if (sel && SETTLE && SETTLE.map(panel, sel)) return;
-  if (!sel) { panel.className = 'mapPanel hint'; panel.innerHTML = `<p>${{ galaxy: 'Select a sector to zoom in.', outer: `Open space. Each light is a star with its own worlds.`, selvage: 'The Core closed the lane here when the war ended.', windfall: 'Everybody here came to get rich. Some of them did.', acres: 'You could live on eleven of these planets, and nobody does.', cluster: `Each light is a star. Select one to see its planets.`, calder: 'Ten planets and a moon. The <b>gold rings</b> are the nine worlds you can land on.', marrow: 'Six planets under a red dwarf. Passed through on day 267. Out of range this run.', wick: 'Home: nine planets. Out of range this run.', sallow: 'Five quiet planets. Out of range this run.' }[mapLevel] || 'The <b>gold rings</b> are the worlds you can land on.'}${SETTLE && isSys(mapLevel) && M.pins.some(p => SETTLE.free(p.id)) ? ' Nobody lives on the ones with a <b class="can">green ring</b>. You could settle them.' : ''}</p>${isSys(mapLevel) ? FAC.key(M.pins.map(p => p.id)) : ''}`; return; }
+  if (!sel) { panel.className = 'mapPanel hint'; panel.innerHTML = `<p>${{ galaxy: 'Select a sector to zoom in.', outer: `Open space. Each light is a star with its own worlds.`, selvage: 'The Core closed the lane here when the war ended.', windfall: 'Everybody here came to get rich. Some of them did.', acres: 'You could live on eleven of these planets, and nobody does.', middle: 'The first colonies. It\'s orderly, and there\'s a fee.', cluster: `Each light is a star. Select one to see its planets.`, calder: 'Ten planets and a moon. The <b>gold rings</b> are the nine worlds you can land on.', marrow: 'Six planets under a red dwarf. Passed through on day 267. Out of range this run.', wick: 'Home: nine planets. Out of range this run.', sallow: 'Five quiet planets. Out of range this run.' }[mapLevel] || 'The <b>gold rings</b> are the worlds you can land on.'}${SETTLE && isSys(mapLevel) && M.pins.some(p => SETTLE.free(p.id)) ? ' Nobody lives on the ones with a <b class="can">green ring</b>. You could settle them.' : ''}</p>${isSys(mapLevel) ? FAC.key(M.pins.map(p => p.id)) : ''}`; return; }
   if (sel.world) {
     const [ok, lab] = courseState(sel.id), W2 = WORLDS[sel.id];
     panel.className = 'mapPanel small';
@@ -1881,7 +1886,7 @@ function face(id, o = {}) {
   if (LIFE && S && S.life && CREW[id] && LIFE.away(id)) return LIFE.face(id, o); // a hired hand, or nobody
   if (PODS && PODS.is(id)) return PODS.face(id, o);
   if (SELV && SELV.isFace(id)) return SELV.face(id, o);
-  if (WINF && WINF.isFace(id)) return WINF.face(id, o); if (ACRES && ACRES.isFace(id)) return ACRES.face(id, o);
+  if (WINF && WINF.isFace(id)) return WINF.face(id, o); if (ACRES && ACRES.isFace(id)) return ACRES.face(id, o); if (MIDW && MIDW.isFace(id)) return MIDW.face(id, o);
   if (SOLAR && SOLAR.isFace(id)) return SOLAR.face(id, o);
   if (WEAVE && WEAVE.isFace(id)) return WEAVE.face(id, o);
   if (BEYOND && BEYOND.isFace(id)) return BEYOND.face(id, o);
@@ -2084,7 +2089,7 @@ function partCard(k) {
 function refresh() {
   fitParty();
   CONTACTS.tick(); BOARD.tick();
-  LIFE.daily(); ARC.daily(); BT.daily(); NEEDS.daily(); QUARTERS.tick(); MATES.daily(); PODS.daily(); SELV.daily(); WINF.daily(); SOLAR.daily(); ACRES.daily(); WEAVE.daily(); BEYOND.daily(); SPHERE.daily(); FALL.daily(); RETURN.daily(); EXPO.daily(); LAW.daily(); FAC.daily(); JUMP.daily(); VOYAGE.daily(); SOLVE.daily(); if (!FALL.down()) PROD.daily(); TRADE.daily(); TRUST.daily(); YARD.tick(); FLEET.daily(); if (HAUL) { HAUL.tick(); HAUL.daily(); } HERD.daily(); SHOPS.daily(); if (SETTLE) SETTLE.daily();
+  LIFE.daily(); ARC.daily(); BT.daily(); NEEDS.daily(); QUARTERS.tick(); MATES.daily(); PODS.daily(); SELV.daily(); WINF.daily(); SOLAR.daily(); ACRES.daily(); MIDW.daily(); WEAVE.daily(); BEYOND.daily(); SPHERE.daily(); FALL.daily(); RETURN.daily(); EXPO.daily(); LAW.daily(); FAC.daily(); JUMP.daily(); VOYAGE.daily(); SOLVE.daily(); if (!FALL.down()) PROD.daily(); TRADE.daily(); TRUST.daily(); YARD.tick(); FLEET.daily(); if (HAUL) { HAUL.tick(); HAUL.daily(); } HERD.daily(); SHOPS.daily(); if (SETTLE) SETTLE.daily();
   renderHelm();
   if (!FALL.unheard()) BLOOD.daily(); LAB.daily(); BONDS.daily(); OLDCREW.daily(); DANGER.tick(); if (S.fire || S.stranded) alert(S.fire ? DANGER.trouble().replace('Fire in the', 'Fire ·') : `${DANGER.trouble()} · stranded`, 0);
   else if (/Fire ·|· stranded/.test($('#banner .al').textContent)) $('#banner').classList.remove('on');
@@ -2248,7 +2253,7 @@ function arriveLeg() {
     quickHold(); INV.arrived(); if (f.leg === 'hop') { FLEET.arrived(f.jump); SHOPS.arrived(f.jump); }
     if (S.parts.coolant < 50 && roll((100 - S.parts.coolant) * PARTS.coolant.w * RimFit('fire'))) return evFire(askJory);
     if (crewBeat()) return;
-    if ((S.seen.jory || S.fall && S.fall.core || LIFE.away('J')) && HUSH.by(() => LAW.moment() || !FALL.unheard() && BLOOD.moment() || LAB.moment() || BLOOD.clearI() && ARC.moment() || JUMP.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || SELV.moment() || WINF.moment() || SOLAR.moment() || ACRES.moment() || WEAVE.moment() || BEYOND.moment() || SPHERE.moment() || FALL.moment() || RETURN.moment() || FAC.moment() || EXPO.moment() || HERD.moment() || MATES.moment() || FLEET.moment() || HAUL && HAUL.moment()) && cardOpen) return;
+    if ((S.seen.jory || S.fall && S.fall.core || LIFE.away('J')) && HUSH.by(() => LAW.moment() || !FALL.unheard() && BLOOD.moment() || LAB.moment() || BLOOD.clearI() && ARC.moment() || JUMP.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || SELV.moment() || WINF.moment() || SOLAR.moment() || ACRES.moment() || MIDW.moment() || WEAVE.moment() || BEYOND.moment() || SPHERE.moment() || FALL.moment() || RETURN.moment() || FAC.moment() || EXPO.moment() || HERD.moment() || MATES.moment() || FLEET.moment() || HAUL && HAUL.moment()) && cardOpen) return;
     return askJory();
   }
   S.phase = 'orbit'; travel(`Turned back to ${WORLDS[S.world].name}`); refresh(); // only an older save can still be on its way out of the system
@@ -2419,7 +2424,7 @@ function liftOff() {
   ledger = []; hours(1); fuel(-2); ledger = [];
   if (L.ship) L.ship.up = .01; snd.lift(); travel(`${isGen(worldOf(S.place)) ? 'Lifted off from' : 'Shuttle back up from'} ${PLACES[S.place].name}`);
   S.party = ['C']; S.place = null; S.phase = 'orbit'; aboard = null;
-  fadeTo(async () => { setView('bridge'); refresh(); if (S.job.end && !S.seen.doneHint) { S.seen.doneHint = 1; alert('Job done · Pick a world on the star map'); } if (!cardOpen) HUSH.by(() => LAW.moment() || ARC.moment() || LAB.moment() || JUMP.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || SELV.moment() || WINF.moment() || SOLAR.moment() || ACRES.moment() || WEAVE.moment() || BEYOND.moment() || SPHERE.moment() || FALL.moment() || RETURN.moment() || FAC.moment() || EXPO.moment() || HERD.moment() || MATES.moment()); });
+  fadeTo(async () => { setView('bridge'); refresh(); if (S.job.end && !S.seen.doneHint) { S.seen.doneHint = 1; alert('Job done · Pick a world on the star map'); } if (!cardOpen) HUSH.by(() => LAW.moment() || ARC.moment() || LAB.moment() || JUMP.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || SELV.moment() || WINF.moment() || SOLAR.moment() || ACRES.moment() || MIDW.moment() || WEAVE.moment() || BEYOND.moment() || SPHERE.moment() || FALL.moment() || RETURN.moment() || FAC.moment() || EXPO.moment() || HERD.moment() || MATES.moment()); });
 }
 
 // Places you can walk to, pinned on the painting itself. Every open town has one market; MK names the building it is in.
@@ -2994,7 +2999,7 @@ Object.assign(PLACE_INFO, {
 // crew.js says who and what else is here. This finds each of them a clear spot on the painting.
 function lifePins(spots) {
   const sc = isGen(worldOf(S.place)) ? genScene(S.place) : { ship: { x: -2000, y: -2000 }, spots: [] }, all = [...sc.spots, ...(GROUND[S.place] || []).map(s => [s.x, s.y])];
-  return [...LIFE.pins(S.place), ...ARC.pins(S.place), ...GALLEY.pins(S.place), ...MATES.pins(S.place), ...PODS.pins(S.place), ...SELV.pins(S.place), ...WINF.pins(S.place), ...SOLAR.pins(S.place), ...ACRES.pins(S.place), ...WEAVE.pins(S.place), ...BEYOND.pins(S.place), ...SPHERE.pins(S.place), ...FALL.pins(S.place), ...RETURN.pins(S.place), ...EXPO.pins(S.place), ...LAW.pins(S.place), ...FAC.pins(S.place), ...LAB.pins(S.place), ...JUMP.pins(S.place), ...TRUST.pins(S.place), ...HERD.pins(S.place), ...SHOPS.pins(S.place)].filter(p => !(SETTLE && SETTLE.lives(p.t, S.place))).map(p => { const [x, y] = freePin({ ship: sc.ship, spots: all }); all.push([x, y]); return { ...p, x, y }; });
+  return [...LIFE.pins(S.place), ...ARC.pins(S.place), ...GALLEY.pins(S.place), ...MATES.pins(S.place), ...PODS.pins(S.place), ...SELV.pins(S.place), ...WINF.pins(S.place), ...SOLAR.pins(S.place), ...ACRES.pins(S.place), ...MIDW.pins(S.place), ...WEAVE.pins(S.place), ...BEYOND.pins(S.place), ...SPHERE.pins(S.place), ...FALL.pins(S.place), ...RETURN.pins(S.place), ...EXPO.pins(S.place), ...LAW.pins(S.place), ...FAC.pins(S.place), ...LAB.pins(S.place), ...JUMP.pins(S.place), ...TRUST.pins(S.place), ...HERD.pins(S.place), ...SHOPS.pins(S.place)].filter(p => !(SETTLE && SETTLE.lives(p.t, S.place))).map(p => { const [x, y] = freePin({ ship: sc.ship, spots: all }); all.push([x, y]); return { ...p, x, y }; });
 }
 // solve.js: a pin for whatever is wrong in this town
 function solvePins(spots) {
@@ -3879,6 +3884,8 @@ SOLAR = window.RimCoreStory(Object.assign(SECTOR, { con: () => CONTACTS, land: (
 EVENTS.solar = () => SOLAR.event(); for (const id in SOLAR.FIRST) DEEP_IN[id] = SOLAR.arrive; CONTACTS.WORDS.extra.push(id => SOLAR.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => SOLAR.brief(id));
 ACRES = window.RimAcresStory(Object.assign(SECTOR, { danger: () => DANGER, lab: () => LAB, expose: () => typeof EXPO !== 'undefined' ? EXPO : null, beyond: () => BEYOND, acres: () => ACRES })); // Far Acres and its empty planets, see acres-story.js
 EVENTS.acres = () => ACRES.event(); for (const id in ACRES.FIRST) DEEP_IN[id] = ACRES.arrive; CONTACTS.WORDS.extra.push(id => ACRES.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => ACRES.brief(id));
+MIDW = window.RimMiddleStory(Object.assign(SECTOR, { middle: () => MIDW })); // the Middle Worlds, see middle-story.js
+EVENTS.middle = () => MIDW.event(); for (const id in MIDW.FIRST) DEEP_IN[id] = MIDW.arrive; CONTACTS.WORDS.extra.push(id => MIDW.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => MIDW.brief(id));
 CW.setMode(() => FALL && FALL.down() ? 'down' : FALL && S && S.fall && FALL.kind() === 'small' ? 'small' : '');
 EVENTS.windfall = () => WINF.event(); for (const id in WINF.FIRST) DEEP_IN[id] = WINF.arrive; CONTACTS.WORDS.extra.push(id => WINF.chat(id));
 EVENTS.weave = () => WEAVE.event(); CONTACTS.WORDS.extra.push(id => WEAVE.chat(id)); CONTACTS.LINKS.push(...WEAVE.LINKS); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => WEAVE.brief(id));
@@ -3956,6 +3963,6 @@ for (const k in RimSettleView.icons) if (!ICON[k]) ICON[k] = RimSettleView.icons
 CONTACTS.WORDS.extra.push(id => SETTLE.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => SETTLE.brief(id));
 
 window.__rw = { get OLDCREW() { return OLDCREW; }, get FIN() { return FIN; }, BONDS,
-  get HAUL() { return HAUL; }, get SETTLE() { return SETTLE; }, get SHOPS() { return SHOPS; }, get HERD() { return HERD; }, EXPO, LAW, FAC, AHEAD, WAR, topPage: (k, i) => topPage(k, i), arrive: () => arrive(), PL: PLACES, get HUSH() { return HUSH; }, msg: (...x) => msg(...x), outcome: o => outcome(o), get QUARTERS() { return QUARTERS; }, get HOLDVIEW() { return HOLDVIEW; }, get LAB() { return LAB; }, FLEET, VOYAGE, get TRUST() { return TRUST; }, SPHERE, FALL, RETURN, JUMP, BLOOD, BEYOND, WEAVE, DANGER, CAPT, get TRADE() { return TRADE; }, get MARKET() { return MARKET; }, courseState, SELV, WINF, SOLAR, get ACRES() { return ACRES; }, PODS, MATES, YARD, SAVES, fitSave, cargoT: () => cargoT(), enter, PROD, STORES, GROUND, WORLDS, HOLDS, RANGE, BOARD, BR, GALLEY, ARC, beltLab, endRun, SOLVE, card, LIFE, CONTACTS, NEEDS, BT, ghall, INV, flightTick, evPatrol, ambush, search, liftOff, crewBeat, held, reach, gate, enterBelt, evHeld, heldTown, chart, mapSelect: id => { mapSel = id; renderMap(); }, mapGo, arriveNow: () => scene('pad', arrive), get L() { return L; }, get S() { return S; }, openMap, setCourse: w => { setCourse(w); burnNow(); }, course: setCourse, coreDate, descend, fns: { kesh, iceField, hesper, vaskDeal, cardGame, teo, orchard, marn, raid, villas, yards, dish, eastWood }, burn: startBurn, refresh, newRun, evFire, evStrand, EVENTS, DEEP_IN, ghall, learn, GEN, ECO, fast(ms) { HOUR_MS = ms; }, snd };
+  get HAUL() { return HAUL; }, get SETTLE() { return SETTLE; }, get SHOPS() { return SHOPS; }, get HERD() { return HERD; }, EXPO, LAW, FAC, AHEAD, WAR, topPage: (k, i) => topPage(k, i), arrive: () => arrive(), PL: PLACES, get HUSH() { return HUSH; }, msg: (...x) => msg(...x), outcome: o => outcome(o), get QUARTERS() { return QUARTERS; }, get HOLDVIEW() { return HOLDVIEW; }, get LAB() { return LAB; }, FLEET, VOYAGE, get TRUST() { return TRUST; }, SPHERE, FALL, RETURN, JUMP, BLOOD, BEYOND, WEAVE, DANGER, CAPT, get TRADE() { return TRADE; }, get MARKET() { return MARKET; }, courseState, SELV, WINF, SOLAR, get ACRES() { return ACRES; }, get MIDW() { return MIDW; }, PODS, MATES, YARD, SAVES, fitSave, cargoT: () => cargoT(), enter, PROD, STORES, GROUND, WORLDS, HOLDS, RANGE, BOARD, BR, GALLEY, ARC, beltLab, endRun, SOLVE, card, LIFE, CONTACTS, NEEDS, BT, ghall, INV, flightTick, evPatrol, ambush, search, liftOff, crewBeat, held, reach, gate, enterBelt, evHeld, heldTown, chart, mapSelect: id => { mapSel = id; renderMap(); }, mapGo, arriveNow: () => scene('pad', arrive), get L() { return L; }, get S() { return S; }, openMap, setCourse: w => { setCourse(w); burnNow(); }, course: setCourse, coreDate, descend, fns: { kesh, iceField, hesper, vaskDeal, cardGame, teo, orchard, marn, raid, villas, yards, dish, eastWood }, burn: startBurn, refresh, newRun, evFire, evStrand, EVENTS, DEEP_IN, ghall, learn, GEN, ECO, fast(ms) { HOUR_MS = ms; }, snd };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

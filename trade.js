@@ -46,7 +46,7 @@
   const sysAt = w => SEC.worlds[w] ? SEC.worlds[w].sys : (/^(g\d+)p\d+$/.exec(w) || [])[1] || 'calder', secAt = w => { const y = SEC.systems.find(s => s.id === sysAt(w)); return y ? y.sec || 'outer' : 'cluster'; };
   const daysOff = (w, v) => sysAt(w) === sysAt(v) ? 0 : root.RimChart.days(sysAt(w), sysAt(v));
   G.far = (w, g) => ECO.WHERE[g] ? 1 + STEEP * Math.max(0, daysOff(w, ECO.WHERE[g]) - 1) : 1;
-  const C = root.RimCore, X = root.RimStock, A5 = root.RimAcres, late = g => A5 && A5.good(g) ? 3 : X && X.good(g) ? 2 : C && C.good(g) ? 1 : 0, inCore = w => /^g[45]\d/.test(w); // the Core Sector came last (core.js). What it added must not move the prices, the news and the gaps that a saved game already has
+  const C = root.RimCore, X = root.RimStock, A5 = root.RimAcres, M6 = root.RimMiddle, late = g => M6 && M6.good(g) ? 4 : A5 && A5.good(g) ? 3 : X && X.good(g) ? 2 : C && C.good(g) ? 1 : 0, inCore = w => /^g[456]\d/.test(w); // the Core Sector came last (core.js). What it added must not move the prices, the news and the gaps that a saved game already has
   const plain = G.trade; let RARE = null;
   function rare() { // { town: [goods] }
     if (RARE) return RARE; RARE = {}; const T = Object.values(SEC.places).filter(p => !G.KINDS[p.kind].dark && SEC.worlds[p.world]), secs = [...new Set(T.map(p => secAt(p.world)))], want = {};
@@ -143,7 +143,7 @@
     const soon = e => ({ need: `They'll pay a lot more for ${good(e.g)} there in a few days`, new: `They'll need ${good(e.g)} there in a few days, and they'll pay well for it`, fail: `The price of ${good(e.g)} will go up everywhere in a few days`, glut: `They'll be selling ${good(e.g)} cheaply there in a few days`, full: `If you have ${good(e.g)} to sell there, sell it in the next few days, before the price drops` })[e.k];
     // before it is news, it is only starting
     const early = e => ({ need: `there's trouble coming on ${name(e.w)}`, new: `there's trouble coming on ${name(e.w)}`, fail: `there's trouble at the works on ${name(e.w)}`, glut: `they've got more than they can store on ${name(e.w)}`, full: `a lot of freight is on its way to ${name(e.w)}` })[e.k];
-    const far4 = w => (/^g[24]/.exec(w) || [''])[0], knowsOf = w => { const x = far4(w); return !x || far4(S().world || '') === x || Object.keys(S().seen).some(k => k.startsWith('a_' + x)); }; // the closed sector and the Core Sector are no news until you have been there
+    const far4 = w => (/^g[246]/.exec(w) || [''])[0], knowsOf = w => { const x = far4(w); return !x || far4(S().world || '') === x || Object.keys(S().seen).some(k => k.startsWith('a_' + x)); }; // the closed sector and the Core Sector are no news until you have been there
     const coming = () => span(S().t, S().t + 5 * D).filter(e => e.start > S().t && knowsOf(e.w));
     const hear = e => { st().heard[e.n] = 1; };
     // one thing somebody who lives at `id` may have heard before the news has it. words.js adds it to what people in Contacts say

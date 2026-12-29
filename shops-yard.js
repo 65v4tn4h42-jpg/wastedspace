@@ -11,7 +11,7 @@
 (function (root) {
   const { PARTS, KIND } = root.RimShopParts, D = 24;
   const TABS = { orders: 'Your orders', rooms: 'Rooms', cargo: 'Cargo', engine: 'Engine', hull: 'Hull', ships: 'Ships', repair: 'Repairs' };
-  const ALSO = ['g6p2t2']; // Gallows Yard: only the usual parts
+  const ALSO = ['g6p2t2', 'g60p1t0', 'g62p2t0']; // Gallows Yard, and in the Middle Worlds First Street and The Long Canal: only the usual parts
   const NAME = { ferrow: `Ma Tull's yard`, orrin: 'The mill workshop' }; // names that the story uses. Everywhere else the town's name is enough
   const PLACED = ['ferrow', 'orrin', 'lantern', 'ashby', 'wreckers']; // the painted towns, where game.js knows the spot for the pin
 

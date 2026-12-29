@@ -18,12 +18,12 @@
   const LANES = { cluster: [['wick', 'marrow'], ['marrow', 'calder'], ['wick', 'sallow'], ['calder', 'veil', 1], ['calder', 'corran', 1], ['calder', FIRST]], outer: [['calder', FIRST]] };
   { const inn = [FIRST], rest = OUT.map(s => s.id).filter(k => k !== FIRST);
     while (rest.length) { let b = null; for (const p of inn) for (const q of rest) if (!b || dist(p, q) < b[2]) b = [p, q, dist(p, q)]; LANES.outer.push([b[0], b[1]]); inn.push(b[1]); rest.splice(rest.indexOf(b[1]), 1); } }
-  // One lane leads into each sector past Wayfarer (selvage.js, windfall.js). It joins the two nearest stars. The Core Sector (core.js) hangs on Wick, on the other side of Tamber.
+  // One lane leads into each sector past Wayfarer (selvage.js, windfall.js). It joins the two nearest stars. The Core Sector (core.js) hangs on Wick, on the other side of Tamber, and the Middle Worlds (middle.js) hang on Sallow.
   const GATE = {};
-  for (const sec of ['selvage', 'windfall', 'core', 'acres']) {
+  for (const sec of ['selvage', 'windfall', 'core', 'acres', 'middle']) {
     const IN = SEC.systems.filter(s => s.sec === sec); if (!IN.length) continue;
-    const [near, door] = (sec === 'core' ? [{ id: 'wick' }] : OUT).flatMap(a => IN.map(b => [a.id, b.id])).sort((p, q) => dist(...p) - dist(...q))[0];
-    GATE[sec] = door; GATE['back' + sec] = near; LANES[sec === 'core' ? 'cluster' : 'outer'].push([near, door]); LANES[sec] = [[near, door]];
+    const [near, door] = (sec === 'core' ? [{ id: 'wick' }] : sec === 'middle' ? [{ id: 'sallow' }] : OUT).flatMap(a => IN.map(b => [a.id, b.id])).sort((p, q) => dist(...p) - dist(...q))[0];
+    GATE[sec] = door; GATE['back' + sec] = near; LANES[sec === 'core' || sec === 'middle' ? 'cluster' : 'outer'].push([near, door]); LANES[sec] = [[near, door]];
     const inn = [door], rest = IN.map(s => s.id).filter(k => k !== door);
     while (rest.length) { let b = null; for (const p of inn) for (const q of rest) if (!b || dist(p, q) < b[2]) b = [p, q, dist(p, q)]; LANES[sec].push([b[0], b[1]]); inn.push(b[1]); rest.splice(rest.indexOf(b[1]), 1); }
   }
