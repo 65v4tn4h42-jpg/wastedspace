@@ -5,8 +5,9 @@
    game.js makes one of these as `snd` and hands it to every module, but most of it works by itself:
      - every card that opens is read. Where the captain went, what happens in the text, how a try ended, a call, a hologram
      - twice a second it looks at the game: fuel, fire, air, repairs, power, and what is around the captain
-   Which words, places and towns make which sound is in cues.js. New sound: put the mp3 in art/sfx and use its name.
-   It needs a line in ONE only if REST doesn't suit it. A background needs one in BED. */
+   Which words, places and towns make which sound is in cues.js. The files in art/sfx are packs of many sounds, and sfx.js says what is
+   in them (the Claude version may hold only 512 files). New sound: put the mp3 in art-source/sfx/cut, add its name to groups.py there,
+   run pack.py, and use the name. It needs a line in ONE only if REST doesn't suit it. A background needs one in BED. */
 window.RimSound = api => {
   const AC = window.AudioContext || window.webkitAudioContext, DIR = 'art/sfx/', KEY = 'rimward-sound', now = () => performance.now(), rnd = (a, b) => a + Math.random() * (b - a), $ = id => document.getElementById(id);
   const IPHONE = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), C = window.RimCues, words = s => (s || '').trim().split(/\s+/).filter(Boolean), any1 = l => l[Math.floor(Math.random() * l.length)];
@@ -16,7 +17,8 @@ window.RimSound = api => {
     burn: [.65, 1], cut: [.55, 1], jump: [.7, 2], land: [.7, 2], lift: [.65, 2], clank: [.6, 2], steam: [.6, 2], horn: [.6, 5], tin: [.6, 2], bird: [.7, 2], bird2: [.7, 2],
     zoom: [.5, .3], holo: [.5, 1], holx: [.45, 1], pick: [.6, .5], hang: [.6, .5], good: [.5, 1], bad: [.5, 1], gravel: [.5, 1], steps: [.5, 1], snow: [.5, 1],
   }, REST = [.6, 1.5], one = k => ONE[k] || REST; // the second set was brought to the right loudness when it was cut
-  const HAND = ['click', 'switch', 'scan', 'msg', 'ring2', 'static', 'warn', 'coins', 'crate', 'burn', 'cut', 'jump', 'land', 'lift', 'zoom', 'holo', 'holx', 'pick', 'hang', 'good', 'bad', 'gravel', 'steps', 'hatch']; // always at hand. The others are fetched when they are needed
+  const AT = {}, SFX = window.RimSfx; for (const p in SFX) { let at = 0; for (const x of words(SFX[p][1])) { const [n, size] = x.split(':'); AT[n] = [p, at, +size]; at += +size; } } // where each sound is: pack, first byte, bytes
+  const HAND = Object.keys(AT).filter(k => AT[k][0] === 'hand'), LATER = ['ship', 'crew', 'danger', 'street', 'people', 'animals', 'strange']; // the first pack is always at hand. The others come when they are needed, or one by one while nothing else happens
   // Backgrounds that repeat: volume, length in seconds, how slowly they come in. The file holds PAD seconds more on both sides, so that no phone leaves a gap at the join.
   const BED = {
     idle: [.5, 18, .9], run: [.6, 10.5, .7], wind: [.45, 13, 1.3], harbor: [.55, 13, 1.3], fields: [.62, 13, 1.3], works: [.62, 13, 1.3], city: [.6, 12.1, 1.3], hall: [.6, 13, 1], tavern: [.6, 10.5, .7], indoor: [.6, 13, .8], frost: [.6, 11.5, 1.3], jungle: [.6, 13, 1.3],
@@ -32,7 +34,7 @@ window.RimSound = api => {
   function build() {
     ctx = new AC(); out = ctx.createGain(); stuck = false; for (const k in beds) delete beds[k];
     const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .2; out.connect(lim); lim.connect(ctx.destination); // several loud sounds at once must not crackle
-    HAND.forEach(get); if (!timer) timer = setInterval(safe(level), 500);
+    HAND.forEach(get); if (!timer) { timer = setInterval(safe(level), 500); setTimeout(fill, 5000); }
   }
   function wake(e) { // from every tap and key
     touched = now(); if (!on || !AC || (e && e.target instanceof Element && e.target.closest('#sndBtn'))) return; // its own button decides for itself
@@ -40,14 +42,18 @@ window.RimSound = api => {
     if (!ctx) build(); if (ctx.state !== 'running') { woke = now(); ctx.resume().catch(() => {}); }
     const c = ctx, t = c.currentTime; clearTimeout(check); check = setTimeout(() => { if (c !== ctx || !on || document.hidden) return; stuck = c.state !== 'running' || c.currentTime === t; if (!stuck) fails = 0; }, 800); // a clock that stands still makes no sound: the next tap builds a new one
   }
-  const grab = k => raw[k] = raw[k] || fetch(DIR + k + '.mp3').then(r => { if (!r.ok) throw new Error(k + ' ' + r.status); return r.arrayBuffer(); }).catch(e => { delete raw[k]; throw e; });
+  const pack = p => raw[p] = raw[p] || fetch(DIR + SFX[p][0] + '.mp3').then(r => { if (!r.ok) throw new Error(p + ' ' + r.status); return r.arrayBuffer(); }).then(a => {
+    const b = new Uint8Array(a); let i = 0; while (b[i] === 73 && b[i + 1] === 68 && b[i + 2] === 51) i += 10 + (b[i + 6] << 21 | b[i + 7] << 14 | b[i + 8] << 7 | b[i + 9]); return [a, i]; // a tag in front of the sounds is skipped
+  }).catch(e => { delete raw[p]; throw e; });
+  const grab = k => AT[k] ? pack(AT[k][0]).then(([a, i]) => a.slice(i + AT[k][1], i + AT[k][1] + AT[k][2])) : Promise.reject(new Error('no sound ' + k));
+  function fill() { const n = navigator.connection, p = !(n && (n.saveData || /2g/.test(n.effectiveType))) && LATER.shift(); if (p) pack(p).catch(() => {}).then(() => setTimeout(fill, 3000)); } // not on a slow or expensive connection
   function get(k) { // download and unpack, once. Gives the sound, or null
     if (buf[k]) return Promise.resolve(buf[k]); if (busy[k]) return busy[k]; if (!ctx || miss[k] > 3) return Promise.resolve(null); const c = ctx;
-    return busy[k] = grab(k).then(a => new Promise((ok, no) => { const p = c.decodeAudioData(a.slice(0), ok, no); if (p) p.then(ok, no); })).then(b => { b.lead = BED[k] ? 0 : lead(b); used[k] = now(); buf[k] = b; tidy(); return b; }).catch(() => { miss[k] = (miss[k] || 0) + 1; return null; }).then(b => { delete busy[k]; return b; });
+    return busy[k] = grab(k).then(a => new Promise((ok, no) => { const p = c.decodeAudioData(a, ok, no); if (p) p.then(ok, no); })).then(b => { b.lead = BED[k] ? 0 : lead(b); used[k] = now(); buf[k] = b; tidy(); return b; }).catch(() => { miss[k] = (miss[k] || 0) + 1; return null; }).then(b => { delete busy[k]; return b; });
   }
   function lead(b) { // an mp3 starts with a moment of silence. Skip it, so that a click is heard on the tap
     const d = b.getChannelData(0), n = Math.min(d.length, b.sampleRate * .07); let top = 0; for (let i = 0; i < d.length; i += 7) top = Math.max(top, Math.abs(d[i])); for (let i = 0; i < n; i++) if (Math.abs(d[i]) > top * .03) return Math.max(0, i / b.sampleRate - .002); return 0; }
-  function tidy() { // what hasn't been heard for longest goes first. The small packed file stays, so it is back in a moment
+  function tidy() { // what hasn't been heard for longest goes first. Its pack stays, so it is back in a moment
     const size = b => b.length * b.numberOfChannels * 4, l = Object.keys(buf).filter(k => !HAND.includes(k) && !beds[k]).sort((x, y) => used[x] - used[y]); let all = Object.values(buf).reduce((n, b) => n + size(b), 0);
     while (all > MEM && l.length > 1) { const k = l.shift(); all -= size(buf[k]); delete buf[k]; }
   }
@@ -182,7 +188,7 @@ window.RimSound = api => {
   addEventListener('lw', e => { // the films are silent pictures, and get their sound here. Everything else goes quiet under them
     const d = e.detail || {}; if (film) film.to.forEach(clearTimeout); film = null; if (d.on) { const l = C.FILM[d.name] || [], b = l.filter(x => BED[x[1]]); film = { to: l.filter(x => !BED[x[1]]).map(([t, k, v]) => after(t, k, { vol: v, more: 1, vary: 0 })), beds: b.length ? Object.fromEntries(b.map(x => [x[1], x[2]])) : null }; } level();
   });
-  setTimeout(() => { if (on && AC) for (const k of HAND) grab(k).catch(() => {}); }, 2500); // after the pictures, so that the first tap finds them here
+  setTimeout(() => { if (on && AC) for (const p of ['hand', 'ship']) pack(p).catch(() => {}); }, 2500); // after the pictures, so that the first tap finds them here
 
   const me = {
     start: wake, level, isOn: () => on, button,
@@ -194,7 +200,7 @@ window.RimSound = api => {
     cargo(n) { const d = n - held, s = api.S; held = n; if (whose !== s) { whose = s; return; } if (Math.abs(d) >= .25 && (d > 0 || s.phase === 'planet')) play('crate', { vary: .14, wait: .12 }); }, // refresh() says what is aboard. Out there, what gets less was eaten
     burn(go) { const f = api.S && api.S.flight; if (go) { push = f ? 0 : now() + 3000; play(f && f.jump && !f.h && !f.acc ? 'jump' : 'burn'); } else { push = 0; if (beds.run && beds.run.v) play('cut'); } level(); },
     land(ship) { play('land', ship ? { vary: 0 } : { from: 2.1, vol: .6 }); after(ship ? 5 : 2.6, 'airlock', { vol: .7 }); }, lift() { play('lift'); }, // the thump comes 3.4 seconds in, when the ship touches the ground. Where no ship is drawn, only the end is heard
-    tell, get now() { return { on, state: ctx && ctx.state, beds: Object.fromEntries(Object.entries(beds).map(([k, b]) => [k, b.v])), have: Object.keys(buf), bytes: Object.values(buf).reduce((n, b) => n + b.length * b.numberOfChannels * 4, 0), last: { ...last }, miss: { ...miss }, log: [...log], inside: inside && inside[2], around: api.S && around(), want: want(), line, lit, stuck, fails, ctx, out }; }, // for the tests
+    tell, get now() { return { on, state: ctx && ctx.state, beds: Object.fromEntries(Object.entries(beds).map(([k, b]) => [k, b.v])), have: Object.keys(buf), packs: Object.keys(raw), names: Object.keys(AT), bytes: Object.values(buf).reduce((n, b) => n + b.length * b.numberOfChannels * 4, 0), last: { ...last }, miss: { ...miss }, log: [...log], inside: inside && inside[2], around: api.S && around(), want: want(), line, lit, stuck, fails, ctx, out }; }, // for the tests
   };
   for (const k of Object.keys(me)) { const f = k !== 'now' && me[k]; if (typeof f === 'function') me[k] = safe(f); }
   return me;
