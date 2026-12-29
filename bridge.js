@@ -45,8 +45,10 @@ window.RimBridge = api => {
   }
   const SEAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 1.500 21 6.700v10.600L12 22.500 3 17.300V6.700z"/><circle cx="12" cy="12" r="4.200"/><path d="M12 1.500v6.300M21 17.300l-5.400-3.200M3 17.300l5.400-3.200"/></svg>';
   let at = 0;
+  const sided = () => { const F = api.sides && api.sides(); return F && F.on() ? F : null; };
   function core() {
-    const el = $('#core'); if (!el) return; const s = S(), r = risk(), off = dead();
+    const el = $('#core'); if (!el) return; const s = S(), r = risk(), off = dead(), F = sided();
+    if (F) { const p = F.plate(); el.className = 'sides' + (off ? ' off' : ''); el.style.setProperty('--c', p.col); el.setAttribute('aria-label', `Who holds what. You: ${p.who}. ${p.line[0]}`); el.innerHTML = `<span class="cast">Who holds what<i>-</i>${off ? '<b>Off air</b>' : '<b class="lv">Live</b>'}</span><span class="ch"><b>You</b><em>${p.who}</em></span>${p.bar}<span class="cl ${p.line[1] || ''}">${p.line[0]}</span>`; return; } el.style.removeProperty('--c');
     el.className = off ? 'off' : r.cls; el.classList.toggle('sel', !!(s.detail && s.detail.type === 'core'));
     el.setAttribute('aria-label', off ? `Core registry: no signal, ${off}` : `Core registry. ${r.word}. Legal risk ${r.f} of 100${r.b ? `, ${r.f + r.b} if they board` : ''}`);
     const l = lines(), x = l[at % l.length];
@@ -55,7 +57,7 @@ window.RimBridge = api => {
       <span class="cm"><span class="cb"><i style="width:${off ? 0 : r.f}%"></i><u style="width:${off ? 0 : r.b}%"></u></span><b>${off ? '--' : r.f}</b></span>
       <span class="cl ${!off && x[1] || ''}">${off ? (s.dark ? `Last heard day ${api.day(idl().off)}, ${api.hh(idl().off)}` : off) : x[0]}</span>`;
   }
-  setInterval(() => { if (document.hidden || !S() || api.view() !== 'bridge' || dead()) return; at++; const el = $('#core .cl'), l = lines(), x = l[at % l.length]; if (el) { el.className = 'cl ' + (x[1] || ''); el.textContent = x[0]; } }, 5200);
+  setInterval(() => { if (document.hidden || !S() || api.view() !== 'bridge' || dead()) return; at++; const el = $('#core .cl'), F = sided(), l = F ? [F.plate().line] : lines(), x = l[at % l.length]; if (el) { el.className = 'cl ' + (x[1] || ''); el.textContent = x[0]; } }, 5200);
   function coreDetail() {
     const { sec, row, A } = api, r = risk(), off = dead(), li = l => l.map(x => row('+' + x.n, x.t)).join('');
     return (api.expose && api.expose() ? api.law().page() + api.expose().page() : '') + sec('Core registry') + row('Ship', reg()) + row('File', S().shipDesig.replace('hauler', MYSHIP.as || MYSHIP.kind.toLowerCase())) + row('Risk', `<span class="${r.cls === 'r' ? 'bad' : r.cls === 'a' ? 'warn' : ''}">${r.f} of 100, ${r.word.toLowerCase()}</span>`) + row('ID', S().dark ? '<span class="bad">Off</span>' : 'Transmitting') +
@@ -185,6 +187,6 @@ window.RimBridge = api => {
   function wire() { $('#comLamp').onclick = commPress; $('#warnLamp').onclick = warnPress; // the ID reader: a finger on the glass, like Burn and the star map
     const id = $('#idSw'); id.innerHTML = `<span class="glass">${api.print}<i></i></span>`;
     id.onclick = () => { if (id.classList.contains('read')) return; api.snd.scan(); id.classList.add('read'); setTimeout(() => { id.classList.remove('read'); toggle(); }, calm ? 60 : 450); };
-    $('#core').onclick = () => { const s = S(); s.detail = s.detail && s.detail.type === 'core' ? null : { type: 'core' }; api.refresh(); }; }
+    $('#core').onclick = () => { if (sided()) return api.openTop('sides|'); const s = S(); s.detail = s.detail && s.detail.type === 'core' ? null : { type: 'core' }; api.refresh(); }; }
   return { risk, reg, papers, coreDetail, wave, plan, seen, toggle, held, inside, comm, quiet, call, lamps, trouble, want, wants, sign, tap, overdue, holo, sync, render, wire, events: { ic: id => { const w = ic()[id]; if (w) { delete ic()[id]; api.hear(w.k); } } } };
 };

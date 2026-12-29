@@ -6,3 +6,16 @@
 .gripbar.law i{background:linear-gradient(90deg,rgba(255,198,90,.3),rgba(255,198,90,.7))}
 .mapPanel .free{color:#8ef59a}
 .gline{display:flex;gap:12px;align-items:baseline;padding:2px 0!important;margin:0!important}.gline b{flex:0 0 36px;text-align:right;color:#8ef59a;font-weight:600}.gline.up b{color:#ff8a6a}
+/* who holds what (factions.js): each side has one colour, everywhere */
+.sddot{all:unset;display:inline-block;flex:none;width:.62em;height:.62em;margin-right:.45em;border-radius:50%;background:var(--c);box-shadow:0 0 .5em var(--c);vertical-align:.04em}
+.star .wl i.sddot,.wl i.sddot,#pkPins .wl i.sddot{all:unset;display:inline-block;width:8px;height:8px;margin:0 6px 0 0;border-radius:50%;background:var(--c);box-shadow:0 0 5px var(--c);vertical-align:1px}
+.sdbar{display:flex!important;gap:2px;height:14px;margin:8px 0 10px;border-radius:3px;overflow:hidden}.sdbar i{all:unset;display:block;min-width:4px;background:var(--c);opacity:.9}.sdbar i.no{background:rgba(150,170,180,.22)}
+.sdlist{display:grid;gap:5px;margin:12px 0 4px}.sdlist>span{display:grid;gap:0;padding:3px 12px 4px;border-left:5px solid var(--c);background:rgba(255,255,255,.05);border-radius:0 4px 4px 0}.sdlist b{display:flex;justify-content:space-between;gap:12px;color:var(--c);font-weight:600}.sdlist b i{font-style:normal;color:#fff}.sdlist small{display:block;font-size:.8em;opacity:.85;line-height:1.25}
+.tpx.wide .tpt.sdt{grid-template-columns:1fr}.sdlog p{margin:4px 0!important}.sdlog small{opacity:.65}.sdlog b{display:inline-block;width:1.1em}.sdlog .free{color:#8ef59a}
+.sdscale{position:relative;display:block;height:12px;margin:10px 0 16px;border-radius:6px;background:linear-gradient(90deg,#ff7566,#6b5a52 42%,#5b6a70 50%,#526b58 58%,#7ee08c)}.sdscale i{position:absolute;top:-5px;width:6px;height:22px;margin-left:-3px;border-radius:3px;background:#fff;box-shadow:0 0 8px #000}
+.sdline{margin:4px 0 8px!important}.sdline .ev{display:inline;padding:0}
+.sdkey{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 6px}.hint p+.sdkey{margin:8px 0 0}.sdkey span{white-space:nowrap}
+.tpr .tpw .us{color:#8fe6ff}.tpr>.sddot{width:20px;height:20px;margin:0}
+.sdname{margin-top:12px}.sdlog+h4{margin-top:18px}
+.pk .sdt .tpr{grid-template-columns:auto minmax(0,1fr)}.pk .sdt .tpw{grid-column:2;display:flex;flex-wrap:wrap;justify-content:flex-start;gap:0 14px;margin-top:3px}
+#core.sides .ch{gap:12px}#core.sides .ch b{font-size:18px}#core.sides .ch em{margin-left:0;font-size:22px}#core.sides .sdbar{align-items:stretch;height:17px;margin:0 74px 0 0}#core.sides .cl.w{color:#ffc65a}

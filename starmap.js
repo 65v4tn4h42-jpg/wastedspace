@@ -164,7 +164,7 @@
     // John, 2026-12-28: under each star, the planets people live on and one dot for each settlement. The number is the one the planet's own page shows.
     // Worlds in Wick and Sallow can't be landed on: their pages give no number, except Tinder's, so the others have no dots.
     const HOMES = { wick: [['Harrow', 0], ['Tinder', 2], ['Moss', 0], ['Lark', 0]], sallow: [['Lowmoor', 0], ['Fallow', 0], ['Reed', 0]] };
-    const homes = id => { const l = HOMES[id] || g.settled(id); return l.length ? `<small class="wl ${l.length > 4 ? 'two' : ''}">${l.map(([t, k]) => `<span>${t}${k ? `<i aria-label="${k} settlement${k > 1 ? 's' : ''}">${'<u></u>'.repeat(k)}</i>` : ''}</span>`).join('')}</small>` : ''; };
+    const homes = id => { const l = HOMES[id] || g.settled(id); return l.length ? `<small class="wl ${l.length > 4 ? 'two' : ''}">${l.map(([t, k, w]) => `<span>${w && g.sides && g.sides() && g.sides().mark(w) ? `<i class="sddot" style="--c:${g.sides().mark(w).col}"></i>` : ''}${t}${k ? `<i aria-label="${k} settlement${k > 1 ? 's' : ''}">${'<u></u>'.repeat(k)}</i>` : ''}</span>`).join('')}</small>` : ''; };
     const rowTime = a => a.here ? 'You are here' : `${a.days} d<em>${lyT(a.ly)} ly</em>`;
     function render(level) {
       const box = $('#mapPins'), n = cur, sel = g.sel;
@@ -185,13 +185,13 @@
     const touch = () => { if (cur) cur.dirty = true; };
     function panel(level, sel) {
       const el = $('#mapPanel'), p = pins(level).find(q => q.id === sel);
-      if (!p) { el.className = 'mapPanel hint chartHint'; el.innerHTML = '<p>Drag to turn the chart. Pinch or scroll to zoom.</p>'; return; }
+      if (!p) { el.className = 'mapPanel hint chartHint'; el.innerHTML = `${g.sides && g.sides() ? g.sides().key() : ''}<p>Drag to turn the chart. Pinch or scroll to zoom.</p>`; return; }
       const a = away(p.id), M = MAPS[p.go], worlds = M ? M.pins.filter(b => b.world) : [], gen = M && M.gen, fuel = !a.here && worlds.length && !g.S.flight ? g.jumpFuel(worlds[0].id) : null, P = fuel ? g.pace(fuel - 3) : null, days = P ? +(a.days * P.k).toFixed(1) : a.days, main = P && (P.main < .5 ? 0 : Math.round(P.main) + 3), q = cur && project(cur.c, at(p.id));
       el.className = 'mapPanel small chartPanel';
       el.innerHTML = `<h3>${p.t}</h3><p class="sub">${M ? `${M.star[1]} · ${M.pins.length} worlds` : p.s}</p>
         ${a.here ? '<p class="hereline">You are here</p>' : `<div class="leg"><div><b>${days}</b> day${days > 1 ? 's' : ''}<small>${lyT(a.ly)} light-years</small></div>${fuel ? `<div class="${main > g.S.fuel ? 'warn' : ''}"><b>${main || Math.ceil(P.res)}</b> m³ ${main ? 'fuel' : 'reserve'}<small>${main && P.res ? `and ${Math.ceil(P.res)} m³ of reserve` : `${Math.round(main ? g.S.fuel : g.S.inv.res)} m³ in the tank`}</small></div>` : ''}</div>`}
         ${p.info ? `<p>${p.info}</p>` : !worlds.length && M ? `<p>${M.star[2]}</p>` : ''}
-        ${gen ? `<ul class="wlist">${worlds.map(w => `<li><button data-w="${w.id}">${g.planetImg(w.art)}<span>${w.t}<small>${g.known(w.id)}</small></span>${rich(w.id)}</button></li>`).join('')}</ul>` : ''}
+        ${gen ? `<ul class="wlist">${worlds.map(w => `<li><button data-w="${w.id}">${g.planetImg(w.art)}<span>${g.sides && g.sides() && g.sides().mark(w.id) ? `<i class="sddot" style="--c:${g.sides().mark(w.id).col}"></i>` : ''}${w.t}<small>${g.sides && g.sides() && g.sides().mark(w.id) ? g.sides().mark(w.id).n : g.known(w.id)}</small></span>${rich(w.id)}</button></li>`).join('')}</ul>` : ''}
         ${p.go ? `<div class="mbtns"><button class="go" data-open>Open the system ▸</button></div>` : ''}`;
       if (q && q.x < 640 && q.y > el.offsetTop - 60) el.classList.add('east'); // never cover the star you picked
       el.querySelector('[data-open]')?.addEventListener('click', () => open(p));
