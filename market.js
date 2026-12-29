@@ -17,6 +17,7 @@
     power: { n: 'Heat, light and power', c: '#ffe45c', p: 'M18 3L7 18h8l-2 11 12-16h-8z' },
     tool:  { n: 'Tools and instruments', c: '#ff9a5c', p: 'M16 9.500a6.500 6.500 0 1 0 .1 0zM16 3v5M16 24v5M3 16h5M24 16h5M6.800 6.800l3.600 3.600M21.600 21.600l3.600 3.600M25.200 6.800l-3.600 3.600M10.400 21.600l-3.600 3.600' },
     med:   { n: 'Medicine', c: '#ff8f9c', p: 'M12 5h8v7h7v8h-7v7h-8v-7H5v-8h7z' },
+    treat: { n: 'Earth delicacy', c: '#ff6b7e', p: 'M16 28.500C10 25 5.500 19.500 6 14.500c.4-3 4-4.500 10-2.500 6-2 9.600-.5 10 2.500.5 5-4 10.500-10 14zM16 12c-1-3-4-5-8-4 2 3 5 4 8 4zM16 12c1-3 4-5 8-4-2 3-5 4-8 4zM16 12V5M12 17.500v1M20 17.500v1M16 21v1' },
     arms:  { n: 'Weapons', c: '#ff6a4a', p: 'M16 8a8 8 0 1 0 .1 0zM16 3v8M16 21v8M3 16h8M21 16h8' },
   });
   KIND.gem.n = 'Crystal and mineral'; KIND.tar.n = 'Oil and fuel';
@@ -34,6 +35,7 @@
   put('gem', 'clockstone bitterspar echostone tallystone crystal pearl');
   put('tar', 'calmoil gas oil slickwax');
   put('arms', 'arms');
+  put('cloth', 'cloudsilk queueknit'); put('food', 'blackearth rustpotato nightprawn'); put('gem', 'moondust'); put('tar', 'lakegas'); put('tool', 'corewax schoolbook goodrubbish'); // the Core Sector (core.js)
 
   const bare = k => k.slice(0, 2) === 'g-' ? k.slice(2) : k; // 'g-grain' (holds.js) or 'grain'
   const kind = k => { const g = bare(k); return B.GOODS[g] ? B.GOODS[g][1] : CLASS[g] || ''; };

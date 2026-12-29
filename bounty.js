@@ -102,12 +102,16 @@
   // A strike: for ten days, one ordinary world finds something and buys like a rich one.
   const STRIKE = [n => `Their best year for ${n} in living memory`, n => `The Core doubled its order for ${n}`, n => `A buyer from the inner worlds wants every crate of ${n} they have`, n => `They have a way to make ${n} in half the time`];
 
+  // Earth and its delicacies (core.js). Its four towns sell different things (R.at), and only so much of each in a week: the seventh entry of a good.
+  if (root.RimCore) { Object.assign(GOODS, root.RimCore.GOODS); Object.assign(RICH, root.RimCore.RICH); }
+  const goodsAt = (id, w) => !RICH[w] ? [] : RICH[w].at ? RICH[w].at[id] || [] : RICH[w].goods; // what one town of a rich world sells
+
   const worldName = w => SEC.worlds[w] ? SEC.worlds[w].name : 'Brannock', starName = w => SEC.worlds[w] ? ECO.starOf(w) : 'Calder';
   const FROM = {};
-  for (const [w, R] of Object.entries(RICH)) R.goods.forEach(g => { FROM[g] = w; });
-  for (const [g, d] of Object.entries(GOODS)) { G.GOODS[g] = [d[0], d[2]]; ECO.HOW[g] = d[3]; ECO.WHERE[g] = FROM[g]; }
-  const oldMade = ECO.whereMade; ECO.whereMade = g => FROM[g] ? `${worldName(FROM[g])}, ${starName(FROM[g])}` : oldMade(g);
-  const lean = Object.keys(SEC.worlds).filter(w => !RICH[w] && !/^g[23]\d/.test(w)).sort();
+  for (const [w, R] of Object.entries(RICH)) [...R.goods, ...(R.more || [])].forEach(g => { FROM[g] = w; });
+  for (const [g, d] of Object.entries(GOODS)) { G.GOODS[g] = [d[0], d[2]]; Object.defineProperty(ECO.HOW, g, { enumerable: true, configurable: true, get: () => GOODS[g][3] }); if (FROM[g]) ECO.WHERE[g] = FROM[g]; }
+  const oldMade = ECO.whereMade; ECO.whereMade = g => FROM[g] ? `${worldName(FROM[g])}, ${starName(FROM[g]).replace(/^The /, 'the ')}` : oldMade(g);
+  const lean = Object.keys(SEC.worlds).filter(w => !RICH[w] && !/^g[234]\d/.test(w)).sort();
   const strikeAt = t => { const n = Math.floor(t / 240), r = G.rng(G.hash('strike' + n)), w = lean[Math.floor(r() * lean.length)]; return { n, w, txt: STRIKE[Math.floor(r() * STRIKE.length)](G.GOODS[ECO.sig(w)][0]), end: (n + 1) * 240 }; };
   const buyersOf = g => Object.entries(GOODS[g][5]);
   // what each world pays for the rich goods. Fixed per town, like the other prices.
@@ -126,35 +130,41 @@
     const doses = () => (S().doses || []).filter(x => x.end > S().t && GOODS[x.g]).map(x => ab(x.g).buff);
     const pet = () => { const p = S().pet; return p && GOODS[p] ? GOODS[p][4] : {}; };
     const drop = (g, n) => { S().hold[g] -= n; if (S().hold[g] <= 0) delete S().hold[g]; };
+    // Some goods are really rare: a town has only so many loads of them for you in a week
+    const week = g => GOODS[g][6] || 0, left = g => { const q = (S().week || {})[g]; return week(g) ? Math.max(0, week(g) - (q && S().t - q.t < 168 ? q.n : 0)) : 99; };
+    const took = (g, k) => { if (!week(g)) return; const w = S().week || (S().week = {}), q = w[g]; if (q && S().t - q.t < 168) q.n += k; else w[g] = { t: S().t, n: k }; };
+    const spare = g => { if (!week(g)) return ''; const n = left(g), d = Math.max(1, Math.ceil((168 - (S().t - ((S().week || {})[g] || { t: S().t }).t)) / 24)); return n ? `They can spare ${M3(n)} m³ this week.` : `They have no more to spare. Ask again in ${d} day${d > 1 ? 's' : ''}.`; };
     const omenOn = () => a.deep() >= 2 && a.reach() >= 3;
     const strike = () => strikeAt(S().t), hot = w => S().t >= 17 * 24 && strike().w === w;
     const effect = g => { const e = ab(g), PN = a.PARTS, o = [];
       if (e.fuel) o.push(`+${e.fuel} m³ fuel`); if (e.part) o.push(`${PN[e.part[0]].name.toLowerCase()} +${e.part[1]}`); if (e.crates) o.push(`+${e.crates} spares`); if (e.air) o.push('clean air');
       if (e.buff) o.push(`${e.buff.sk ? Object.entries(e.buff.sk).map(([k, v]) => `${k} +${v}`).join(', ') : 'setbacks hurt half as much'} for ${e.buff.d} days${e.buff.after ? ', then everyone gets tired' : ''}`);
       if (e.all) o.push('crew happier'); if (e.pet) o.push(e.sk ? `${a.CREW[e.sk[0]].name} +1 ${Object.keys(e.sk[1]).join(', ')}` : e.wear ? 'parts wear a third slower' : e.calm ? 'bad moods hit a third softer' : e.find ? `+${e.find}% on every search` : e.haul ? '+10 m³ from every outing' : 'the crew cheers up daily');
-      if (kind(g) === 'hoof') o.push('fresh food aboard, crew happier daily'); return o.join(', '); };
+      if (e.sick) o.push('cures scurvy'); if (kind(g) === 'hoof') o.push(g === 'dairycow' ? 'fresh milk every day' : 'fresh food aboard, crew happier daily'); return o.join(', '); };
     const use = (g, then) => { const e = ab(g); drop(g, 1);
       if (e.fuel) a.fuel(e.fuel); if (e.part) a.part(...e.part); if (e.crates) { S().crates += e.crates; a.note(`+${e.crates} spares`, 'p'); } if (e.air) { S().o2 = 100; a.note('Air 100%', 'p'); }
       if (e.buff) { S().doses = (S().doses || []).filter(x => x.g !== g).concat({ g, end: S().t + e.buff.d * 24 }); a.note(effect(g), 'p'); }
       for (const i of ['S', 'I', 'J', 'T']) { const v = Math.max(e.all || 0, e[i] || 0); if (v) a.mood(i, v); }
-      a.outcome({ txt: `${e.use}. <em>Ten cubic meters of ${GOODS[g][0]}, well spent.</em>`, then }); };
+      if (e.sick && S().galley) S().galley.dull = 0;
+      const own = root.RimCore && root.RimCore.taste && root.RimCore.taste(g); // the first time that anybody aboard tastes something from Earth
+      a.outcome({ txt: `${e.use}. <em>Ten cubic meters of ${GOODS[g][0]}, well spent.</em>`, ...own, then }); };
     const adopt = (g, then) => { const old = S().pet; drop(g, 1); if (old) S().hold[old] = (S().hold[old] || 0) + 1; S().pet = g; a.travel(`A ${GOODS[g][0].replace(/s$/, '')} joined the crew`); a.note(effect(g), 'p');
-      a.outcome({ txt: `${GOODS[g][4].pet}.${old ? ` The ${GOODS[old][0]} goes back in the hold.` : ''}`, then }); };
+      a.outcome({ txt: `${GOODS[g][4].pet}.${old ? ` The ${GOODS[old][0].replace(/s$/, '')} goes back in the hold.` : ''}`, then }); };
     // one good, on one card: what it is, what it does for you, who wants it, and the button that matters
     function goodCard(g, o) {
       const id = S().place, n = held(g), price = o.shop ? askAt(id, g) : 0, bulk = Math.round(price * 3 * .92 / 5) * 5, room = k => a.cargoT() + k <= CAP, e = ab(g), again = () => goodCard(g, o), opts = [];
-      const buy = (k, c) => () => { a.money(-c); S().hold[g] = (S().hold[g] || 0) + k; a.sync(); again(); };
-      if (o.shop) opts.push({ t: 'Buy one load', sub: n ? `You hold ${M3(n)} m³` : '', vol: 1, icon: 'b_' + kind(g), cost: `${price} cr`, dis: S().credits < price || !room(1), fn: buy(1, price) }, { t: 'Buy three loads', sub: room(3) ? 'Cheaper by the load' : 'Not enough room', vol: 3, icon: 'b_' + kind(g), cost: `${bulk} cr`, dis: S().credits < bulk || !room(3), fn: buy(3, bulk) });
+      const buy = (k, c) => () => { a.money(-c); S().hold[g] = (S().hold[g] || 0) + k; took(g, k); a.sync(); again(); }, lack = k => left(g) < k;
+      if (o.shop) opts.push({ t: 'Buy one load', sub: n ? `You hold ${M3(n)} m³` : '', vol: 1, icon: 'b_' + kind(g), cost: `${price} cr`, dis: S().credits < price || !room(1) || lack(1), fn: buy(1, price) }, { t: 'Buy three loads', sub: lack(3) ? 'They can\'t spare that much' : room(3) ? 'Cheaper by the load' : 'Not enough room', vol: 3, icon: 'b_' + kind(g), cost: `${bulk} cr`, dis: S().credits < bulk || !room(3) || lack(3), fn: buy(3, bulk) });
       if (n && e.use) opts.push({ t: e.use, sub: `−10 m³ · ${effect(g)}`, icon: 'b_' + kind(g), fn: () => use(g, o.back) });
       if (n && e.pet) opts.push({ t: S().pet ? 'Swap it for the one aboard' : 'Keep it with the crew', sub: `Takes no hold space · ${effect(g)}`, icon: 'b_paw', fn: () => adopt(g, o.back) });
       opts.push({ t: 'Back', fn: o.back });
-      a.card({ close: true, html: `${a.market().title(g, GOODS[g][0])}<p class="q">${GOODS[g][3]}</p>${effect(g) ? `<p class="sline">Use it aboard: ${effect(g)}</p>` : ''}${price ? `<p class="sline">It costs ${price / 10} cr a m³ here.</p>` : ''}<h5 class="mkc">What towns pay for a m³</h5>${a.market().table('g-' + g)}`, opts });
+      a.card({ close: true, html: `${a.market().title(g, GOODS[g][0])}<p class="q">${GOODS[g][3]}</p>${effect(g) ? `<p class="sline">Use it aboard: ${effect(g)}</p>` : ''}${price ? `<p class="sline">It costs ${price / 10} cr a m³ here. ${spare(g)}</p>` : ''}<h5 class="mkc">What towns pay for a m³</h5>${a.market().table('g-' + g)}`, opts });
     }
     // what a rich world sells at its markets, and whether there is anything new to go out for
-    const wares = (id, w, back) => RICH[w].goods.map(g => ({ t: cap(GOODS[g][0]), sub: (held(g) ? `You hold ${M3(held(g))} m³` : '') + a.market().buyLine('g-' + g, askAt(id, g)), vol: 1, icon: 'b_' + kind(g), cost: `${askAt(id, g)} cr`, fn: () => goodCard(g, { shop: 1, back }) }));
+    const wares = (id, w, back) => goodsAt(id, w).map(g => ({ t: cap(GOODS[g][0]), sub: (held(g) ? `You hold ${M3(held(g))} m³` : '') + a.market().buyLine('g-' + g, askAt(id, g)), vol: 1, icon: 'b_' + kind(g), cost: `${askAt(id, g)} cr`, fn: () => goodCard(g, { shop: 1, back }) }));
     const canGo = w => !!RICH[w].go && !(S().seen['wild_' + w] && S().t - S().seen['wild_' + w] < 8 * 24);
     function outing(id, w) {
-      const [q, who, win, lose] = RICH[w].go, R = RICH[w], h = G.hash(w + Math.floor(S().t / 24));
+      const [q, who, win, lose] = RICH[w].go, R = RICH[w].wild ? { ...RICH[w], goods: RICH[w].wild } : RICH[w], h = G.hash(w + Math.floor(S().t / 24));
       a.search({ q: omenOn() && R.omen ? `${q}<br><em>${R.omen}</em>` : q, hours: 3, finds: who.map(([i, skill, t], x) => ({ id: i, t, label: skill.toLowerCase(), vol: { t: 2 + (pet().haul || 0), upto: 1 }, odds: a.chance(34, 11, a.sk(i, skill)), 
         ok: () => { S().seen['wild_' + w] = S().t; const pool = R.goods.filter(g => kind(g) !== 'paw'), g = kind(R.goods[(h + x) % R.goods.length]) === 'paw' && !S().seen['paw_' + w] ? R.goods[(h + x) % R.goods.length] : pool[(h + x) % pool.length], n = kind(g) === 'paw' ? 1 : 2 + (pet().haul || 0), fit = Math.min(n, Math.floor(CAP - a.cargoT() + 1e-6));
           if (kind(g) === 'paw') S().seen['paw_' + w] = 1;
@@ -183,7 +193,7 @@
     }
     // the world panel on the map: one quiet row, symbol and name
     const row = w => RICH[w] ? `<p class="sub" style="display:flex;flex-wrap:wrap;gap:4px 14px;margin:10px 0 4px">${RICH[w].goods.map(g => `<span title="${KIND[kind(g)].n}" style="display:inline-flex;align-items:center;gap:6px"><span style="width:18px;height:18px">${svg(kind(g))}</span>${GOODS[g][0]}</span>`).join('')}</p>` : '';
-    return { row, wares, canGo, outing, hold, daily, goodCard, kindOf: kind, svg, effect: g => GOODS[g] ? effect(g) : '',
+    return { row, wares, left, took, spare, canGo, outing, hold, daily, goodCard, kindOf: kind, svg, effect: g => GOODS[g] ? effect(g) : '',
       payX: w => (RICH[w] && RICH[w].boom ? 1.2 : 1) * (hot(w) ? 1.5 : 1), // what a booming world adds to every price it pays
       jobX: w => (RICH[w] && RICH[w].boom) || hot(w) ? 1.4 : 1, jobSpan: w => (RICH[w] && RICH[w].boom) || hot(w) ? 48 : 96,
       why: (w, g) => GOODS[g] && GOODS[g][5][w], booming: w => !!((RICH[w] && RICH[w].boom) || hot(w)),
@@ -191,6 +201,6 @@
   }
   const icons = { b_out: '<svg viewBox="0 0 32 32" fill="none" stroke="#e8d9b0" stroke-width="2" stroke-linejoin="round"><path d="M3 26l8-14 5 8 4-6 9 12zM22 6a3 3 0 1 0 .1 0"/></svg>' };
   for (const k in KIND) icons['b_' + k] = svg(k);
-  root.RimBounty = { askAt, KIND, GOODS, RICH, svg, icons, strikeAt, buyersOf, isRich: w => !!RICH[w], boom: w => !!(RICH[w] && RICH[w].boom), line: w => RICH[w] && RICH[w].line, goodsOf: w => RICH[w] ? RICH[w].goods : [], pin: w => RICH[w] && RICH[w].pin, play };
+  root.RimBounty = { askAt, goodsAt, KIND, GOODS, RICH, svg, icons, strikeAt, buyersOf, isRich: w => !!RICH[w], boom: w => !!(RICH[w] && RICH[w].boom), line: w => RICH[w] && RICH[w].line, goodsOf: w => RICH[w] ? RICH[w].goods : [], pin: w => RICH[w] && RICH[w].pin, play };
   if (typeof module !== 'undefined') module.exports = root.RimBounty;
 })(typeof window !== 'undefined' ? window : globalThis);

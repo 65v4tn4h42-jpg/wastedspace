@@ -80,7 +80,7 @@ window.RimWords = api => {
     for (const c of (s.cond || []).filter(c => (c.w || 'reach') === w && c.k !== 'traffic').slice(0, 2)) say('c' + c.k + clean(c.txt).length, `"It's on the radio here. ${clean(c.txt)}."`, 20);
     const pal = api.pal(id); if (pal && s.crew[pal].c < 45) say('low', `"${api.CREW[pal].name} doesn't sound happy when we talk. <em>Would you sit down with ${pal === 'I' ? 'her' : 'him'} for an hour?</em>"`, 6);
     const o = ((s.board || {}).offers || []).filter(j => !j.gone && j.pay && j.from !== id && api.PLACES[j.place])[0]; if (o && here && api.kind(id) !== 'core') say('j' + o.id, `"There's work going, if you want it. ${clean(o.short)}, for ${o.pay} cr. <em>It's on the job board.</em>"`, 30);
-    const [g, why] = (api.ECO.wants(w) || [])[(s.t / 240 | 0) % Math.max(1, (api.ECO.wants(w) || []).length)] || []; if (g && why) say('w' + w + g, `"We've nearly run out of ${api.gName(g)}. We need it ${/^(for|to) /.test(why) ? why : 'because ' + ourWords(why)}. <em>If you find any, please bring it to us.</em>"`, 12);
+    const [g, why] = (api.ECO.wants(w) || [])[(s.t / 240 | 0) % Math.max(1, (api.ECO.wants(w) || []).length)] || []; if (g && why) say('w' + w + g, `"We've nearly run out of ${api.gName(g)}. We need ${/[^s]s$/.test(api.gName(g)) ? 'them' : 'it'} ${/^(for|to) /.test(why) ? why : 'because ' + ourWords(why)}. <em>If you find any, please bring ${/[^s]s$/.test(api.gName(g)) ? 'them' : 'it'} to us.</em>"`, 12);
     return out;
   }
   function deals(id) { // true prices: what is cheap where they live and dear nearby, and the other way round
@@ -106,7 +106,7 @@ window.RimWords = api => {
   function all0(id) { // everything they could say now, in the order they would say it
     const s = S(), crew = ABOARD[id] ? id : api.cook(id) ? ABOARD['m_' + id] ? 'm_' + id : 'cook' : ''; let more = []; for (const f of extra) try { more = more.concat(f(id) || []); } catch (e) {}
     if (crew) return [...(crew === id ? ours(id) : []), ...more, ...ABOARD[crew].filter(x => !x[1] || x[1]()).map((x, i) => ['a' + ABOARD[crew].indexOf(x), x[0], 0])];
-    const r = s.res[id]; if (!r) return []; const mine = list([...(WHO[id] || []), ...api.chat(id), ...(r.hand && r.k !== 'guest' ? KIND.hand : []), ...(KIND[api.kind(id)] || [])]);
+    const r = s.res[id]; if (!r) return []; const mine = window.RimCore && window.RimCore.HI[id] ? [] : list([...(WHO[id] || []), ...api.chat(id), ...(r.hand && r.k !== 'guest' ? KIND.hand : []), ...(KIND[api.kind(id)] || [])]); // people in the Core Sector have lines of their own
     // people on a ship are away from home, so they don't know what is happening there
     const useful = r.hand || id === 'father' ? [] : deals(id), out = [...(r.hand || id === 'father' ? [] : local(id)), ...more]; for (let i = 0; i < Math.max(mine.length, useful.length); i++) { if (mine[i]) out.push(mine[i]); if (useful[i]) out.push(useful[i]); } return out;
   }

@@ -109,6 +109,7 @@ const worldOf = k => PLACES[k].world || 'reach';
 // tables the handwritten worlds use, so maps, log and landing all work the same for both.
 const GEN = window.RimGen, SEC = GEN.sector, ECO = window.RimEco, BTY = window.RimBounty, GOOD = window.RimMarket; let MARKET = null, TRADE = null; // trade.js: what moves prices. market.js: classes of goods and what they fetch. // economy.js: what each world lives on. bounty.js: the rich worlds
 const GEN_ART = window.GEN_ART || { towns: {}, planets: {}, faces: {} }; // written by art-source/tools/paint.py
+const CW = window.RimCore; // the Core Sector: the Sun, Earth and four other stars, see core.js
 const isGen = w => !!(WORLDS[w] && WORLDS[w].gen);
 const sysOf = w => (WORLDS[w] && WORLDS[w].sys) || 'calder';
 const sysName = w => isGen(w) ? SEC.systems.find(s => s.id === sysOf(w)).name : 'Calder';
@@ -116,15 +117,15 @@ const gName = g => GEN.GOODS[g][0];
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const GPIN = [[420, 470], [560, 610], [350, 690], [600, 790]];
 for (const w of Object.values(SEC.worlds)) {
-  const B = GEN.BIOMES[w.biome], n = w.towns.length, open = w.towns.filter(t => SEC.places[t].kind !== 'silent');
+  const B = { ...GEN.BIOMES[w.biome], ...(w.bio || {}) }, n = w.towns.length, open = w.towns.filter(t => SEC.places[t].kind !== 'silent');
   WORLDS[w.id] = { gen: 1, sys: w.sys, name: w.name, art: 'x-' + w.id, tint: B.tint, rich: BTY.isRich(w.id), boom: BTY.boom(w.id), sub: `${B.t} · ${n === 1 ? 'one settlement' : n + ' settlements'}`,
-    chips: [...(BTY.boom(w.id) ? ['Booming'] : BTY.isRich(w.id) ? ['Rich'] : []), B.air, cap(gName(ECO.sig(w.id))), ...(w.core ? ['Core law'] : [])],
-    rows: [['Type', B.t], ['Air', B.air], ['Climate', B.clim], ['Known for', GOOD.mini(ECO.sig(w.id)) + cap(gName(ECO.sig(w.id)))], ...(BTY.isRich(w.id) ? [['Rich in', BTY.goodsOf(w.id).map(g => GOOD.mini(g) + gName(g)).join('<br>')]] : []), ['Also sells', B.makes.map(g => GOOD.mini(g) + gName(g)).join('<br>')], ['Needs', ECO.wants(w.id).map(([g, why]) => `${GOOD.mini(g)}${gName(g)}: ${why}`).join('<br>')], ['Also buys', B.wants.map(g => GOOD.mini(g) + gName(g)).join('<br>')], ['People', '~' + w.pop.toLocaleString()], ['Rule', w.core ? 'Core Republic' : 'Unaligned']],
-    about: `${BTY.line(w.id) ? BTY.line(w.id) + '</p><p>' : ''}${ECO.what(w.id)}</p><p>${ECO.life(w.id)}`,
-    towns: w.towns, pins: Object.fromEntries(w.towns.map((t, i) => [t, GPIN[i]])),
+    core: w.core && CW.is(w.id), get chips() { return [...(BTY.boom(w.id) ? ['Booming'] : BTY.isRich(w.id) ? ['Rich'] : []), B.air, cap(gName(ECO.sig(w.id))), ...(w.core && CW.lawful(w.id) ? ['Core law'] : []), ...(SOLAR && SOLAR.chip(w.id) ? [SOLAR.chip(w.id)] : [])]; },
+    get rows() { return [['Type', B.t], ['Air', B.air], ['Climate', B.clim], ['Known for', GOOD.mini(ECO.sig(w.id)) + cap(gName(ECO.sig(w.id)))], ...(BTY.isRich(w.id) ? [['Rich in', BTY.goodsOf(w.id).map(g => GOOD.mini(g) + gName(g)).join('<br>')]] : []), ['Also sells', B.makes.map(g => GOOD.mini(g) + gName(g)).join('<br>')], ['Needs', ECO.wants(w.id).map(([g, why]) => `${GOOD.mini(g)}${gName(g)}: ${why}`).join('<br>')], ['Also buys', B.wants.map(g => GOOD.mini(g) + gName(g)).join('<br>')], ['People', '~' + w.pop.toLocaleString()], ['Rule', w.core || CW.is(w.id) ? CW.rule(w.id, FALL && (FALL.st().f || {}).rule) : 'Unaligned']]; },
+    get about() { return `${BTY.line(w.id) ? BTY.line(w.id) + '</p><p>' : ''}${ECO.what(w.id)}</p><p>${ECO.life(w.id)}`; },
+    towns: w.towns, pins: Object.fromEntries(w.towns.map((t, i) => [t, w.pins && w.pins[t] || GPIN[i]])),
     svc: Object.fromEntries(w.towns.map(t => { const K = GEN.KINDS[SEC.places[t].kind]; return [t, K.dark ? ['No signal'] : [...(K.core ? ['Core store'] : []), 'Market', 'Work', ...(K.fuel ? ['Fuel'] : []), ...(K.crate ? ['Repairs'] : []), ...(K.heal ? ['Clinic'] : []), ...(K.gear ? ['Gadgets'] : []), ...(K.core ? ['Core Agents'] : [])]]; })) };
 }
-for (const p of Object.values(SEC.places)) PLACES[p.id] = { name: p.name, short: GEN.KINDS[p.kind].s, pop: p.pop ? '~' + p.pop.toLocaleString() : 'None', icon: GEN.KINDS[p.kind].icon, gen: p };
+for (const p of Object.values(SEC.places)) PLACES[p.id] = { name: p.name, short: p.short || GEN.KINDS[p.kind].s, pop: p.pop ? '~' + p.pop.toLocaleString() : 'None', icon: p.icon || GEN.KINDS[p.kind].icon, gen: p };
 // starmap.js holds every star's place in space. Days and light-years both come from it.
 const CH = window.RimChart, jumpDays = (a, b) => CH.days(sysOf(a), sysOf(b));
 const tripDays = (a, b) => jumpDays(a, b) * (YARD ? YARD.warp() : 1) * (MATES ? MATES.quick() : 1) * MYSHIP.fast; // how long it takes this ship. Letters and prices go by jumpDays
@@ -146,6 +147,7 @@ const ICON = {
   badge: '<svg viewBox="0 0 32 32" fill="none" stroke="#c9d4ff" stroke-width="2"><path d="M16 3l10 4v8c0 7-5 11-10 14C11 26 6 22 6 15V7z"/></svg>',
   coin: '<svg viewBox="0 0 32 32" fill="none" stroke="#ffc65a" stroke-width="2"><circle cx="16" cy="16" r="11"/><path d="M16 9v14M12 12h6a2 2 0 0 1 0 4h-4a2 2 0 0 0 0 4h6"/></svg>',
 };
+Object.assign(ICON, CW.ICONS);
 
 function NEW_RES() {
   const P = (name, role, place) => ({ name, role, place, known: false, att: 0, notes: [] });
@@ -238,6 +240,7 @@ let JUMP = null; // why people leave the ship, and how they come back, see jump.
 let TRUST = null; // close friends, what they bring, and the worlds they leave you, see trust.js
 let WEAVE = null; // where the new sectors meet the older people and stories, see weave.js
 let SELV = null, WINF = null; // the stories of the Selvage and Windfall Sectors, see selvage-story.js and windfall-story.js
+let SOLAR = null; // the stories of the Core Sector, and who may land on Earth, see core-story.js
 let PODS = null; // lifepods and the people taken from them, see pods.js
 let MATES = null; // who can be hired, and what everybody aboard has learned, see hands.js
 let GALLEY = null; // what the food is, its grade, and who cooks, see galley.js
@@ -311,7 +314,7 @@ function learn(k) { S.truth = S.truth || []; if (S.truth.includes(k)) return; S.
 const heldAt = t => { const h = S.held || { n: 40, t: 14 * 24, d: 9 }; return h.n ? h.n * 2 ** Math.max(0, (t - h.t) / 24 / h.d) : 0; };
 const held = () => heldAt(S.t), reach = () => held() ? clamp(Math.floor(Math.log2(held() / 40)), 0, 14) : 0; // how many times it has doubled
 const about = n => n < 1000 ? String(Math.round(n / 10) * 10) : n < 1e6 ? (+n.toPrecision(2)).toLocaleString() : (+(n / 1e6).toPrecision(2)).toLocaleString() + ' million';
-const allHeldDay = () => { const h = S.held || { n: 40, t: 14 * 24, d: 9 }, all = Object.values(SEC.worlds).reduce((a, w) => a + w.pop, 0); return day(h.t + Math.log2(all / h.n) * h.d * 24); };
+const allHeldDay = () => { const h = S.held || { n: 40, t: 14 * 24, d: 9 }, all = Object.values(SEC.worlds).reduce((a, w) => a + (CW.is(w.id) ? 0 : w.pop), 0); return day(h.t + Math.log2(all / h.n) * h.d * 24); };
 const heldRisk = () => deep() < 2 || !held() ? 0 : Math.min(55, 5 * 1.22 ** reach()) * INV.heldMul() * LIFE.heldMul(); // chance, in %, of meeting some of them
 function heldSet(n, d) { if (!n && held() > 0) S.lost = Math.round(held()); S.held = { n, t: S.t, d: d || (S.held && S.held.d) || 9 }; }
 
@@ -369,13 +372,15 @@ function attWord(a) { return ['Hostile', 'Hostile', 'Wary', 'Neutral', 'Warm', '
 
 let ledger = [];
 function note(txt, cls) { ledger.push({ txt, cls }); }
+// how somebody feels about it: one entry each, even when two things change it at once
+function felt(id, name, d) { const l = ledger.find(x => x.id === id); if (l) d += l.d; const o = { id, d, txt: `${name} ${d > 0 ? '+' : ''}${d}`, cls: d > 0 ? 'p' : 'n' }; if (l) Object.assign(l, o); else ledger.push(o); if (!d) ledger.splice(ledger.findIndex(x => x.id === id), 1); }
 function mood(id, d) {
   if (id === 'C' || !d) return; id = acting[id] || id;
-  if (!S.crew[id]) { const h = hired(id); if (!h) return; if (d < 0) d = -Math.ceil(-d * BT.calm()); h.setMood(id, d); note(`${hiredName(id)} ${d > 0 ? '+' : ''}${d}`, d > 0 ? 'p' : 'n'); floatAt(id, d > 0 ? '♥' : '−', d > 0 ? '#7ff0a8' : '#ff7d63'); return; }
+  if (!S.crew[id]) { const h = hired(id); if (!h) return; if (d < 0) d = -Math.ceil(-d * BT.calm()); h.setMood(id, d); felt(id, hiredName(id), d); floatAt(id, d > 0 ? '♥' : '−', d > 0 ? '#7ff0a8' : '#ff7d63'); return; }
   if (S.life && S.life.out && (S.life.out[id] || {}).dead && !(MATES && MATES.at(id))) return; // nobody left to feel it
   if (d < 0) d = -Math.ceil(-d * BT.calm()); // a plough tortoise aboard takes the edge off
   const c = S.crew[id]; c.c = clamp(c.c + d, 0, 100);
-  note(`${crewName(id)} ${d > 0 ? '+' : ''}${d}`, d > 0 ? 'p' : 'n'); if (LIFE) LIFE.sensed(id, d);
+  felt(id, crewName(id), d); if (LIFE) LIFE.sensed(id, d);
   floatAt(id, d > 0 ? '♥' : '−', d > 0 ? '#7ff0a8' : '#ff7d63');
 }
 function money(d) { if (!d) return; S.credits += d; snd.coins(d); showPurse(); note(`${d > 0 ? '+' : ''}${d} cr`, d > 0 ? 'p' : 'n'); }
@@ -383,8 +388,8 @@ function money(d) { if (!d) return; S.credits += d; snd.coins(d); showPurse(); n
 function fuel(d) { d = Math.round(d); if (!d) return; const over = S.fuel + d - TANK; if (over > 0) d -= over; if (!d) return; S.fuel = clamp(S.fuel + d, 0, TANK); note(`Fuel ${d > 0 ? '+' : ''}${d} m³`, d > 0 ? 'p' : 'n'); markNew('SHIP'); }
 function part(k, d) { if (d < 0 && S.seen.plated) d = -Math.ceil(-d / 2); if (d < 0 && YARD && YARD.tough()) d = -Math.ceil(-d / 2); if (d < 0) d = -Math.ceil(-d * BT.wear()); if (d < 0 && MATES) d = -Math.max(1, Math.round(-d * MATES.wear())); if (d < 0) d = -Math.max(1, Math.round(-d * MYSHIP.hurt)); S.parts[k] = clamp(S.parts[k] + d, 0, 100); note(`${PARTS[k].name} ${d > 0 ? '+' : ''}${d}`, d > 0 ? 'p' : 'n'); markNew('SHIP'); }
 function good(p, d) { if (TRUST) TRUST.town(p, d, S.good[p] || 0); S.good[p] = (S.good[p] || 0) + d; note(`${PLACES[p].name} goodwill ${d > 0 ? '+' : ''}${d}`, d > 0 ? 'p' : 'n'); markNew('WORLD'); }
-function travel(x) { x = actName(x, acting); S.travel.push({ t: S.t, x }); markNew('FEED'); }
-function addCond(k, txt, cls = '', w) { S.cond = S.cond.filter(c => c.k !== k); S.cond.unshift({ k, txt, cls, ...(w ? { w } : {}) }); markNew('WORLD'); if (COND_TRUTH[k]) learn(k); }
+function travel(x) { x = CW.low(actName(x, acting)); S.travel.push({ t: S.t, x }); markNew('FEED'); }
+function addCond(k, txt, cls = '', w) { S.cond = S.cond.filter(c => c.k !== k); S.cond.unshift({ k, txt: CW.low(txt), cls, ...(w ? { w } : {}) }); markNew('WORLD'); if (COND_TRUTH[k]) learn(k); }
 function meet(k, n) { const r = S.res[k]; if (!r.known) { r.known = true; markNew('PEOPLE'); } if (n && !r.notes.includes(n)) { r.notes.push(n); markNew('PEOPLE'); } }
 function att(k, d) { const was = S.res[k].att; S.res[k].att = clamp(was + d, -3, 3); if (TRUST) TRUST.on(k, d, was); markNew('PEOPLE'); }
 function job(id) { return BOARD ? BOARD.find(id) : S.jobs.find(j => j.id === id); }
@@ -862,7 +867,7 @@ const ICO = {
   flag: '<svg viewBox="0 0 16 16"><path d="M3 15V2M3 2h9l-2 3 2 3H3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
 };
 const CUR = '<svg class="cur" viewBox="0 0 16 16" aria-label="credits"><path d="M8 1.8 13.2 8 8 14.2 2.8 8z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M.5 8h15" stroke="currentColor" stroke-width="1.7"/></svg>';
-const money$ = html => html.replace(/([+-]?)(\d[\d,]*(?:\.\d+)?) cr\b/g, (m, sg, n) => `<nobr>${sg}${CUR}${n}</nobr>`);
+const money$ = html => CW.low(html).replace(/([+-]?)(\d[\d,]*(?:\.\d+)?) cr\b/g, (m, sg, n) => `<nobr>${sg}${CUR}${n}</nobr>`);
 const irow = (ic, v, tip) => `<div class="irow" title="${tip}"><span class="ik">${ICO[ic]}</span><span class="v">${v}</span></div>`;
 let bigLog = null, jobsOnly = false; // jobsOnly: the board as a town shows it, with no tabs
 const A = (go, txt) => `<a data-go="${go}" tabindex="0">${txt}</a>`;
@@ -1240,7 +1245,7 @@ const daysTo = w => sysOf(w) === sysOf(S.world || 'reach') ? 0 : jumpDays(S.worl
 let selling = null;
 function sellersOf(g) {
   const key = S.t + '|' + JSON.stringify(S.mkt || 0).length; if (!selling || selling.key !== key) { selling = { key, by: {} }; const add = (x, id, v) => (selling.by[x] = selling.by[x] || []).push([id, v]);
-    for (const p of Object.values(SEC.places)) { if (p.kind === 'silent' || GEN.KINDS[p.kind].dark) continue; const tr = GEN.trade(p), rich = BTY.isRich(p.world) ? BTY.goodsOf(p.world) : []; for (const x in tr) if (tr[x].buy && !rich.includes(x)) add(x, p.id, tr[x].buy); for (const x of rich) add(x, p.id, BTY.askAt(p.id, x)); } }
+    for (const p of Object.values(SEC.places)) { if (p.kind === 'silent' || GEN.KINDS[p.kind].dark) continue; const tr = GEN.trade(p), rich = BTY.goodsAt(p.id, p.world); for (const x in tr) if (tr[x].buy && !rich.includes(x)) add(x, p.id, tr[x].buy); for (const x of rich) add(x, p.id, BTY.askAt(p.id, x)); } }
   return selling.by[g] || [];
 }
 const buyersOf = g => MARKET.buyers('g-' + g).map(x => [x.id, x.v, x.d]).sort((a, b) => a[2] - b[2] || b[1] - a[1]);
@@ -1322,7 +1327,7 @@ function cargoDetail(id) {
   const c = manifest().find(x => x.k === id); if (!c) return '<p class="mute">It is no longer aboard.</p>';
   const w = HOLDS.where(id), g = id.slice(0, 2) === 'g-' ? id.slice(2) : '', to = HOLDS.LIST.map(h => [h, HOLDS.room(id, h.id)]).filter(([h, n]) => n > .0005);
   return sec(GOOD.mini(id) + c.n) + row('Aboard', amount(c)) + (c.d ? `<p>${c.d}</p>` : '') +
-    (id === 'pet' ? `<p>${A('hold:', 'Move it to the hold ▸')}</p>` : g && BT.effect(g) ? `<p>Aboard: ${BT.effect(g)}</p>${BTY.GOODS[g][1] === 'hoof' ? '' : `<p>${A('use:' + g, 'Use it ▸')}</p>`}` : '') +
+    (id === 'pet' ? `<p>${A('hold:', 'Move it to the hold ▸')}</p>` : g && BT.effect(g) ? `<p>Aboard: ${BT.effect(g)}</p>${BTY.GOODS[g][1] === 'hoof' && !(BTY.GOODS[g][4] || {}).pet ? '' : `<p>${A('use:' + g, 'Use it ▸')}</p>`}` : '') +
     (c.hot ? `<p class="${w.some(h => !h.hid) ? 'bad' : 'warn'}">${HOT_ICO} Contraband. ${w.some(h => !h.hid) ? 'If a patrol boards, they\'ll find this. You should hide it.' : 'A patrol probably won\'t find this here.'}</p>` : '') +
     (w.length ? sec('Stowed') + w.map(h => `<p class="cw">${h.hid ? HIDE_ICO : ''}${A('bay:' + h.id, h.n)}<em>${vol(h.t)}</em></p>`).join('') + (to.length ? `<div class="mv"><span>Move to</span>${to.map(([h, n]) => `<button data-go="stow:${id}|${h.id}" class="${h.hid ? 'hid' : ''}">${h.s}<small>${vol(n)}</small></button>`).join('')}</div>` : '<p class="mute">None of the other holds have room for it.</p>') : '') +
     c.parts.map(p => { const j = p.job, due = j.r ? j.r.due : j.c ? j.c.due : j.g ? j.g.due : 0; return sec('Promised') + row('For', BOARD.chip(j) + A('job:' + j.id, j.short)) + (p.t < c.t - .001 ? row('Of this', vol(p.t)) : '') + (j.place ? row('To', A('place:' + j.place, PLACES[j.place].name)) : '') + (due ? row('Due', `<span class="${due - S.t < 48 ? 'bad' : ''}">Day ${day(due)}</span>`) : '') + (j.pay ? row('Pay', j.pay + ' cr') : ''); }).join('') +
@@ -1438,11 +1443,11 @@ function leaveCard() {
 }
 let alertTimer = 0;
 function alert(txt, ms = 6000) {
-  if (S && (!notes[0] || notes[0].x !== txt)) notes = [{ t: S.t, x: txt }, ...notes].slice(0, 20);
+  txt = CW.low(txt); if (S && (!notes[0] || notes[0].x !== txt)) notes = [{ t: S.t, x: txt }, ...notes].slice(0, 20);
   const b = $('#banner'); b.querySelector('.al').textContent = txt; b.classList.add('on'); clearTimeout(alertTimer);
   if (ms) alertTimer = setTimeout(() => { if (!S.fire && !S.stranded) b.classList.remove('on'); }, ms);
 }
-function msg(from, txt, more) { const m = { t: S.t, from, txt, read: false, ...more }; if (BR.held(m)) return; S.msgs.push(m); snd.msg(); markNew('FEED'); alert(`Message · ${from}`); if (S.detail && !['part', 'job'].includes(S.detail.type)) { S.detail = null; } }
+function msg(from, txt, more) { const m = { t: S.t, from, txt: CW.low(txt), read: false, ...more }; if (BR.held(m)) return; S.msgs.push(m); snd.msg(); markNew('FEED'); alert(`Message · ${from}`); if (S.detail && !['part', 'job'].includes(S.detail.type)) { S.detail = null; } }
 function news(x) { msg('Rim news relay', x); }
 
 function hot(x, y, w, h, label, fn, cls = '') {
@@ -1477,7 +1482,7 @@ const orbitPos = (rx, a) => [SYS.cx + rx * Math.cos(a), SYS.cy + rx * .42 * Math
 const BODY = (id, t, s, art, rx, a, sc, info, o = {}) => ({ id, t, s, art, rx, a, sc, info, ...o });
 const MAPS = {
   galaxy: { title: 'The galaxy', pic: () => 'galaxy', pins: [
-    { id: 'core', x: 748, y: 553, t: 'The Core', s: 'Core Republic worlds', info: 'The rich worlds. Everyone is watched, and you need a permit for everything. Nobody on this crew wants to go there.' },
+    { id: 'core', x: 748, y: 553, t: 'Core Sector', get s() { return CW.now('The rich worlds', 'Nobody runs it now', 'Five gardens and a line'); }, go: 'core', sec: 'core' },
     { id: 'middle', x: 361, y: 494, t: 'Middle worlds', s: 'Old colonies', info: 'Old colonies, quiet and dull. The Core Republic is strict here, and it charges fees for everything.' },
     { id: 'sector', x: 1156, y: 540, t: 'Tamber Sector', s: 'Rim worlds', go: 'cluster', you: 1, sec: 'cluster' },
     { id: 'wayfarer', x: 978, y: 318, t: 'Wayfarer Sector', s: 'Open space', go: 'outer', sec: 'outer' },
@@ -1494,6 +1499,7 @@ const MAPS = {
     { id: 'corran', x: 1420, y: 870, t: 'Corran', s: "Corran's Drift · no signal", red: 1, info: 'An old orange star with an ice-mining colony, Corran\'s Drift. In their last call they asked if anyone else could see "the glitter".' },
     { id: 'wayfarer', x: 1390, y: 560, t: 'Wayfarer Sector ▸', s: `${SEC.systems.filter(y => !y.sec).length} stars · open space`, col: 0x9fe8ff, go: 'outer' },
     { id: 'sallow', x: 230, y: 900, t: 'Sallow', s: '5 planets · farm worlds', col: 0xfff4d8, go: 'sallow' },
+    { id: 'core', gate: 1, x: 60, y: 60, t: '◂ Core Sector', s: 'The rich worlds', col: 0xfff0c0, go: 'core' },
   ] },
   calder: { title: 'Calder system', star: ['Calder', 'Orange star', 'An old, steady star. It gives Calder\'s Reach its amber skies.', '255,170,90'], belt: [670, 715], pins: [
     BODY('cinder', 'Cinder', 'Scorched rock', 'lava', 200, -.9, .09, 'Too close to the star. Nobody lives on Cinder.'),
@@ -1549,9 +1555,12 @@ MAPS.outer = { title: 'Wayfarer Sector', seed: 31, pins: [
 MAPS.selvage = { title: 'Selvage Sector', seed: 47, pins: [{ id: 'backselvage', gate: 1, x: 900, y: 900, t: '◂ Wayfarer Sector', s: 'The only lane', col: 0x9fe8ff, go: 'outer' }, ...starPins('selvage')] };
 // The fourth sector, on the other side of Wayfarer (windfall.js).
 MAPS.windfall = { title: 'Windfall Sector', seed: 53, pins: [{ id: 'backwindfall', gate: 1, x: 900, y: 900, t: 'Wayfarer Sector ▸', s: 'The way back', col: 0x9fe8ff, go: 'outer' }, ...starPins('windfall')] };
+// The fifth, on the far side of Tamber: the Core, and the Sun is one of its stars (core.js).
+MAPS.core = { title: 'Core Sector', seed: 59, pins: [{ id: 'backcore', gate: 1, x: 900, y: 900, t: 'Tamber Sector ▸', s: 'Wick, and the way home', col: 0xffe2b0, go: 'cluster' }, ...starPins('core')] };
+const low1 = t => /^(Earth|The Core)\b/.test(t) ? t : t[0].toLowerCase() + t.slice(1); // 'Ice moon' in the middle of a line
 SEC.systems.forEach((y, i) => {
-  MAPS[y.id] = { title: y.name + ' system', gen: 1, sec: y.sec, seed: 100 + i * 7, star: [y.name, y.sun[0], `${y.sun[0]}. ${y.bodies.length} planets, ${y.bodies.filter(b => b.live).length} of them settled.`, y.sun[1]], belt: (() => { const j = Math.floor(y.bodies.length / 2), a = y.bodies[j - 1].rx, b = y.bodies[j].rx, m = (a + b) / 2; return [m - 18, m + 18]; })(),
-    pins: y.bodies.map(b => { const w = SEC.worlds[b.id], n = w && w.towns.length, p = BODY(b.id, b.name, w ? `${n} settlement${n > 1 ? 's' : ''} · ${GEN.BIOMES[b.biome].t.toLowerCase()}` : b.s, 'x-' + b.id, b.rx, b.a, b.sc, b.info || '', { ...(w ? { world: 1 } : {}), ...(b.rx > 1180 ? { left: 1 } : {}) }); [p.x, p.y] = orbitPos(p.rx, p.a); p.ox = Math.max(26, 150 * p.sc); return p; }) };
+  MAPS[y.id] = { title: y.map || y.name + ' system', gen: 1, sec: y.sec, seed: 100 + i * 7, star: [y.name, y.sun[0], y.about || `${y.sun[0]}. ${y.bodies.length} planets, ${y.bodies.filter(b => b.live).length} of them settled.`, y.sun[1]], belt: (() => { const j = Math.floor(y.bodies.length / 2), a = y.bodies[j - 1].rx, b = y.bodies[j].rx, m = (a + b) / 2; return [m - 18, m + 18]; })(),
+    pins: y.bodies.map(b => { const w = SEC.worlds[b.id], n = w && w.towns.length, p = BODY(b.id, b.name, w ? `${n} settlement${n > 1 ? 's' : ''} · ${w.bio && w.bio.t ? low1(w.bio.t) : GEN.BIOMES[b.biome].t.toLowerCase()}` : b.s, 'x-' + b.id, b.rx, b.a, b.sc, '', { ...(w ? { world: 1 } : {}), ...(b.rx > 1180 ? { left: 1 } : {}) }); Object.defineProperty(p, 'info', { enumerable: true, get: () => b.info || '' }); [p.x, p.y] = orbitPos(p.rx, p.a); p.ox = Math.max(26, 150 * p.sc); return p; }) };
 });
 // The Driftless: John's paintings of worlds the glitter is eating. You see the light first and learn what it is later.
 const knows = k => (S.truth || []).includes(k), beltOpen = () => knows('tenders') || deep() >= 5;
@@ -1569,7 +1578,7 @@ MAPS.driftless = { title: 'The Driftless', belt: 1, pic: () => beltOpen() ? 'bel
 ]; } };
 const isSys = l => !!(MAPS[l] && MAPS[l].star);
 const secOf = l => MAPS[l] && MAPS[l].gen ? MAPS[l].sec || 'outer' : 'cluster';
-const isSec = l => l === 'cluster' || l === 'outer' || l === 'selvage' || l === 'windfall';
+const isSec = l => l === 'cluster' || l === 'outer' || l === 'selvage' || l === 'windfall' || l === 'core';
 const pinSub = p => p.world && isSys(mapLevel) && mapLevel === sysOf(S.world) && p.id !== S.world && S.phase !== 'space' && !S.flight ? `${hopH(S.world, p.id)} h · ${farT(S.world, p.id)}` : p.go && (p.id === sysOf(S.world) || (p.sec && p.sec === secOf(sysOf(S.world)))) ? (p.sec ? 'You are here' : p.s + ' · you are here') : p.s;
 let mapLevel = null, mapSel = null, mapTown = null, mapPick = [], mapPrev = 'bridge', tweens = [], mapWorld = 'reach';
 function tween(obj, to, ms, done) { tweens.push({ obj, from: Object.fromEntries(Object.keys(to).map(k => [k, k === 'scale' ? obj.scale.x : obj[k]])), to, t0: performance.now(), ms, done }); }
@@ -1601,6 +1610,7 @@ function paintMap(level) {
   }
   if (level === 'outer') { blob(420, 420, 480, 'rgba(60,150,150,A)', .13); blob(1250, 380, 460, 'rgba(90,80,190,A)', .15); blob(820, 860, 520, 'rgba(200,110,70,A)', .10); blob(1500, 900, 300, 'rgba(120,60,150,A)', .12); }
   if (level === 'selvage') { blob(500, 480, 520, 'rgba(210,150,70,A)', .12); blob(1200, 420, 480, 'rgba(70,120,190,A)', .13); blob(880, 880, 500, 'rgba(150,60,70,A)', .11); }
+  if (level === 'core') { blob(520, 460, 520, 'rgba(235,215,160,A)', .13); blob(1180, 400, 480, 'rgba(90,140,210,A)', .12); blob(860, 880, 500, 'rgba(110,170,120,A)', .10); }
   if (level === 'windfall') { blob(460, 420, 520, 'rgba(230,180,60,A)', .13); blob(1180, 360, 500, 'rgba(170,60,120,A)', .12); blob(820, 900, 520, 'rgba(40,130,130,A)', .12); }
   if (isSec(level)) {
     if (level === 'cluster') { blob(700, 600, 520, 'rgba(110,70,160,A)', .16); blob(1100, 420, 380, 'rgba(60,140,170,A)', .12); blob(400, 820, 320, 'rgba(200,120,60,A)', .08);
@@ -1825,6 +1835,7 @@ function face(id, o = {}) {
   if (PODS && PODS.is(id)) return PODS.face(id, o);
   if (SELV && SELV.isFace(id)) return SELV.face(id, o);
   if (WINF && WINF.isFace(id)) return WINF.face(id, o);
+  if (SOLAR && SOLAR.isFace(id)) return SOLAR.face(id, o);
   if (WEAVE && WEAVE.isFace(id)) return WEAVE.face(id, o);
   if (BEYOND && BEYOND.isFace(id)) return BEYOND.face(id, o);
   if (SPHERE && SPHERE.isFace(id)) return SPHERE.face(id, o);
@@ -2001,7 +2012,7 @@ function partCard(k) {
 function refresh() {
   fitParty();
   CONTACTS.tick(); BOARD.tick();
-  LIFE.daily(); ARC.daily(); BT.daily(); NEEDS.daily(); QUARTERS.tick(); MATES.daily(); PODS.daily(); SELV.daily(); WINF.daily(); WEAVE.daily(); BEYOND.daily(); SPHERE.daily(); FALL.daily(); RETURN.daily(); JUMP.daily(); VOYAGE.daily(); SOLVE.daily(); if (!FALL.down()) PROD.daily(); TRADE.daily(); TRUST.daily(); YARD.tick(); FLEET.daily();
+  LIFE.daily(); ARC.daily(); BT.daily(); NEEDS.daily(); QUARTERS.tick(); MATES.daily(); PODS.daily(); SELV.daily(); WINF.daily(); SOLAR.daily(); WEAVE.daily(); BEYOND.daily(); SPHERE.daily(); FALL.daily(); RETURN.daily(); JUMP.daily(); VOYAGE.daily(); SOLVE.daily(); if (!FALL.down()) PROD.daily(); TRADE.daily(); TRUST.daily(); YARD.tick(); FLEET.daily();
   renderHelm();
   if (!FALL.unheard()) BLOOD.daily(); LAB.daily(); DANGER.tick(); if (S.fire || S.stranded) alert(S.fire ? DANGER.trouble().replace('Fire in the', 'Fire ·') : `${DANGER.trouble()} · stranded`, 0);
   else if (/Fire ·|· stranded/.test($('#banner .al').textContent)) $('#banner').classList.remove('on');
@@ -2153,7 +2164,7 @@ function arriveLeg() {
     quickHold(); INV.arrived(); if (f.leg === 'hop') FLEET.arrived(f.jump);
     if (S.parts.coolant < 50 && roll((100 - S.parts.coolant) * PARTS.coolant.w)) return evFire(askJory);
     if (crewBeat()) return;
-    if (S.seen.jory && (!FALL.unheard() && BLOOD.moment() || LAB.moment() || BLOOD.clearI() && ARC.moment() || JUMP.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || SELV.moment() || WINF.moment() || WEAVE.moment() || BEYOND.moment() || SPHERE.moment() || FALL.moment() || RETURN.moment() || MATES.moment() || FLEET.moment())) return;
+    if (S.seen.jory && (!FALL.unheard() && BLOOD.moment() || LAB.moment() || BLOOD.clearI() && ARC.moment() || JUMP.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || SELV.moment() || WINF.moment() || SOLAR.moment() || WEAVE.moment() || BEYOND.moment() || SPHERE.moment() || FALL.moment() || RETURN.moment() || MATES.moment() || FLEET.moment())) return;
     return askJory();
   }
   refresh(); endRun();
@@ -2293,10 +2304,11 @@ function evAir() {
 
 /* ------------------------------------------------------------ sound */
 // See sound.js. town: what kind of place it is, which decides what you hear there.
-const snd = window.RimSound({ get S() { return S; }, call: () => !!BR && BR.comm() === 'live', aboard: inShip, town: id => { const p = SEC.places[id] || {}; return { kind: p.kind, biome: (SEC.worlds[p.world] || {}).biome }; } });
+const snd = window.RimSound({ get S() { return S; }, call: () => !!BR && BR.comm() === 'live', aboard: inShip, town: id => { const p = SEC.places[id] || {}; return { kind: p.kind, biome: CW.is(id) && p.biome || (SEC.worlds[p.world] || {}).biome }; } });
 
 /* landing */
 function descend(dest, pick) {
+  if (SOLAR && SOLAR.shut(dest)) { setView('bridge'); refresh(); return SOLAR.gate(dest, pick); } // Earth is closed: who may land is in core-story.js
   pick = pick.filter(i => !YARD.off(i));
   ledger = [];
   if (S.ic && S.ic.J && pick.includes('J')) { delete S.ic.J; S.seen.jory = 1; } // he got what he was going to ask for
@@ -2320,7 +2332,7 @@ function liftOff() {
   ledger = []; hours(1); fuel(-2); ledger = [];
   if (L.ship) L.ship.up = .01; snd.lift(); travel(`${isGen(worldOf(S.place)) ? 'Lifted off from' : 'Shuttle back up from'} ${PLACES[S.place].name}`);
   S.party = ['C']; S.place = null; S.phase = 'orbit'; aboard = null;
-  fadeTo(async () => { setView('bridge'); refresh(); if (S.job.end && !S.seen.doneHint) { S.seen.doneHint = 1; alert('Job done · Leave burns out, or pick a world on the map'); } if (!cardOpen) ARC.moment() || LAB.moment() || JUMP.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || SELV.moment() || WINF.moment() || WEAVE.moment() || BEYOND.moment() || SPHERE.moment() || FALL.moment() || RETURN.moment() || MATES.moment(); });
+  fadeTo(async () => { setView('bridge'); refresh(); if (S.job.end && !S.seen.doneHint) { S.seen.doneHint = 1; alert('Job done · Leave burns out, or pick a world on the map'); } if (!cardOpen) ARC.moment() || LAB.moment() || JUMP.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || SELV.moment() || WINF.moment() || SOLAR.moment() || WEAVE.moment() || BEYOND.moment() || SPHERE.moment() || FALL.moment() || RETURN.moment() || MATES.moment(); });
 }
 
 // Places you can walk to, pinned on the painting itself. Every open town has one market; MK names the building it is in.
@@ -2898,7 +2910,7 @@ Object.assign(PLACE_INFO, {
 // crew.js says who and what else is here. This finds each of them a clear spot on the painting.
 function lifePins(spots) {
   const sc = isGen(worldOf(S.place)) ? genScene(S.place) : { ship: { x: -2000, y: -2000 }, spots: [] }, all = [...sc.spots, ...(GROUND[S.place] || []).map(s => [s.x, s.y])];
-  return [...LIFE.pins(S.place), ...ARC.pins(S.place), ...GALLEY.pins(S.place), ...MATES.pins(S.place), ...PODS.pins(S.place), ...SELV.pins(S.place), ...WINF.pins(S.place), ...WEAVE.pins(S.place), ...BEYOND.pins(S.place), ...SPHERE.pins(S.place), ...FALL.pins(S.place), ...RETURN.pins(S.place), ...LAB.pins(S.place), ...JUMP.pins(S.place), ...TRUST.pins(S.place)].map(p => { const [x, y] = freePin({ ship: sc.ship, spots: all }); all.push([x, y]); return { ...p, x, y }; });
+  return [...LIFE.pins(S.place), ...ARC.pins(S.place), ...GALLEY.pins(S.place), ...MATES.pins(S.place), ...PODS.pins(S.place), ...SELV.pins(S.place), ...WINF.pins(S.place), ...SOLAR.pins(S.place), ...WEAVE.pins(S.place), ...BEYOND.pins(S.place), ...SPHERE.pins(S.place), ...FALL.pins(S.place), ...RETURN.pins(S.place), ...LAB.pins(S.place), ...JUMP.pins(S.place), ...TRUST.pins(S.place)].map(p => { const [x, y] = freePin({ ship: sc.ship, spots: all }); all.push([x, y]); return { ...p, x, y }; });
 }
 // solve.js: a pin for whatever is wrong in this town
 function solvePins(spots) {
@@ -3180,10 +3192,10 @@ const RIDERS = [
 // Work changes every four days. The same town and day always offer the same job.
 function gJob(id) {
   const wd = GT(id).world, bucket = Math.floor(S.t / BT.jobSpan(wd)), key = id + ':' + bucket, r = GEN.rng(GEN.hash(key)); if ((S.gj || {})[id] === bucket) return null;
-  const me = GT(id), all = Object.values(SEC.places).filter(p => p.kind !== 'silent' && p.world !== me.world);
+  const me = GT(id), all = Object.values(SEC.places).filter(p => p.kind !== 'silent' && p.world !== me.world && CW.is(p.id) === CW.is(id));
   const near = all.filter(p => p.sys === me.sys), far = all.filter(p => p.sys !== me.sys && jumpDays(p.world, me.world) <= 2), pool = near.length && (r() < .55 || !far.length) ? near : far.length ? far : all;
   const to = pool[Math.floor(r() * pool.length)], d = to.sys === me.sys ? 0 : jumpDays(me.world, to.world), k = me.kind === 'den' ? 'sealed' : ['cargo', 'cargo', 'rider', 'sealed'][Math.floor(r() * 4)];
-  const base = 320 + d * 190 + Math.floor(r() * 9) * 20, tn = k === 'cargo' ? 2 + Math.floor(r() * 3) : k === 'sealed' ? 1 : 0, good = (BTY.isRich(wd) ? BTY.goodsOf(wd) : [ECO.sig(me.world), ...GEN.BIOMES[me.biome].makes])[Math.floor(r() * 3)];
+  const base = 320 + d * 190 + Math.floor(r() * 9) * 20, tn = k === 'cargo' ? 2 + Math.floor(r() * 3) : k === 'sealed' ? 1 : 0, gl = BTY.isRich(wd) ? BTY.goodsAt(id, wd) : [ECO.sig(me.world), ...GEN.BIOMES[me.biome].makes], good = gl[Math.floor(r() * 3) % gl.length];
   return { k, to: to.id, t: tn, good, rider: Math.floor(r() * RIDERS.length), pay: Math.round((base + tn * 60) * (k === 'sealed' ? 1.7 : 1) * BT.jobX(wd) / 10) * 10, days: 4 + d * 2, bucket };
 }
 const jobQ = o => ({ cargo: `"${M3(o.t)} cubic meters of ${gName(o.good)} for ${PLACES[o.to].name}. It's all legal."`, rider: `"I've got a passenger for ${PLACES[o.to].name}. It's ${RIDERS[o.rider][0]}."`, sealed: `"One sealed crate for ${PLACES[o.to].name}. <em>Don't open it, and don't let the Core open it.</em>"` })[o.k];
@@ -3232,10 +3244,11 @@ const SITES = {
   ward:    ['The night ward', 'One bed is always kept ready. <em>Nobody will say who it\'s for.</em>', [['I', 'Empathy', 'Ines sits with the healers'], ['C', 'Nerve', 'Stay up and watch it'], ['T', 'Mechanics', 'Tobiah checks the old heater']]],
   lab:     ['The sealed lab', 'There\'s frost on the inside of the glass. The samples are labelled <em>do not warm</em>.', [['I', 'Medicine', 'Ines reads the notes'], ['T', 'Jury-rig', 'Tobiah bypasses the seal']]],
 };
+const siteOf = id => CW.SITES[id] || SITES[GEN.KINDS[SEC.places[id].kind].site]; // most towns have the usual one for their kind
 function gsite() {
   const id = S.place, k = GK(id).site, key = 's_' + id, h = GEN.hash(id);
   if (k === 'silent') return gsilent();
-  const [n, q, who] = SITES[k];
+  const [n, q, who] = siteOf(id);
   if (S.seen[key]) return seenCard('You\'ve already searched here.');
   search({ q, hours: 1, finds: who.map(([i, skill, t], x) => ({ id: i, t, label: skill.toLowerCase(), odds: chance(32, 11, sk(i, skill)), ok: () => { S.seen[key] = 1; mood(i, 3); travel(`${n} at ${PLACES[id].name}`);
     if (k === 'archive' && /Flagged|Forged|Wanted/.test(S.shipDesig)) { S.shipDesig = 'Registered hauler'; note('Ship: cleared', 'p'); return 'You find the page and burn it. <em>Your file is clean again.</em>'; }
@@ -3293,7 +3306,7 @@ for (const p of Object.values(SEC.places)) {
   GROUND[id] = K.dark ? [{ t: 'The open door', x: sp[2][0], y: sp[2][1], hotIf: () => !S.seen['s_' + id], fn: gsite }] : [
     { t: GHALL(K) ? MK(K.hall) : 'Market', x: sp[0][0], y: sp[0][1], fn: ghall },
     { t: SEC.people[p.who].name, x: sp[1][0], y: sp[1][1], hotIf: () => !!gJob(id), fn: gwho },
-    { t: SITES[K.site][0], x: sp[2][0], y: sp[2][1], show: () => !S.seen['s_' + id], fn: gsite },
+    { t: siteOf(id)[0], x: sp[2][0], y: sp[2][1], show: () => !S.seen['s_' + id], fn: gsite },
     { t: 'Deliver', x: 560, y: 1000, show: () => S.jobs.some(j => j.g && !j.r && !j.done && j.place === id), hotIf: () => true, fn: () => gdeliver(S.jobs.find(j => j.g && !j.r && !j.done && j.place === id)) },
   ];
   const extra = [], pin = o => { const sc = genScene(id), [x, y] = freePin({ ship: sc.ship, spots: [...sc.spots, ...extra] }); extra.push([x, y]); GROUND[id].push({ x, y, ...o }); };
@@ -3301,7 +3314,7 @@ for (const p of Object.values(SEC.places)) {
   if (SHIPYARDS[id]) pin(SHIPYARD);
   if (!K.dark && BTY.isRich(p.world)) pin({ t: BTY.pin(p.world), show: () => BT.canGo(p.world), hotIf: () => !S.seen['bt_' + p.world], fn: () => { S.seen['bt_' + p.world] = 1; BT.outing(id, p.world); } }); // out into the land; its goods are sold at the market
   ARRIVE[id] = garrive;
-  PLACE_INFO[id] = { mood: () => K.dark ? '<span class="bad">No signal</span>' : K.core ? 'Watched' : 'Open', about: p.about, get rows() { const tr = GEN.trade(p); return K.dark ? [['Silent', 'For weeks']] : [['Sells', Object.keys(tr).filter(g => tr[g].buy).map(g => `${GOOD.mini(g)}${gName(g)} ${tr[g].buy / 10} cr/m³`).join('<br>')], ['Buys', Object.keys(tr).filter(g => tr[g].sell).map(g => `${GOOD.mini(g)}${gName(g)} ${+(townPays(id, g) / 10).toFixed(1)} cr/m³`).join('<br>')], ['Fuel', K.core ? '11 cr/m³ at the Core store, 16 at the market' : `${K.fuel ? 9 : 16} cr/m³`]]; } };
+  PLACE_INFO[id] = { mood: () => K.dark ? '<span class="bad">No signal</span>' : K.core ? 'Watched' : 'Open', get about() { return p.about; }, get rows() { const tr = GEN.trade(p); return K.dark ? [['Silent', 'For weeks']] : [['Sells', Object.keys(tr).filter(g => tr[g].buy).map(g => `${GOOD.mini(g)}${gName(g)} ${tr[g].buy / 10} cr/m³`).join('<br>')], ['Buys', Object.keys(tr).filter(g => tr[g].sell).map(g => `${GOOD.mini(g)}${gName(g)} ${+(townPays(id, g) / 10).toFixed(1)} cr/m³`).join('<br>')], ['Fuel', K.core ? '11 cr/m³ at the Core store, 16 at the market' : `${K.fuel ? 9 : 16} cr/m³`]]; } };
 }
 
 // Two more things that can happen between the stars.
@@ -3705,7 +3718,7 @@ ICON.idea = SOLVE.icons.idea;
 SAVES = window.RimSaves({ get S() { return S; }, fit: fitSave, enter, card, close: () => { closeCard(); refresh(); }, alert, later: (...a) => { notice = a; }, money: money$, free: () => !cardOpen && !aside.length && !mapLevel && !bigLog && $('#intro').style.display === 'none' && !(S.flight && S.flight.queue.length),
   sum: s => ({ d: day(s.t), w: s.phase === 'planet' && s.place && PLACES[s.place] ? PLACES[s.place].name : s.phase === 'ended' ? 'Run over' : s.flight ? 'In flight' : s.phase === 'space' ? 'On the way in' : s.world && WORLDS[s.world] ? WORLDS[s.world].name : 'Open space', cr: s.credits }) });
 HOLDVIEW = window.RimHoldView.play({ get S() { return S; }, away: () => !!bigLog || inTown(), get holds() { return HOLDS; }, good: GOOD, market: () => MARKET, galley: () => GALLEY, hue: j => BOARD.hue(j), PLACES, manifest, vol, M3, day, worldOf, HOT: HOT_ICO, money: money$,
-  course: w => { const c = courseState(w); return !c[0] && INV.helps(w) ? [true, ''] : c; }, flagged: () => /Flagged|Forged|Wanted/.test(S.shipDesig), use: k => /^g-/.test(k) && BT.effect(k.slice(2)) && BTY.GOODS[k.slice(2)][1] !== 'hoof', click: () => snd.click(),
+  course: w => { const c = courseState(w); return !c[0] && INV.helps(w) ? [true, ''] : c; }, flagged: () => /Flagged|Forged|Wanted/.test(S.shipDesig), use: k => /^g-/.test(k) && BT.effect(k.slice(2)) && (BTY.GOODS[k.slice(2)][1] !== 'hoof' || !!(BTY.GOODS[k.slice(2)][4] || {}).pet), click: () => snd.click(),
   dist: x => x.w === S.world ? 'this planet' : x.d < 1 ? 'this star' : `${x.d} day${x.d > 1 ? 's' : ''} away`, sum: (n, v) => { let s = 0; for (let i = 0; i < n - .001; i++) s += v * Math.min(1, n - i) * Math.max(.6, 1 - .04 * i); return Math.round(s / 5) * 5 || Math.round(s); }, // buyers() already counts what a town has bought lately
   meters: () => renderHold(), shown: () => { if (!RimPocket.on) return; const d = $('#deck'); if (d.dataset.pane !== 'SHIP') $('#pkNav [data-nav=SHIP]').click(); $('#hold').scrollIntoView({ block: 'center' }); } }); // on a phone the six meters stay in sight under it
 HOLDS = window.RimHolds({ get S() { return S; }, roll, card, outcome, money, note, hours, mood, travel, markNew, sec, A, hand: i => !LIFE || LIFE.aboard(i), placeName: () => PLACES[S.place].name, shut: () => { closeCard(); refresh(); } });
@@ -3746,29 +3759,32 @@ STORES = window.RimStores({ market: () => MARKET, bays: (...x) => HOLDS.fits(...
 QUARTERS = window.RimQuarters({ get S() { return S; }, ship: () => FLEET && FLEET.me ? FLEET.me() : 'hauler', bunks: () => MYSHIP.bunks, residents: () => NEEDS.residents(), get GUEST() { return NEEDS.GUEST; }, get EMPTY() { return NEEDS.EMPTY; }, card, snd, close: () => { ledger = []; closeCard(); }, more: () => NEEDS.more(),
   go: k => { if (/^crew:/.test(k)) crewCard(k.slice(5)); else { const t = document.createElement('div'); t.innerHTML = A(k, ''); onLogClick({ target: t.firstChild }); } refresh(); } });
 NEEDS = window.RimNeeds({ lab: () => LAB ? LAB.line() : '', riders: () => BEYOND ? BEYOND.guest() : [], danger: () => DANGER, pods: () => PODS, yard: () => YARD, gal: () => GALLEY, mates: () => MATES, face: i => CREW[i] || S.res[i] ? face(i) : '', fullName: i => (S.res[i] || {}).name || 'Passenger', get S() { return S; }, CREW, PLACES, card, outcome, mood, money, note, travel, alert, msg, hours, day, cargoT, gName, row, sec, A, hub, moodWord, moodCol, name: crewName, life: () => LIFEOK(), towns: () => townsHere(), debt: () => CONTACTSOK() && CONTACTS.debt ? CONTACTS.debt() : 0,
-  dark: id => !!(SEC.places[id] && GK(id).dark), biome: id => { const p = SEC.places[id]; return p ? SEC.worlds[p.world].biome : ''; } });
-GALLEY = window.RimGalley({ jump: () => JUMP, yard: () => YARD, mates: () => MATES, snd, moodWord, talk: () => CONTACTS.TALK, words: () => CONTACTS.WORDS, mark: () => RANGE.mark(), hub, get S() { return S; }, CREW, PLACES, card, outcome, mood, money, note, travel, alert, msg, hours, markNew, good, chance, roll, gName, row, sec, A, name: crewName, needs: () => NEEDS, life: () => LIFEOK(), busy: () => !canLeave(), biome: id => { const p = SEC.places[id]; return p ? SEC.worlds[p.world].biome : ''; } });
+  dark: id => !!(SEC.places[id] && GK(id).dark), biome: id => { const p = SEC.places[id]; return p ? CW.is(id) && p.biome || SEC.worlds[p.world].biome : ''; } });
+GALLEY = window.RimGalley({ jump: () => JUMP, yard: () => YARD, mates: () => MATES, snd, moodWord, talk: () => CONTACTS.TALK, words: () => CONTACTS.WORDS, mark: () => RANGE.mark(), hub, get S() { return S; }, CREW, PLACES, card, outcome, mood, money, note, travel, alert, msg, hours, markNew, good, chance, roll, gName, row, sec, A, name: crewName, needs: () => NEEDS, life: () => LIFEOK(), busy: () => !canLeave(), biome: id => { const p = SEC.places[id]; return p ? CW.is(id) && p.biome || SEC.worlds[p.world].biome : ''; } });
 PROD = window.PROD_LIVE = window.RimProducts({ get S() { return S; }, PLACES, ECO, card, outcome, money, mood, note, travel, alert, msg, hours, markNew, learn, knows, day, gName, row, sec, A, rng: GEN.rng, hash: GEN.hash, name: crewName, aboard: i => LIFEOK() ? LIFE.aboard(i) : true, needs: () => NEEDS, stores: () => STORES, towns: () => townsHere() });
 Object.assign(ICON, PROD.icons); SOLVE.addSource(() => PROD.source());
 ICON.pot = GALLEY.icon; SOLVE.addSource(() => GALLEY.source());
 Object.assign(EVENTS, NEEDS.events);
 SOLVE.addSource(() => ARC.source());
 YARD = window.RimYard({ fleet: () => FLEET, mates: () => MATES, cook: () => GALLEY ? GALLEY.chef() : '', hired, hiredName, sexOf, danger: () => DANGER, get S() { return S; }, inv: () => INV, CREW, PLACES, WORLDS, SEC, GRADE, card, outcome, alert, travel, news, msg, note, money, mood, fuel, part, good, hours, day, hh, cap, chance, check, roll, sk, snd, sec, row, A, markNew, moodWord, learn, knows, cargoT, sysOf, worldOf, hopH, jumpDays, inBelt, refresh,
-  towns: townsHere, dark: id => !!(SEC.places[id] && GK(id).dark), biome: id => { const p = SEC.places[id]; return p ? SEC.worlds[p.world].biome : ''; }, corePost: id => !!(SEC.places[id] && GK(id).core), yard: id => SEC.places[id] ? !!GK(id).crate : ['ferrow', 'orrin', 'ringhold', 'glasslight', 'haddon', 'ashby'].includes(id),
+  towns: townsHere, dark: id => !!(SEC.places[id] && GK(id).dark), biome: id => { const p = SEC.places[id]; return p ? CW.is(id) && p.biome || SEC.worlds[p.world].biome : ''; }, corePost: id => !!(SEC.places[id] && GK(id).core), yard: id => SEC.places[id] ? !!GK(id).crate : ['ferrow', 'orrin', 'ringhold', 'glasslight', 'haddon', 'ashby'].includes(id),
   firstOf: y => Object.keys(WORLDS).find(w => sysOf(w) === y), feed: (d, w) => NEEDS.feed(d, w), stock: (k, t) => GALLEY.stock(k, t), life: () => LIFE, board: () => BOARD, clear: () => { ledger = []; }, idle: () => !cardOpen && !mapLevel && !bigLog && !asideHere().length && $('#intro').style.display === 'none' });
 Object.assign(ICON, YARD.icons); SOLVE.addSource(() => YARD.source()); EVENTS.yard = () => YARD.moment();
 MATES = window.RimMates({ jump: () => JUMP, yard: () => YARD, near: k => !onPlanet() || has(k), danger: () => DANGER, get S() { return S; }, snd, CREW, PLACES, card, outcome, mood, money, fuel, travel, alert, msg, hours, markNew, good, roll, row, sec, A, moodWord, hub, name: crewName, needs: () => NEEDS, life: () => LIFEOK(), galley: () => GALLEY, talk: () => CONTACTS.TALK, words: () => CONTACTS.WORDS, mark: () => RANGE.mark(), jot: (id, x, d) => LIFE.jot(id, x, d), busy: () => !canLeave(),
   towns: townsHere, jump: w => !S.world || !w || sysOf(w) === sysOf(S.world) ? 0 : jumpDays(S.world, w), worldName: w => (WORLDS[w] || {}).name || '', next: () => { const w = S.flight && S.flight.to || S.world, l = w ? w === 'reach' ? ['ferrow', 'saltmere'] : WORLDS[w].towns : []; return l.find(t => NEEDS.sells(t)) || ''; } });
 ICON.star = MATES.icon; SOLVE.addSource(() => MATES.source()); EVENTS.mate = k => MATES.event(k);
-PODS = window.RimPods({ get S() { return S; }, snd, PLACES, card, outcome, mood, money, fuel, part, note, travel, msg, hours, markNew, good, roll, chance, check, sk, addCond, knows, hub, name: crewName, needs: () => NEEDS, life: () => LIFEOK(), mates: () => MATES, biome: id => { const p = SEC.places[id]; return p ? SEC.worlds[p.world].biome : ''; },
+PODS = window.RimPods({ get S() { return S; }, snd, PLACES, card, outcome, mood, money, fuel, part, note, travel, msg, hours, markNew, good, roll, chance, check, sk, addCond, knows, hub, name: crewName, needs: () => NEEDS, life: () => LIFEOK(), mates: () => MATES, biome: id => { const p = SEC.places[id]; return p ? CW.is(id) && p.biome || SEC.worlds[p.world].biome : ''; },
   jump: w => !S.world || !w || sysOf(w) === sysOf(S.flight && S.flight.to || S.world) ? 0 : jumpDays(S.flight && S.flight.to || S.world, w), worldName: w => (WORLDS[w] || {}).name || '' });
 EVENTS.guest = k => PODS.event(k);
-const SECTOR = { get S() { return S; }, PLACES, card, outcome, mood, money, fuel, part, note, travel, msg, hours, markNew, good, att, chance, check, sk, hub, gName, name: crewName, needs: () => NEEDS, life: () => LIFEOK(), mates: () => MATES, room: () => CAP - cargoT(), biome: id => { const p = SEC.places[id]; return p ? SEC.worlds[p.world].biome : ({ kelp: 'ocean', lantern: 'ocean' })[id] || 'farm'; },
+const SECTOR = { get S() { return S; }, PLACES, card, outcome, mood, money, fuel, part, note, travel, msg, hours, markNew, good, att, chance, check, sk, hub, gName, name: crewName, needs: () => NEEDS, life: () => LIFEOK(), mates: () => MATES, room: () => CAP - cargoT(), biome: id => { const p = SEC.places[id]; return p ? CW.is(id) && p.biome || SEC.worlds[p.world].biome : ({ kelp: 'ocean', lantern: 'ocean' })[id] || 'farm'; },
   worldName: w => (WORLDS[w] || {}).name || '', father: () => { const e = (S.belt || {}).end; return e && e !== 'carried' ? 'dead' : ''; } }; // what the sector stories may use
 SELV = window.RimSelvageStory(SECTOR);
 EVENTS.selvage = () => SELV.event(); for (const id in SELV.FIRST) DEEP_IN[id] = SELV.arrive; CONTACTS.WORDS.extra.push(id => SELV.chat(id));
 WINF = window.RimWindfallStory(SECTOR);
 WEAVE = window.RimWeave(Object.assign(SECTOR, { addCond, learn, arc: () => ARC, worldOf, starOf: id => sysName(worldOf(id)) }));
+SOLAR = window.RimCoreStory(Object.assign(SECTOR, { land: (d, p) => descend(d, p), yard: () => YARD, holds: () => HOLDS, inv: () => INV, fallen: () => FALL, trade: () => TRADE, pods: () => PODS, dayOf: day, card1: () => cardOpen })); // Earth and the Core Sector
+EVENTS.solar = () => SOLAR.event(); for (const id in SOLAR.FIRST) DEEP_IN[id] = SOLAR.arrive; CONTACTS.WORDS.extra.push(id => SOLAR.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => SOLAR.brief(id));
+CW.setMode(() => FALL && FALL.down() ? 'down' : FALL && S && S.fall && FALL.kind() === 'small' ? 'small' : '');
 EVENTS.windfall = () => WINF.event(); for (const id in WINF.FIRST) DEEP_IN[id] = WINF.arrive; CONTACTS.WORDS.extra.push(id => WINF.chat(id));
 EVENTS.weave = () => WEAVE.event(); CONTACTS.WORDS.extra.push(id => WEAVE.chat(id)); CONTACTS.LINKS.push(...WEAVE.LINKS); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => WEAVE.brief(id));
 BEYOND = window.RimBeyond(Object.assign(SECTOR, { knows, held, heldSet, blood: () => typeof BLOOD !== 'undefined' ? BLOOD : null })); // the lost towns and the settlers
@@ -3798,6 +3814,6 @@ FLEET = window.RimFleet({ get S() { return S; }, PLACES, WORLDS, SEC, CREW, card
   redraw: () => { if (app && onPlanet()) dressScene(S.place); } });
 if (CONTACTS.TALK) CONTACTS.TALK.extra.push(() => FLEET.brief());
 
-window.__rw = { get QUARTERS() { return QUARTERS; }, get HOLDVIEW() { return HOLDVIEW; }, get LAB() { return LAB; }, FLEET, VOYAGE, get TRUST() { return TRUST; }, SPHERE, FALL, RETURN, JUMP, BLOOD, BEYOND, WEAVE, DANGER, CAPT, get TRADE() { return TRADE; }, get MARKET() { return MARKET; }, courseState, SELV, WINF, PODS, MATES, YARD, SAVES, fitSave, enter, PROD, STORES, GROUND, WORLDS, HOLDS, RANGE, BOARD, BR, GALLEY, ARC, beltLab, endRun, SOLVE, card, LIFE, CONTACTS, NEEDS, BT, ghall, INV, flightTick, evPatrol, ambush, search, liftOff, crewBeat, held, reach, gate, enterBelt, evHeld, heldTown, chart, mapSelect: id => { mapSel = id; renderMap(); }, mapGo, arriveNow: () => scene('pad', arrive), get L() { return L; }, get S() { return S; }, openMap, setCourse: w => { setCourse(w); burnNow(); }, course: setCourse, coreDate, descend, leaveCard, fns: { kesh, iceField, hesper, vaskDeal, cardGame, teo, orchard, marn, raid, villas, yards, dish, eastWood }, burn: startBurn, refresh, newRun, evFire, evStrand, EVENTS, DEEP_IN, ghall, learn, GEN, ECO, fast(ms) { HOUR_MS = ms; }, snd };
+window.__rw = { get QUARTERS() { return QUARTERS; }, get HOLDVIEW() { return HOLDVIEW; }, get LAB() { return LAB; }, FLEET, VOYAGE, get TRUST() { return TRUST; }, SPHERE, FALL, RETURN, JUMP, BLOOD, BEYOND, WEAVE, DANGER, CAPT, get TRADE() { return TRADE; }, get MARKET() { return MARKET; }, courseState, SELV, WINF, SOLAR, PODS, MATES, YARD, SAVES, fitSave, enter, PROD, STORES, GROUND, WORLDS, HOLDS, RANGE, BOARD, BR, GALLEY, ARC, beltLab, endRun, SOLVE, card, LIFE, CONTACTS, NEEDS, BT, ghall, INV, flightTick, evPatrol, ambush, search, liftOff, crewBeat, held, reach, gate, enterBelt, evHeld, heldTown, chart, mapSelect: id => { mapSel = id; renderMap(); }, mapGo, arriveNow: () => scene('pad', arrive), get L() { return L; }, get S() { return S; }, openMap, setCourse: w => { setCourse(w); burnNow(); }, course: setCourse, coreDate, descend, leaveCard, fns: { kesh, iceField, hesper, vaskDeal, cardGame, teo, orchard, marn, raid, villas, yards, dish, eastWood }, burn: startBurn, refresh, newRun, evFire, evStrand, EVENTS, DEEP_IN, ghall, learn, GEN, ECO, fast(ms) { HOUR_MS = ms; }, snd };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

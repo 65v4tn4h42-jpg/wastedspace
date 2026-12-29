@@ -213,7 +213,7 @@
       millbrook: [['Hesper\'s big barn', () => !f().boys && wait('boysT', 4) && been('g20p1t0') && alive('hesper') && S().res.hesper.known, boys, 1]],
       g20p1t0: [['Bring in the nine boys', () => f().boys === 'aboard', boysHome, 1], ['Judith Corwin is ready', () => W0() === 'rest' && f().ready, () => speak(0), 1]],
     };
-    const pins = p => !S() || !PL[p] ? [] : (AT[p] || []).filter(x => (PL[p].gen === undefined && !/^g[23]\d/.test(p) || been(p) || !/^g[23]\d/.test(p)) && x[1]()).map(([t, , fn, lit]) => ({ t, hotIf: () => !!lit, fn }));
+    const pins = p => !S() || !PL[p] ? [] : (AT[p] || []).filter(x => (PL[p].gen === undefined && !/^g[234]\d/.test(p) || been(p) || !/^g[234]\d/.test(p)) && x[1]()).map(([t, , fn, lit]) => ({ t, hotIf: () => !!lit, fn }));
 
     /* ===================================================== on the bridge, once each */
     const TALK = [
