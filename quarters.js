@@ -2,7 +2,7 @@
    Every ship has its cabins in CABINS, as lists of its beds (SHIPS[id].beds in decks.js). A bed stays with its person: it is kept in S.berths
    { hull, at: { person: bed } }, and only new people get one. A new ship means new beds.
    How a bed is picked: the captain has the first cabin alone for as long as another bed is free. Sol and Tobiah share. Ines has her own (the stories
-   say "her cabin"), and her daughter goes in with her. A family stays together. Anybody else gets an empty cabin first, then a bed beside somebody of their own kind (crew or passenger).
+   say "her cabin"), and the girl she took in, Bee, goes in with her. If she and the captain are together she moves in with them (S.love). A family stays together. Anybody else gets an empty cabin first, then a bed beside somebody of their own kind (crew or passenger).
    fig rooms: { n, role, out, face, bed (-1: none), mates: [index], cab: [beds], where }, see G.cabins in holoship.js. */
 (function (root) {
   const SIDES = ['Front left', 'Front right', 'Back left', 'Back right'], ones = n => Array.from({ length: n }, (_, i) => [`Cabin ${i + 1}`, [i]]), four = (a, b, c, d) => SIDES.map((n, i) => [`${n} cabin`, [a, b, c, d][i]]);
@@ -22,11 +22,13 @@
       const s = S(), l = people(), all = cabins().flatMap(c => c[1]); if (!s.berths || s.berths.hull !== hull() || !s.berths.at) s.berths = { hull: hull(), at: {} };
       const at = s.berths.at; for (const k in at) if (!l.some(p => p.key === k) || !all.includes(at[k])) delete at[k];
       const who = b => l.find(p => at[p.key] === b), inCab = c => c[1].map(who).filter(Boolean), room = c => c[1].filter(b => !who(b));
+      if (s.love && at.you !== undefined && at['crew:I'] !== undefined && cabOf(at['crew:I']) !== cabOf(at.you)) delete at['crew:I']; // Ines and the captain are together
+      if (!s.love && at.you !== undefined && at['crew:I'] !== undefined && cabOf(at['crew:I']) === cabOf(at.you) && cabins().some(c => !inCab(c).length)) delete at['crew:I'];
       const todo = [...l]; for (const p of todo) { if (at[p.key] !== undefined) continue;
-        // Ines's daughter always sleeps by her mother, so whoever has that bunk moves
-        const mum = p.grp && p.grp === 'crew:I' && at[p.grp] !== undefined && cabOf(at[p.grp]), q0 = mum && !room(mum).length && inCab(mum).find(q => q.key !== p.grp); if (q0) { at[p.key] = at[q0.key]; delete at[q0.key]; todo.push(q0); continue; }
+        // Bee always sleeps by Ines, so whoever has that bunk moves
+        const mum = !s.love && p.grp && p.grp === 'crew:I' && at[p.grp] !== undefined && cabOf(at[p.grp]), q0 = mum && !room(mum).length && inCab(mum).find(q => q.key !== p.grp); if (q0) { at[p.key] = at[q0.key]; delete at[q0.key]; todo.push(q0); continue; }
         const kind = q => !!q.guest === !!p.guest, best = cabins().filter(c => room(c).length).map((c, i) => { const m = inCab(c), k = m.map(q => q.key);
-          const v = p.key === 'you' ? (m.length ? 9 : 0) : m.some(q => p.grp && (q.grp === p.grp || q.key === p.grp)) || k.includes(PAIR[p.key]) ? 0 : !m.length ? 1 : k.includes('you') ? 9 : k.includes('crew:I') ? 6 : k.some(q => PAIR[q] && l.some(z => z.key === PAIR[q] && at[z.key] === undefined)) ? 7 : m.every(kind) ? 2 : 4; return [v + i / 100, c]; }).sort((x, y) => x[0] - y[0])[0];
+          const v = s.love && p.key === 'crew:I' && k.includes('you') ? -1 : p.key === 'you' ? (m.length ? 9 : 0) : m.some(q => p.grp && (q.grp === p.grp || q.key === p.grp)) || k.includes(PAIR[p.key]) ? 0 : !m.length ? 1 : k.includes('you') ? 9 : k.includes('crew:I') ? 6 : k.some(q => PAIR[q] && l.some(z => z.key === PAIR[q] && at[z.key] === undefined)) ? 7 : m.every(kind) ? 2 : 4; return [v + i / 100, c]; }).sort((x, y) => x[0] - y[0])[0];
         if (best) at[p.key] = room(best[1])[0]; }
       return l.map(p => { const b = at[p.key], c = b === undefined ? null : cabOf(b); return { ...p, bed: b === undefined ? -1 : b, cab: c ? c[1] : [], where: c ? c[0] : 'No bunk. Sleeps in the hold' }; });
     }

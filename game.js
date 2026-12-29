@@ -231,7 +231,7 @@ let CONTACTS = null; // people the captain can call, see contacts.js
 let RANGE = null; // the ships close enough to read, and their crews, see range.js
 let BR = null; // the working lights and screens of the bridge, see bridge.js
 let LIFE = null; // the crew as people: wants, ties, offers, profiles, see crew.js
-let ARC = null; // the main arc, what Ines is carrying, see arc.js
+let ARC = null; // the main story: Ines and her father, see arc.js
 let FALL = null, RETURN = null; // how it all ends and what comes after, see fall.js and return.js
 let FAC = null; // the five sides after the Core, see factions.js
 let EXPO = null, LAW = null; // who knows what the Core did, and what the Core does about it, see expose.js and law.js
@@ -366,7 +366,7 @@ const onPlanet = () => S.phase === 'planet';
 // inShip: on the bridge of the landed ship. inTown: out in the streets. Use inTown for anything about how the town looks or who is within reach.
 let aboard = null;
 const inShip = () => onPlanet() && !!aboard && aboard === S.place, inTown = () => onPlanet() && !inShip();
-const sk = (id, k) => Math.max(0, (CREW[id].skills[k] || 0) + (INV ? INV.skill(id, k) : 0) + (PROD ? PROD.skill(id, k) : 0) + BT.skillUp(id, k) + (NEEDS ? NEEDS.skill(id, k) : 0) + (LIFE ? LIFE.skill(id, k) : 0) + (MATES ? MATES.skill(id, k) : 0) + (DANGER ? DANGER.skill(id) : 0) + (ARC && id === 'I' && k === 'Medicine' && ARC.healer() ? 1 : 0) + (ARC ? ARC.skill(id, k) : 0));
+const sk = (id, k) => Math.max(0, (CREW[id].skills[k] || 0) + (INV ? INV.skill(id, k) : 0) + (PROD ? PROD.skill(id, k) : 0) + BT.skillUp(id, k) + (NEEDS ? NEEDS.skill(id, k) : 0) + (LIFE ? LIFE.skill(id, k) : 0) + (MATES ? MATES.skill(id, k) : 0) + (DANGER ? DANGER.skill(id) : 0) + (ARC ? ARC.skill(id, k) : 0));
 const chance = (base, per, lvl) => clamp(Math.round(base + per * lvl), 5, 95);
 const roll = p => Math.random() * 100 < p;
 function moodCol(id) { if (id === 'C') return '#ffc65a'; const c = S.crew[id] ? S.crew[id].c : hired(id) ? hired(id).mood(id) : 60; return c >= 60 ? '#7fe6f0' : c >= 35 ? '#ffc65a' : '#ff6a4a'; }
@@ -2183,7 +2183,7 @@ function flightTick(ms) {
   ledger = []; if (f.fuelAcc >= 1) { const d = Math.floor(f.fuelAcc); f.fuelAcc -= d; fuel(-d); } ledger = [];
   DANGER.air();
   f.queue.push(...due); INV.ticked(f); { const id = BR.overdue(); if (id) f.queue.push('ic:' + id); }
-  YARD.flown(f); if (HUSH.due() && !f.queue.includes('meal')) f.queue.push('meal');
+  YARD.flown(f);
   if (f.h >= f.total) f.queue.push('arrive');
   refresh();
 }
@@ -2197,7 +2197,7 @@ function arriveLeg() {
     quickHold(); INV.arrived(); if (f.leg === 'hop') FLEET.arrived(f.jump);
     if (S.parts.coolant < 50 && roll((100 - S.parts.coolant) * PARTS.coolant.w)) return evFire(askJory);
     if (crewBeat()) return;
-    if (S.seen.jory && HUSH.by(() => LAW.moment() || HUSH.feedCard() || !FALL.unheard() && BLOOD.moment() || LAB.moment() || BLOOD.clearI() && ARC.moment() || JUMP.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || SELV.moment() || WINF.moment() || SOLAR.moment() || WEAVE.moment() || BEYOND.moment() || SPHERE.moment() || FALL.moment() || RETURN.moment() || FAC.moment() || EXPO.moment() || HERD.moment() || MATES.moment() || FLEET.moment()) && cardOpen) return;
+    if (S.seen.jory && HUSH.by(() => LAW.moment() || !FALL.unheard() && BLOOD.moment() || LAB.moment() || BLOOD.clearI() && ARC.moment() || JUMP.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || SELV.moment() || WINF.moment() || SOLAR.moment() || WEAVE.moment() || BEYOND.moment() || SPHERE.moment() || FALL.moment() || RETURN.moment() || FAC.moment() || EXPO.moment() || HERD.moment() || MATES.moment() || FLEET.moment()) && cardOpen) return;
     return askJory();
   }
   S.phase = 'orbit'; travel(`Turned back to ${WORLDS[S.world].name}`); refresh(); // only an older save can still be on its way out of the system
@@ -2365,7 +2365,7 @@ function liftOff() {
   ledger = []; hours(1); fuel(-2); ledger = [];
   if (L.ship) L.ship.up = .01; snd.lift(); travel(`${isGen(worldOf(S.place)) ? 'Lifted off from' : 'Shuttle back up from'} ${PLACES[S.place].name}`);
   S.party = ['C']; S.place = null; S.phase = 'orbit'; aboard = null;
-  fadeTo(async () => { setView('bridge'); refresh(); if (S.job.end && !S.seen.doneHint) { S.seen.doneHint = 1; alert('Job done · Pick a world on the star map'); } if (!cardOpen) HUSH.by(() => LAW.moment() || HUSH.feedCard() || ARC.moment() || LAB.moment() || JUMP.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || SELV.moment() || WINF.moment() || SOLAR.moment() || WEAVE.moment() || BEYOND.moment() || SPHERE.moment() || FALL.moment() || RETURN.moment() || FAC.moment() || EXPO.moment() || HERD.moment() || MATES.moment()); });
+  fadeTo(async () => { setView('bridge'); refresh(); if (S.job.end && !S.seen.doneHint) { S.seen.doneHint = 1; alert('Job done · Pick a world on the star map'); } if (!cardOpen) HUSH.by(() => LAW.moment() || ARC.moment() || LAB.moment() || JUMP.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || SELV.moment() || WINF.moment() || SOLAR.moment() || WEAVE.moment() || BEYOND.moment() || SPHERE.moment() || FALL.moment() || RETURN.moment() || FAC.moment() || EXPO.moment() || HERD.moment() || MATES.moment()); });
 }
 
 // Places you can walk to, pinned on the painting itself. Every open town has one market; MK names the building it is in.
@@ -3522,13 +3522,11 @@ function beltLit() {
 // The laboratory, and what it stands on now. Seeing it settles what the new planet is (sphere.js).
 function beltLab() {
   const b = S.belt, leaf = S.hold.mendleaf || 0, gone = ARC.after(), kp = gone ? ARC.keeper() : 'I', KN = kp === 'C' ? 'You' : CREW[kp].name, me = kp === 'C', on = [...['S', 'T', 'J'].filter(i => LIFE.aboard(i)).map(i => CREW[i].name)], VO = on.length > 1 ? `say ${on.slice(0, -1).join(', ')} and ${on[on.length - 1]}, all together` : on.length ? `says ${on[0]}, in his voice` : 'says the radio';
-  const talk = clamp((gone ? 24 + Math.max(sk(kp, 'Empathy'), sk(kp, 'Lead')) * 8 : chance(5, 9, sk('I', 'Empathy'))) + (b.sang ? 18 : 0) + (b.heard ? 18 : 0) + (b.burnt ? 8 : 0) + (gone ? 0 : Math.round((S.crew.I.c - 50) / 4)) - Math.round(reach() * 2), 5, 92), med = clamp(chance(15, 11, sk('I', 'Medicine')) + (b.burnt ? 10 : 0) - Math.round(reach() * 2), 5, 92);
+  const talk = clamp((gone ? 24 + Math.max(sk(kp, 'Empathy'), sk(kp, 'Lead')) * 8 : chance(5, 9, sk('I', 'Empathy'))) + (b.sang ? 18 : 0) + (b.heard ? 18 : 0) + (b.burnt ? 8 : 0) + ARC.near().talk + (gone ? 0 : Math.round((S.crew.I.c - 50) / 4)) - Math.round(reach() * 2), 5, 92), med = clamp(chance(15, 11, sk('I', 'Medicine')) + ARC.near().med + (b.burnt ? 10 : 0) - Math.round(reach() * 2), 5, 92);
   if (!b.landed) { b.landed = 1; outcome({ who: [], her: 1, name: 'The laboratory', pic: 'sphere-skin-strip', txt: 'There isn\'t any rock here. The ground is soft and warm, all the way to the horizon, and it goes slowly up and down. In some places there\'s hair on it. The beds are still in their rows, <em>and every seven is crossed.</em> Bed one is empty, with the blanket turned back.', then: () => { if (inBelt()) beltLab(); } }); return SPHERE.land(); }
   const again = b.stood; b.stood = 1; SPHERE.reveal();
   const end = (k, o) => { b.did_lab = 1; b.end = k; S.seen.beltEnd = k; if (k !== 'carried') { FALL.mark(k); FALL.st().f.far = 1; } beltOut(o); };
-  const child = ARC.labOpt({ squeeze, end: (k, o) => { heldSet(0); end(k, o); }, done: n => n ? beltOut(gone ? { who: [kp], name: KN, txt: '"You\'re tired," he says. The words come out of everybody\'s mouth at once.' } : { who: ['I'], name: 'Ines', txt: '"You\'re tired," he says. The words come out of Ines\'s mouth.' }) : inBelt() && beltLab() });
   card({ who: [kp], her: 1, name: KN === 'You' || gone ? KN : 'Ines', sub: 'The laboratory', q: `${again ? 'The ground goes up and down under your boots. <em>He\'s waiting for you to say something.</em>' : gone ? `"You came," ${VO}. "I'm not in the bed any more. I got too big for it. <em>You're standing on me."</em> The ground moves a little. "She isn't with you. I keep looking for her. It's stupid. I know where she is."` : `"You came," ${VO}. "You look thin, Ines." She looks under the blanket, and behind the beds. "I'm not in there any more," says her father. "I got too big for it. <em>You're standing on me. We all fit, that way."</em>`}`, opts: [
-    ...(child ? [child] : []),
     ...(gone ? [{ t: 'Ask him what he used to hum to her', sub: b.sang || b.heard ? 'Nobody he controls ever heard it' : 'Something that only he and Ines would know', odds: talk, dis: !!b.triedTalk, fn: () => { b.triedTalk = 1; hours(1); const c = check([kp], talk, 'reach him'); if (c.ok) { heldSet(0); for (const i of ['S', 'T', 'J']) mood(i, 12); travel('Ines\'s father remembered who he was, and read the last page. The glitter has stopped'); return end('woke', { her: 1, who: [kp], name: KN, roll: c.txt, pic: 'belt-open-strip', txt: '"What did you hum to Ines, when she was small and couldn\'t sleep?" None of the people he controls could know that. For a long time there\'s no answer. Then he speaks in his own voice, and hums it. It takes him four tries, because he\'s crying. "Oh," says Ines\'s father, in his own voice. "Oh, no. How many of us are there?" You tell him. He doesn\'t say anything for four seconds. "There\'s one page that I never read to them," he says. "It makes them forget how to read. It will be the end of all of them, and me, and everybody I\'ve got in here. We\'ve been gone for a long time. It\'s only holding us up." You say yes. He clears his throat. <em>He reads it the way you\'d read to a child, and he does all the voices, and then there\'s only the ground, going up and down.</em>' }); }
       squeeze(22); beltOut({ her: 1, who: [kp], name: KN, roll: c.txt, txt: 'He knows her birthday, her school and the name of her cat. He got all of it from other people. <em>"Stay," he says, and everybody he controls says it with him. "You can tell me about her."</em> It takes a while to get your hand back.' }); } }] : [{ t: 'Ines talks to her father', sub: b.sang || b.heard ? 'She knows what to ask him' : 'She doesn\'t know what to ask him yet', need: ['I'], odds: talk, dis: !!b.triedTalk, re: { I: 1 }, fn: () => { b.triedTalk = 1; hours(1); const c = check(['I'], talk, 'empathy'); if (c.ok) { heldSet(0); mood('I', 30); mood('S', 10); mood('T', 10); mood('J', 6); travel('Ines\'s father remembered who he was, and read the last page. The glitter has stopped'); return end('woke', { who: ['I'], name: 'Ines', roll: c.txt, pic: 'belt-open-strip', txt: '"What were you humming?" she asks. "When I was small, and I couldn\'t sleep?" None of the people he controls could know that. For a long time there\'s no answer. Then he speaks in his own voice, and hums it. It takes him four tries. "Oh," says Ines\'s father, in his own voice. "Oh, no. How many of us are there?" You tell him. He doesn\'t say anything for four seconds. "There\'s one page that I never read to them," he says. "It makes them forget how to read. It will be the end of all of them, and me, and everybody I\'ve got in here. We\'ve been gone for a long time. It\'s only holding us up." "I know, Dad," says Ines. "Read it to me." So he does, and he does all the voices. <em>Before the last line he says, "Go home, Ines. Eat something." Then there\'s only the ground, going up and down.</em>' }); }
       squeeze(22); mood('I', -10); beltOut({ who: ['I'], name: 'Ines', roll: c.txt, txt: 'He knows her birthday, her school and the name of her cat. He got all of it from other people. <em>"Stay," he says, and everybody he controls says it with him.</em> It takes her a while to get her hand off the ground.' }); } }]),
@@ -3546,7 +3544,6 @@ function beltLab() {
 }
 const LIVES = ' The living world is still there, with air of its own. It breathes, and there\'s nobody in it.';
 const BELT_END = {
-  changed: ['He put it right', 'Ines\'s father was talked round. He rewrote the child, and then he read the glitter one last page, which made it forget everything. He\'s dead, and so is everybody he controlled.' + LIVES],
   woke: ['He read the last page', 'Ines\'s father remembered a tune, and then he remembered who he was. He made the glitter forget everything. He\'s dead, and so is everybody he controlled.' + LIVES],
   freed: ['He died free', 'Ines\'s father had one minute as himself, and he used it to make the glitter forget everything. He\'s dead, and so is everybody he controlled.' + LIVES],
   burned: ['The laboratory burned', 'The fire ran through every speck of the glitter at once. Ines\'s father is dead, and so is everybody he controlled.' + LIVES],
@@ -3555,7 +3552,7 @@ const BELT_END = {
 };
 const stopped = k => () => { FALL.mark(k); FALL.moment(); if (k === 'burned') S.shipDesig = 'Wanted by the Core'; }; // what everybody hears that night, see quiet() in fall.js
 const BELT_AFTER = {
-  changed: stopped('changed'), woke: stopped('woke'), freed: stopped('freed'), burned: stopped('burned'), wiped: stopped('lab'),
+  woke: stopped('woke'), freed: stopped('freed'), burned: stopped('burned'), wiped: stopped('lab'),
   carried: () => { outcome({ who: ['T'], name: 'Tobiah', sub: 'Cargo hold', txt: '"I opened one of the crates," he says. "The lamp was lit before I even got the lid off. The flame was already leaning." He looks at you. <em>"It was leaning towards the infirmary."</em>' }); },
 };
 
@@ -3658,7 +3655,7 @@ function showIntro() {
   const tt = setTimeout(() => el.classList.add('txt'), 4500);
   // seen.intro is only set once there is a captain, so leaving half way brings the choice back
   el.classList.remove('pick');
-  el.querySelector('.cap button').onclick = () => { if (S.cap) return go(); clearTimeout(tt); v.pause(); el.classList.add('pick'); CAPT.pick(el.querySelector('.cappick'), k => { CAPT.choose(k); refresh(); go(); }); };
+  el.querySelector('.cap button').onclick = () => { if (S.cap) return go(); clearTimeout(tt); v.pause(); el.classList.add('pick'); const box = el.querySelector('.cappick'); CAPT.pick(box, k => window.RimStart(CAPT.CAPS[k], k, box, c => { CAPT.choose(k); c(S); refresh(); go(); })); };
   const go = () => { clearTimeout(tt); S.seen.intro = 1; save(); snd.start(); el.classList.remove('on', 'txt'); setTimeout(() => { v.pause(); el.style.display = 'none'; el.classList.remove('pick'); }, 900); };
 }
 
@@ -3734,7 +3731,7 @@ let notice = null;
 // Puts a game on the screen: at the start, or when a save is loaded. False if it breaks.
 function enter(s) {
   try {
-    S = s; aboard = null; feedOn = ''; trail = []; if (isPage(S.detail)) S.detail = null; notes = []; CAPT.wear(); aside = []; shopBack = null; if (S.phase === 'ended') { if (!(ARC && ARC.wake()) && S.phase === 'ended') { S.phase = 'orbit'; S.place = null; S.flight = null; } S.score = null; } // a run doesn't end by flying away any more for (const k of Object.values(s.later || {}).flat()) delete s.seen[k]; delete s.later; // scenes put aside and never finished play again
+    S = s; aboard = null; feedOn = ''; trail = []; if (isPage(S.detail)) S.detail = null; notes = []; CAPT.wear(); aside = []; shopBack = null; if (ARC) ARC.wake(); if (S.phase === 'ended') { S.phase = 'orbit'; S.place = null; S.flight = null; S.score = null; } for (const k of Object.values(s.later || {}).flat()) delete s.seen[k]; delete s.later; // a run doesn't end by flying away any more. Scenes put aside and never finished play again
     tradeCache = null; ledger = []; lastSide = 'JOBS'; if (bigLog) toggleBig(); closeCard(); if (mapLevel) { setView('bridge'); mapLevel = null; $('#mapPanel').innerHTML = ''; $('#mapPins').innerHTML = ''; }
     clearTimeout(alertTimer); $('#banner').classList.remove('on'); snd.level();
     HOLDS.sync();
@@ -3743,7 +3740,6 @@ function enter(s) {
     if (!DANGER.resume() && S.stranded) evStrand(() => {});
     if (S.seen.intro) { const i = $('#intro'); i.classList.remove('on', 'txt'); i.style.display = 'none'; i.querySelector('video').pause(); }
     showIntro();
-    if (S.seen.intro && !cardOpen) ARC.again();
     return true;
   } catch (e) { console.error('save', e); return false; }
 }
@@ -3777,7 +3773,7 @@ for (const k in PLACES) GROUND[k].push({ get t() { return BOARD.label(k); }, boa
 const DOS = window.RimDossier({ card, ICON, post: id => typeof SETTLE !== 'undefined' && SETTLE && SETTLE.crewOpt ? SETTLE.crewOpt(id) : null, busy: id => { const f = typeof FAC !== 'undefined' && FAC, s = f && (f.sides ? f.sides() : f); return s && s.busy ? s.busy(id) : ''; } }); // lays out the profile of anybody aboard, see dossier.js
 LIFE = window.RimCrew({ dossier: DOS, trust: () => TRUST, jump: () => JUMP, capt: CAPT, danger: () => DANGER, off: id => !!YARD && YARD.off(id), get S() { return S; }, card, outcome, mood, money, fuel, note, alert, markNew, travel, msg, news, roll, chance, check, sk, good, hours, meet, face, CREW, PLACES, GRADE, moodWord, moodCol, doing, knows, learn, deep, day, snd, hub, has, cargoT, gName,
   feed: d => NEEDS.feed(d), vol: d => NEEDS.vol(d), booming: () => BT.booming(S.world), rich: () => !!WORLDS[S.world].rich || S.world === 'brannock', worldName: w => WORLDS[w].name, portrait: id => PORTRAIT.has(id) ? `<img class="fig" src="${facePath(id)}" alt="">` : face(id), invTags: id => (t => t ? `<div class="tags">${t}</div>` : '')(INV.crewTags(id) + GALLEY.tags(id)), invOpts: id => [...(LAB ? LAB.crewOpts(id) : []), ...INV.crewOpts(id), ...GALLEY.crewOpts(id)], learnOpt: id => [...GALLEY.learnOpt(id), ...MATES.learnOpt(id)], mates: () => MATES, arc: () => ARC });
-ARC = window.RimArc({ loud: g => HUSH.loud(g), hungry: c => HUSH && HUSH.hungry(c), board: () => BOARD, openJob: id => { if (inTown()) openTownJobs(); else S.side = BOARD.tabOf(id); S.detail = { type: 'job', id }; BOARD.read(id); refresh(); }, sphere: () => SPHERE, selv: () => SELV, weave: () => WEAVE, keep: n => SAVES.keep('story', n), get S() { return S; }, card, outcome, mood, money, fuel, part, note, alert, markNew, travel, msg, news, roll, chance, check, sk, good, hours, day, knows, learn, has, hub, CREW, PLACES, WORLDS, gName, deep, reach, held, heldSet, addCond, sysOf, irow, A, sec, endRun, life: () => LIFE, danger: () => DANGER,
+ARC = window.RimArc({ loud: g => HUSH.loud(g), capt: () => CAPT, board: () => BOARD, openJob: id => { if (inTown()) openTownJobs(); else S.side = BOARD.tabOf(id); S.detail = { type: 'job', id }; BOARD.read(id); refresh(); }, sphere: () => SPHERE, selv: () => SELV, weave: () => WEAVE, keep: n => SAVES.keep('story', n), get S() { return S; }, card, outcome, mood, money, fuel, part, note, alert, markNew, travel, msg, news, roll, chance, check, sk, good, hours, day, knows, learn, has, hub, CREW, PLACES, WORLDS, gName, deep, reach, held, heldSet, addCond, sysOf, irow, A, sec, endRun, life: () => LIFE, danger: () => DANGER,
   rich: () => !!WORLDS[S.world].rich || S.world === 'brannock', beast: () => S.pet ? gName(S.pet) : (k => k && gName(k))(Object.keys(S.hold).find(g => ['riverox', 'ironcrab', 'woolback', 'longmilk', 'fattail'].includes(g))) });
 Object.assign(EVENTS, ARC.events);
 TRADE = window.RimTradePlay({ get S() { return S; }, PLACES, news, addCond, travel, day, away: daysTo, worldOf, hours, outcome, kind: id => CONTACTS.kindOf ? CONTACTS.kindOf(id) : 'trade', hops: (x, y) => sysOf(x) === sysOf(y) ? 0 : jumpDays(x, y) });
@@ -3848,7 +3844,7 @@ VOYAGE = window.RimVoyage(Object.assign(SECTOR, { snd, PARTS, danger: () => DANG
 EVENTS.way = EVENTS.aboard = id => VOYAGE.play(id);
 for (const k in VOYAGE.OLD) { const run = EVENTS[k]; EVENTS[k] = x => { if (!(S.dark && VOYAGE.OLD[k].radio)) VOYAGE.saw(k); return run(x); }; } // the older scenes are in the same deck
 JUMP = window.RimJump(Object.assign(SECTOR, { CREW, roll, has, snd, sexOf, knows, galley: () => GALLEY, danger: () => DANGER, off: id => !!YARD && YARD.off(id), racing: () => !!WINF && WINF.racing(), healers: id => !!(SEC.places[id] && GK(id).heal) })); // people who leave, and come back
-HUSH = window.RimHush({ get S() { return S; }, card, outcome, mood, part, travel, PARTS, name: crewName, pick: l => l[Math.floor(Math.random() * l.length)], clean: fn => { ledger = []; within(null, fn); } }); EVENTS.meal = () => HUSH.feedCard();
+HUSH = window.RimHush({ get S() { return S; }, card, outcome, mood, part, travel, PARTS, name: crewName, pick: l => l[Math.floor(Math.random() * l.length)], clean: fn => { ledger = []; within(null, fn); } }); EVENTS.meal = () => {}; // still waiting in the flights of some older games
 DANGER = window.RimDanger({ blood: () => BLOOD, acting: id => acting[id], get S() { return S; }, CREW, PLACES, WORLDS, PARTS, card, outcome, mood, money, fuel, part, note, travel, alert, msg, hours, markNew, good, roll, chance, check, sk, snd, day, hub, refresh, partCard, name: crewName, goods: k => STORES_NAME(k), lots: () => HOLDS.lots(), drop: dropGoods,
   life: () => LIFE, mates: () => MATES, arc: () => ARC, sells: id => NEEDS.sells(id), foam: then => INV.fireOpts(then), airLoss: () => INV.airLoss(), airGain: () => INV.airGain(), breach: breachCard, profile: id => crewCard(id), portrait: id => PORTRAIT.has(id) ? `<img class="fig" src="${facePath(id)}" alt="">` : '', belt: inBelt,
   keep: n => SAVES.keep('safe', n), saves: () => SAVES.list().filter(e => e.kind !== 'bad'), load: id => SAVES.load(id), loadCard: () => SAVES.loadCard(), clear: () => { ledger = []; }, idle: () => !cardOpen && !mapLevel && !bigLog && !asideHere().length && $('#intro').style.display === 'none' });

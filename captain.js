@@ -9,7 +9,7 @@ window.RimCaptain = api => {
   const CAPS = {
     vega: { name: 'Catalina Vega', she: 1, age: 36, face: 'vega', pic: 'cap-vega', line: 'Ran food through the blockade',
       home: 'Greyhaven', loyal: 'The rim', values: 'Nobody gets left behind', skills: { Read: 2, Lead: 4, Nerve: 3 }, file: 'Rim sympathizer',
-      past: 'In the war she led food convoys past the Core\'s blockade. She made forty-one trips and lost two ships. After the war the others were sold for scrap, but she kept this one.',
+      past: 'In the war she led food convoys past the Core\'s blockade. She made forty-one trips and lost two ships. After the war the rest were sold for scrap. She found the last one in a yard on Harrow, and bought it back.',
       plus: ['The crew starts out happier', 'Old resistance people like her'], minus: ['The Core has a file on her'],
       start: s => { for (const [i, n] of [['S', 8], ['I', 4], ['J', 8], ['T', 6]]) s.crew[i].c += n; know(s, 'kesh', 'Remembers your convoys from the war'); know(s, 'marn', 'Remembers your convoys from the war'); },
       ask: { who: 'T', q: '"There was a winter in the war when nothing got through to Ferrow," says Tobiah. "Then four ships came in at night, and my aunt cried over a sack of flour. <em>Was that you?</em>"', opts: [
@@ -35,7 +35,7 @@ window.RimCaptain = api => {
         ['That was my job, and I left it', 0, 0, -2, '"So did I," says Sol. "I still think about it, though." He goes back to flying.', ''] ] } },
     grant: { name: 'Isaiah Grant', age: 44, face: 'grant', pic: 'cap-grant', line: 'Went back into the mine nine times',
       home: 'Rookstack', loyal: 'Working people', values: 'Listen to the people who do the work', skills: { Read: 3, Lead: 2, Nerve: 4 }, file: 'Dismissed for cause',
-      past: 'He was the safety engineer at a mine on Pell. He warned the company that a shaft was going to fall, and nobody listened. When it fell, he went in nine times and brought out thirty people. The company fired him. The families put their money together and bought him this ship.',
+      past: 'He was the safety engineer at a mine on Pell. He warned the company that a shaft was going to fall, and nobody listened. When it fell, he went in nine times and brought out thirty people. The company fired him. The families put their money together so that he could buy a ship of his own.',
       plus: ['Three extra crates of spare parts', 'Tobiah and the Rookstack miners respect him'], minus: ['Starts with 600 fewer credits'],
       start: s => { s.crates += 3; s.credits -= 600; s.startCredits -= 600; s.crew.T.c += 12; know(s, 'ona', 'Her cousin was one of the thirty you brought out'); },
       ask: { who: 'J', q: '"I heard about you in a bar on Pell," says Jory. "They said you went down that shaft nine times. <em>Were you scared?</em>"', opts: [

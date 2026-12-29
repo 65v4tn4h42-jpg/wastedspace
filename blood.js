@@ -28,7 +28,7 @@
     const over = () => !(a.back && a.back()) && (a.held() <= 0 || ['freed', 'burned', 'woke', 'changed'].includes((S().belt || {}).end) || !!(a.father && a.father())), known = () => !!(S() && S().blood && S().blood.known);
     const learn = () => { if (known()) return; st().known = 1; a.markNew('SHIP'); };
     const risk = () => known() ? st().gloves ? 'Skin contact. You have gloves' : 'Skin contact' : '';
-    const safe = k => k === 'I' && a.arc() && a.arc().carrying(); // the child doesn't share her with anybody
+    const safe = () => false; // nobody is safe from it
     const eased = k => { const v = val(k); return out && typeof out.ease === 'function' && v > ILL && v <= BAD && !lock(k) ? +out.ease(k, v) || 0 : 0; }, quiet = k => eased(k) === 1; // on the first, partial cure
     // in bed, or behind a locked door: this person can't do any work
     const bed = k => { const v = val(k); return !!v && (lock(k) || v > ILL && v <= GONE && !eased(k)); };

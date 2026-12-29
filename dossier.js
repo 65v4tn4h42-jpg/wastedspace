@@ -11,7 +11,7 @@
 window.RimDossier = api => {
   const { card, ICON } = api, line = d => `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   for (const [k, d] of Object.entries({
-    baby: '<circle cx="16" cy="16" r="10"/><path d="M12.500 15v.5M19.500 15v.5M12.500 20c2 1.700 5 1.700 7 0M16 6c0 3 3 3 3 1"/>',
+    heart: '<path d="M16 27C8 21 4 16.500 4 11.500A6.500 6.500 0 0 1 16 8a6.500 6.500 0 0 1 12 3.500C28 16.500 24 21 16 27z"/>',
     person: '<circle cx="16" cy="11" r="5"/><path d="M6 27c1-7 5-9 10-9s9 2 10 9"/>',
     people: '<circle cx="12" cy="12" r="4.500"/><path d="M4 26c.6-6 4-8 8-8s7.400 2 8 8M20 8a4.500 4.500 0 0 1 0 8M23 18.500c3 1 4.600 3.500 5 7.500"/>',
     bars: '<path d="M6 26V17M13 26V11M20 26V15M27 26V6"/>',

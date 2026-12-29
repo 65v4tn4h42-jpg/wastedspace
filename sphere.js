@@ -141,7 +141,7 @@
       else if (id === 'fen' && got('beat')) o.push('You have listened to the new planet in the Driftless. It thumps every four seconds, and every controlled person breathes in time with it.');
       else if ('SIJT'.includes(id)) o.push(known() ? 'You know that the new planet in the Driftless is one living body, made of everyone the glitter took, and that Ines\'s father is its voice.' : 'There is a new planet in the Driftless that was not there last year. It is warm, and it is growing. You do not know what it is.');
       return o.filter(Boolean).join(' '); };
-    // An argument for the talk with her father, see DOUBT in arc.js: nothing would ever be hungry again
+    // An argument for the talk with her father, see ARGS in arc.js: nothing would ever be hungry again
     const argument = { k: 'full', t: 'Ask him if he is full', s: 'He has eaten four million people', when: () => known() && !over(), ok: () => `"You're ${km().toLocaleString()} kilometres wide," says Ines. "You've had thirty-one towns, and everybody on those ships. Are you full, Dad?" It's quiet for so long that she thinks he has gone. All the other voices have stopped as well. <em>"No," says her father. He sounds surprised. "No, I'm not. I'm hungrier than I was."</em>` };
     return { st, isFace, face, name: id => (NPC[String(id).slice(3)] || [])[0], pins, moment, event, daily, known, seen, over, size, stage, km, pin, page, look, land, still, chat, brief, argument, reveal, got, NPC, test: { TALK, NEWS, appear, weigh, beat, ground, mud, voices, guess, learn } };
   };

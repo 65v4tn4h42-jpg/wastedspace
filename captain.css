@@ -38,3 +38,24 @@
 .pk #deck .dossier .past.mine{padding-right:0}
 @media (max-height:680px){.pk #intro.pick .cappick{gap:9px}.pk .cappick .capd{padding:10px 14px}.pk .cappick .capt p{font-size:16px;line-height:1.38}.pk .cappick h3{margin-bottom:3px}.pk .cappick .caps5{margin:9px 0}.pk .cappick li{font-size:15px;line-height:1.35;margin-bottom:3px}}
 @media (max-height:420px){.pk.wide #intro.pick .cappick{gap:7px 14px;padding-top:9px;padding-bottom:9px;grid-template-columns:minmax(0,250px) minmax(0,1fr)}.pk.wide #intro .capgo{min-height:44px;padding:6px}.pk.wide .cappick .caps5{margin:7px 0}}
+/* The opening: buying the ship and meeting Ines (start.js), in the same box */
+.opn{box-sizing:border-box;width:1180px;max-width:94%;height:640px;display:grid;grid-template-columns:480px minmax(0,1fr);background:rgba(12,10,8,.88);border:1px solid rgba(255,220,170,.18);border-radius:6px;overflow:hidden}
+.opn .opic{background-size:cover;background-position:50% 40%}.opn .opic.fc{background-position:50% 12%}
+.opn .obody{display:flex;flex-direction:column;min-height:0;padding:34px 38px 30px;overflow-y:auto}
+#intro .opn .k{font-size:16px}
+#intro .cappick .opn h2{margin:8px 0 16px;text-align:left}
+.opn .oq{margin:0 0 22px;font-size:21px;line-height:1.55;color:var(--ink);text-wrap:pretty}.opn .oq em{font-style:normal;color:#ffe6b8}
+.opn .oopts{margin-top:auto;display:grid;gap:10px}
+#intro .opn .oopts button{display:block;width:100%;text-align:left;text-transform:none;letter-spacing:0;font:19px/1.35 Inter,system-ui,sans-serif;padding:12px 18px;color:var(--ink);background:rgba(255,220,170,.07);border:1px solid rgba(255,220,170,.24);border-radius:5px;box-shadow:none;cursor:pointer}
+#intro .opn .oopts button:hover{background:rgba(255,198,90,.2);border-color:var(--amber)}
+.opn .oopts b{display:block;font-weight:500;color:#fff3dc}.opn .oopts small{display:block;font-size:16px;color:#cfc6b4}
+#intro .opn .oopts .ogo{text-align:center;background:rgba(255,198,90,.2);border-color:rgba(255,198,90,.85)}
+.pk #intro.pick .cappick.isopen{display:flex;padding:0}
+.pk .opn{width:100%;max-width:none;height:100%;border:0;border-radius:0;grid-template-columns:none;grid-template-rows:minmax(110px,25%) minmax(0,1fr)}
+.pk .opn .opic.fc{background-position:50% 22%}
+.pk .opn .obody{padding:16px 18px calc(16px + env(safe-area-inset-bottom))}.pk #intro .cappick .opn h2{margin:4px 0 8px}
+.pk .opn .oq{font-size:17px;line-height:1.48;margin-bottom:14px}.pk #intro .opn .oopts button{font-size:17px;padding:10px 14px;min-height:46px}.pk .opn .oopts{gap:8px}.pk .opn .oopts small{font-size:15px}
+.pk.wide .opn{grid-template-columns:34% minmax(0,1fr);grid-template-rows:none}
+.pk.wide .opn .obody{padding:12px calc(18px + env(safe-area-inset-right)) 12px 18px}
+@media (max-height:680px){.pk:not(.wide) .opn{grid-template-rows:84px minmax(0,1fr)}.pk .opn .obody{padding-top:10px}.pk .opn .oq{font-size:16px;line-height:1.42;margin-bottom:10px}.pk .opn .oopts{gap:6px}.pk #intro .opn .oopts button{font-size:16px;padding:7px 12px}.pk #intro .cappick .opn h2{font-size:18px!important;margin:2px 0 5px}}
+.pk:not(.wide) .opn .opic.fc{background-size:contain;background-repeat:no-repeat;background-position:50% 0;background-color:#0b1016}

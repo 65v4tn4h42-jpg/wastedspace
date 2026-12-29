@@ -26,7 +26,7 @@
     const wage = k => own(k) ? N().wage(k) : hire(k) ? M().HANDS[k].wage : G().CHEF[k].wage;
     const trust = k => own(k) ? L().st()[k].trust : cl(45 + days(k) * 2, 45, 75), warm = (k, m, t) => { feel(k, m); if (own(k)) L().trust(k, t === undefined ? m : t); }, jot = (k, x, d) => { if (own(k)) L().jot(k, x, d); };
     const stays = (k, pull = 0) => own(k) ? L().stays(k, pull) : Math.round(cl(14 + mood(k) * .5 + cl(days(k) * 1.2, 0, 20) - pull, 5, 92)), talkOdds = k => Math.round(cl(20 + trust(k) * .5 + 6 * a.sk('C', 'Lead'), 10, 92));
-    const settled = k => own(k) && L().stays(k) >= 97; // has what they came for, or is carrying a child
+    const settled = k => own(k) && L().stays(k) >= 97; // has what they came for, or is in love with the captain
 
     const say = (k, sub, q, opts, o = {}) => a.card({ ...card1(k), sub, q: T(k, q), opts: opts.filter(Boolean).map(x => ({ ...x, t: T(k, x.t) })), ...o });
     const tell = (k, txt, then, o = {}) => a.outcome({ ...card1(k), txt: T(k, txt), then: then || (() => {}), ...o });
