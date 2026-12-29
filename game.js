@@ -3126,7 +3126,7 @@ function renderScene() {
   if ($('#sSerum')) $('#sSerum').onclick = () => { if (canLeave()) decide(); };
   const spots = (GROUND[S.place] || []).filter(s => (!s.show || s.show()) && (!sandy() || SAND.keepPin(s, S.place)) && !EXPO.away(s.t) && !(SETTLE && SETTLE.away(s.t, S.place))); spots.push(...lifePins(spots)); spots.push(...solvePins(spots));
   for (const a of asideHere()) { // what you put aside waits under its own pin, or a new one
-    const p = spots.find(s => s.t === a.src); if (p) { Object.assign(spots[spots.indexOf(p)] = { x: p.x, y: p.y, t: p.t }, { hotIf: () => true, fn: () => bringBack(a) }); continue; }
+    const p = spots.find(s => s.t === a.src); if (p) { Object.assign(spots[spots.indexOf(p)] = { x: p.x, y: p.y, t: p.t, cls: p.cls, html: p.html }, { hotIf: () => true, fn: () => bringBack(a) }); continue; }
     const [x, y] = freePin({ ship: isGen(worldOf(S.place)) ? genScene(S.place).ship : { x: -2000, y: -2000 }, spots: spots.map(s => [s.x, s.y]) }); spots.unshift({ t: a.t, x, y, hotIf: () => true, fn: () => bringBack(a) });
   }
   $('#spots').innerHTML = spots.map((s, i) => `<button class="spot ${s.cls || ''} ${s.hotIf && s.hotIf() ? 'hot2' : ''}" data-s="${i}" style="left:${s.x}px;top:${s.y}px">${s.html || `<i></i>${s.t}`}</button>`).join('');

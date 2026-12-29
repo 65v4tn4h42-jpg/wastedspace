@@ -4,7 +4,7 @@
 /* ---------------------------------------------------------------- signs on the buildings: the icon of the building, what it's called, and the face of whoever works there. A thin line leads to the roof (settle-view.js) */
 .spot.stp{width:max-content;white-space:nowrap;gap:9px;min-height:40px;padding:3px 11px 4px 5px;font-size:18px;line-height:1.15;text-align:left;z-index:1}
 .spot.stp:is(:hover,:focus-visible){background:rgba(52,35,13,.95);border-color:#ffe0a8;z-index:9;outline:none}
-.spot.stp .stpi{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:rgba(255,226,180,.12);border:1.5px solid rgba(255,226,180,.5);box-shadow:none;color:#ffe6b8;animation:none}.stp .stpi .sti{width:20px;height:20px}
+.spot.stp .stpi{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:rgba(255,226,180,.12);border:1.5px solid rgba(255,226,180,.5);box-shadow:none;color:#ffe6b8;animation:none}.stp .stpi .sti{width:20px;height:20px}.spot.stp.hot2 .stpi{background:#ffc65a;border-color:#ffc65a;color:#1a1004}
 .stp .stl{display:block}.stp .stl small{display:block;margin:1px 0 0;font-size:15px;line-height:1.15;color:#d5c6a6;opacity:1}.stp .stl small span+span::before{content:' · '}.stp .stl small .h,.stp .stl small.h,.stp .stl small .w{display:none}
 .stp:is(:hover,:focus-visible) .stl small.h:not(:empty){display:block}.stp:is(:hover,:focus-visible) .stl small .w{display:inline}
 .spot.stp .stw{display:block;flex:none;margin:0 -4px 0 0;opacity:1;font-size:14px}.stp .stfc{width:40px;height:40px}.stp .stfc .face{width:32px;height:32px;margin:4px;border:0;font-size:12px}.stp .stfc .stbg{width:19px;height:19px;top:-5px;right:-6px}.stp .stfc .stbg .sti{width:12px;height:12px}

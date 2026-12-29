@@ -379,8 +379,8 @@
         if (ev) o.push({ t: ev.t(w), sub: x.ev.t + ev.d * D > S().t ? `They'll decide it themselves on day ${a.dayOf(x.ev.t + ev.d * D)}` : '', icon: 'talk', fn: () => openEv(w, again) });
 
         if (here() === w && a.stay && a.stay()) o.push(...a.stay().opts(w, again)); // days in the town, and everybody helps to build (stay.js)
-        o.push(...listX('office', w, again)); // what other files offer there: the animals' building teams
-        o.push(...listX('office', w, again)); if (sides()) o.push(...sideOpts(w, again));
+        o.push(...listX('office', w, again)); // what other files offer there: the animals' building teams, and the planet in 3D
+        if (sides()) o.push(...sideOpts(w, again));
         const v1 = here() && wo(here()) === wo(w) && !takenBy(w) && sites(w).find(v => !on(v)); if (v1 && x.pop >= 30 && !no(here())) o.push({ t: 'Start another town on this planet', sub: `Up to three can live here. They share the ${mask(w) ? 'machines' : 'air and the water'}`, icon: 'town', fn: () => found(v1) });
         o.push(...selfOpts(w, again));
         o.push({ t: 'Change the name', icon: 'flag', fn: () => names(w, again) }); }
