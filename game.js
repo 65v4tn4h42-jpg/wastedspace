@@ -3081,9 +3081,14 @@ function shipPin() {
   let best = null; for (const dy of q ? [.5, .34, .66] : [0, 1, 2, 3, 4, 5]) for (const dx of q ? [0, -.12, .12, -.24, .24, -.34, .34] : [0, 1, 2, 3, 4, 5, 6, 7]) { const x = clamp(q ? q.x + dx * q.w : 420 + dx * 120, 90, W - 90), y = q ? q.y - dy * q.hgt : 960 - dy * 60, v = room(x, y) - (q ? Math.abs(dx) * 40 : dy * 6); if (!best || v > best[0]) best = [v, x, y]; }
   const b = document.createElement('button'); b.className = 'spot sship'; b.style.left = best[1] + 'px'; b.style.top = best[2] + 'px'; b.innerHTML = '<i></i>Bridge'; b.title = q ? 'Go aboard. The ship stays here' : 'Look in on the bridge. The ship is in orbit'; b.onclick = goIn; box.append(b); hit.onclick = goIn;
 }
+// How many people live here, and on the whole planet
+function folkLine(id) {
+  const w = worldOf(id), W1 = WORLDS[w] || {}, r = ((w === 'reach' ? PLANET_ROWS : W1.rows) || []).find(q => q[0] === 'People'), n = String((PLACES[id] || {}).pop || ''), no = t => !t || /^(None|Nobody)$/.test(t), ship = STRAND && STRAND.is(id), all = r ? String(r[1]) : '';
+  if (no(n) && no(all)) return ''; return `<small class="ppl">${RimSettleView.ico('people')}<span>${no(n) ? 'Nobody lives here' : `<b>${n}</b> ${ship ? 'aboard' : 'in town'}`}${no(all) || ship ? '' : ` · <b>${all}</b> on ${w === 'reach' ? "Calder's Reach" : W1.name}`}</span></small>`;
+}
 function renderScene() {
   const p = PLACES[S.place];
-  $('#sPlate').innerHTML = `${ADR.head(S.place)}<small class="adl">${ADR.of(S.place, { up: 1, loud: 1 })}</small><small>${coreDate(S.t)} · ${hh(S.t)} · ${p.short}</small><small class="pn"><span>You have <b class="cash">${money$(creds())}</b></span><span title="Cargo space used">${ICO.cargo}Cargo <b class="load ${loadCls()}">${loadNow()}</b></span><span>${NEED_ICO.food}Food <i class="fd">${foodNow()}</i></span></small>`;
+  $('#sPlate').innerHTML = `${ADR.head(S.place)}<small class="adl">${ADR.of(S.place, { up: 1, loud: 1 })}</small><small>${coreDate(S.t)} · ${hh(S.t)} · ${p.short}</small>${folkLine(S.place)}<small class="pn"><span>You have <b class="cash">${money$(creds())}</b></span><span title="Cargo space used">${ICO.cargo}Cargo <b class="load ${loadCls()}">${loadNow()}</b></span><span>${NEED_ICO.food}Food <i class="fd">${foodNow()}</i></span></small>`;
   $('#party').innerHTML = S.party.map(id => `<button data-c="${id}" aria-label="${id === 'C' ? CREW.C.name : crewName(id)}">${face(id)}</button>`).join('') + INV.chip();
   $('#party').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { if (canLeave()) crewCard(b.dataset.c); });
   $('#sTools').innerHTML = (S.job.stage === 3 ? '<button class="tool amb" id="sSerum">Serum crate: decide</button>' : '') +
