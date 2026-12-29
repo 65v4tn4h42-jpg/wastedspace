@@ -21,7 +21,7 @@
   }
   function close() {
     if (!on) return; on = false; cardsHome(); box.remove(); document.body.classList.remove('shipbig');
-    if (fig && cards().children.length) { fig.big(false); put(); for (const c of cards().children) c.classList.add('still'); // it doesn't open again, it's just back
+    if (fig && cards().children.length) { fig.big(false); fig.classList.add('still'); put(); for (const c of cards().children) c.classList.add('still'); // it doesn't open again, it's just back
       if (was && was.isConnected) was.focus({ preventScroll: true }); } else { if (fig) fig.remove(); fig = null; }
   }
   root.RimBig = {

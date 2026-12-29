@@ -1,0 +1,29 @@
+/* The Quarters card (quarters.js): faces by cabin, the one you picked, and who they share with. The faces on the 3D ship are .hspin. */
+.qg{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.qc{display:flex;gap:2px;padding:5px;border-radius:7px;border:1px solid rgba(127,230,240,.28);background:rgba(127,230,240,.05)}.qc.hold{border-style:dashed}
+.qp{display:block;width:66px;padding:3px 2px;border:0;border-radius:5px;background:none;color:rgba(196,243,248,.8);font:15px/1.2 'Share Tech Mono',monospace;text-align:center}
+.qp .bunk{width:48px;margin:0 auto 3px}.qp>span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qp.mt{opacity:.5}
+.qp:is(:hover,:focus-visible){background:rgba(127,230,240,.12);outline:none}.qp.mt:hover{background:none}
+.qp.on{background:rgba(120,240,150,.2);color:#fff;box-shadow:inset 0 0 0 2px rgba(120,240,150,.85)}.qp.mate{color:#ffe2a8;box-shadow:inset 0 0 0 1px rgba(255,198,90,.75);background:rgba(255,198,90,.1)}
+.qi{margin:0 0 4px}.qr{display:flex;align-items:center;gap:12px;padding:4px 0}.qr .bunk{width:52px;flex:none}.qr>span{flex:1;min-width:0}.qr b{display:block;font-size:20px;font-weight:400;color:#f1fdff}.qr small{font-size:15px;opacity:.75}
+.qw{margin:4px 0;font-size:17px;line-height:1.35;color:#ffe2a8}
+.qs{min-height:44px;padding:0 14px;border-radius:5px;border:1px solid rgba(127,230,240,.4);background:rgba(127,230,240,.08);color:inherit;font:16px/1 'Share Tech Mono',monospace}.qs:is(:hover,:focus-visible){background:rgba(127,230,240,.22);outline:none}
+.qcard .bunk.gone,.hspin.gone{opacity:.45}
+.pk .qp{width:62px;font-size:14px}.pk .qg{gap:6px}
+#shipBig .qp{width:62px}
+.qm{font-size:17px}.qm:not(:empty){margin-top:8px;padding-top:8px;border-top:1px solid rgba(127,230,240,.25)}.qm p{margin:5px 0}.qm a{display:inline-block;padding:9px 0;color:#7fe6f0;cursor:pointer;text-decoration:underline;text-underline-offset:4px}.qm .bad{color:#ff9a7a}
+/* faces on the ship */
+.hspins{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.hspin{position:absolute;left:0;top:0;width:0;height:0;padding:0;border:0;background:none;color:#eafcff;font:15px/1.1 'Share Tech Mono',monospace;pointer-events:auto;will-change:transform}
+.hspin .bunk{position:absolute;width:26px;height:26px;left:-13px;top:-34px;border-radius:50%;border-width:1px;opacity:.75;background:#06232b}
+.hspin .bunk .face{border-radius:50%}
+.hspin>span{display:none;position:absolute;left:0;top:4px;transform:translateX(-50%);white-space:nowrap;padding:2px 7px;border-radius:4px;background:rgba(3,16,22,.86)}
+.hspin:is(.on,.mate){z-index:2}.hspin.on{z-index:3}
+.hspin:is(.on,.mate) .bunk{width:52px;height:52px;left:-26px;top:-58px;opacity:1;border-width:2px}.hspin:is(.on,.mate)>span{display:block}
+.hspin.on .bunk{border-color:#78f096;box-shadow:0 0 14px rgba(120,240,150,.55)}.hspin.mate .bunk{border-color:#ffc65a}.hspin.on>span{color:#b9ffca}.hspin.mate>span{color:#ffe2a8}
+.sbpic .hspin .bunk{width:36px;height:36px;left:-18px;top:-44px}.sbpic .hspin:is(.on,.mate) .bunk{width:72px;height:72px;left:-36px;top:-80px}.sbpic .hspin{font-size:18px}
+/* the card beside it says it all, so no words under the picture */
+.hship.faces .hscap{display:none}
+@media (max-width:600px),(max-height:480px){.sbpic .hspin:is(.on,.mate) .bunk{width:52px;height:52px;left:-26px;top:-58px}.sbpic .hspin{font-size:15px}
+  #shipBig .qg{display:none} /* the faces on the ship are enough here */
+}

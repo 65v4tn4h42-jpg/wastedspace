@@ -122,6 +122,8 @@ root.RimNeeds = function (a) {
 
   /* ------------------------------------------------- the left screen pages */
   const near = f => a.towns().filter(f), row = a.row, sec = a.sec;
+  // what the Quarters hologram shows under the people (quarters.js)
+  const more = () => (a.danger() ? a.danger().rows() : '') + (a.lab ? a.lab() : '') + (mt() ? mt().learned() : '') + ready().empty.map(p => `<p class="bad">No ${p} aboard.</p>`).join('') + (starving() ? '<p class="bad">Everyone is hungry. All skills are a grade worse.</p>' : '') + (mt() ? mt().page() : '');
   function detail(id) {
     const s = st(), G = S();
     if (id === 'food') { const l = near(sells).sort((x, y) => foodX(x) - foodX(y)).slice(0, 4);
@@ -136,7 +138,7 @@ root.RimNeeds = function (a) {
       const l = residents(), free = MYSHIP.bunks - l.length;
       return sec('Living quarters') + (a.danger() ? a.danger().rows() : '') + (a.lab ? a.lab() : '') + (mt() ? mt().learned() : '') + r.empty.map(p => `<p class="bad">No ${p} aboard.</p>`).join('') + (starving() ? '<p class="bad">Everyone is hungry. All skills are a grade worse.</p>' : '') +
         l.map(x => `<div class="res">${bunk(x)}<span>${x.go ? a.A(x.go, x.n) : x.n}<small>${x.role}</small></span></div>`).join('') +
-        `<p class="mute">${free > 0 ? `${free} of ${MYSHIP.bunks} bunks free.` : free ? 'More people than bunks. Some of them sleep in the hold.' : 'Every bunk is taken.'}</p><p>${a.A('see:cabins', 'See who sleeps where ▸')}</p>` + (mt() ? mt().page() : ''); }
+        `<p class="mute">${free > 0 ? `${free} of ${MYSHIP.bunks} bunks free.` : free ? 'More people than bunks. Some of them sleep in the hold.' : 'Every bunk is taken.'}</p><p>${a.A('see:cabins', 'See the cabins in 3D ▸')}</p>` + (mt() ? mt().page() : ''); }
     return '';
   }
   function click(k) {
@@ -154,6 +156,6 @@ root.RimNeeds = function (a) {
       { id: 'money', t: 'Money', big: G.credits.toLocaleString(), unit: '', pct: wk ? Math.min(100, Math.max(0, G.credits / (wk * 6) * 100)) : 100, cls: s.owed || (G.credits < b && h < 48) ? 'r' : G.credits < b ? 'a' : '', line: s.owed ? `Owe crew ${s.owed}` : wk ? `${b} due ${h < 24 ? 'today' : `in ${Math.ceil(h / 24)} d`}` : 'Nobody to pay' },
     ];
   }
-  return { get BUNKS() { return MYSHIP.bunks; }, st, crew, wage, rate, room, weigh, m3, vol, free, fed: () => { st().dry = 0; }, foodX, payroll, mouths, days, feed, settle, ready, residents, skill, starving, daily, foodOpts, service, foodHead: () => gal().head(), detail, click, gauges, sells, price, bill, posts, events: { payday, hungry } };
+  return { GUEST, EMPTY, more, get BUNKS() { return MYSHIP.bunks; }, st, crew, wage, rate, room, weigh, m3, vol, free, fed: () => { st().dry = 0; }, foodX, payroll, mouths, days, feed, settle, ready, residents, skill, starving, daily, foodOpts, service, foodHead: () => gal().head(), detail, click, gauges, sells, price, bill, posts, events: { payday, hungry } };
 };
 })(typeof window !== 'undefined' ? window : globalThis);

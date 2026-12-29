@@ -27,4 +27,4 @@
 .hship .hsbig{position:absolute;right:6px;top:4px;width:calc(44px/var(--k,1));height:calc(44px/var(--k,1));max-width:80px;max-height:80px;display:grid;place-items:center;padding:0;border-radius:6px;background:rgba(5,17,20,.6);border:1px solid rgba(127,230,240,.35);z-index:2}
 .hship .hsbig svg{width:52%;height:52%;fill:none;stroke:#7fe6f0;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.hship .hsbig:is(:hover,:focus-visible){background:rgba(127,230,240,.2);outline:none;border-color:#7fe6f0}
 .gholo>.hship .hsbig{right:16px}.hship.over .hsbig{width:44px;height:44px;right:8px;top:auto;bottom:8px}
-#cards .still.still.still.still{animation:none!important}
+#cards .still.still.still.still,.hship.still.still.still{animation:none!important}

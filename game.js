@@ -242,6 +242,7 @@ let PODS = null; // lifepods and the people taken from them, see pods.js
 let MATES = null; // who can be hired, and what everybody aboard has learned, see hands.js
 let GALLEY = null; // what the food is, its grade, and who cooks, see galley.js
 let STORES = null; // the Core store and the market of each town, see stores.js
+let QUARTERS = null; // who sleeps where, see quarters.js
 let NEEDS = null; // crew, food, pay and upkeep, see needs.js
 
 /* ------------------------------------------------- what the Core hid */
@@ -1054,6 +1055,7 @@ function onLogClick(e) {
   else if (type === 'belt') return openMap('driftless');
   else if (type === 'film') { snd.click(); return ({ tape: FALL, poster: BEYOND }[id] || SPHERE).look(); } // a picture on a page that opens over the whole screen
   else if (type === 'guest') { if (canLeave()) { if (bigLog) toggleBig(); PODS.guest(id); } return; }
+  else if (type === 'need' && id === 'crew' && e.target.closest('#needs') && canLeave()) { if (bigLog) toggleBig(); const f = e.target.closest('.bunk:not(.mt):not(.more)'); QUARTERS.open(f ? [...f.parentNode.children].indexOf(f) : undefined); return; }
   else if (/^need_/.test(type)) { NEEDS.click(type); refresh(); return; }
   else if (/^fl_/.test(type) || type === 'see' && /^see:fl:/.test(a.dataset.go)) { if (canLeave()) { if (bigLog) toggleBig(); type === 'see' ? FLEET.see(a.dataset.go.slice(7)) : FLEET.click(type, id); } return; }
   else if (type === 'see') { if (canLeave()) { if (bigLog) toggleBig(); seeCard(a.dataset.go.slice(4)); } return; }
@@ -1878,7 +1880,7 @@ function card(o) {
   else { el.style.left = '430px'; el.style.bottom = '470px'; }
   // The ship in 3D: for any option that uses an add-on (gad), or when the card asks for it (ship: { gads, scene })
   const gads = (o.opts || []).filter(p => p.gad).sort((a, b) => !!a.dis - !!b.dis).map(p => p.gad), mark = k => el.querySelectorAll('.opt[data-gad]').forEach(b => b.classList.toggle('gadnow', b.dataset.gad === k && gads.length > 1));
-  const fig = (o.ship || gads.length) && window.RimShip ? RimShip.fig({ hull: o.ship && o.ship.hull, bunks: (SHIPS[o.ship && o.ship.hull] || MYSHIP).bunks, say: o.ship && o.ship.say, gads: o.ship && o.ship.gads || gads, scene: o.ship && o.ship.scene || SHIP_SCENE[o.prob && o.prob.k], names: o.ship && o.ship.names, hot: o.ship && o.ship.hot, rooms: o.ship && o.ship.rooms, hood: INV.has('hood'), ...(o.ship && String(o.ship.gads) === 'cabins' ? { rooms: NEEDS.residents().map(x => ({ n: x.n, role: x.role, out: x.out })), now: o.ship.now } : {}) }, mark) : null;
+  const fig = (o.ship || gads.length) && window.RimShip ? RimShip.fig({ hull: o.ship && o.ship.hull, bunks: (SHIPS[o.ship && o.ship.hull] || MYSHIP).bunks, say: o.ship && o.ship.say, gads: o.ship && o.ship.gads || gads, scene: o.ship && o.ship.scene || SHIP_SCENE[o.prob && o.prob.k], names: o.ship && o.ship.names, beds: o.ship && o.ship.names && QUARTERS && o.ship.names.map(n => (QUARTERS.rooms().find(r => r.n === n) || { bed: -1 }).bed), hot: o.ship && o.ship.hot, rooms: o.ship && o.ship.rooms, hood: INV.has('hood'), ...(o.ship && String(o.ship.gads) === 'cabins' ? { rooms: QUARTERS.rooms(), now: o.ship.now, at: o.ship.at, onbed: o.ship.onbed, guest: NEEDS.GUEST } : {}) }, mark) : null;
   inCard = !o.raw;
   const who = o.who ? `<div class="who">${o.who.map(w => typeof w === 'string' ? face(w) : face(w.id, w)).join('')}<div class="nm"><b>${o.name || ''}</b>${o.sub || ''}</div></div>` : '';
   el.innerHTML = money$(`${o.must ? '' : `<button class="x ${o.close ? '' : 'fold'}" aria-label="Close">×</button>`}${purse(o)}${who}${o.html || ''}${o.q ? `<p class="q">${o.q}</p>` : ''}${o.job ? BOARD.offer(o.job) : ''}${volRow(o.vol)}` +
@@ -1916,8 +1918,9 @@ function lookCard(p) {
   const l = p.look; card({ close: true, ship: { gads: [l.k] }, html: `<h3 class="shop">${l.n || p.t}</h3><p class="q">${l.q || p.sub || ''}</p>`, opts: [{ t: l.act || 'Buy it', sub: l.no || '', icon: p.icon, cost: p.cost, dis: !!l.no, re: p.re, fn: p.fn }, { t: 'Back', fn: l.back }] });
 }
 // The same picture for something we already have.
-const SEE = { decoy: 'Drop it, and it looks like a whole ship on radar while we get away.', spoof: 'Changes the number our ID sends, so a patrol takes us for a company tug.', liner: 'Panels of hushfelt round the cabins.', cabins: 'Eight cabins, four on each side of the gangway.' };
+const SEE = { decoy: 'Drop it, and it looks like a whole ship on radar while we get away.', spoof: 'Changes the number our ID sends, so a patrol takes us for a company tug.', liner: 'Panels of hushfelt round the cabins.' };
 function seeCard(k) {
+  if (k === 'cabins') return QUARTERS.open();
   if (!canLeave() || !RimShip.has(k)) return; const up = k.startsWith('up:') && YARD.UP[k.slice(3)], it = up || INV.ITEMS[k];
   card({ close: true, ship: { gads: [k] }, html: `<h3 class="shop">${it ? it.n : RimShip.G[k].n}</h3><p class="q">${it ? it.does : SEE[k] || ''}</p>`, opts: [] });
 }
@@ -1960,7 +1963,7 @@ function partCard(k) {
 function refresh() {
   fitParty();
   CONTACTS.tick(); BOARD.tick();
-  LIFE.daily(); ARC.daily(); BT.daily(); NEEDS.daily(); MATES.daily(); PODS.daily(); SELV.daily(); WINF.daily(); WEAVE.daily(); BEYOND.daily(); SPHERE.daily(); FALL.daily(); RETURN.daily(); JUMP.daily(); VOYAGE.daily(); SOLVE.daily(); if (!FALL.down()) PROD.daily(); TRADE.daily(); TRUST.daily(); YARD.tick(); FLEET.daily();
+  LIFE.daily(); ARC.daily(); BT.daily(); NEEDS.daily(); QUARTERS.tick(); MATES.daily(); PODS.daily(); SELV.daily(); WINF.daily(); WEAVE.daily(); BEYOND.daily(); SPHERE.daily(); FALL.daily(); RETURN.daily(); JUMP.daily(); VOYAGE.daily(); SOLVE.daily(); if (!FALL.down()) PROD.daily(); TRADE.daily(); TRUST.daily(); YARD.tick(); FLEET.daily();
   renderHelm();
   if (!FALL.unheard()) BLOOD.daily(); LAB.daily(); DANGER.tick(); if (S.fire || S.stranded) alert(S.fire ? DANGER.trouble().replace('Fire in the', 'Fire ·') : `${DANGER.trouble()} · stranded`, 0);
   else if (/Fire ·|· stranded/.test($('#banner .al').textContent)) $('#banner').classList.remove('on');
@@ -3696,6 +3699,8 @@ const dropGoods = (k, n) => { const w = k.slice(0, 2) === 'g-' ? S.hold : S.carg
 STORES = window.RimStores({ market: () => MARKET, bays: (...x) => HOLDS.fits(...x), special: k => CARGO[k] && CARGO[k].buy || [], sum1: k => Math.max(.6, 1 - .04 * satAt(k)) * (MATES ? MATES.sell() : 1), lots: () => HOLDS.lots(), base: x => GEN.GOODS[x][1] * GEN.far(worldOf(S.place), x), rumors: b => TRADE.ask(b), sold: (...x) => TRADE.sold(...x), asks: (id, x) => { const t = GT(id) && GEN.trade(GT(id))[x]; return t && t.buy && Math.min(t.buy, t.low || t.buy) || BTY.GOODS[x] && GEN.GOODS[x] && BTY.isRich(worldOf(id)) && BTY.goodsOf(worldOf(id)).includes(x) && Math.min(BTY.askAt(id, x), BTY.askAt(id, x, 1)) || 0; }, why: whyWant, deal: () => MATES ? MATES.deal() : 1, sum: (k, n, p) => saleSum(k, n, p * (MATES ? MATES.sell() : 1)), sat: satAt, galley: () => GALLEY, cap: () => `${M3(CAP)} m³`,
   nameOf: STORES_NAME, drop: dropGoods,
   yard: () => YARD, get S() { return S; }, PLACES, card, outcome, hub, leave: leaveShop, money, note, fuel, markNew, travel, check, chance, sk, has, hh, day, sellCores, fits: n => cargoT() + n <= CAP, inv: () => INV, needs: () => NEEDS, risk: () => BR.risk(), corePost: id => !!(SEC.places[id] && GK(id).core) });
+QUARTERS = window.RimQuarters({ get S() { return S; }, ship: () => FLEET && FLEET.me ? FLEET.me() : 'hauler', bunks: () => MYSHIP.bunks, residents: () => NEEDS.residents(), get GUEST() { return NEEDS.GUEST; }, get EMPTY() { return NEEDS.EMPTY; }, card, snd, close: () => { ledger = []; closeCard(); }, more: () => NEEDS.more(),
+  go: k => { if (/^crew:/.test(k)) crewCard(k.slice(5)); else { const t = document.createElement('div'); t.innerHTML = A(k, ''); onLogClick({ target: t.firstChild }); } refresh(); } });
 NEEDS = window.RimNeeds({ lab: () => LAB ? LAB.line() : '', riders: () => BEYOND ? BEYOND.guest() : [], danger: () => DANGER, pods: () => PODS, yard: () => YARD, gal: () => GALLEY, mates: () => MATES, face: i => CREW[i] || S.res[i] ? face(i) : '', fullName: i => (S.res[i] || {}).name || 'Passenger', get S() { return S; }, CREW, PLACES, card, outcome, mood, money, note, travel, alert, msg, hours, day, cargoT, gName, row, sec, A, hub, moodWord, moodCol, name: crewName, life: () => LIFEOK(), towns: () => townsHere(), debt: () => CONTACTSOK() && CONTACTS.debt ? CONTACTS.debt() : 0,
   dark: id => !!(SEC.places[id] && GK(id).dark), biome: id => { const p = SEC.places[id]; return p ? SEC.worlds[p.world].biome : ''; } });
 GALLEY = window.RimGalley({ jump: () => JUMP, yard: () => YARD, mates: () => MATES, snd, moodWord, talk: () => CONTACTS.TALK, words: () => CONTACTS.WORDS, mark: () => RANGE.mark(), hub, get S() { return S; }, CREW, PLACES, card, outcome, mood, money, note, travel, alert, msg, hours, markNew, good, chance, roll, gName, row, sec, A, name: crewName, needs: () => NEEDS, life: () => LIFEOK(), busy: () => !canLeave(), biome: id => { const p = SEC.places[id]; return p ? SEC.worlds[p.world].biome : ''; } });
@@ -3749,6 +3754,6 @@ FLEET = window.RimFleet({ get S() { return S; }, PLACES, WORLDS, SEC, CREW, card
   redraw: () => { if (app && onPlanet()) dressScene(S.place); } });
 if (CONTACTS.TALK) CONTACTS.TALK.extra.push(() => FLEET.brief());
 
-window.__rw = { get HOLDVIEW() { return HOLDVIEW; }, get LAB() { return LAB; }, FLEET, VOYAGE, get TRUST() { return TRUST; }, SPHERE, FALL, RETURN, JUMP, BLOOD, BEYOND, WEAVE, DANGER, CAPT, get TRADE() { return TRADE; }, get MARKET() { return MARKET; }, courseState, SELV, WINF, PODS, MATES, YARD, SAVES, fitSave, enter, PROD, STORES, GROUND, WORLDS, HOLDS, RANGE, BOARD, BR, GALLEY, ARC, beltLab, endRun, SOLVE, card, LIFE, CONTACTS, NEEDS, BT, ghall, INV, flightTick, evPatrol, ambush, search, liftOff, crewBeat, held, reach, gate, enterBelt, evHeld, heldTown, chart, mapSelect: id => { mapSel = id; renderMap(); }, mapGo, arriveNow: () => scene('pad', arrive), get L() { return L; }, get S() { return S; }, openMap, setCourse: w => { setCourse(w); burnNow(); }, course: setCourse, coreDate, descend, leaveCard, fns: { kesh, iceField, hesper, vaskDeal, cardGame, teo, orchard, marn, raid, villas, yards, dish, eastWood }, burn: startBurn, refresh, newRun, evFire, evStrand, EVENTS, DEEP_IN, ghall, learn, GEN, ECO, fast(ms) { HOUR_MS = ms; }, snd };
+window.__rw = { get QUARTERS() { return QUARTERS; }, get HOLDVIEW() { return HOLDVIEW; }, get LAB() { return LAB; }, FLEET, VOYAGE, get TRUST() { return TRUST; }, SPHERE, FALL, RETURN, JUMP, BLOOD, BEYOND, WEAVE, DANGER, CAPT, get TRADE() { return TRADE; }, get MARKET() { return MARKET; }, courseState, SELV, WINF, PODS, MATES, YARD, SAVES, fitSave, enter, PROD, STORES, GROUND, WORLDS, HOLDS, RANGE, BOARD, BR, GALLEY, ARC, beltLab, endRun, SOLVE, card, LIFE, CONTACTS, NEEDS, BT, ghall, INV, flightTick, evPatrol, ambush, search, liftOff, crewBeat, held, reach, gate, enterBelt, evHeld, heldTown, chart, mapSelect: id => { mapSel = id; renderMap(); }, mapGo, arriveNow: () => scene('pad', arrive), get L() { return L; }, get S() { return S; }, openMap, setCourse: w => { setCourse(w); burnNow(); }, course: setCourse, coreDate, descend, leaveCard, fns: { kesh, iceField, hesper, vaskDeal, cardGame, teo, orchard, marn, raid, villas, yards, dish, eastWood }, burn: startBurn, refresh, newRun, evFire, evStrand, EVENTS, DEEP_IN, ghall, learn, GEN, ECO, fast(ms) { HOUR_MS = ms; }, snd };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
