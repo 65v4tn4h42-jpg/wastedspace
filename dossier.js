@@ -5,7 +5,7 @@
 //   now      choices that matter today. Three at most are shown, the rest go to their group (g)
 //   groups   [{ k, t, sub, icon, hot, html, opts }] one entry each on the front page, and a page of its own
 // Projects somebody has proposed, and the captain has said no to, come from hush.js: HUSH.project().
-// Other files add to every profile here: api.post(id) is an offer of work elsewhere (settlements), api.busy(id) says what somebody does for a side.
+// Other files add to every profile here: api.post(id) is one offer or a list: work elsewhere (settlements), or a plan of their own (settle-dream.js; up or hot: on the front page). api.busy(id) says what somebody does for a side.
 //   page     which group is open, '' for the front                 again  shows the profile again: again(k)
 // A choice that can't be made now is a line of text at the end of its page, with the reason. It never takes a box.
 // A choice may carry h, a heading for it and the ones after it.
@@ -19,8 +19,8 @@ window.RimDossier = api => {
   })) if (!ICON[k]) ICON[k] = line(d);
   const has = g => g && (g.html || (g.opts || []).length);
   function open(d) {
-    const can = o => !o.dis, now = (d.now || []).filter(can), first = now.slice(0, 3), spare = [...now.slice(3), ...(d.now || []).filter(o => o.dis)];
-    let groups = d.groups.filter(Boolean).map(g => ({ ...g, opts: [...(g.opts || [])] })); const post = api.post(d.id); if (post) spare.push({ icon: 'badge', ...post, g: 'work' }); const hl = window.RimHauls && RimHauls.crewOpt(d.id); if (hl) spare.push({ ...hl, g: 'work' });
+    const can = o => !o.dis, post = [].concat(api.post(d.id) || []).filter(Boolean).map(p => ({ icon: 'badge', ...p, g: 'work' })), front = p => (p.hot || p.up) && !p.dis, now = [...post.filter(front), ...(d.now || []).filter(can)], first = now.slice(0, 3), spare = [...now.slice(3), ...(d.now || []).filter(o => o.dis)];
+    let groups = d.groups.filter(Boolean).map(g => ({ ...g, opts: [...(g.opts || [])] })); spare.push(...post.filter(p => !front(p))); const hl = window.RimHauls && RimHauls.crewOpt(d.id); if (hl) spare.push({ ...hl, g: 'work' });
     for (const o of spare) (groups.find(g => g.k === o.g) || groups[0]).opts.unshift(o);
     const pro = api.projects ? api.projects(d.id) : []; if (pro.length) groups.splice(Math.min(2, groups.length), 0, { k: 'projects', t: 'Projects', icon: 'wrench', sub: `${pro.length} thing${pro.length > 1 ? 's' : ''} you could talk about`, html: '<p class="dim">Only if you want to. Nobody will ask you again about something you said no to.</p>', opts: pro });
     const busy = api.busy(d.id); groups = groups.filter(has); const g = d.page && groups.find(x => x.k === d.page);

@@ -38,7 +38,7 @@
     const say1 = (w, id, why) => { const o = out(id), r = rowOf(w, id); return T().SAY[why === 'row' && !r || why === 'shock' && !o.shk ? 'mood' : why] ? T().SAY[why === 'row' && !r || why === 'shock' && !o.shk ? 'mood' : why]({ id, q: r ? fn(foe(r, id)) : '', k: o.k, w: (o.shk || {}).w }) : T().SAY.mood({}); };
     const why1 = (w, id, why) => { const o = out(id), r = rowOf(w, id); return (T().WHY[why === 'row' && !r || why === 'shock' && !o.shk ? 'mood' : why] || T().WHY.mood)({ q: r ? fn(foe(r, id)) : '', k: o.k, w: (o.shk || {}).w }); };
     function leave(w, id) {
-      const o = out(id), x = at(w), n = nm(id), k = o.k, q = R(id), home = o.from && PL[o.from] && !/s0$/.test(o.from) ? o.from : 'saltmere', angry = gl(id) < 12 && !close(id) && S().credits > 600 && Math.random() < .4; quit(id);
+      const o = out(id), x = at(w), n = nm(id), k = o.k, q = R(id), home = o.from && PL[o.from] && !X.is(o.from) ? o.from : 'saltmere', angry = gl(id) < 12 && !close(id) && S().credits > 600 && Math.random() < .4; quit(id);
       if (isHand(id)) { const m = MT().st(); m.at[id] = home; delete (m.rest || {})[id]; } if (q) { q.place = home; q.notes = q.notes.filter(t => !t.startsWith('Lives in ')); q.notes.push(`Left ${x.n} on day ${a.dayOf(S().t)}`); if (q.att > -2) q.att = Math.max(-2, q.att - 1); }
       if (angry) { const c = 150 + Math.round(Math.random() * 25) * 10; S().credits -= c; a.msg(x.n, T().TOOK({ id, c })); x.mood = cl(x.mood - 3, 0, 100); } else a.travel(`${n} has gone home${PL[home] && !isPod(id) ? ` to ${PL[home].name}` : ''}`); if (k) a.travel(`${x.n} needs somebody new: ${low(JOB(k))}`); a.markNew('WORLD');
     }
@@ -81,7 +81,7 @@
       const s = sick(id), o = out(id), r = rowOf(w, id), l = [], who = X.who(id), live = here() === w, meds = (S().hold.meds || 0), say = (t, roll) => a.outcome({ ...who, roll, txt: t, then: again });
       if (s && s.bad && !s.help) {
         if (live && S().party.includes('I') && aboard('I')) { const v = a.chance(52, 10, a.sk('I', 'Medicine')); l.push({ t: 'Ines sits with them tonight', sub: '10 h', need: ['I'], odds: v, icon: 'cross', fn: () => { a.hours(10); const c = a.check(['I'], v, 'treat them'); if (!out(id)) return again(); s.help = c.ok ? 2 : 1; if (c.ok) s.t = Math.min(s.t, S().t + 3 * D); say(T().INES(id, c.ok), c.txt); } }); }
-        if (near(w)) l.push({ t: 'Give them medicine from your hold', sub: meds < .2 ? 'You don\'t have any' : '2 m³', icon: 'cross', dis: meds < .2, fn: () => { S().hold.meds = +(meds - .2).toFixed(3); if (S().hold.meds < .002) delete S().hold.meds; a.sync(); s.help = 1; say(T().MEDS(id, 1)); } });
+        if (near(w)) l.push({ t: 'Give them medicine from your hold', sub: meds < .2 ? 'You don\'t have any' : X.m3(.2, 'meds'), icon: 'cross', dis: meds < .2, fn: () => { S().hold.meds = +(meds - .2).toFixed(3); if (S().hold.meds < .002) delete S().hold.meds; a.sync(); s.help = 1; say(T().MEDS(id, 1)); } });
         if (!S().dark || live) l.push({ t: 'Send for the best medicine there is', sub: 'A fast ship brings it', icon: 'coin', cost: '280 cr', dis: S().credits < 280, fn: () => { a.money(-280); s.help = 1; say(T().MEDS(id, 0)); } });
       }
       if (r) {

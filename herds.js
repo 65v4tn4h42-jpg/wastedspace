@@ -57,7 +57,7 @@
   root.RimHerd = function (a) {
     const S = () => a.S, G = root.RimGen, BTY = root.RimBounty, ECO = root.RimEco, vol = u => `${M3(u)} m³`, gn = g => a.gName(g), Gn = g => cap(gn(g));
     const st = () => { const s = S(), h = s.herd || (s.herd = {}); h.at = h.at || {}; h.towns = h.towns || {}; h.known = h.known || {}; h.said = h.said || {}; if (h.day === undefined) h.day = Math.floor(s.t / D); return h; };
-    const sett = () => { const x = a.settle && a.settle(); return x && x.signs ? x : null; }, wOf = p => /s0$/.test(p) ? p.slice(0, -2) : a.PLACES[p] ? a.worldOf(p) : '', isSett = p => /s0$/.test(p) && !!sett();
+    const sett = () => { const x = a.settle && a.settle(); return x && x.signs ? x : null; }, isSett = p => /s[012]$/.test(p) && !!sett(), kOf = p => isSett(p) ? sett().wof ? sett().wof(p) : p.slice(0, -2) : wOf(p), wOf = p => /s[012]$/.test(p) ? p.slice(0, -2) : a.PLACES[p] ? a.worldOf(p) : '';
     const nameOf = p => p === 'ship' ? 'The ship' : (a.PLACES[p] || {}).name || '', world = p => p === 'ship' ? '' : a.worldName(wOf(p)), one = k => B[k].one, some = (k, n) => { const h = B[k].per * n; return !B[k].per ? '' : h < 1.500 ? `one ${one(k)}` : h < 12 ? `${Math.round(h)} of them` : `about ${h < 100 ? Math.round(h / 5) * 5 : h < 1000 ? r10(h) : (Math.round(h / 100) * 100).toLocaleString('en-US')}`; };
     const pic = (k, c = '') => `<span class="hp ${c}">${ART.pic(k)}</span>`, liveHeld = (m = 1) => Object.keys(S().hold).filter(k => B[k] && S().hold[k] >= m), drop = (g, n) => { const s = S(); if (g === 'quick' || g === 'kessit') s.cargo[g] = Math.max(0, r3((s.cargo[g] || 0) - n)); else { s.hold[g] = r3(s.hold[g] - n); if (s.hold[g] < .001) delete s.hold[g]; } }, has = g => g === 'quick' || g === 'kessit' ? S().cargo[g] || 0 : S().hold[g] || 0;
     const take = (g, n) => { S().hold[g] = r3((S().hold[g] || 0) + n); a.note(`+${vol(n)} ${gn(g)}`, 'p'); };
@@ -70,7 +70,7 @@
     // Can the captain keep animals at p? { who, share, room } or { no: why not }
     function host(p) {
       if (p === 'ship') { const x = pen(); return x ? { share: 1, room: x.size, who: '' } : { no: 'There\'s no pen on the ship' }; }
-      if (isSett(p)) { const w = wOf(p), n = sett().lv ? sett().lv(w, 'barn') || 0 : 0; return n ? { share: 1, room: [0, 4, 8, 16][n], who: '', sett: n } : { no: 'There\'s no barn here yet' }; }
+      if (isSett(p)) { const w = kOf(p), n = sett().lv ? sett().lv(w, 'barn') || 0 : 0; return n ? { share: 1, room: [0, 4, 8, 16][n], who: '', sett: n } : { no: 'There\'s no barn here yet' }; }
       const w = wOf(p), id = whoAt(p); if (!id) return { no: 'Nobody here keeps animals' };
       if (a.trust() && a.trust().owns(w)) return { share: 1, room: 8, who: id, mine: 1 };
       const g = S().good[p] || 0; if (gone(id)) return { no: 'There\'s nobody here you could ask' };
@@ -85,7 +85,7 @@
     function cond(p) {
       let air, water, t, grass, dark = 0; const f = (at(p) || {}).fix || {};
       if (p === 'ship') { const x = pen() || {}; return { air: 95, water: x.pond ? 90 : 50, t: 0, grass: 0, dark: 1, wide: x.heat ? 2 : 0 }; }
-      if (isSett(p)) { const w = wOf(p), q = sett().signs(w) || {}, l = sett().lv(w, 'barn') || 0, m = { moon: -2, slate: -1, dune: 2, ash: 2, ice: -3, red: -2 }[sett().land(w)] || 0, b = [0, 20, 35, 50][l]; air = (q.air || 0) + b; water = (q.water || 0) + b / 2; t = Math.round(m * (1 - (q.warm || 0) / 100)); t = Math.sign(t) * Math.max(0, Math.abs(t) - (l > 1 ? 1 : 0)); grass = q.soil || 0; dark = sett().dim && sett().dim(w) ? 1 : 0; }
+      if (isSett(p)) { const w = kOf(p), q = sett().signs(w) || {}, l = sett().lv(w, 'barn') || 0, m = { moon: -2, slate: -1, dune: 2, ash: 2, ice: -3, red: -2 }[sett().land(w)] || 0, b = [0, 20, 35, 50][l]; air = (q.air || 0) + b; water = (q.water || 0) + b / 2; t = Math.round(m * (1 - (q.warm || 0) / 100)); t = Math.sign(t) * Math.max(0, Math.abs(t) - (l > 1 ? 1 : 0)); grass = q.soil || 0; dark = sett().dim && sett().dim(w) ? 1 : 0; }
       else [air, water, t, grass, dark] = land(p);
       if (f.air) air = Math.max(air, 85); if (f.pond) water = Math.min(95, water + 50); if (f.heat && t < 0) t = Math.min(0, t + 3); if (f.shade && t > 0) t = Math.max(0, t - 2); if (f.grass) grass = Math.min(85, grass + 40); if (f.dark) dark = 1;
       if (helper(p, 'seal')) air = Math.min(95, air + 20); if (helper(p, 'water')) water = Math.min(95, water + 20); const soil = ['soil', 'plough'].filter(d => helper(p, d)).length; if (soil && air > 10) grass = Math.min(90, grass + 15 * soil);
@@ -138,7 +138,7 @@
     }
     function daily() {
       const s = S(); if (!s || s.phase === 'ended') return; const h = st(), d = Math.floor(s.t / D); if (h.day > d) h.day = d; const k = Math.min(120, d - h.day); if (k < 1) return;
-      for (let i = k - 1; i >= 0; i--) { for (const p of places()) if (!/s0$/.test(p)) day1(p, (d - i) * D); if ((d - i) % 7 === 0) wages(d - i); }
+      for (let i = k - 1; i >= 0; i--) { for (const p of places()) if (!/s[012]$/.test(p)) day1(p, (d - i) * D); if ((d - i) % 7 === 0) wages(d - i); }
       h.day = d; fresh(Math.min(3, k)); news();
     }
     // Once a week the keepers send what they got for whatever had waited too long
@@ -170,7 +170,7 @@
       o += `<rect y="${Y}" width="${W}" height="${H - Y}" fill="url(#${u}b)"/>`; if (l === 'ship') for (let i = 0; i < 40; i++) o += `<path d="M${r3(rnd() * W)} ${r3(98 + rnd() * 66)}l${r3(6 + rnd() * 8)} ${r3(-3 + rnd() * 6)}" stroke="#efd08a" stroke-width="2"/>`;
       else if (c.grass > 25) for (let i = 0; i < 26; i++) { const x = r3(rnd() * W), y = r3(100 + rnd() * 64); o += `<path d="M${x} ${y}l-2-6M${x} ${y}l1-7M${x} ${y}l4-5" stroke="${c.grass > 45 ? '#3f7d2b' : '#7a8a45'}" stroke-width="1.500"/>`; }
       if (c.grass >= 45 && l !== 'ship') for (let i = 0; i < 10; i++) o += `<circle cx="${r3(rnd() * W)}" cy="${r3(102 + rnd() * 60)}" r="2.200" fill="${['#fff', '#ffd34d', '#ff9a6b'][i % 3]}"/>`;
-      const lv = isSett(p) ? sett().lv(wOf(p), 'barn') || 0 : 0; if (f.air || lv > 2) o += `<path d="M60 96a240 88 0 0 1 480 0z" fill="#cfeaf2" opacity=".2"/><path d="M60 96a240 88 0 0 1 480 0M180 96c0-46 50-82 120-88M420 96c0-46-50-82-120-88M300 8v88M88 60h424" fill="none" stroke="#e7f6fa" stroke-width="2" opacity=".7"/>`;
+      const lv = isSett(p) ? sett().lv(kOf(p), 'barn') || 0 : 0; if (f.air || lv > 2) o += `<path d="M60 96a240 88 0 0 1 480 0z" fill="#cfeaf2" opacity=".2"/><path d="M60 96a240 88 0 0 1 480 0M180 96c0-46 50-82 120-88M420 96c0-46-50-82-120-88M300 8v88M88 60h424" fill="none" stroke="#e7f6fa" stroke-width="2" opacity=".7"/>`;
       if (f.heat || f.shade || f.dark || lv) { const c1 = f.heat ? '#b5533a' : f.shade ? '#4f7f8c' : lv ? '#a8452f' : '#4a4f55'; o += `<path d="M34 50l44-26 44 26v48H34z" fill="${c1}"/><path d="M26 54l52-31 52 31-5 7-47-28-47 28z" fill="#e9dcc3"/><path d="M62 98V66h32v32M62 66l32 32M94 66L62 98" fill="none" stroke="#f1e4c9" stroke-width="3"/>${f.heat ? '<path d="M100 26v-14h8v18z" fill="#6b6259"/><circle cx="106" cy="6" r="4" fill="#fff" opacity=".5"/>' : ''}`; }
       if (l !== 'ship') o += `<path d="M0 84h600M0 94h600${Array.from({ length: 16 }, (_, i) => `M${20 + i * 38} 78v24`).join('')}" stroke="${l === 'rock' || l === 'ice' ? '#aebac2' : '#8a6238'}" stroke-width="3.400" fill="none" stroke-linecap="round" opacity=".9"/>`;
       if (f.pond || (l !== 'ocean' && c.water > 62)) o += `<ellipse cx="486" cy="142" rx="88" ry="21" fill="#3f88ab"/><ellipse cx="482" cy="139" rx="78" ry="16" fill="#6db7d3"/><path d="M430 138q10-5 20 0M476 145q12-5 24 0M508 134q9-4 18 0" stroke="#e4f5fa" stroke-width="2" fill="none"/>`;
@@ -207,7 +207,7 @@
     }
     const shelfQ = p => p === 'g40p2t0' ? 'Everything here was born on Earth. Nobody on the far planets has animals like these, so they\'re worth a lot out there.' : p === 'millbrook' ? 'The Core brought these animals here from Earth, and it keeps the prices high.' : 'The signs show what each animal needs: air, water, how warm it has to be, and grass.';
     // where the captain could leave them today, best place first
-    function homes(k) { const l = [...new Set(['ship', ...Object.keys(a.SEC.places), ...Object.keys(FRIEND), ...(sett() ? sett().list().map(x => (typeof x === 'string' ? x : x.world) + 's0') : [])])].map(p => { const h = host(p); if (h.no) return null; const x = fit(k, p); return { p, x, room: free(p), v: x.y * (h.share === 1 ? 1.4 : 1) * (free(p) >= .9 || B[k].most ? 1 : .3) }; }).filter(Boolean); return l.sort((x, y) => y.v - x.v); }
+    function homes(k) { const l = [...new Set(['ship', ...Object.keys(a.SEC.places), ...Object.keys(FRIEND), ...(sett() ? sett().list().map(x => x.place || (typeof x === 'string' ? x : x.world) + 's0') : [])])].map(p => { const h = host(p); if (h.no) return null; const x = fit(k, p); return { p, x, room: free(p), v: x.y * (h.share === 1 ? 1.4 : 1) * (free(p) >= .9 || B[k].most ? 1 : .3) }; }).filter(Boolean); return l.sort((x, y) => y.v - x.v); }
     const LANDS = { farm: 'grassland', ocean: 'ocean', jungle: 'jungle', desert: 'desert', canyon: 'canyon', dusk: 'twilight', ice: 'ice', ash: 'volcanic', rock: 'airless' };
     const likes = k => { const l = Object.keys(LAND).filter(b => { const c = { air: LAND[b][0], water: LAND[b][1], t: LAND[b][2], grass: LAND[b][3], dark: LAND[b][4] || 0, wide: 0 }, x = fit(k, 'none', null, c); return x.y >= 1 && !x.feed; }).map(b => LANDS[b]); return l.length > 6 ? 'They can live on almost any planet.' : l.length ? `They do well on ${both(l)} worlds, without any help.` : 'There\'s no planet where they do well by themselves. Somebody has to build something for them.'; };
     function whereBox(k) { const l = homes(k), good = l.filter(x => x.x.y >= .7).slice(0, 4), poor = l.filter(x => !x.x.ok); return `<h5 class="mkc">Where they could live</h5><p class="sline">${likes(k)}</p>${good.length ? `<div class="hhome">${good.map(x => `<span class="${x.x.low.length ? 'low' : 'ok'}"><b>${x.p === 'ship' ? 'In our pen' : nameOf(x.p)}</b><small>${x.p === 'ship' ? '' : ADR.of(x.p, { up: 1 }) + '<br>'}${x.room < .1 && !B[k].most ? 'It\'s full' : x.x.low.length ? cap(both(x.x.low.map(n => NEED[n]))) : x.x.feed ? 'Needs feed' : 'A good place for them'}</small></span>`).join('')}</div>` : l.length ? `<p class="sline">Of the places where you have friends, ${poor.length ? `the best is ${nameOf(poor[0].p)}, but ${both(poor[0].x.bad.map(n => NEED[n]))}. Somebody can build something for that.` : 'none has room.'}</p>` : `<p class="sline">Nobody would keep them for you yet. In any town where you have ${TAME} hearts of goodwill, somebody will.</p>`}`; }
@@ -347,7 +347,7 @@
 
     /* ------------------------------------------------------------ signs in the town */
     function pins(p) {
-      if (!p || /s0$/.test(p)) return []; const o = [], k = wish(p), h = host(p), l = herds(p), mine = liveHeld(.1);
+      if (!p || /s[012]$/.test(p)) return []; const o = [], k = wish(p), h = host(p), l = herds(p), mine = liveHeld(.1);
       if (l.length) o.push({ t: 'Your animals', hotIf: () => ready(p).length > 0 || l.some(([, x]) => x.sick), fn: () => yard(p, a.hub) }); else if (mine.length && (!h.no || canGive(p))) o.push({ t: 'A home for your animals', hotIf: () => !h.no, fn: () => yard(p, a.hub) });
       if (k) o.push({ t: has(k) >= 1 ? `Give them the ${gn(k)}` : `They'd like some ${gn(k)}`, hotIf: () => has(k) >= 1, fn: () => wishCard(p, k) }); return o;
     }
@@ -457,7 +457,7 @@
     }
 
     /* ------------------------------------------------------------ our own settlements (settle.js), strongholds (factions.js), the last battle (final.js) */
-    const FOODS = new Set(['egg', 'milk', 'butter', 'canmilk', 'gcheese', 'cowcheese', 'ham', 'honey', 'smokedcarp', 'crabmeat', 'tailfat', ...Object.keys(K.FOOD || {})]), sp = w => w + 's0', sum1 = (w, f) => herds(sp(w)).reduce((n, [k, h]) => n + f(k, h, fit(k, sp(w), h)), 0);
+    const FOODS = new Set(['egg', 'milk', 'butter', 'canmilk', 'gcheese', 'cowcheese', 'ham', 'honey', 'smokedcarp', 'crabmeat', 'tailfat', ...Object.keys(K.FOOD || {})]), sp = w => sett() && sett().pid ? sett().pid(w) : w + 's0', sum1 = (w, f) => herds(sp(w)).reduce((n, [k, h]) => n + f(k, h, fit(k, sp(w), h)), 0);
     const EXT = {
       id: 'herd', food: w => 10 / 7 * .4 * Object.entries(week(sp(w))).reduce((n, [g, v]) => n + (FOODS.has(g) ? v : 0), 0), goods: w => Object.fromEntries(Object.entries(week(sp(w))).map(([g, v]) => [g, FOODS.has(g) ? v * .6 : v])), money: w => { const n = r5(work(sp(w))); return n > 0 ? [['People borrow our animals', n]] : []; },
       mood: w => Math.min(3, sum1(w, (k, h) => h.n >= .5 ? .7 : .2)), soil: w => Math.min(.6, sum1(w, (k, h, x) => ['soil', 'plough', 'crops'].includes(B[k].does) ? .2 * Math.min(2, h.n) * x.y : 0)), water: w => sum1(w, (k, h) => B[k].does === 'water' ? .25 : 0), air: w => sum1(w, (k, h) => B[k].does === 'seal' ? .25 : 0), work: w => 1 + Math.min(.25, sum1(w, (k, h) => B[k].does === 'haul' ? .1 * h.n : 0)),
@@ -476,7 +476,7 @@
     }
     // What our animals bring to the last battle, as lines with a name. Settlements count their own
     function help() {
-      const o = []; for (const p of places()) { if (p === 'ship' || /s0$/.test(p)) continue; const n = used(p); if (n < 2) continue; const l = herds(p).map(([k]) => gn(k)); o.push({ k: 'food', n: cl(Math.round(n / 3), 1, 3), t: `Your ${both(l.slice(0, 2))} at ${nameOf(p)}`, who: host(p).who || '', world: wOf(p) }); }
+      const o = []; for (const p of places()) { if (p === 'ship' || /s[012]$/.test(p)) continue; const n = used(p); if (n < 2) continue; const l = herds(p).map(([k]) => gn(k)); o.push({ k: 'food', n: cl(Math.round(n / 3), 1, 3), t: `Your ${both(l.slice(0, 2))} at ${nameOf(p)}`, who: host(p).who || '', world: wOf(p) }); }
       for (const p in st().towns) { const l = Object.keys(owns(p)).filter(k => B[k] && S().t - owns(p)[k].t > 20 * D); if (l.length && a.PLACES[p]) o.push({ k: 'food', n: 1, t: `Food from ${nameOf(p)}, from the ${gn(l[0])} that you brought there`, who: whoAt(p), world: wOf(p) }); } return o;
     }
 

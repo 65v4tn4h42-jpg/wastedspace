@@ -40,7 +40,7 @@
     const S = () => a.S, PL = a.PLACES, { WHO } = H, last = {}, hash = H.hash, cap = s => s[0].toUpperCase() + s.slice(1), days = d => `${d} day${d === 1 ? '' : 's'}`, vol = u => `${M3(u)} m³`, cr = n => Math.round(n).toLocaleString('en-US');
     const sells = () => (a.fleet && a.fleet() || {}).YARDS || {}, staff = p => Object.keys(WHO).filter(id => H.placeOf(id) === p && H.open(id));
     const ours = p => { const s = a.settle && a.settle(); return !!(s && s.shipyard && s.shipyard(p)); }; // a town that the captain founded: settle.js says when its own yard is big enough for all of this
-    const at = p => !!p && !!PL[p] && !a.silent(p) && (PL[p].stl ? ours(p) : !!sells()[p] || ALSO.includes(p) || staff(p).length > 0 || !!(S().shop && S().shop.work || []).some(w => w.p === p && !w.yard && !w.self)), all = () => Object.keys(PL).filter(at), here = () => S().phase === 'planet' && at(S().place) ? S().place : '';
+    const at = p => !!p && !!PL[p] && (PL[p].stl ? ours(p) : !a.silent(p) && (!!sells()[p] || ALSO.includes(p) || staff(p).length > 0 || !!(S().shop && S().shop.work || []).some(w => w.p === p && !w.yard && !w.self))), all = () => Object.keys(PL).filter(at), here = () => S().phase === 'planet' && at(S().place) ? S().place : '';
     const name = p => NAME[p] || PL[p].name, head = (t, s) => `<h3 class="shop">${t}<small>${s}</small></h3>`;
 
     // The parts for sale in a town: [{ k, id }]. id: who builds it, or 'yard' for the people of the yard themselves
@@ -66,6 +66,7 @@
     // Whoever builds something special here has a story, for a captain who wants to talk. In the tab with the things they build
     const people = p => staff(p).map(id => { const m = WHO[id], l = Object.keys(m.make), s = m.news && m.news(H.kit(id)); return { tab: tabOf(H.offers(id)[0] || l[0]), t: `Talk to ${m.n}`, sub: s || cap(m.what), face: 'shop:' + id, fn: () => H.visit(id) }; });
     function repairs(p, back) {
+      if (PL[p].stl) return []; // our own yard does that for nothing, see its card in settle.js
       const s = S(), o = [...a.needs().service(1, back).map(x => ({ ...x, tab: 'repair' }))]; if (s.press < 100) o.unshift({ tab: 'repair', t: 'Patch the hull', sub: `The ship is losing air. It's at ${s.press}%`, icon: 'wrench', cost: '200 cr', dis: s.credits < 200, fn: () => { a.money(-200); s.press = 100; a.travel(`The hull was patched at ${PL[p].name}`); a.outcome({ txt: 'They weld a new plate over the hole. The ship holds its air again.', then: back }); } });
       const c = a.cratePrice ? a.cratePrice(p) : 200; o.push({ tab: 'repair', t: 'Spare parts crate', sub: `You have ${s.crates} · ${a.holds().kitLine()}`, icon: 'crate', cost: `${c} cr`, dis: s.credits < c || !a.holds().kitFits(KIT.crate), fn: () => { a.money(-c); s.crates++; a.note('+1 crate', 'p'); a.markNew('SHIP'); a.outcome({ txt: 'You get one crate of mixed spares.', then: back }); } }); return o;
     }

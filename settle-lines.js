@@ -12,9 +12,9 @@
 (function (root) {
   root.RimLines = (a, X) => {
     const { S, D, at, on, W, lv, g, who1, nm, fn, H, pick, cl, and, days, nn, low, up1, mine, land, stage, eat, sides, feel, off, own0, staff, PRODUCT, SHARE, EXT, tryX, V, R } = X, PL = a.PLACES, G = a.GEN.GOODS, r10 = n => Math.round(n / 10) * 10;
-    const v3 = n => `${nn(n < 10 ? Math.max(1, n) : n)} m³`, gn = k => k === 'food' ? 'food' : a.gName(k), of = w => (at(w) || {}).lines || [], T0 = () => X.LINES;
-    const isOwn = l => !PL[l.to] || on(l.to), wOf = l => on(l.to) ? l.to : a.worldOf(l.to), name = l => on(l.to) ? at(l.to).n : (PL[l.to] || { name: 'the old place' }).name, planet = l => a.worldName(wOf(l)), where1 = l => X.AD() ? X.AD().of(isOwn(l) ? X.pid(l.to) : l.to, { up: 1 }) : planet(l); // the full address, see address.js
-    const there = l => on(l.to) || !!PL[l.to] && !!a.worlds()[a.worldOf(l.to)] && !/s0$/.test(l.to), dist = (w, l) => Math.max(.4, a.hops(w, wOf(l)) || 0);
+    const v3 = n => `${nn(n < 10 ? Math.max(1, n) : n)}\u2060 m³`, gn = k => k === 'food' ? 'food' : a.gName(k), of = w => (at(w) || {}).lines || [], T0 = () => X.LINES;
+    const isOwn = l => !PL[l.to] || on(l.to), wOf = l => on(l.to) ? X.wo(l.to) : a.worldOf(l.to), name = l => on(l.to) ? at(l.to).n : (PL[l.to] || { name: 'the old place' }).name, planet = l => a.worldName(wOf(l)), where1 = l => X.AD() ? X.AD().of(isOwn(l) ? X.pid(l.to) : l.to, { up: 1 }) : planet(l); // the full address, see address.js
+    const there = l => on(l.to) || !!PL[l.to] && !!a.worlds()[a.worldOf(l.to)] && !X.is(l.to), dist = (w, l) => Math.max(.4, X.hops(w, wOf(l)) || 0);
     const pilot = w => who1(w, 'line'), kind = w => g(w, 'line');
 
     /* ---------------------------------------------------------------- the ships */
@@ -34,15 +34,15 @@
     const USE = { water: [w => at(w).c.water < 90, 'Their water gets better'], ore: [() => true, 'Building there costs a tenth less'], timber: [() => true, 'Building there costs a tenth less'], glass: [w => lv(w, 'green') > 0, 'Their greenhouses feed a fifth more people'] };
     function makes(w) { // m³ a week, without the food
       const o = {}, x = at(w), l = lv(w, 'works'); if (off(w)) return o; if (l) o[PRODUCT[land(w)]] = SHARE[l] * 10 * (.75 + .25 * g(w, 'works')) * staff(w, 'works'); if (stage(w) === 3) o.timber = 12 + Math.min(28, x.pop / 10);
-      for (const e of EXT) if (e.goods && e.id !== 'lines') for (const [k, v] of Object.entries(tryX(e, 'goods', w) || {})) if (v > 0 && G[k]) o[k] = (o[k] || 0) + v * 10; return o;
+      for (const e of EXT) if (e.goods && e.id !== 'lines') for (const [k, v] of Object.entries(tryX(e, 'goods', w) || {})) if (v > 0 && G[k]) o[k] = (o[k] || 0) + v * 10 * X.SZ(k); return o;
     }
     const surplus = w => off(w) ? 0 : Math.max(0, own0(w) * .24 - eat(w)) * 7, lack = w => off(w) ? 0 : Math.max(0, eat(w) - own0(w) * .24) * 7;
     const price = (k, p) => { const q = k === 'food' ? 'grain' : k; let v = 0; try { v = (a.market().buyers('g-' + q).find(b => b.id === p) || {}).v || 0; } catch (e) { /* the plain price */ } return v || ((G[q] || [0, 100])[1] * .55); };
-    const sells = (c, p) => Object.entries(c).reduce((n, [k, v]) => n + v / 10 * price(k, p) * .75 / (1 + v / 350), 0); // the more of one thing arrives, the less they pay for it
+    const sells = (c, p) => Object.entries(c).reduce((n, [k, v]) => n + v / 10 / (k === 'food' ? 1 : X.SZ(k)) * price(k, p) * .75 / (1 + v / 350), 0); // the more of one thing arrives, the less they pay for it
     // Why a line stands still, or ''.
     function stopped(w, l) {
       if (!l.ship) return 'There\'s no ship for it at the moment'; if (off(w) || isOwn(l) && off(l.to)) return 'Nobody is there at the moment'; if (l.late > S().t) return `${l.why || 'The ship is late'}. It goes on from day ${a.dayOf(l.late)}`;
-      const s = sides(), c = s && [w, wOf(l)].map(v => s.danger && s.danger(v)).find(c => c && ['siege', 'cut', 'landing'].includes(c.k)); if (c) return 'Nobody can get through because of the war';
+      const s = sides(), c = s && [X.wo(w), wOf(l)].map(v => s.danger && s.danger(v)).find(c => c && ['siege', 'cut', 'landing'].includes(c.k)); if (c) return 'Nobody can get through because of the war';
       if (s && !isOwn(l)) { const o = s.of(wOf(l)); if (o && o !== 'you' && s.like(o) <= -4) return `${up1(s.name(o))} won't let your ships land there`; } return '';
     }
     function load(l, room, left, food, need) { // what one ship takes. left and food go down
@@ -68,7 +68,7 @@
 
     /* ---------------------------------------------------------------- in words */
     const words = c => and(Object.entries(c).filter(([, v]) => v >= .5).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${v3(v)} of ${gn(k)}`)), cr = n => `${n >= 0 ? '+' : '−'}${nn(Math.abs(r10(n)))} cr`;
-    const icon = k => { try { return a.market().mini(k === 'food' ? 'g-grain' : 'g-' + k); } catch (e) { return ''; } }, art = w => (a.worlds()[w] || {}).art || 'x-' + w, SHIP = '<svg viewBox="0 0 26 14" aria-hidden="true"><path d="M1 3h13l10 4-10 4H1l3-4z"/></svg>';
+    const icon = k => { try { return a.market().mini(k === 'food' ? 'g-grain' : 'g-' + k); } catch (e) { return ''; } }, art = w0 => { const w = X.wo(w0); return (a.worlds()[w] || {}).art || "x-" + w; }, SHIP = '<svg viewBox="0 0 26 14" aria-hidden="true"><path d="M1 3h13l10 4-10 4H1l3-4z"/></svg>';
     const route = (w, l, stop) => `<span class="slway ${stop ? 'off' : ''}"><i class="slg">${a.planetImg(art(w))}</i><u><i>${SHIP}</i></u><i class="slg">${a.planetImg(art(wOf(l)))}</i></span>`;
     const ends = (w, l) => `<span class="slt"><b>${at(w).n}<small>${X.adr(w)}</small></b><b>${name(l)}<small>${where1(l)}</small></b></span>`; // the names under the two planets
     const goodFor = (w, l, c) => [...new Set(Object.keys(c).filter(k => USE[k]).map(k => USE[k][1]))];
@@ -87,8 +87,8 @@
     }
     // Where it could go: the other settlements first, then the markets that would bring the most.
     function markets(w) {
-      const A = all()[w], left = A ? A.left : makes(w), K = [...Object.keys(left).filter(k => left[k] >= .5), ...((A ? A.food : surplus(w)) >= .5 ? ['food'] : [])], P = new Set(); for (const k of K) for (const b of a.market().buyers('g-' + (k === 'food' ? 'grain' : k)).slice(0, 60)) if (!/s0$/.test(b.id) && PL[b.id]) P.add(b.id);
-      return [...P].filter(p => !of(w).some(l => l.to === p)).map(p => { const l = { to: p, ship: 'hire' }; return { p, l, d: a.hops(w, a.worldOf(p)) }; }).filter(q => q.d <= 6 && !stopped(w, q.l)).map(q => ({ ...q, e: est(w, q.l) })).sort((x, y) => (y.e.in - y.e.cost) - (x.e.in - x.e.cost)).slice(0, 4);
+      const A = all()[w], left = A ? A.left : makes(w), K = [...Object.keys(left).filter(k => left[k] >= .5), ...((A ? A.food : surplus(w)) >= .5 ? ['food'] : [])], P = new Set(); for (const k of K) for (const b of a.market().buyers('g-' + (k === 'food' ? 'grain' : k)).slice(0, 60)) if (!X.is(b.id) && PL[b.id]) P.add(b.id);
+      return [...P].filter(p => !of(w).some(l => l.to === p)).map(p => { const l = { to: p, ship: 'hire' }; return { p, l, d: X.hops(w, a.worldOf(p)) }; }).filter(q => q.d <= 6 && !stopped(w, q.l)).map(q => ({ ...q, e: est(w, q.l) })).sort((x, y) => (y.e.in - y.e.cost) - (x.e.in - x.e.cost)).slice(0, 4);
     }
     const adr1 = l => X.AD() ? `<br>${where1(l)}` : '';
     const far = d => d < .45 ? 'in this star system' : d < 1.5 ? 'about a day away' : `${Math.round(d)} days away`;
@@ -140,7 +140,7 @@
     EXT.push({ id: 'lines', water: w => at(w).c.water < 90 ? (v => v ? +(.25 * Math.sqrt(v)).toFixed(2) : 0)(brings(w, 'water')) : 0, mood: w => { const l = to(w).filter(o => o.v >= .5); return l.length ? 2 + Math.min(4, new Set(l.flatMap(o => Object.keys(o.c).filter(k => k !== 'food' && !USE[k]))).size) : 0; }, money: w => (all()[w] || []).filter(o => !o.stop && o.v >= .5).map(o => [`Supply ship to ${name(o.l)}`, o.in - o.cost]),
       help: w => { const l = (all()[w] || []).filter(o => !o.stop), id = pilot(w); return l.length ? [{ k: 'ships', n: kind(w) > 3 && id ? 2 : 1, t: id ? `${nm(id)}, who flies the supply ship from ${at(w).n}` : `The supply ship${l.length > 1 ? 's' : ''} from ${at(w).n}`, who: id }] : []; }, day });
     const tip = w => { if (!lv(w, 'store')) return ''; const gap = lack(w) - brings(w, 'food'), v = gap > 6 && mine().filter(v => v !== w && !off(v) && lv(v, 'store') && !of(v).some(l => l.to === w)).find(v => (all()[v] || { food: surplus(v) }).food > 10); if (v) return `${at(v).n} grows more food than it needs. A supply line could bring some of it here.`; const l = of(w).find(l => !l.ship); if (l) return `The line to ${name(l)} has no ship. You can find one under Supply.`; return !of(w).length && surplus(w) > 40 ? 'They grow more food than they need. A supply ship could take it to another town, or to a market.' : ''; };
-    const map = () => { const y = w => a.sysOf(w), A = all(), o = []; for (const w in A) for (const q of A[w]) if (y(w) !== y(wOf(q.l))) o.push([y(w), y(wOf(q.l)), q.stop ? 1 : 0]); return o; };
+    const map = () => { const y = w => a.sysOf(X.wo(w)), A = all(), o = []; for (const w in A) for (const q of A[w]) if (y(w) !== y(wOf(q.l))) o.push([y(w), y(wOf(q.l)), q.stop ? 1 : 0]); return o; };
     return { of, all, to, brings, food, sent, stays, build, glass, makes, surplus, lack, tab, where, ships, card, start, stop, swap, est, markets, trips, able, ship, stopped, fresh, day, week, gone, tip, map, dist, name, isOwn, hook, best: id => T0().BEST[id] || 0 };
   };
 })(window);

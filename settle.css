@@ -70,3 +70,14 @@
 .stani.no .hstrip,.stani.no .sline{display:none}.stani{margin:0 0 10px}.card.stpen{width:620px}
 .card.stflat h3.shop+.q,.card.stflat .stm{clear:both}
 .stpage h3.shop small:has(.adr){display:inline-flex;flex-wrap:wrap;align-items:center;gap:0 .9em}
+
+/* what people want to build (settle-dream.js): a small picture beside the facts, and the parts of a plan as tiles */
+.card.drc .lfacts{margin:2px 0 12px}.card.drc .lfacts p span{white-space:nowrap;margin-right:18px}
+.drt{margin:0 0 12px}.drpage:not(.stbld) .drt{grid-template-columns:repeat(2,1fr)}.stpost.drp .stbar{grid-column:2;margin-top:5px}.stpost.drp.ok{border-color:rgba(var(--ok),.45)}.stpost.drp.ok small{color:rgba(var(--ok),.9)}.stpost.drp.ok .stq{border-style:solid;border-color:rgba(var(--ok),.6);color:rgb(var(--ok))}
+.drw{display:flex;flex-wrap:wrap;gap:14px;margin:0 0 12px}.drw span{display:grid;justify-items:center;gap:4px}.drw .face{width:52px;height:52px;margin:0}.drw small{font-size:16px;color:rgba(var(--a),.9)}
+.card.drpage:not(.stbld) .q em{font-style:normal;color:#ffc65a}
+.pk .drpage:not(.stbld) .drt,.pk .drt{grid-template-columns:1fr}
+.card.drc .q{margin-bottom:10px}
+.stnews{display:grid;gap:5px;margin:0 0 12px;font-size:17px;line-height:1.35;color:#fff3dc}.card.holo .stnews{color:#e6fbff}.stnews p{display:grid;grid-template-columns:44px 1fr;margin:0}.stnews i{font-style:normal;color:rgba(var(--a),.75)}
+/* several towns on one planet: their buttons on the star map, two in a row */
+.mapPanel .mbtns.st2{flex-wrap:wrap}.mapPanel .mbtns.st2 .go{flex:1 1 42%;min-width:0;font-size:18px;overflow-wrap:anywhere}

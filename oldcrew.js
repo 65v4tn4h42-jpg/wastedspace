@@ -100,5 +100,5 @@ window.RimOld = a => {
   // for the page of an empty post, and for the card in their town
   const opt = k => is(k) ? [{ t: `Send ${nm(k)} credits`, icon: 'coin', sub: `${state(k)[0]}<br>${home(k)}`, g: 'gone', fn: () => page(k, 'send') }] : [];
   const line = k => `${state(k)[1] === 'r' ? `<span class="warn">${state(k)[0]}</span><br>` : ''}${home(k)}`;
-  return { st, is, all, four, page, opt, give, weekly, daily, state, line, name: full, test: { P, week, has, stopped, favour, dreams, why } };
+  return { st, is, all, four, purse: (k, n) => { if (n) put(k, n); return has(k); }, page, opt, give, weekly, daily, state, line, name: full, test: { P, week, has, stopped, favour, dreams, why } };
 };

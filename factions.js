@@ -45,7 +45,7 @@
     };
     const name = id => SIDE[id] ? SIDE[id].n() : '', nm = id => name(id).replace(/^The /, 'the '), has = id => SIDE[id].many ? 'have' : 'has', col = id => SIDE[id] ? SIDE[id].col : '#8fa3a8', seat = id => SIDE[id].seat(), hall = id => id === 'pike' && !pikeOn() ? 'The Bank' : SIDE[id].hall;
     const head = id => SIDE[id].boss(), HEAD = id => { const h = head(id); return !h ? X0('The woman with the bell') : /^sd:/.test(h) ? N(h.slice(3)) : S().res[h] ? P(h) : X0(name(id)); }, bossName = id => HEAD(id).name;
-    const mineToo = () => [...(a.trust && a.trust() ? a.trust().lands() : []), ...(a.settle && a.settle() ? a.settle().list().map(x => x.world) : [])]; // inherited or founded, see trust.js and settle.js
+    const mineToo = () => [...(a.trust && a.trust() ? a.trust().lands() : []), ...(a.settle && a.settle() ? [...new Set(a.settle().list().map(x => x.world))] : [])]; // inherited or founded, see trust.js and settle.js
     const of = w => !is() ? '' : st().own[w] || (own(w) ? 'you' : ''), worlds = id => { const l = Object.keys(st().own).filter(w => st().own[w] === id); if (id === 'you') for (const w of mineToo()) if (!st().own[w] && !l.includes(w)) l.push(w); return l; };
     const like = id => is() ? Math.round(cl(st().like[id] || 0, -10, 10)) : 0;
     const LIKE = n => n >= 7 ? 'They\'d do anything for you' : n >= 4 ? 'They trust you' : n >= 1 ? 'They like you' : n > -1 ? 'They haven\'t made up their minds about you' : n > -4 ? 'They don\'t like you' : 'They\'re against you';
