@@ -108,6 +108,7 @@
   const WILD = root.RimAcres; if (WILD) Object.assign(GOODS, WILD.GOODS); // what you can gather on the empty planets of Far Acres (acres.js)
   const STOCK = root.RimStock; if (STOCK) { Object.assign(KIND, STOCK.KIND); Object.assign(GOODS, STOCK.GOODS); } // animals, and what they give (herd-goods.js). Always last, so that the prices of older goods stay as they were
   const KN = root.RimKinds; if (KN) { Object.assign(KIND, KN.KIND); for (const g in KN.GOODS) GOODS[g] = KN.GOODS[g]; } // goods that come in several kinds, on many planets (kinds.js). After everything else, for the same reason
+  const UN = root.RimUnder; if (UN) for (const g in UN.GOODS) GOODS[g] = UN.GOODS[g]; // rare goods sold under the counter (under.js). They have no home planet, and only their own list of towns wants them
   const kindsAt = (id, w) => KN ? KN.here(id, w) : [], allOf = w => [...(RICH[w] ? RICH[w].goods : []), ...(KN ? KN.of(w) : [])];
   const goodsAt = (id, w) => [...(!RICH[w] ? [] : RICH[w].at ? RICH[w].at[id] || [] : RICH[w].goods), ...kindsAt(id, w)]; // what one town sells besides the goods that worldgen.js and economy.js gave it
 
@@ -192,7 +193,7 @@
     function daily() {
       const s = S(), d = Math.floor(s.t / 24), n = strike(); if (s.phase === 'ended') return;
       if (s.rday === undefined) s.rday = d;
-      if (d > s.rday) { const k = Math.min(3, d - s.rday), food = Object.keys(s.hold).some(g => kind(g) === 'hoof'), up = (food ? 2 : 0) + (pet().cheer || 0) + (KN && KN.perk ? KN.perk.cheer() : 0); s.rday = d;
+      if (d > s.rday) { const k = Math.min(3, d - s.rday), food = Object.keys(s.hold).some(g => kind(g) === 'hoof'), up = (food ? 2 : 0) + (pet().cheer || 0) + (KN && KN.perk ? KN.perk.cheer() : 0) + (UN && UN.perk ? UN.perk.cheer() : 0); s.rday = d;
         if (up) { for (const i of ['S', 'I', 'J', 'T']) s.crew[i].c = Math.min(100, s.crew[i].c + up * k); a.alert(food ? 'Fresh food aboard · crew happier' : 'Good company aboard · crew happier'); } }
       for (const x of (s.doses || []).filter(x => x.end <= s.t)) { s.doses = s.doses.filter(y => y !== x); const c = GOODS[x.g] && ab(x.g).buff && ab(x.g).buff.after; if (c) for (const i of ['S', 'I', 'J', 'T']) s.crew[i].c = Math.max(0, s.crew[i].c + c); if (GOODS[x.g]) a.alert(`The ${GOODS[x.g][0]} has worn off${c ? ' · everyone is exhausted' : ''}`); }
       if (s.t >= 17 * 24 && s.strike !== n.n) { s.strike = n.n; if (!(root.RimLast && (root.RimLast.hush() || root.RimLast.off(n.w)))) a.news(`Boom on ${worldName(n.w)}, ${starName(n.w)}. ${n.txt}. They are paying half as much again for everything until day ${a.day(n.end)}.`); a.addCond('strike', `Boom until day ${a.day(n.end)}: pays half as much again`, '', n.w); }
@@ -204,7 +205,7 @@
       payX: w => (RICH[w] && RICH[w].boom ? 1.2 : 1) * (hot(w) ? 1.5 : 1), // what a booming world adds to every price it pays
       jobX: w => (RICH[w] && RICH[w].boom) || hot(w) ? 1.4 : 1, jobSpan: w => (RICH[w] && RICH[w].boom) || hot(w) ? 48 : 96,
       why: (w, g) => GOODS[g] && GOODS[g][5][w], booming: w => !!((RICH[w] && RICH[w].boom) || hot(w)),
-      skillUp: (i, k) => { const s = pet().sk; return (KN && KN.perk ? KN.perk.skill(i, k) : 0) + (s && s[0] === i ? s[1][k] || 0 : 0) + (a.CREW[i].skills[k] ? doses().reduce((n, b) => n + (b.sk && b.sk[k] || 0), 0) : 0); }, wear: () => (pet().wear || 1) * (KN && KN.perk ? KN.perk.wear() : 1), calm: () => doses().reduce((n, b) => n * (b.calm || 1), pet().calm || 1) * (KN && KN.perk ? KN.perk.calm() : 1), find: () => pet().find || 0 };
+      skillUp: (i, k) => { const s = pet().sk; return (KN && KN.perk ? KN.perk.skill(i, k) : 0) + (UN && UN.perk ? UN.perk.skill(i, k) : 0) + (s && s[0] === i ? s[1][k] || 0 : 0) + (a.CREW[i].skills[k] ? doses().reduce((n, b) => n + (b.sk && b.sk[k] || 0), 0) : 0); }, wear: () => (pet().wear || 1) * (KN && KN.perk ? KN.perk.wear() : 1) * (UN && UN.perk ? UN.perk.wear() : 1), calm: () => doses().reduce((n, b) => n * (b.calm || 1), pet().calm || 1) * (KN && KN.perk ? KN.perk.calm() : 1) * (UN && UN.perk ? UN.perk.calm() : 1), find: () => pet().find || 0 };
   }
   const icons = { b_out: '<svg viewBox="0 0 32 32" fill="none" stroke="#e8d9b0" stroke-width="2" stroke-linejoin="round"><path d="M3 26l8-14 5 8 4-6 9 12zM22 6a3 3 0 1 0 .1 0"/></svg>' };
   for (const k in KIND) icons['b_' + k] = svg(k);

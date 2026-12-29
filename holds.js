@@ -59,7 +59,7 @@ window.RimHolds = api => {
     for (const g in s.hold || {}) {
       let left = s.hold[g]; const parts = [];
       for (const j of s.jobs) if (j.c && !j.done && j.c.g === g && left > EPS) { const n = Math.min(left, j.c.n); parts.push({ job: j, t: r3(n * SZ.u(g)), n }); left -= n; }
-      put('g-' + g, s.hold[g] * SZ.u(g), { n: s.hold[g], parts });
+      put('g-' + g, s.hold[g] * SZ.u(g), { n: s.hold[g], parts, hot: api.hot ? api.hot(g) : null });
     }
     put('x-kit', kit(), { own: 1, kit: 1 });
     if (extra) put('new', extra.t, extra);
@@ -125,7 +125,7 @@ window.RimHolds = api => {
   // They go through the ship hold by hold. Returns what they found, already taken off the ship, or null.
   function search(flagged) {
     const L = hot(), got = []; for (const h of HOLD_LIST) { const here = L.filter(l => l.at.some(x => x.id === h.id)); if (here.length && api.roll(h.odds[flagged ? 1 : 0])) got.push(...here.map(l => ({ k: l.k, n: l.hot[0], t: l.at.find(x => x.id === h.id).t, h }))); }
-    for (const g of got) { if (g.k.startsWith('j-')) { const j = S().jobs.find(x => 'j-' + x.id === g.k); if (j) { j.done = 1; j.status = 'Seized by a Core patrol'; } } else S().cargo[g.k] = Math.max(0, r3(S().cargo[g.k] - g.t / SZ.u(g.k))); }
+    for (const g of got) { if (g.k.startsWith('j-')) { const j = S().jobs.find(x => 'j-' + x.id === g.k); if (j) { j.done = 1; j.status = 'Seized by a Core patrol'; } } else if (g.k.startsWith('g-')) { const x = g.k.slice(2), n = r3((S().hold[x] || 0) - g.t / SZ.u(x)); if (n > .01) S().hold[x] = n; else delete S().hold[x]; } else S().cargo[g.k] = Math.max(0, r3(S().cargo[g.k] - g.t / SZ.u(g.k))); }
     if (got.length) sync(); return got.length ? got : null;
   }
   /* ------------------------------------------------------------ bigger holds */

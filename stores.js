@@ -44,7 +44,7 @@
         if (l.own || l.k.slice(0, 2) === 'j-' || own.includes(l.k)) continue;
         const kept = l.parts.filter(p => p.job.id !== 'cores'), n = r1(l.n - kept.reduce((t, p) => t + p.n, 0)), name = a.nameOf(l.k);
         if (kept.length) kinds.push(`${name}, ${V(l.k, kept.reduce((t, p) => t + p.n, 0))}`);
-        if (n < .05 || l.hot && o.core) continue; const f = offer(o, l.k, x); if (!f.p) continue;
+        if (n < .05 || l.hot && o.core || a.under && a.under() && l.k.slice(0, 2) === 'g-' && a.under().refuses(id, l.k.slice(2))) continue; const f = offer(o, l.k, x); if (!f.p) continue;
         if (l.k === 'cores') { T.push({ t: `Water purifiers, ${N.m3(n)}`, sub: M.sellLine('cores', f.p), icon: M.icon('cores'), cost: `+${Math.round(n * f.p)} cr`, fn: () => a.sellCores(f.p, town) }); continue; }
         row(name, l.k, n, f.p, M.sellLine(l.k, now(l.k, f.p)), m => a.drop(l.k, m), f.why || (f.here ? 'They make it here, so they pay less' : 'They don\'t need it here, so they pay less'));
       }
@@ -76,6 +76,7 @@
       if (o.seedBuy) T.goods.push({ t: 'Seed stock', sub: 'Nothing grows on the ice, so Hollin pays well', vol: { t: 1, g: 'seed' }, icon: 'crate', cost: `${o.seedBuy} cr`, fn: () => a.market().cargoCard('seed', o.seedBuy, 'It comes in sacks stamped Brannock Agricultural. Nothing grows on the ice, so Hollin pays well.', again) });
       if (o.cores && S().cargo.cores > 0) T.sell.push({ k: 'cores', t: 'Sell the purifier cores', sub: N.m3(S().cargo.cores) + (o.cores < 300 ? ' · water is plentiful here' : o.cores > 400 ? ' · water is short here' : ''), icon: 'coin', cost: `+${Math.round(S().cargo.cores * o.cores)} cr`, fn: () => a.sellCores(o.cores, town) });
       if (root.PROD_LIVE && eat) T[o.core ? 'fresh' : 'under'].push(...(o.core ? root.PROD_LIVE.shelf(again) : root.PROD_LIVE.gray(again))); // products.js: what the Core has announced
+      if (!o.core && a.under && a.under()) T.under.unshift(...a.under().shelf(id, again)); // rare goods, and things that exist only once (under.js)
       if (!o.core) T.sell.push(...a.yard().waterOpts(again));
       (o.extra || []).forEach(e => T[e.tab || 'goods'].push(e)); if (!o.core && a.herd && a.herd()) T.beasts.push(...a.herd().shelf(again)); // animals and their feed, herds.js
       for (const e of T.sell) if (e.k) { const v = (a.special(e.k).find(b => b[0] === id) || [])[1]; e.icon = a.market().icon(e.k); if (v) e.sub = (e.sub || '') + a.market().sellLine(e.k, v); } // sold with a scene of their own

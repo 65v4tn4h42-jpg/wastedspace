@@ -21,6 +21,7 @@
     heliumdust: 2, signink: 2, corewax: 3, stormglass: 4, firework: 4, sunsalt: 4, nightglass: 5, emberstone: 5, splicevine: 5, ashsoap: 5, mockpaint: 5, burnlac: 5, cloudsilk: 5, memcloth: 5, coldweld: 6,
     shipcat: 1,
   };
+  if (root.RimUnder) Object.assign(LOAD, root.RimUnder.LOAD); // sold under the counter (under.js)
   if (root.RimKinds) Object.assign(LOAD, root.RimKinds.LOAD); // teas, dyes, opals and so on (kinds.js)
   const J = '\u2060', bare = k => String(k).slice(0, 2) === 'g-' ? String(k).slice(2) : k, of = k => LOAD[bare(k)] || 10, u = k => of(k) / 10, one = n => +n.toFixed(1);
   const t = (k, n = 1) => `${one(n * of(k))}${J} m³`;
