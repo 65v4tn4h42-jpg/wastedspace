@@ -229,6 +229,7 @@ window.RimCues = (() => {
   // for the towns that were made by the generator, and TOWN says it all for the ones we wrote. 'indoor' alone is a place with no weather.
   const LAND = {
     desert: 'wind | tin gust', canyon: 'wind | gust rocks', ice: 'frost | ice gust', farm: 'fields | bird bird2 dog cow wings', jungle: 'jungle | frogs critter leaves bird wings', ocean: 'harbor | gulls waves horn boat', ash: 'wind | gust rocks', rock: 'wind | gust rocks', dusk: 'fields:.7 | frogs leaves bird2',
+    inside: 'indoor:.55 hall:.3 | steps cough mug kettle creak hullping laugh broom', alongside: 'indoor:.5 hall:.4 | hullping creak hammer laugh steps mug dog', hollow: 'indoor:.2 | hullping creak', // the settler ships (strand.js). In the hollow ones nobody is left
     red: 'wind | gust', dune: 'wind | gust tin', slate: 'wind | gust rocks', moon: '', // the empty planets that the captain settles. The moons have no air, so they are silent
   };
   const KIND = {

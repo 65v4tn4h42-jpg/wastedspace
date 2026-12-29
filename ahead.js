@@ -45,7 +45,7 @@
     function go() {
       if (!copy(NAME)) return; friends(); stopped(9); const s = S(), fall = a.fall(), p = fall.st(), i = teller();
       tell(i, `Ines's father left one last page behind, and you've read it out over the big dish on Hollin. It made the glitter forget everything that it had ever learned. Every speck of it stopped in the same minute, on all of the planets, and so did the people that it was controlling. They sat down, and they didn't get up again. ${i ? `"That was nine days ago," says ${a.name(i)}. "Since then everybody has been asking the Core what it knew. ` : 'That was nine days ago. Since then everybody has been asking the Core what it knew. '}<em>${i ? 'It isn\'t answering. Nobody has heard anything from it for two days."' : 'It isn\'t answering. Nobody has heard anything from it for two days.'}</em>`,
-        { t: 'Find out what has happened to the Core', fn: () => { fall.test.core(() => {}); p.core.t = s.t - 3.2 * D; dead(); fall.daily(); if (a.settle && a.settle()) a.settle().sample(); } });
+        { t: 'Find out what has happened to the Core', fn: () => { fall.test.core(() => {}); p.core.t = s.t - 3.2 * D; dead(); fall.daily(); if (a.settle && a.settle()) a.settle().sample(); if (a.strand && a.strand()) a.strand().sample(); } });
     }
     // To the last chapter. Everything that would have happened by then is written into the copy with the right dates, and none of it is announced: one card tells it.
     // own: the Core has already fallen in the game that is running (it may be a copy itself). Then only what is still missing is filled in.
@@ -56,7 +56,7 @@
       friends(); const p = a.fall().st();
       if (!own) {
         stopped(51); p.core = { k: 'truth', t: ago(42), word: 'calm' }; s.shipDesig = 'Registered hauler'; if (s.desig && /interest|Deserter/.test(s.desig.S)) s.desig.S = 'Nobody is looking';
-        a.addCond('corefell', 'The Core has fallen. People stopped obeying it', '', 'brannock'); dead(); if (a.settle && a.settle()) a.settle().sample();
+        a.addCond('corefell', 'The Core has fallen. People stopped obeying it', '', 'brannock'); dead(); if (a.settle && a.settle()) a.settle().sample(); if (a.strand && a.strand()) a.strand().sample({ last: 1 });
       } else p.core.t = Math.min(p.core.t, ago(42));
       // the meeting in the fish market, the children in the villa, the man who collected dust, the living world: all of that is over by now (fall.js)
       p.f = { tableT: ago(39), rule: 'council', ruleT: ago(38), trouble: 'good', troubleT: ago(30), kidsM: ago(36), kids: 'staff', kidsT: ago(33), worldM: ago(33), world: 'graves', worldT: ago(31), strakeM: ago(29), strake: 'court', strakeT: ago(26), coins: ago(36), ownT: ago(30), own_S: 1, own_J: 1, own_I: 1, own_T: 1, ...p.f, lateN: 9 };

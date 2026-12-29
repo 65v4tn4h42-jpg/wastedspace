@@ -22,10 +22,11 @@
    ADR is there for every file (window.ADR). Never write "Town, Planet" by hand on a screen: only people in a conversation say it in words. */
 (function (root) {
   const pic = (k, name, d) => `<svg class="adi adi-${k}" viewBox="0 0 20 16" role="img" aria-label="${name}">${d}</svg>`;
-  const NAME = { town: 'Town', planet: 'Planet', star: 'Star system', sector: 'Sector' }, ORDER = ['town', 'planet', 'star', 'sector'];
+  const NAME = { town: 'Town', ship: 'Settler ship', planet: 'Planet', star: 'Star system', sector: 'Sector' }, ORDER = ['town', 'planet', 'star', 'sector']; // a settler ship (strand.js) stands where the planet would
   const icon = {
     town: pic('town', NAME.town, '<path fill="currentColor" fill-rule="evenodd" d="M1 15V8.400L5.600 4.200l4.600 4.200V15H6.900v-3.600H4.300V15zM11.600 15V1.600h7V15zM13.300 3.700v1.900h1.300V3.700zM15.700 3.700v1.900H17V3.700zM13.300 7.300v1.900h1.300V7.300zM15.700 7.300v1.900H17V7.300zM13.300 10.900v1.900h1.300v-1.900zM15.700 10.900v1.900H17v-1.900z"/>'),
     planet: pic('planet', NAME.planet, '<circle cx="10" cy="8" r="4.800" fill="currentColor"/><path d="M5.200 10.100C2.700 11.600 1.200 12.900 1.700 13.500c.700.900 5-.900 9.700-4s8-6.400 7.300-7.300c-.500-.600-2.300-.100-4.700 1.100" fill="none" stroke="currentColor" stroke-width="1.300"/>'),
+    ship: pic('ship', NAME.ship, '<path fill="currentColor" fill-rule="evenodd" d="M1 5.200h1.600V4.100H12c3.900 0 6.300 1.700 7.200 4-.8 2.400-3.200 3.800-7.200 3.800H2.600v-1.100H1zM4.200 6v1.300h1.300V6zM6.800 6v1.300h1.300V6zM9.400 6v1.300h1.300V6zM12 6v1.300h1.300V6zM4.200 8.600v1.300h1.300V8.600zM6.800 8.600v1.300h1.300V8.600zM9.400 8.600v1.300h1.300V8.600z"/>'),
     star: pic('star', NAME.star, '<circle cx="10" cy="8" r="3.300" fill="currentColor"/><path d="M10 .8v2.200M10 13v2.200M2.800 8H5M15 8h2.200M4.900 2.900l1.600 1.600M13.500 11.500l1.600 1.600M15.100 2.900l-1.600 1.600M6.500 11.500l-1.600 1.600" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round"/>'),
     sector: pic('sector', NAME.sector, '<g fill="currentColor"><path d="M8 2.200l1.300 4 4 1.300-4 1.300-1.300 4-1.300-4-4-1.300 4-1.300z"/><circle cx="15.500" cy="3.500" r="1.700"/><circle cx="16.500" cy="10" r="1.300"/><circle cx="13.300" cy="13.500" r="1.500"/><circle cx="3" cy="2.800" r="1.200"/><circle cx="3.600" cy="13" r="1.200"/></g>'),
   };
@@ -37,7 +38,7 @@
     function levels(id) {
       let p = '', w = '', y = '', c = ''; if (!id) return []; if (a.PLACES[id]) { p = id; w = a.worldOf(id); } else if (a.WORLDS[id]) w = id; else if (sysOk(id)) y = id; else if (a.isSec(id) || id === 'driftless') c = id; else return [];
       if (w) y = a.sysOf(w); if (y) c = a.secOf(y); const o = [];
-      if (p && !bare(a.PLACES[p])) o.push(['town', p, a.PLACES[p].name]); if (w && a.WORLDS[w]) o.push(['planet', w, a.WORLDS[w].name]); if (sysOk(y)) o.push(['star', y, a.MAPS[y].star[0]]); if (a.MAPS[c]) o.push(['sector', c, String(a.MAPS[c].title).replace(/ Sector$/, '')]);
+      if (p && !bare(a.PLACES[p])) o.push(['town', p, a.PLACES[p].name]); if (w && a.WORLDS[w]) o.push([a.WORLDS[w].strand ? 'ship' : 'planet', w, a.WORLDS[w].name]); if (sysOk(y)) o.push(['star', y, a.MAPS[y].star[0]]); if (a.MAPS[c]) o.push(['sector', c, String(a.MAPS[c].title).replace(/ Sector$/, '')]);
       return o;
     }
     // where we are, or where the ship is flying to. The same rule as the trips on the jobs (base in jobs.js)
@@ -45,7 +46,7 @@
     const near = () => new Set(levels(base()).map(x => x[0] + x[1]));
     // The page of a level. The pages about a star and a sector are asked for by one of their planets
     function page([k, id], L) {
-      const flat = a.flat(), w = (L.find(x => x[0] === 'planet') || [])[1] || k === 'star' && ((a.MAPS[id].pins || []).find(b => a.WORLDS[b.id]) || {}).id; if (k === 'town') return 'place:' + id; if (k === 'planet') return flat ? 'planet:' + (id === 'reach' ? '' : id) : 'tp:world|' + id;
+      const flat = a.flat(), w = (L.find(x => x[0] === 'planet') || [])[1] || k === 'star' && ((a.MAPS[id].pins || []).find(b => a.WORLDS[b.id]) || {}).id; if (k === 'town') return 'place:' + id; if (k === 'ship') return flat ? '' : 'tp:strand|list'; if (k === 'planet') return flat ? 'planet:' + (id === 'reach' ? '' : id) : 'tp:world|' + id;
       return flat || !w ? '' : `tp:${k === 'star' ? 'sys' : 'sec'}|${w}`;
     }
     const cut = (L, o) => { const n = o.to ? ORDER.indexOf(o.to) : 9; return L.filter(x => ORDER.indexOf(x[0]) <= n).slice(o.up ? 1 : 0); };
@@ -60,7 +61,7 @@
     const line = (id, o) => { const h = of(id, { up: 1, go: 1, ...o }); return h && `<div class="adl">${h}</div>`; };
     const text = (id, o = {}) => cut(levels(id), o).map(x => x[2]).join(', ');
     const sign = (k, words) => `<span class="adh">${icon[k]}<span>${words}</span></span>`, head = (id, words) => { const x = levels(id)[0]; return x ? sign(x[0], words || x[2]) : words || ''; };
-    let first = null; const named = n => { if (!first) { first = {}; for (const w in a.WORLDS) first[a.WORLDS[w].name] = w; for (const p in a.PLACES) first[a.PLACES[p].name] = first[a.PLACES[p].name] || p; } return first[n] || ''; };
+    let first = null; const named = n => { if (!first) { first = {}; for (const w in a.WORLDS) if (!a.WORLDS[w].strand) first[a.WORLDS[w].name] = w; for (const p in a.PLACES) if (!a.PLACES[p].strand) first[a.PLACES[p].name] = first[a.PLACES[p].name] || p; } return first[n] || ''; };
     function fit(el) { // the names never shrink by themselves (flex: none), so their widths say how much room they need
       if (!el || !el.clientWidth) return; const k = el.clientWidth + el.textContent; if (el.dataset.fit === k) return; el.dataset.fit = k; el.style.removeProperty('--fit');
       const c = [...el.children], gap = (parseFloat(getComputedStyle(el).columnGap) || 0) * (c.length - 1), need = c.reduce((n, x) => n + x.offsetWidth, 0); if (need + gap > el.clientWidth) el.style.setProperty('--fit', Math.max(.55, (el.clientWidth - gap - 2) / need).toFixed(3));
