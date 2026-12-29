@@ -160,7 +160,7 @@ window.RimJobs = api => {
     s.offers = s.offers.filter(o => { const keep = o.st === 'no' ? t < o.no + 6 * D : t < o.exp; if (!keep && S().detail && S().detail.type === 'job' && S().detail.id === o.id) S().detail = null; return keep; });
     for (const j of S().jobs) if (j.r && !j.done && !j.r.stops.some(x => x.done) && t > j.r.due + 3 * D) { j.done = 1; j.status = 'Never started. They found somebody else'; if (j.from) att(j.from, -1); alert(`Too late · ${j.short}`); }
     if (S().dark) return; // with the ID off nobody can offer you anything
-    const w = S().world; if ((S().phase === 'orbit' || S().phase === 'planet') && w && WORLDS[w] && WORLDS[w].gen) for (const p of WORLDS[w].towns) if (SEC.places[p].who && openN() < 9) add(fromTown(p));
+    const w = S().world; if ((S().phase === 'orbit' || S().phase === 'planet') && w && WORLDS[w] && WORLDS[w].gen) for (const p of WORLDS[w].towns) if (SEC.places[p] && SEC.places[p].who && openN() < 9) add(fromTown(p));
     if (t >= s.next) { s.next = t + Math.round(rnd(12, 26)); if (openN() < 6) add(!s.offers.some(o => o.st !== 'no' && o.r.x !== 'haul') || Math.random() < .3 ? wide() : simple()); }
   }
   function wide() { const L = COMPLEX.filter(k => !all().some(j => j.r && j.r.x === k && !j.done)); return L.length ? complex(pick(L)) : null; }

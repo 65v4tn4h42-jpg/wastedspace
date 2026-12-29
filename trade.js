@@ -43,7 +43,7 @@
     low: ['a warehouse on {w} has to be empty before the rent is due', 'a clerk on {w} ordered ten times too much of it', 'two sellers on {w} are trying to put each other out of business'],
   };
   const cap = s => s[0].toUpperCase() + s.slice(1), r5 = n => Math.round(n / 5) * 5, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  const sysAt = w => SEC.worlds[w] ? SEC.worlds[w].sys : 'calder', secAt = w => { const y = SEC.systems.find(s => s.id === sysAt(w)); return y ? y.sec || 'outer' : 'cluster'; };
+  const sysAt = w => SEC.worlds[w] ? SEC.worlds[w].sys : (/^(g\d+)p\d+$/.exec(w) || [])[1] || 'calder', secAt = w => { const y = SEC.systems.find(s => s.id === sysAt(w)); return y ? y.sec || 'outer' : 'cluster'; };
   const daysOff = (w, v) => sysAt(w) === sysAt(v) ? 0 : root.RimChart.days(sysAt(w), sysAt(v));
   G.far = (w, g) => ECO.WHERE[g] ? 1 + STEEP * Math.max(0, daysOff(w, ECO.WHERE[g]) - 1) : 1;
   const C = root.RimCore, X = root.RimStock, late = g => X && X.good(g) ? 2 : C && C.good(g) ? 1 : 0, inCore = w => /^g4\d/.test(w); // the Core Sector came last (core.js). What it added must not move the prices, the news and the gaps that a saved game already has

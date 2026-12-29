@@ -1,0 +1,117 @@
+// settle-view.js: how a settlement looks. settle.js knows what stands there, and asks for it here.
+//   picture(app, q)  the town as one picture: the ground of that land at that stage, then every building from far to near. See art/settle/.
+//   smoke(...)       chimneys and cooling towers, live on top of it.
+//   thumb(...)       one building as a small picture, for cards and for the list of what can be built.
+//   globe(w, stage)  the planet from space. It gets greener with every stage: globeTex() paints two of the green planets over it through a pattern of its own.
+//   pin, spot, spots what can be tapped, and where.
+// settle-art.js (RimSettleArt) says where everything is in the pictures. It's written by art-source/blender/src/compS.py, never by hand.
+(function (root) {
+  const W = 1696, H = 1168, DIR = 'art/settle/', ART = () => root.RimSettleArt || {}, rnd = (a, b) => a + Math.random() * (b - a), still = () => root.matchMedia && root.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let flipOf = () => 0; const flip = (w, x) => flipOf(w) ? W - x : x;
+  // Ice has two sets of buildings: with snow on the roofs, and without.
+  const setOf = (land, stage) => land === 'ice' && stage < 2 && ART().ice1 ? 'ice1' : (ART()[land] || {}).as || land, // as: a land that has its own ground pictures and the buildings of another land
+    kit = (land, stage) => ART()[setOf(land, stage)] || ART()[land] || { p: {}, s: {}, smoke: {}, steam: {}, ship: { x: 1200, y: 960, w: 370 }, m: [], tint: [] };
+
+  /* ================================================================ small signs */
+  const D = {
+    air: 'M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3M3 19h7', water: 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z', warm: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2', soil: 'M3 20h18M12 20v-7M12 13c0-4-3-7-8-7 0 5 3 7 8 7zM12 15c0-3 3-6 7-6 0 4-3 6-7 6z',
+    warn: 'M12 4l9 16H3zM12 10v4M12 16.500v.6', people: 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 4.500a3.200 3.200 0 0 1 0 6.300M18 14.500c2.300.8 3.500 2.700 3.500 5.500', build: 'M12.500 8.500L4 17a2 2 0 0 0 3 3l8.500-8.500M10.500 5.500L14.500 2l7 7-3.500 3.500z', flag: 'M6 21V4M6 5h12l-3 4 3 4H6', plus: 'M12 5v14M5 12h14',
+    homes: 'M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6', green: 'M3 20v-8a9 8 0 0 1 18 0v8zM3 14h18M9 5v15M15 5v15', works: 'M3 20V10l6 4v-4l6 4V5h5v15zM7 17h2M13 17h2', store: 'M4 11v9h16v-9M3 10l2-6h14l2 6zM3 10a3 2.500 0 0 0 6 0 3 2.500 0 0 0 6 0 3 2.500 0 0 0 6 0M10 20v-5h4v5', yard: 'M20 6a5 5 0 0 1-7 6l-7 8-3-3 8-7a5 5 0 0 1 6-7l-3 3 .5 2.500 2.500.5z',
+    clinic: 'M9 4h6v5h5v6h-5v5H9v-5H4V9h5z', lab: 'M9 3h6M10 3v6L4.500 19a1.300 1.300 0 0 0 1.200 2h12.600a1.300 1.300 0 0 0 1.200-2L14 9V3M7.500 15h9', school: 'M12 6c-2-1.500-5-2-9-2v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14', watch: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z', radio: 'M12 13v8M8 21h8M12 10a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3M8.500 7.500a5.500 5.500 0 0 0 0 8M15.500 7.500a5.500 5.500 0 0 1 0 8M5.500 4.500a10 10 0 0 0 0 14M18.500 4.500a10 10 0 0 1 0 14',
+    inn: 'M5 9h11v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM16 11h2a2.500 2.500 0 0 1 0 6h-2M8 6c0-1.500 1-1.500 1-3M12 6c0-1.500 1-1.500 1-3', barn: 'M3 20V11l3-5 6-3 6 3 3 5v9zM8 20v-7h8v7M8 13l8 7M16 13l-8 7', talk: 'M4 5h16v11h-9l-5 4v-4H4z', office: 'M3 20h18M5 20V10M19 20V10M9.500 20V10M14.500 20V10M3 10l9-6 9 6z', eye: 'M2 12s4-6.500 10-6.500S22 12 22 12s-4 6.500-10 6.500S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6', orbit: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M4.500 16.500c-2 2-2.500 3.500-1.800 4.200 1.500 1.500 7.300-1.900 12.400-7 5-5 8.200-10.700 6.700-12.200-.7-.7-2.300-.1-4.300 1.500' };
+  const ico = k => `<svg class="sti" viewBox="0 0 24 24" aria-hidden="true"><path d="${D[k] || D.flag}"/></svg>`;
+
+  /* ================================================================ what can be tapped, and where */
+  const LOW = 1092, BIG = { office: [700, LOW], build: [848, LOW], talk: [1062, LOW], guest: [848, 1012] };
+  function spot(land, w, k, l = 1, stage = 0) {
+    if (BIG[k]) return BIG[k]; const q = kit(land, stage), p = q.s[k + l] || q.s[k + '1'] || q.s[k + '3']; return p ? [flip(w, p[0]), p[1] - 8] : [848, 700];
+  }
+  // Where a building stands on the picture: its left upper corner and its size.
+  function box(land, w, k, l, stage) { const q = kit(land, stage), p = q.p[k + l], b = (q.b || {})[k + l]; if (!p) return null; return { x: flipOf(w) ? W - p[4] - p[2] : p[4], y: p[5] + (b ? b[0] : 0), w: p[2], h: b ? b[1] - b[0] : p[3], far: p[6] }; }
+  // Nobody lives there yet: where to look round, what there is to find, and where the town would stand.
+  function spots(land, w, find) {
+    const q = kit(land, 0), p = k => { const s = q.s[k]; return s ? [Math.max(170, Math.min(W - 170, flip(w, s[0]))), Math.max(250, s[1] - 26)] : null; }, x = flip(w, q.ship.x), y = q.ship.y;
+    return [[Math.max(150, Math.min(W - 150, x + (x > W / 2 ? -1 : 1) * (q.ship.w * .5 + 130))), y + 24], find && p('x_' + find) || p('works1') || [420, 560], p('homes1') || [848, 660]];
+  }
+  // Signs that would lie on top of each other move apart.
+  function apart(l, min = 58) {
+    const m = l.filter(o => o.cls); for (let i = 0; i < 40; i++) { let ok = 1; for (const a of m) for (const b of m) if (a !== b) { const dx = b.x - a.x || .5, dy = (b.y - a.y) * 1.05, d = Math.hypot(dx, dy); if (d < min) { const s = (min - d) / d / 2; a.x -= dx * s; b.x += dx * s; if (Math.abs(dy) > 4) { a.y -= dy * s * .5; b.y += dy * s * .5; } ok = 0; } } if (ok) break; }
+    for (const o of m) { o.x = Math.round(Math.max(40, Math.min(W - 40, o.x))); o.y = Math.round(Math.max(150, Math.min(H - 50, o.y))); if (o.x < 500 && o.y < 180) o.y = 190; if (o.x > 1390 && o.y < 110) o.y = 120; } return l;
+  }
+  // o: face (html of a face), l (size 1 to 3), pct (how far the building work is), hot, sub (a second line)
+  const pin = (k, t, o = {}) => `<span class="stl">${t}<small>${o.sub || ''}</small></span><i class="stpi" ${o.pct != null ? `style="--p:${Math.round(o.pct * 100)}%"` : ''}><small class="stf">${o.face || ico(k)}</small></i>${o.face ? `<u>${ico(k)}</u>` : ''}${o.l ? `<s aria-hidden="true">${'<b></b>'.repeat(o.l)}</s>` : ''}`;
+
+  /* ================================================================ one building as a small picture */
+  const COLS = 8, KEYS = ['homes', 'green', 'works', 'store', 'yard', 'clinic', 'lab', 'school', 'watch', 'radio', 'inn', 'barn', 'air', 'water', 'warm', 'soil'], ROWS = 6;
+  function thumb(land, k, l, stage, ghost, small) {
+    const i = KEYS.indexOf(k) * 3 + l - 1, c = i % COLS, r = Math.floor(i / COLS);
+    return `<span class="stth ${ghost ? 'gh' : ''} ${small ? 'sm' : ''}" style="background-image:url(${DIR}${setOf(land, stage)}-t.webp);background-size:${COLS * 100}% ${ROWS * 100}%;background-position:${(c / (COLS - 1) * 100).toFixed(3)}% ${(r / (ROWS - 1) * 100).toFixed(3)}%"></span>`;
+  }
+
+  // The same, but large and sharp: a piece of the ground with the building on it, cut out of the pictures of the town. paint(card) draws it once the card is there.
+  const imgs = {}, load = u => imgs[u] || (imgs[u] = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { delete imgs[u]; no(new Error(u)); }; i.src = u; }));
+  const has = (land, k, l, stage) => !!kit(land, stage).p[k + l];
+  const big = (land, w, k, l, stage, pct) => kit(land, stage).p[k + l] ? `<canvas class="stbig" width="1040" height="548" data-b='${JSON.stringify([land, w, k + l, stage, pct == null ? 1 : pct])}'></canvas>` : '';
+  function lit(sheet, r, t) { // one piece of the kit in the light of this stage
+    const c = document.createElement('canvas'), u = c.getContext('2d'); c.width = r[2]; c.height = r[3]; const put = () => u.drawImage(sheet, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]); put(); if (!t || t.every(v => Math.abs(v - 1) < .015)) return c;
+    u.globalCompositeOperation = 'multiply'; u.fillStyle = `rgb(${t.map(v => Math.round(Math.min(1, v) * 255))})`; u.fillRect(0, 0, r[2], r[3]); u.globalCompositeOperation = 'destination-in'; put(); return c;
+  }
+  function paint(el) {
+    el.querySelectorAll('canvas.stbig').forEach(async c => {
+      const [land, w, n, stage, pct] = JSON.parse(c.dataset.b), q = kit(land, stage), r = q.p[n], b = (q.b || {})[n] || [0, r[3]], s = q.s[n], A = c.width / c.height, bh = b[1] - b[0], cw = Math.min(W, Math.max(270, bh * 1.55 * A, ((q.bw || {})[n] || 0) * 1.3)), ch = cw / A, cx = Math.max(0, Math.min(W - cw, s[0] - cw / 2)), cy = Math.max(0, Math.min(H - ch, r[5] + b[0] + bh / 2 - ch * .53)), z = c.width / cw;
+      try {
+        const [g, sh] = await Promise.all([load(plate(land, stage)), load(DIR + setOf(land, stage) + '.webp')]), t = c.getContext('2d'), o = lit(sh, r, (q.tint || [])[stage]), x = (r[4] - cx) * z, y = (r[5] - cy) * z; t.imageSmoothingQuality = 'high'; if (flipOf(w)) { t.translate(c.width, 0); t.scale(-1, 1); }
+        t.drawImage(g, cx, cy, cw, ch, 0, 0, c.width, c.height); if (pct < 1) { t.globalAlpha = .25; t.drawImage(o, x, y, r[2] * z, r[3] * z); t.globalAlpha = 1; const f = Math.round(b[1] - bh * Math.max(.12, pct)); t.drawImage(o, 0, f, r[2], r[3] - f, x, y + f * z, r[2] * z, (r[3] - f) * z); } else t.drawImage(o, x, y, r[2] * z, r[3] * z);
+      } catch (e) { c.remove(); }
+    });
+  }
+
+  /* ================================================================ the whole town */
+  const plate = (land, stage) => `${DIR}${land}${stage}.jpg`, scene = (land, w, stage) => { const q = kit(land, stage), s = q.ship; return { ship: { x: flip(w, s.x), y: s.y, w: s.w, m: (q.m || [])[stage] || (q.m || [])[0] || [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0] }, spots: [], flip: !!flipOf(w) }; };
+  let last = null; const keyOf = q => JSON.stringify([q.land, q.stage, q.parts]);
+  // q: land, stage, parts [{ n: name in the kit, pct: how much of it stands (1: all of it), hurt }]
+  async function picture(app, q) {
+    const P = root.PIXI, key = keyOf(q); if (last && last.key === key && last.rt.baseTexture) return last.rt;
+    const k = kit(q.land, q.stage), sheet = q.parts.length && Object.keys(k.p).length ? DIR + setOf(q.land, q.stage) + '.webp' : '', [ground, at] = await Promise.all([P.Assets.load(plate(q.land, q.stage)), sheet ? P.Assets.load(sheet) : null]);
+    const box = new P.Container(), top = new P.Container(); box.addChild(new P.Sprite(ground), top); const t = (k.tint || [])[q.stage]; let f = null;
+    if (t && t.some(v => Math.abs(v - 1) > .015)) { f = new P.ColorMatrixFilter(); f.matrix = [t[0], 0, 0, 0, 0, 0, t[1], 0, 0, 0, 0, 0, t[2], 0, 0, 0, 0, 0, 1, 0]; }
+    if (at) for (const o of q.parts.map(o => ({ ...o, p: k.p[o.n] })).filter(o => o.p).sort((a, b) => b.p[6] - a.p[6])) {
+      const [ax, ay, w, h, x, y] = o.p, piece = (from, al) => { const s = new P.Sprite(new P.Texture(at.baseTexture, new P.Rectangle(ax, ay + from, w, h - from))); s.position.set(x, y + from); s.alpha = al; if (o.hurt) s.tint = 0x8a7f78; if (f) s.filters = [f]; top.addChild(s); };
+      if (o.pct == null || o.pct >= 1) piece(0, 1); else { piece(0, .16); const b = (k.b || {})[o.n] || [0, h], from = Math.round(b[1] - (b[1] - b[0]) * Math.max(.12, o.pct)); piece(Math.max(0, Math.min(h - 4, from)), 1); }
+    }
+    // Pictures of other files and the animals in their pens: { url, x, y (where the feet are), w (how wide), far, flip }. They already stand where they are seen, so a mirrored town mirrors them back. raw: 1 if they don't.
+    for (const o of q.parts.filter(o => o.url).sort((a, b) => a.y - b.y)) { const t = await P.Assets.load(o.url).catch(() => null); if (!t) continue; const s = new P.Sprite(t); s.anchor.set(.5, 1); s.scale.set(o.w / t.width * (o.flip ? -1 : 1), o.w / t.width); s.position.set(q.flip && !o.raw ? W - o.x : o.x, o.y); if (q.flip) s.scale.x *= -1; if (o.tint) s.tint = o.tint; if (f) s.filters = [f]; top.addChild(s); }
+    const rt = P.RenderTexture.create({ width: W, height: H, resolution: 1 }); app.renderer.render(box, { renderTexture: rt }); box.destroy({ children: true });
+    const old = last; last = { key, rt }; if (old) setTimeout(() => { try { old.rt.destroy(true); } catch (e) { /* it's gone already */ } }, 1500); return rt;
+  }
+  // Smoke and steam. mk is the game's glow(x, y, tint, scale, alpha, parent). Gives back what has to run every frame.
+  function smoke(q, w, mk, box) {
+    const k = kit(q.land, q.stage), l = []; if (still()) return () => {};
+    for (const o of q.parts) if (o.pct == null) for (const [t, m] of [['smoke', k.smoke], ['steam', k.steam]]) for (const [x, y, far] of (m || {})[o.n] || []) l.push({ x: flip(w, x), y, z: Math.min(1.6, 190 / (far || 200)), t, bad: 0 });
+    for (const o of q.parts) if (o.hurt && k.s[o.n]) l.push({ x: flip(w, k.s[o.n][0]), y: k.s[o.n][1] + 14, z: 1, t: 'smoke', bad: 1 });
+    const all = [], N = root.PIXI.BLEND_MODES.NORMAL; l.forEach(e => { e.w = 0; });
+    return dt => {
+      for (const e of l) { e.w -= dt; if (e.w > 0 || all.length > 130) continue; e.w = (e.t === 'steam' ? 20 : 13) / Math.sqrt(e.z) * rnd(.7, 1.3); const s = mk(e.x + rnd(-2, 2) * e.z, e.y, e.bad ? 0x2a2522 : e.t === 'steam' ? 0xf4f6f8 : 0xb9b4ae, .10 * e.z, 0, box); s.blendMode = N; Object.assign(s, { life: 1, z: e.z, top: e.bad ? .5 : e.t === 'steam' ? .34 : .28, vx: rnd(.12, .3) * e.z * (flipOf(w) ? -1 : 1) }); all.push(s); }
+      for (let i = all.length - 1; i >= 0; i--) { const s = all[i]; if (s.destroyed) { all.splice(i, 1); continue; } s.life -= dt / 60 / 5.5; s.x += s.vx * dt; s.y -= .34 * s.z * dt; s.scale.set(s.scale.x + .0016 * s.z * dt); s.alpha = s.top * Math.sin(Math.max(0, s.life) * 3.14) ** .8; if (s.life <= 0) { s.destroy(); all.splice(i, 1); } }
+    };
+  }
+
+  /* ================================================================ the planet from space */
+  const globe = (w, stage) => stage > 0 ? `s-${w}-${stage}` : 'x-' + w, isGlobe = art => /^s-/.test(art), texs = {}, urls = {};
+  function pattern(seed, size, th, soft) { // patches of one color on the globe, seen from the front
+    const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d'), im = x.createImageData(size, size), h = (i, j) => { let n = Math.imul(i * 374761393 + j * 668265263 + seed * 1274126177, 1103515245); n ^= n >>> 13; n = Math.imul(n, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967295; };
+    const v = (a, b) => { const i = Math.floor(a), j = Math.floor(b), u = a - i, t = b - j, s = q => q * q * (3 - 2 * q), m = (p, q, r) => p + (q - p) * r; return m(m(h(i, j), h(i + 1, j), s(u)), m(h(i, j + 1), h(i + 1, j + 1), s(u)), s(t)); };
+    for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) { const a = i / size * 2 - 1, b = j / size * 2 - 1, r = Math.min(.96, a * a + b * b), z = 1 / (.55 + .45 * Math.sqrt(1 - r)), X = a * z * 2.2 + 9, Y = b * z * 2.6 + 9, n = v(X, Y) * .5 + v(X * 2.1, Y * 2.1) * .27 + v(X * 4.3, Y * 4.3) * .15 + v(X * 9, Y * 9) * .08, t = Math.max(0, Math.min(1, (n - th + soft) / (2 * soft))), o = (j * size + i) * 4; im.data[o] = im.data[o + 1] = im.data[o + 2] = 255 * t * t * (3 - 2 * t); im.data[o + 3] = 255; }
+    x.putImageData(im, 0, 0); return c;
+  }
+  const GROW = [null, [.60, 0], [.485, .64], [.40, .53]]; // how much turns green, and how much turns into sea
+  async function globeTex(app, art, base, hue, rot, hash) {
+    if (texs[art]) return texs[art]; const P = root.PIXI, st = +art.slice(-1), [g, s] = GROW[st], [b, gr, se] = await Promise.all([base, 'art/planet-n1-33.png', 'art/planet-n1-23.png'].map(k => P.Assets.load(k)));
+    const box = new P.Container(), put = (t, m, al = 1) => { const c = new P.Container(), q = new P.Sprite(t); q.anchor.set(.5); q.position.set(160, 160); q.width = q.height = 320; q.rotation = rot; c.addChild(q); if (m) { const k = new P.Sprite(P.Texture.from(m)); k.width = k.height = 320; c.addChild(k); q.mask = k; } q.alpha = al; box.addChild(c); return q; };
+    const f = new P.ColorMatrixFilter(); f.hue(hue, false); put(b).filters = [f]; put(gr, pattern(hash % 997, 200, g, .05), .93); if (s) put(se, pattern(hash % 991 + 5, 200, s, .03), .95);
+    const rt = P.RenderTexture.create({ width: 320, height: 320, resolution: 2 }); app.renderer.render(box, { renderTexture: rt }); try { urls[art] = app.renderer.extract.canvas(rt).toDataURL('image/png'); } catch (e) { /* the plain planet is shown */ } box.destroy({ children: true }); return texs[art] = rt;
+  }
+
+  const ready = land => !!ART()[land]; // a land without pictures can't be settled yet
+  root.RimSettleView = { ready, icons: { crew: ico('people'), eye: ico('eye'), flag: ico('flag'), orbit: ico('orbit'), talk: ico('talk') }, ico, pin, spot, spots, box, apart, thumb, has, big, paint, plate, scene, picture, smoke, globe, isGlobe, globeTex, url: art => urls[art] || '', kit, KEYS, set flip(f) { flipOf = f; } };
+})(window);

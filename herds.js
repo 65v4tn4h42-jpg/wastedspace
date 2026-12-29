@@ -85,7 +85,7 @@
     function cond(p) {
       let air, water, t, grass, dark = 0; const f = (at(p) || {}).fix || {};
       if (p === 'ship') { const x = pen() || {}; return { air: 95, water: x.pond ? 90 : 50, t: 0, grass: 0, dark: 1, wide: x.heat ? 2 : 0 }; }
-      if (isSett(p)) { const w = wOf(p), q = sett().signs(w) || {}, l = sett().lv(w, 'barn') || 0, m = { moon: -2, slate: -1, dune: 2, ash: 2, ice: -3, red: -2 }[sett().land(w)] || 0, b = [0, 20, 35, 50][l]; air = (q.air || 0) + b; water = (q.water || 0) + b / 2; t = Math.round(m * (1 - (q.warm || 0) / 100)); t = Math.sign(t) * Math.max(0, Math.abs(t) - (l > 1 ? 1 : 0)); grass = q.soil || 0; dark = m < 0 ? 1 : 0; }
+      if (isSett(p)) { const w = wOf(p), q = sett().signs(w) || {}, l = sett().lv(w, 'barn') || 0, m = { moon: -2, slate: -1, dune: 2, ash: 2, ice: -3, red: -2 }[sett().land(w)] || 0, b = [0, 20, 35, 50][l]; air = (q.air || 0) + b; water = (q.water || 0) + b / 2; t = Math.round(m * (1 - (q.warm || 0) / 100)); t = Math.sign(t) * Math.max(0, Math.abs(t) - (l > 1 ? 1 : 0)); grass = q.soil || 0; dark = sett().dim && sett().dim(w) ? 1 : 0; }
       else [air, water, t, grass, dark] = land(p);
       if (f.air) air = Math.max(air, 85); if (f.pond) water = Math.min(95, water + 50); if (f.heat && t < 0) t = Math.min(0, t + 3); if (f.shade && t > 0) t = Math.max(0, t - 2); if (f.grass) grass = Math.min(85, grass + 40); if (f.dark) dark = 1;
       if (helper(p, 'seal')) air = Math.min(95, air + 20); if (helper(p, 'water')) water = Math.min(95, water + 20); const soil = ['soil', 'plough'].filter(d => helper(p, d)).length; if (soil && air > 10) grass = Math.min(90, grass + 15 * soil);

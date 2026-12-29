@@ -44,7 +44,7 @@
       tell(k, bye + (cook(k) ? ' <em>You need a new cook.</em>' : ''), post ? () => M().fill(post, then, 0, k) : then, { name: `${full(k)} is staying` });
     }
     // Everybody who is away and could come back. Reads crew.js too, so somebody who left in an older save counts.
-    const away = k => own(k) ? L().away(k) && !L().st().out[k].dead && L().st().out[k].why !== 'retired' : !!st().left[k] && !aboard(k) && !(M().st().lost || {})[k];
+    const away = k => own(k) ? L().away(k) && !L().st().out[k].dead && !['retired', 'settled'].includes(L().st().out[k].why) : !!st().left[k] && !aboard(k) && !(M().st().lost || {})[k];
     const gone = () => [...IDS, ...Object.keys(st().left)].filter(away), rec = k => own(k) ? L().st().out[k] : st().left[k], where = k => rec(k).at, since = k => (S().t - rec(k).t) / D;
     const move = (k, p) => { rec(k).at = p; if (hire(k)) { M().st().at[k] = p; M().person(k).place = p; } else if (cook(k)) S().res[k].place = p; };
     // Is there a place for them? One of the four always gets the old job back. A cook needs the galley to be free.
@@ -219,6 +219,7 @@
     }
     // Somebody you left, in the town where they live now. True if this file has something for them to say.
     function meet(k) {
+      if (a.settle && a.settle() && a.settle().meet(k)) return true; // lives in one of our settlements, see settle.js
       const j = st(), x = j.set[k], hub = a.hub, no = room(k); if (!away(k)) return false;
       if (x && x.n > 1) { say(k, 'By the settler ship', '"Captain," says {n}, and takes your hand. {His} hand is very warm. "I\'m so glad you came. I\'m happy here. Everybody is. <em>But I could come with you, if you like. I\'d like to see everybody again.</em>"', [
         { t: 'Bring {him} home', sub: no || (B() && B().known() ? `Something is wrong with ${him(k)}` : `${up(he(k))} hasn't let go of your hand`), dis: !!no, fn: () => home(k, hub, '{n} walks up the ramp and says hello to everybody by name. {He} touches each of them on the arm. <em>{He} breathes once every four seconds. You counted.</em>') }, { t: 'Leave {him} here', fn: hub }], { close: true }); return true; }

@@ -7,7 +7,7 @@
     const can = () => !!(S() && S().phase !== 'ended' && S().seen && S().seen.intro && !a.fall().fallen() && !(S().belt || {}).in && !(S().dng && S().dng.lost));
     const kept = e => { try { return !!localStorage.getItem('rimward-keep:' + e.id); } catch (x) { return false; } };
     function ask() {
-      a.card({ who: [], name: 'Jump ahead', sub: 'To the late game', q: 'This makes a copy of your game, and moves the copy to the day on which the Core falls. After that the planets choose sides, and they start to fight about who owns what. You get 60,000 credits and some friends in the copy, so that you can try everything. <em>Your own game is saved first. It\'s under Load game, and it\'s called "Before the jump ahead".</em>', opts: [
+      a.card({ who: [], name: 'Jump ahead', sub: 'To the late game', q: 'This makes a copy of your game, and moves the copy to the day on which the Core falls. After that the planets choose sides, and they start to fight about who owns what. You get 60,000 credits, some friends and a small town of your own in the copy, so that you can try everything. <em>Your own game is saved first. It\'s under Load game, and it\'s called "Before the jump ahead".</em>', opts: [
         { t: 'Jump ahead', sub: 'You play the copy from now on', fn: go },
         { t: 'Back', fn: () => {} }] });
     }
@@ -25,7 +25,7 @@
       a.addCond('stopped', 'The glitter has stopped, everywhere. It\'s only dust now', '', 'hollin'); if (a.sphere && a.sphere()) a.sphere().reveal();
       const i = ['S', 'T', 'J', 'I'].find(k => a.life() && a.life().aboard(k)), dead = () => { if (a.blood() && a.blood().shutdown) a.blood().shutdown(); };
       a.loud(() => a.card({ who: i ? [i] : ['C'], name: i ? a.name(i) : 'You', her: 1, must: 1, sub: 'What has happened in this copy', q: `Ines's father left one last page behind, and you've read it out over the big dish on Hollin. It made the glitter forget everything that it had ever learned. Every speck of it stopped in the same minute, on all of the planets, and so did the people that it was controlling. They sat down, and they didn't get up again. ${i ? `"That was nine days ago," says ${a.name(i)}. "Since then everybody has been asking the Core what it knew. ` : 'That was nine days ago. Since then everybody has been asking the Core what it knew. '}<em>${i ? 'It isn\'t answering. Nobody has heard anything from it for two days."' : 'It isn\'t answering. Nobody has heard anything from it for two days.'}</em>`, opts: [
-        { t: 'Find out what has happened to the Core', fn: () => { fall.test.core(() => {}); p.core.t = s.t - 3.2 * D; dead(); fall.daily(); } }] }));
+        { t: 'Find out what has happened to the Core', fn: () => { fall.test.core(() => {}); p.core.t = s.t - 3.2 * D; dead(); fall.daily(); if (a.settle && a.settle()) a.settle().sample(); } }] }));
     }
     // The button in the Load game card.
     function hang() { const b = [...document.querySelectorAll('#cards .svmove')].pop(); if (!b || !can()) return; const n = document.createElement('button'); n.className = 'svmove'; n.textContent = 'Jump ahead to the late game'; n.onclick = () => { a.close(); ask(); }; b.after(n); }

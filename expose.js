@@ -284,7 +284,7 @@
           { t: 'Say nothing', sub: 'The people who know you know what you\'re like', fn: () => { fin(-1, 'The Core called you a liar, and you didn\'t answer', { S: -2 }); tell(anyone('J', 'T', 'S', 'I'), 'You turn the screen off. <em>"My mother always said that you shouldn\'t argue with a radio," somebody says. But it\'s quiet at supper.</em>', then); } }]); } },
       friend: { when: () => nTold() >= 4 && !!victim(), days: 0, scene: 0, now: () => { const id = victim(); settled('friend'); cell(id, `The Core has arrested ${nm(id)}. They came at five in the morning. The charge is knowing you.`); } },
     };
-    const victim = () => ['nell', 'tull', 'bel', 'teo', 'hesper', 'marn', 'daws', 'mae', 'arden'].filter(id => met(id) && !(f().jail || {})[id]).sort((x, y) => att(y) - att(x))[0];
+    const victim = () => ['nell', 'tull', 'bel', 'teo', 'hesper', 'marn', 'daws', 'mae', 'arden'].filter(id => met(id) && !(f().jail || {})[id] && !(a.settle && a.settle() && a.settle().who(id))).sort((x, y) => att(y) - att(x))[0];
 
     // Somebody has been arrested because of the captain. Port Ashby, with a day by which it has to be settled.
     function cell(id, txt) {

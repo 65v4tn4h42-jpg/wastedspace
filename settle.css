@@ -1,0 +1,61 @@
+/* settle.css: settlements. The signs on the town, the town office, buildings and jobs. See settle.js and settle-view.js. */
+.sti{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------------------------------------------------------------- signs on the buildings: an icon, or the face of whoever works there. The name shows when you point at it */
+.spot.stp{padding:0;gap:0;border:0;background:none;display:block;width:44px;height:44px;border-radius:50%;z-index:1}
+.spot.stp:hover,.spot.stp:focus-visible{background:none;z-index:9;outline:none}
+.spot.stp .stpi{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgba(14,10,6,.78);border:2px solid rgba(255,226,180,.62);box-shadow:0 3px 12px rgba(0,0,0,.5);color:#fff3dc;overflow:hidden;animation:none}
+.spot.stp .stf{display:contents;color:inherit;font-size:inherit;opacity:1}.stp .stpi .sti{width:23px;height:23px}.stp .stpi .face{width:40px;height:40px;margin:0;border:0;box-shadow:none;border-radius:50%}
+.spot.stp:is(:hover,:focus-visible) .stpi{border-color:#fff;background:rgba(48,32,12,.92)}
+.stp>u{position:absolute;right:-6px;top:-5px;display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#1a1208;border:1.5px solid rgba(255,226,180,.62);color:#ffe6b8;text-decoration:none}.stp>u .sti{width:14px;height:14px}
+.stp>s{position:absolute;left:0;right:0;bottom:-8px;display:flex;justify-content:center;gap:3px;text-decoration:none}.stp>s b{width:6px;height:6px;border-radius:50%;background:#ffe6b8;box-shadow:0 0 0 1.5px rgba(14,10,6,.8)}
+.stp>.stl{position:absolute;left:50%;top:52px;transform:translateX(-50%);padding:4px 11px 5px;border-radius:7px;background:rgba(14,10,6,.88);border:1px solid rgba(255,226,180,.35);font-size:17px;line-height:1.2;color:#fff3dc;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s}
+.stp>.stl small{display:block;margin:0;font-size:15px;color:#d8cbb2;opacity:1}.stp>.stl small:empty{display:none}
+.spot.stp:is(:hover,:focus-visible)>.stl,.stp.big>.stl{opacity:1}
+.spot.stp.big{width:54px;height:54px}.spot.stp.big .stpi{width:54px;height:54px}.stp.big .stpi .sti{width:28px;height:28px}.stp.big .stpi .face{width:50px;height:50px}.stp.big>.stl{top:56px;padding:2px 8px 3px}.stp.big>.stl small{display:none}
+.spot.stp.gold .stpi{border-color:#ffc65a;color:#ffe2a8;background:conic-gradient(rgba(255,198,90,.85) var(--p,0%),rgba(48,32,10,.86) 0)}.spot.stp.gold.hot2 .stpi{background:#ffc65a;color:#1a1004}
+.spot.stp.hurt .stpi{border-color:#ff7a5a}.stp.hurt>u,.stp.hurt>s{display:none}
+.pk .spot.stp{width:auto;height:auto}.pk .spot.stp .stpi,.pk .spot.stp.hot2 .stpi{width:78px;height:78px;border:5px solid rgba(20,14,6,.85);background:#f4ecdc;color:#14100a}.pk .spot.stp.hot2 .stpi,.pk .spot.stp.gold .stpi{background:#ffc65a}.pk .stp .stpi>*,.pk .stp>u,.pk .stp>s,.pk .stp>.stl{display:none!important}
+
+/* ---------------------------------------------------------------- pages: --a is the color of the screen, amber in a town and light blue as a hologram */
+.card{--a:255,207,122;--ok:142,245,154}.card.holo{--a:var(--h)}
+.card.stpage:not(.holo){width:900px;left:calc(50% - 450px)!important;bottom:128px!important;max-height:920px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(var(--a),.4) transparent}
+#cards .card.holo.stpage{--w:896px;max-height:496px}
+.card.stpage .opt{font-size:18px;min-height:48px}.card .stover{display:grid;grid-template-columns:1fr 1fr;gap:8px 26px;align-items:start;margin-bottom:10px}.card .stover .lfacts{margin:0}.card .lfacts p.bad b{color:#ff9f86}.card .lfacts p.warn b{color:#ffc65a}.card .lfacts p{border-bottom-color:rgba(var(--a),.18)}
+.stms{display:grid;gap:4px}.stmr{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:30px auto 1fr;align-items:center;gap:1px 6px;padding:5px 8px 7px 4px;border-radius:4px;font-size:18px}.stmr:hover,.stmr:focus-visible{background:rgba(var(--a),.1)}.stmr:focus-visible{outline:2px solid rgb(var(--a))}
+.stmr>.sti{grid-row:1/3}.stmr>b{font-weight:400}.stmr>em{font-style:normal;font-size:16px;text-align:right;opacity:.8}.stmr.up>em::after{content:' ▲';color:rgb(var(--ok));font-size:12px}.stmr>.stmb{grid-column:2/4}
+.stmb{position:relative;height:9px;border-radius:5px;background:rgba(var(--a),.14);overflow:hidden}.stmb i{position:absolute;inset:0 auto 0 0;border-radius:5px;background:rgb(var(--ok));box-shadow:0 0 10px rgba(var(--ok),.5)}.stmb u{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.75)}
+.stm{margin:0 0 12px}.stm small{display:block;margin-top:5px;font-size:16px;line-height:1.35;opacity:.85}
+.stjob{display:flex;align-items:center;gap:12px;margin:0 0 8px;padding:8px 12px;border-radius:4px;background:rgba(var(--a),.07);font-size:16px;color:rgba(var(--a),.9)}.stjob span{flex:1}.stjob b{display:block;font-weight:400;font-size:18px;color:#fff3dc}.card.holo .stjob b{color:#f0fdff}
+.stbar{display:block;height:5px;margin-top:6px;border-radius:3px;background:rgba(var(--a),.16);overflow:hidden}.stbar i{display:block;height:100%;background:#ffc65a}
+.sttip{margin:0 0 8px;padding-left:12px;border-left:3px solid #ffc65a;font-size:17px;line-height:1.4;color:#fff3dc}.card.holo .sttip{color:#e6fbff}.sthead{margin:12px 0 7px;font-size:16px;color:rgba(var(--a),.8)}
+
+/* what can be built */
+.stgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.sttile{all:unset;box-sizing:border-box;cursor:pointer;position:relative;padding:6px 6px 8px;border-radius:5px;background:rgba(var(--a),.05);border:1px solid rgba(var(--a),.2);display:flex;flex-direction:column;font-size:17px;line-height:1.2;color:#fff3dc}.card.holo .sttile{color:#f0fdff}
+.sttile:hover,.sttile:focus-visible{background:rgba(var(--a),.15);border-color:rgb(var(--a))}.sttile>b{font-weight:400;margin:7px 2px 3px}.sttile>small{margin:auto 2px 0;font-size:15px;color:rgba(var(--a),.85)}.sttile>small:has(.sttm){display:flex;justify-content:space-between;gap:6px;white-space:nowrap}.sttm svg{vertical-align:-1px;margin-right:3px}.sttile.off{opacity:.62}.sttile.now{border-color:#ffc65a}.sttile .stdots{position:absolute;right:11px;top:11px}
+.stth{display:block;width:100%;aspect-ratio:16/10;border-radius:3px;background-repeat:no-repeat;background-color:#0c0a07}
+.stbig{display:block;width:100%;height:auto;aspect-ratio:1040/548;margin:0 0 12px;border-radius:4px;background:#0c0a07}
+#cards .card.card.stbld.stbld>.x,.pk #deck #cards .card.card.stbld.stbld>.x{margin-bottom:-60px;z-index:6;background:rgba(10,8,4,.72);border-radius:6px}#cards .card.stbld>.purse{margin:0 52px -60px 12px;z-index:6}.card.stbld .stbig+h3.shop{margin-right:0}
+.stdots{display:inline-flex;gap:4px;vertical-align:middle}.stdots i{width:9px;height:9px;border-radius:50%;background:rgba(0,0,0,.45);box-shadow:inset 0 0 0 1.5px rgba(255,236,205,.7)}.stdots i.on{background:#ffd58a;box-shadow:0 0 6px rgba(255,200,110,.7)}
+
+/* people and their jobs */
+.stposts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.stpost{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:50px 1fr;gap:0 10px;align-items:center;padding:7px 8px;border-radius:5px;background:rgba(var(--a),.05);border:1px solid rgba(var(--a),.2);font-size:17px;line-height:1.2;color:#fff3dc}.card.holo .stpost{color:#f0fdff}
+.stpost:hover,.stpost:focus-visible{background:rgba(var(--a),.15);border-color:rgb(var(--a))}.stpost .face,.stq{grid-row:1/3;width:50px;height:50px;margin:0}.stq{display:grid;place-items:center;border-radius:50%;border:1.5px dashed rgba(var(--a),.5);color:rgba(var(--a),.85)}.stpost b{font-weight:400;align-self:end}.stpost small{align-self:start;font-size:15px;color:rgba(var(--a),.85)}.stpost.no{background:none}
+.stwho{display:flex;align-items:center;gap:12px;margin:0 0 12px;font-size:16px;line-height:1.35;color:rgba(var(--a),.85)}.stwho .face{width:52px;height:52px;margin:0;flex:none}.stwho .sti{width:30px;height:30px;margin:0 10px}.stwho b{display:block;font-weight:400;font-size:18px;color:#fff3dc}.card.holo .stwho b{color:#f0fdff}
+.stgr{display:inline-block;min-width:22px;margin-left:8px;padding:1px 6px;border-radius:3px;text-align:center;font-size:16px;background:rgba(var(--a),.16);color:#fff3dc}.stgr.g5{background:#ffc65a;color:#1a1004}.stgr.g4{background:rgba(var(--ok),.3)}.stgr.g1{opacity:.7}
+.opt.stperson .face{width:44px;height:44px;margin:0;flex:none}
+.stnext{margin:0 0 12px;font-size:17px;line-height:1.4;color:rgba(var(--a),.95)}.stnext b{margin-right:8px;font-weight:400;color:#fff3dc}.card.holo .stnext b{color:#f0fdff}.stbad{margin:0 0 12px;font-size:17px;color:#ff9f86}
+
+/* air, water, warmth and soil of a planet */
+.stsigns{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;margin:10px 0 14px}.stsg{display:grid;grid-template-columns:34px 1fr;align-items:center;align-content:start;font-size:18px;line-height:1.2;color:#fff3dc}.stsg .sti{grid-row:1/3;width:26px;height:26px}.stsg b{font-weight:400}.stsg small{font-size:16px;opacity:.85}
+.stsg.r .sti,.stsg.r small{color:#ff9f86}.stsg.a .sti,.stsg.a small{color:#ffc65a}.stsg.g .sti,.stsg.g small{color:#8ef59a}.stsg.q .sti{opacity:.5}.mapPanel .stsg,.card.holo .stsg{color:#eafcff}
+.stfacts{display:grid;gap:8px;margin:0 0 14px}.stfacts p{display:flex;gap:10px;margin:0;font-size:16px;line-height:1.35;color:rgba(var(--a),.9)}.stfacts b{display:block;font-weight:400;font-size:18px;color:#fff3dc}.stfacts .g .sti{color:#8ef59a}.stfacts .b .sti{color:#ffc65a}.card.holo .stfacts b{color:#f0fdff}
+.stname{display:flex;gap:10px;margin:0 0 12px}.stname input{flex:1;min-width:0;height:52px;padding:0 14px;border-radius:3px;border:1px solid rgba(var(--a),.6);background:rgba(0,0,0,.35);color:#fff3dc;font:22px 'Share Tech Mono',monospace}.stname input:focus{outline:2px solid rgb(var(--a));outline-offset:1px}.stname .go{width:auto;margin:0;padding:0 18px;min-height:52px}
+.pin.can{border-color:rgba(142,245,154,.5)}.pin.can i{width:18px;height:18px;background:transparent;border:2px solid #8ef59a;box-shadow:0 0 12px rgba(142,245,154,.5)}.mapPanel b.can{color:#8ef59a;font-weight:400}
+
+@media (max-width:700px),(max-height:480px){.stgrid{grid-template-columns:repeat(2,1fr)}.stposts{grid-template-columns:1fr 1fr}}
+.pk #deck .card.card .stover{grid-template-columns:1fr;gap:14px}.pk .stgrid{grid-template-columns:repeat(2,1fr)}.pk .stposts{grid-template-columns:1fr 1fr}.pk .stmr{min-height:44px}.pk .stpost{min-height:64px;grid-template-columns:44px 1fr}.pk .stpost .face,.pk .stq{width:44px;height:44px}.pk .stname{flex-wrap:wrap}.pk .stname .go{width:100%}.pk .stsigns{gap:10px 12px}
+@media (min-width:640px){.pk.wide .stgrid{grid-template-columns:repeat(3,1fr)}}
+@media (prefers-reduced-motion:reduce){.stp>.stl{transition:none}}
+.stani.no .hstrip,.stani.no .sline{display:none}.stani{margin:0 0 10px}.card.stpen{width:620px}
+.card.stflat h3.shop+.q,.card.stflat .stm{clear:both}
