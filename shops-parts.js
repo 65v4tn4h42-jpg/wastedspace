@@ -147,7 +147,7 @@
     seat: { n: 'Racing seat', z: 'bridge', shelf: 1, d: 'It isn\'t comfortable, and that keeps the pilot awake. Trips are a little shorter.', fx: { fast: .98 }, cr: 250, h: 1, from: ['The last person who sat in it came second.', 'It was in a car. The car was very fast, and then it was very flat.', 'It has somebody\'s lucky number on the back. It\'s 4.'] },
     filter: { n: 'Air filter', z: 'air', shelf: 1, d: 'If the ship leaks, the air lasts a bit longer.', fx: { air: .8 }, cr: 160, h: 1, from: ['It\'s from a bakery, so the ship will smell of bread for a while.', 'It\'s the same one that they use in the mines.', 'It was made for a greenhouse.'] },
   };
-  for (const k in PARTS) PARTS[k].k = k;
+  for (const k in PARTS) { PARTS[k].k = k; PARTS[k].days = PARTS[k].days || 1; }
   for (const k of ['settler', 'hammocks', 'quiet', 'warm', 'quilts', 'windows', 'stalls', 'guests', 'saddle', 'bins', 'nozzle', 'ribs', 'lightfloor', 'doors', 'curtains', 'plates', 'tune']) PARTS[k].many = 1; // they, not it
   // Drawings that nobody sells: you only get these from the person who made them up.
   root.RimShopParts = { PLACE, KIND, TRAIT, MAT, PARTS, shelf: Object.keys(PARTS).filter(k => PARTS[k].shelf), big: Object.keys(PARTS).filter(k => !PARTS[k].shelf) };
