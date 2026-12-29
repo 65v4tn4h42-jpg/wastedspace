@@ -12,6 +12,22 @@ window.RimCues = (() => {
   const w = s => new RegExp(s, 'i');
   const THE = '(?:the|a|an|his|her|their|your|its|one|two|both|every|each|another|that|this)', X = '(?:[\\w\'-]+ ){0,2}';
   const TELL = [
+    // the empty planets of Far Acres, where nothing sounds like it does at home
+    ['stomp', 3, w(`\\bthe ground (?:jumps|shakes|moves)\\b|\\b(?:hill|hills)\\b[^.]*\\b(?:gets? up|stands? up|takes? (?:one|two|four|a|another) steps?|walks? (?:off|away|past|on))\\b|\\b(?:two thousand|big animals|giants)\\b[^.]*\\b(?:walk|go past|step|run)\\b`)],
+    ['moan', 3, w(`\\bhills?\\b[^.]*\\b(?:shuts its eyes|sings?|hums?|moans?|sighs?|answers?)\\b|\\ba sound comes out of it\\b`)],
+    ['lowing', 2, w(`\\bbig animals?\\b[^.]*\\b(?:watch|come|stop|look|follow|call)\\b|\\bthe calf (?:sneezes|calls|is the size)\\b|\\bfollow (?:him|her|you) like ducks\\b`)],
+    ['chew', 2, w(`\\b(?:they|it|she|he|goat|goats|cow|cows|animals?|one) chews?\\b(?![^.]*\\b(?:metal|steel|hull|ship|iron|copper|wall|machines?|engine)\\b)|\\bpull up grass\\b`)],
+    ['splat', 3, w(`\\b(?:comes?|falls?) down (?:through the leaves|right beside)\\b|\\bfruit\\b[^.]*\\b(?:falls?|bursts?|lands?|hits?|drops?)\\b|\\b(?:tomato|egg|melon)s?\\b[^.]*\\b(?:hits?|bursts?|lands?)\\b`)],
+    ['kite', 2, w(`\\bkites?\\b|\\b(?:pale|big) balloons\\b|\\bhums back\\b|\\bcome down on their tails\\b`)],
+    ['flute', 2, w(`\\bflutes?\\b|\\b(?:pillars?|canyon|rocks)\\b[^.]*\\b(?:plays?|playing|sings?)\\b|\\b(?:long|lowest|wrong) (?:low )?note\\b`)],
+    ['sled', 3, w(`\\bsleds?\\b(?! runners)|\\bcrate lid\\b|\\bhear him all the way down\\b|\\bslides? (?:down|all the way)\\b`)],
+    ['wade', 2, w(`\\bwades?\\b|\\bwading\\b|\\b(?:comes?|goes|is) up to (?:your|his|her|their) knees\\b|\\bwalk(?:s|ing)? (?:out )?(?:through|in|into) the (?:water|sea|shallows)\\b`)],
+    ['crabs', 2, w(`\\bcrabs?\\b[^.]*\\b(?:runs?|running|walks?|comes?|go|goes|turns?|wait|waits|stops?)\\b`)],
+    ['dome', 2, w(`\\bdomes?\\b[^.]*\\b(?:rings?|hums?|sings?|answers?|opens?|lights? up)\\b`)],
+    // the law
+    ['gavel', 3, w(`\\bgavel\\b|\\bjudge (?:\\w+ )?(?:reads|closes|stands up|sits down|hits|knocks|decides|comes in)\\b|\\bthe court (?:rises|is open|opens|closes|has ordered)\\b`)],
+    ['cell', 3, w(`\\b(?:cell|prison|jail) door\\b|\\b(?:puts?|locks?|throws?|leaves?) (?:him|her|you|them|jory|sol)(?: \\w+)? in (?:a|the) (?:cell|jail)\\b|\\bbars\\b[^.]*\\b(?:close|shut|slam)\\b`)],
+    ['cuffs', 3, w(`\\bhandcuffs?\\b(?! key)|\\bcuffs (?:him|her|you|them)\\b|\\barrests? (?:him|her|you|them|jory|sol|ines|tobiah|two|three|everybody|the (?:man|woman|captain))\\b`)],
     // knocks and doors
     ['tap', 3, w(`\\b(?:knock(?:s|ing)?|taps?|tapping)\\b[^.]*\\b(?:glass|window|windshield)\\b`)],
     ['knock|knockm', 3, w(`\\bthere(?:'s| is) a knock\\b|\\bknocks? (?:on|at|and|again|once|twice|three|very|softly|loudly)\\b|\\b(?:is|are|starts?|keeps?|something) knocking\\b|\\bknocks?[.,]|^knocks?\\b`)],
@@ -49,6 +65,9 @@ window.RimCues = (() => {
     // people together
     ['cheer', 3, w(`\\bcheers\\b|\\bcheer(?:ing)?\\b|\\bclaps?\\b|\\bclapping\\b|\\bapplau\\w+\\b|\\b(?:everybody|the whole (?:town|room|hall|street)|they all|people) (?:shouts? for joy|goes wild)\\b`)],
     ['angry', 3, w(`\\b(?:crowd|people|they|they're|everybody|everyone|men|women|miners|workers|half of them)\\b(?: is| are| all| start| starts){0,2} (?:shouts?|shouting|yells?|yelling|screams?|screaming|boos?)\\b(?! (?:recipes|hello|your name|the answer|and they listen|for joy))|\\beverybody (?:is )?(?:talks?|talking|shouts?) at once\\b|\\bfight (?:starts|breaks out)\\b`)],
+    ['harmonica', 2, w(`\\bharmonica\\b|\\bmouth organ\\b`)],
+    ['whistle', 2, w(`\\b(?:he|she|jory|sol|somebody|who|and|tobiah|ines|you|they) whistles?\\b|\\b(?:he's|she's|he is|she is|somebody is|jory|sol|driver|been|stairs,) whistling\\b`)],
+    ['snore', 2, w(`\\bsnor(?:es?|ing)\\b|\\bfalls? asleep\\b|\\b(?:is|are|he's|she's) (?:fast )?asleep\\b(?! for good)`)],
     ['laugh', 2, w(`\\b(?:everybody|they all|they both|both of (?:you|them)|you both|you all|the whole (?:table|crew|room|bar)|all of (?:you|them)|everyone|half the room|people|the others) (?:starts? )?(?:laughs?|laughing)\\b|\\blaughter\\b|\\bpeople are laughing\\b`)],
     ['school', 2, w(`\\b(?:children|kids|school)\\b[^.]*\\b(?:runs?|running|plays?|playing|shouts?|shouting|sings?|laughs?|laughing|comes? out|waves?)\\b`)],
     ['baby', 3, w(`\\bbaby\\b[^.]*\\b(?:cries|crying|wakes up|is born|screams)\\b`)],
@@ -71,7 +90,7 @@ window.RimCues = (() => {
     ['boil', 1, w(`\\b(?:soup|stew|porridge|broth)\\b[^.]*\\b(?:stove|pot|boils?|cooks?|ready|smells?)\\b|\\b(?:pot|pan) (?:of|on)\\b|\\b(?:cooks?|cooking) (?:for|something|the|a|dinner|supper)\\b`)],
     ['plates', 1, w(`\\b(?:eats?|have|has|having|serves?|share|cooks?|makes?|over|at) (?:\\w+ )?(?:supper|dinner|breakfast|lunch)\\b(?! (?:time|table))|\\b(?:supper|dinner|breakfast|lunch) is\\b|\\b(?:the|clean|dirty|two|their|dinner) plates\\b|\\bbowls? of\\b|\\bspoons?\\b|\\bforks\\b|\\b(?:sits?|sit) down to eat\\b|\\b(?:you|they|everybody|we)(?: all)? eats? (?:it|the|all|together|two|three|with|at|every|standing|slowly|in)\\b|\\blays? the table\\b`)],
     ['cards', 2, w(`\\b(?:deals?|shuffles?) (?:the|a|out|another|again|you)\\b|\\b(?:play|plays|playing) (?:cards|poker|for)\\b|\\bpack of cards\\b|\\bputs? (?:his|her|the) cards\\b|\\bdice\\b`)],
-    ['fist', 2, w(`\\b(?:bangs?|hits?|slaps?|thumps?) (?:on )?(?:the|his|her) (?:table|desk|counter|bar|console)\\b|\\bfist\\b[^.]*\\b(?:table|desk|wall)\\b`)],
+    ['fist', 2, w(`\\b(?:bangs?|hits?|slaps?|thumps?) (?:on )?(?:the|his|her) (?:table|desk|counter|bar|console)\\b|\\bfist\\b[^.]*\\b(?:table|desk|wall)\\b|\\b(?:punches|slaps|kicks|hits) (?:him|her|you|them|jory|sol|the (?:man|guard|agent|engine|machine|door))\\b`)],
     // paper
     ['letter', 2, w(`\\b(?:tears?|rips?|opens?|unfolds?|folds?) (?:open |up )?(?:the|a|his|her|your|it|an|one) ?(?:\\w+ )?(?:envelopes?|letters?|note|paper|page|map|contract|parcel)\\b|\\bunfolds? it\\b|\\b(?:hands?|gives?|sends?|shows?) you (?:a|the|an|his|her|one|two) ${X}(?:letter|envelope|note|paper|page|papers|map|list|drawing)\\b|\\btears? it (?:up|open|in)\\b`)],
     ['stamp', 2, w(`\\bstamps? (?:it|the|your|every|all|both|them|two|a|on|three)\\b`)],
@@ -97,6 +116,7 @@ window.RimCues = (() => {
     ['drill', 2, w(`\\bdrills? (?:a|the|through|into|it|holes?|down)\\b|\\bdrilling (?:into|through|a|starts|holes?|in)\\b|\\bdrill (?:starts|stops|goes|bites)\\b`)],
     ['saw', 2, w(`\\b(?:he|she|you|they|and|who) saws? (?:it|through|off|up|the (?:plank|table|bench|bed|tree|wood|leg)s?)\\b|\\bsawing\\b|\\bwith a saw\\b`)],
     ['tent', 2, w(`\\b(?:tents?|canvas|tarpaulin|tarp)\\b`)],
+    ['snap', 3, w(`\\bbranch(?:es)?\\b[^.]*\\b(?:breaks?|snaps?|gives? way|falls?)\\b|\\btrees? (?:falls?|comes? down|breaks?|goes over)\\b|\\bsnaps (?:off|in two|in half|under)\\b`)],
     ['axe', 2, w(`\\baxe\\b|\\bchops? (?:wood|down|it|the wood)\\b|\\bcuts? down\\b`)],
     ['hammer', 2, w(`\\bhammers (?:it|the|on|a|at|in)\\b|\\bhammering\\b|\\bwith (?:a|the|his|her) hammer\\b|\\bnails? (?:it|the|them|a)\\b|\\b(?:builds?|puts? up) (?:a|the|you|them|two) ${X}(?:wall|roof|fence|hut|shed|house|door|shelf|bridge|crib)\\b`)],
     ['ratchet', 2, w(`\\b(?:tightens?|unscrews?|screws?|unbolts?|bolts) (?:it|the|a|two|every|down)\\b|\\btakes? (?:it|the ${X}) ?apart\\b|\\b(?:mends?|repairs?|fixes) (?:it|the|a|your|two|every|his|her)\\b|\\bputs? (?:it|the engine) back together\\b|\\bgets? (?:out )?(?:a|the|his|her) (?:spanner|wrench|screwdriver)\\b`)],
@@ -124,7 +144,7 @@ window.RimCues = (() => {
     ['monitor', 2, w(`\\b(?:operates? on|operation|surgery|infirmary (?:bed|door|table)|in the infirmary|in hospital|at the hospital|night ward)\\b`)],
     ['mask', 2, w(`\\boxygen mask\\b|\\bthrough (?:the|a|his|her|your) mask\\b|\\b(?:puts?|takes?) (?:on |off )?(?:the|a|his|her|your) mask\\b|\\bbreath(?:es?|ing) (?:slowly|badly|hard|again|by (?:himself|herself))\\b`)],
     ['buckle', 2, w(`\\b(?:straps?|buckles?|belts?) (?:himself|herself|you|him|her|it|them|everything|the|into|in)\\b|\\bseat ?belts?\\b|\\b(?:puts?|takes?) (?:on |off )?(?:his|her|a|the|your) (?:belt|harness|backpack|bag)\\b`)],
-    ['cloth', 2, w(`\\bbandages?\\b|\\b(?:sews?|sewing)\\b|\\bstitches (?:him|her|you|it|the)\\b`)],
+    ['cloth', 2, w(`\\b(?:puts?|takes?|pulls?) (?:on|off) (?:his|her|a|the|your|their) ${X}(?:coat|jacket|hat|cap|boots|gloves|scarf|shirt|sweater|apron|shoes|dress)\\b|\\b(?:puts?|takes?|pulls?|lifts?) (?:his|her|your|the|their) ${X}(?:coat|jacket|hat|cap|boots|gloves|scarf|shoes|sweater|apron) (?:back )?(?:on|off)\\b|\\bbandages?\\b|\\b(?:sews?|sewing)\\b|\\bstitches (?:him|her|you|it|the)\\b`)],
     ['vials', 2, w(`\\b(?:gives?|hands?) (?:him|her|you|them|everybody|it) (?:the|a|an|some|two|his|her|one|more) (?:\\w+ )?(?:pills?|medicines?|doses?|injections?|tablets?|serum)\\b|\\binjects?\\b|\\b(?:takes?|swallows?) (?:his|her|the|two|a|one) (?:\\w+ )?(?:pills?|medicine|tablets?|dose)\\b|\\bsyringe\\b|\\bthe needle\\b`)],
     ['bubbles', 1, w(`\\b(?:mixes|stirs|heats|shakes) (?:it|the|a|two|both)\\b[^.]*|\\b(?:flask|test tube|microscope)\\b|\\bit (?:boils|bubbles)\\b`)],
     // animals
@@ -138,6 +158,7 @@ window.RimCues = (() => {
     ['grain', 1, w(`\\b(?:sacks?|seeds?|grain|corn|wheat|rice)\\b[^.]*\\b(?:pours?|falls?|runs?|spills?|counts?|carr(?:y|ies)|sow|plants?)\\b`)],
     ['leaves', 1, w(`\\b(?:under|through|among|between|in|into) (?:the|some|tall|a) (?:\\w+ )?(?:trees|forest|woods|leaves|orchard|jungle|branches)\\b|\\bleaves (?:rustle|move|fall)\\b|\\bthe trees\\b`)],
     ['coins', 1, w(`\\bcounts? (?:out )?(?:the|your|his|her) (?:money|credits|coins)\\b|\\bputs? (?:the|some|a pile of|two|three) (?:money|coins|credits)\\b|\\bcoins? (?:on|in|falls?|drops?|rolls?)\\b|\\btoss(?:es)? a coin\\b`)],
+    ['chair', 1, w(`\\b(?:he|she|you|they|and|who|jory|sol|ines|tobiah|somebody|everybody|then) (?:all |just |both )?sits? (?:down|up|back)\\b(?! to eat)|\\b(?:pulls?|pushes|takes|moves|brings) (?:up |out |back |over )?(?:a|the|his|her|your|another|two) (?:\\w+ ){0,2}chairs?\\b|\\bgets? up from the (?:table|chair|bed)\\b`)],
     ['gravel|steps', 1, w(`\\b(?:walks?|steps?|climbs?|follows?|leads? you) (?:away|out|in|off|up|down|across|over|past|back|towards?|through|round|along|aboard|you)\\b(?! of (?:the )?(?:money|time|fuel|food|it|air))|\\b(?:he|she|you|they)(?: all)? (?:goes?|comes?) (?:away|out|in|off|up|down|across|over|past|back|through|round|aboard)\\b(?! of (?:the )?(?:money|time|fuel|food|it|air)| (?:to|with) (?:\\w+ )?(?:sleep|bed|an idea))`)],
   ];
   // no sound for what isn't happening
@@ -145,6 +166,8 @@ window.RimCues = (() => {
   const OFF = /\b(?:to|about|like|before|until|wants?|than|for) (?:[\w'-]+ ){0,2}$/i;
 
   const PLACE = [
+    ['lowing', /big animals/i], ['leaves', /path in the grass|drum grass|hat in a tree|roof leaves|hill that doesn't move/i], ['tent', /orange tent|pale tents/i], ['wade', /walk out to the islands|warm pearls/i], ['plop', /^the water$/i], ['kite', /things on strings|lights in the sky/i], ['splat', /falling fruit/i], ['star', /singing moss|lamp moss/i], ['gust', /dark side of the hill|white ribs/i],
+    ['splash', /nearest spring|spring salt/i], ['sled', /long white hill/i], ['flute', /tall flutes/i], ['heart', /under the arch/i], ['dome', /sing stones|white domes|nearest dome|count the domes/i], ['moan', /nearest hill/i], ['bees', /\bbees\b/i], ['flame', /river of fire/i], ['clink', /glass figs/i], ['steps', /^the stairs/i], ['drip', /square stones/i], ['groan', /door at the top/i], ['rocks', /cool stones/i], ['boat', /blue boat/i], ['crabs', /crabs/i], ['snap', /night melons/i],
     ['gust', /dead acre|far herd/i], ['tar', /black field/i], ['swarm', /thin wall/i], ['skitter', /kessit wall/i], ['cough', /brown street/i], ['dead', /dark street/i], ['grain', /seed house/i], ['creak', /core outpost/i], ['clank', /gage/i], ['plop', /\bpond\b/i], ['cow', /river growers|blackwood/i], ['splash', /canal/i], ['knockm', /pit head/i], ['skitter', /weavers/i], ['horn', /empty berth/i], ['gust', /cold hall/i], ['cough', /fever house/i], ['piano', /hill forty/i], ['latch', /fixer/i],
     ['shopbell', /^(core store|market|common stores|healers' stores|supply hut|company store|back room|.*\bpharmac)/i], ['stamp', /customs|settlement|records|office|plant office|yard office/i], ['press', /print shop/i], ['bar', /lounge|bar\b|long weekend|tavern|inn\b|cafe|cook looking/i], ['monitor', /clinic|night ward|fever|doctor|infirm/i],
     ['hammer', /workshop|shipyard|tull's yard|caravan yard|crawler yard|mechanic|scrap/i], ['winch', /cargo yards|gas bay|ice yard/i], ['hen', /hesper|chickens|seed house/i], ['goat', /goats/i], ['sheep', /sheep/i], ['duck', /ducks/i], ['goose', /geese/i], ['pig', /pigs/i], ['cow', /barn|drovers|haddon|dairy/i], ['mire', /calving|far herd|rendering/i],
@@ -163,7 +186,7 @@ window.RimCues = (() => {
     ['foam', /^(?:fight|put out) the fire|^spray/i], ['weld', /^(?:patch|weld|close) the (?:hull|hole|leak)|^weld\b/i], ['guns', /^(?:fire|use) the (?:deck |ship's )?guns|^shoot (?:back|at (?:it|them|the ship))|^fight (?:back|them)/i], ['cock', /^(?:shoot|threaten|point|take the rifle|fight\b|stand and fight|draw)/i], ['dig', /^(?:dig|bury)\b/i], ['knock', /^knock\b/i],
     ['pour', /^(?:have|pour|share|buy (?:him|her|them|everybody)) (?:a |an |another |them )?(?:drink|bottle|coffee|tea|round)/i], ['plates', /^(?:cook|eat|have (?:dinner|supper|lunch|breakfast)|feed|share the food)/i], ['camera', /^(?:photograph|take a (?:picture|photo))/i], ['letter', /^(?:read|open) (?:the|his|her|it)?\s*(?:letter|note|envelope)/i], ['pen', /^(?:sign|write)\b/i], ['cards', /^(?:play|deal)\b.*\b(?:cards|hand|game)|^(?:sit in|play a hand)/i],
     ['latch', /^(?:open|unpack|force|break into) (?:the|it|one)\b.*\b(?:box|crate|safe|case|chest|locker)?/i], ['splash', /^(?:swim|dive|jump in)/i], ['oars', /^row\b/i], ['sprint', /^run\b/i], ['axe', /^(?:cut (?:it|the)|chop)/i], ['suit', /^(?:go outside|send .* outside|put on a suit)/i], ['airlock', /^(?:let (?:them|him|her) (?:in|aboard)|open the airlock|bring (?:them|him|her) aboard|take (?:them|him|her) aboard)/i],
-    ['clamp', /^(?:dock|board|pull alongside|tow)\b/i], ['static', /^(?:call|hail|answer|radio)\b/i], ['match', /^(?:light|burn (?:it|them|the)|set fire)/i], ['vials', /^(?:treat|give (?:him|her|them) (?:the|a|some) (?:medicine|dose|pill|serum|shot)|inject)/i], ['lock', /^(?:lock|shut) /i], ['clock', /^wait\b/i], ['hammer', /^(?:build|put up)\b/i], ['camera', /^film\b/i],
+    ['clamp', /^(?:dock|board|pull alongside|tow)\b/i], ['static', /^(?:call|hail|answer|radio)\b/i], ['match', /^(?:light|burn (?:it|them|the)|set fire)/i], ['vials', /^(?:treat|give (?:him|her|them) (?:the|a|some) (?:medicine|dose|pill|serum|shot)|inject)/i], ['lock', /^(?:lock|shut) /i], ['clock', /^wait\b/i], ['chair', /^sit (?:down|with|and)\b/i], ['whistle', /^whistle\b/i], ['cloth', /^put (?:on|your coat)/i], ['hammer', /^(?:build|put up)\b/i], ['camera', /^film\b/i],
   ];
   const ICON = { wrench: 'ratchet', fuel: 'pump', cross: 'vials', door: 'door', pot: 'plates', badge: 'stamp', wreck: 'hulk', b_paw: 'critter', b_leaf: 'leaves', b_hoof: 'cow', hfire: 'match', pr_patch: 'weld', pr_tablets: 'vials' };
   const VOICE = {
@@ -211,11 +234,17 @@ window.RimCues = (() => {
     weep: 'cave | drip skitter beast winch rope', nine: 'wind works:.6 | pump clank creak gust winch', ringhold: 'indoor works:.4 | hullping winch ice clamp', kelp: 'harbor | mire gulls splash rope waves boat', seam7: 'wind cave:.6 | drip cage tin rocks', haddon: 'wind | cow horse sheep tractor dog hammer',
     g40p1t0: 'wind indoor:.5 | gust type steps', g40p2t3: 'frost indoor:.4 | ice gust steps', g40p3t0: 'indoor | steps type doorw hullping', g40p6t0: 'cave harbor:.6 | drip boat splash', g43p1t0: 'fields | school duck bell bird dog', g22p1t0: 'fields | school hen bell bird tractor', g44p1t0: 'works:.6 harbor:.6 | gulls clank truck',
     g41p0t0: 'hall | cough stamp steps pages', g42p0t0: 'indoor | type stamp clock steps', g31p1t0: 'hall | fiddle cheer laugh clink', g23p1t1: 'harbor | bell horn gulls rope',
+    // Far Acres: the empty planets, each with an air of its own, and the four small towns
+    g50p2s0: 'grass | lowing chew stomp leaves bird', g50p3s0: 'surf | splash plop wade drip', g51p0s0: 'wind | gust patter tent bird', g51p2s0: 'shower jungle:.5 | splat drip frogs critter wings kite', g51p3s0: 'night | kite star star leaves', g51p5s0: 'spring:.7 | plop snow splash', g52p2s0: 'flutes wind:.5 | gust rocks wings flute',
+    g52p3s0: 'fields river:.3 | stomp moan bird bird2 leaves', g53p0s0: 'lava wind:.35 | dome dome flame rocks', g53p2s0: 'stonehum:.45 wind:.5 | gust drip rocks', g53p3s0: 'wind:.5 surf:.3 | crabs plop gust crabs',
+    g50p1t0: 'wind:.5 hall:.3 | tent rope hammer laugh song kettle dog', g51p1t0: 'fields | jingle jingle bell hen school hammer', g52p1t0: 'wind:.4 indoor:.4 | pages pen page stamp type steps', g53p1t0: 'fields | leaves hen dog bees laugh bird axe static',
   };
+  // What a foot treads on, where it isn't gravel, a floor or the snow of an ice planet. HERE: on that planet another sound stands in for the usual one. ROCKY: places where a sound comes back from the other side.
+  const WALK = { g50p3s0: 'wade', g51p5s0: 'snow', g50p2s0: 'leaves' }, HERE = { g50p2s0: { cow: 'lowing', beast: 'lowing', gravel: 'leaves' }, g50p3s0: { gravel: 'wade', skitter: 'crabs' }, g51p5s0: { gravel: 'snow' }, g52p3s0: { beast: 'moan', cow: 'moan' }, g53p3s0: { skitter: 'crabs' } }, ROCKY = ['g52p2s0', 'g53p2s0'];
   // Nobody is out at night, so these are left out then.
   const DAYTIME = 'laugh school hammer saw shopbell bike broom truck tractor cards cheer song angry fiddle piano drill weld axe stamp type loom march plates bird bird2 hen'.split(' ');
-  // The war, the Driftless, the ship herself, and the last fight. MEALS: from hour to hour.
-  const WARS = 'artillery boomfar siren volley flyby march fleet', BELT = 'glitter whisper creak groan hulk dust', SHIP = 'creak groan steps ratchet mug broom wash creak doorw page', MEALS = [[6, 8], [11, 13], [17, 20]], COOK = 'boil fry chop plates kettle pour', SLEEP = 'creak groan clock', BOSS = 'living living glitter swarm hullping groan whisper';
+  // The war, the Driftless, the ship herself, and the last fight. MEALS: from hour to hour. FLY: what is added on the way, dust on the hull above all. FOLK: these need somebody aboard besides the captain.
+  const WARS = 'artillery boomfar siren volley flyby march fleet', BELT = 'glitter whisper creak groan hulk dust', SHIP = 'creak groan steps ratchet mug broom wash creak doorw page pipe vent whistle chair', MEALS = [[6, 8], [11, 13], [17, 20]], COOK = 'boil fry chop plates kettle pour', SLEEP = 'creak groan clock snore snore harmonica pipe vent', BOSS = 'living living glitter swarm hullping groan whisper', FLY = 'patter patter vent pipe', FOLK = 'steps ratchet mug broom wash doorw page whistle chair snore harmonica boil fry chop plates kettle pour'.split(' ');
   // The films are silent pictures. [seconds after the start, sound, how loud]. A background stays until the film ends.
   const FILM = {
     ship: [[1.6, 'land', 1]], // the thump is 3.4 seconds into the sound, and the ship touches the ground at 5
@@ -224,5 +253,5 @@ window.RimCues = (() => {
     hand: [[0, 'indoor', .5], [.3, 'glitter', 1], [2.4, 'dust', .9], [3.8, 'glitter', .7]],
     poster: [[.1, 'page', 1]], picture: [[.1, 'page', .9]],
   };
-  return { TELL, NOT, OFF, PLACE, ROLE, DO, ICON, VOICE, INSIDE, PAGE, ROOM, LAND, KIND, TOWN, DAYTIME, WARS, BELT, SHIP, MEALS, COOK, SLEEP, BOSS, FILM };
+  return { WALK, HERE, ROCKY, FLY, FOLK, TELL, NOT, OFF, PLACE, ROLE, DO, ICON, VOICE, INSIDE, PAGE, ROOM, LAND, KIND, TOWN, DAYTIME, WARS, BELT, SHIP, MEALS, COOK, SLEEP, BOSS, FILM };
 })();
