@@ -37,3 +37,5 @@
 .pk .dv .dbody{overflow:visible;padding:0}.pk #deck .card.card.dv .opt{display:grid;margin:0;padding:8px 10px;gap:0 8px;grid-template-columns:28px minmax(0,1fr) auto 62px}
 .pk #deck .card.card.dv.noval .dlist .opt,.pk #deck .card.card.dv .dgrid .opt{grid-template-columns:28px minmax(0,1fr) auto}.pk #deck .card.card.dv .opt.dback{display:inline-flex;width:auto}
 .pk:not(.wide) .dv .dgrid{grid-template-columns:minmax(0,1fr)}
+/* why somebody feels the way they do: bonds.js */
+.dossier .bwhy{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:3px}.dossier .bwhy li{font-size:17px;line-height:1.35;color:#f0e6d2}

@@ -13,7 +13,8 @@ root.RimNeeds = function (a) {
   const pd = () => a.pods && a.pods(); // people taken from lifepods, see pods.js
   const st = () => S().needs = S().needs || { t: S().t, pay: S().t + 5 * 24, owed: 0, half: 0, day: Math.floor(S().t / 24) };
   const crew = () => Object.keys(S().crew).filter(i => i !== 'C' && !S().crew[i].gone);
-  const wage = id => S().crew[id] && S().crew[id].wage || WAGE[id] || 11;
+  const bd = () => a.bonds && a.bonds(); // raises and who asks for one, see bonds.js
+  const wage = id => (S().crew[id] && S().crew[id].wage || WAGE[id] || 11) + (bd() ? bd().more(mt() && mt().at(id) || id) : 0);
   const payroll = () => crew().reduce((n, i) => n + wage(i), 0) + (gal() ? gal().wages() : 0) + (mt() ? mt().wages() : 0) + MYSHIP.keep; // and what the ship costs to run
   const out = i => !!(a.yard && a.yard() && a.yard().off(i)); // away with the shuttle
   const mouths = () => 1 + crew().filter(i => !out(i)).length + (gal() ? gal().mouths() : 0) + (mt() ? mt().mouths() : 0) + (pd() ? pd().mouths() : 0) + (S().pass ? 1 : 0) + (S().life && S().life.bee ? 1 : 0) + S().jobs.filter(j => j.g && !j.done && j.g.k === 'rider').length;
@@ -84,8 +85,10 @@ root.RimNeeds = function (a) {
   }
   function payday() {
     const s = st(), all = bill(), half = Math.round(all / 2), have = S().credits, n = crew().length + (gal() ? gal().mouths() : 0) + (mt() ? mt().mouths() : 0); if (!n) { s.asked = 0; s.pay += WEEK; return; }
-    a.card({ html: `<p class="q">Payday. ${n === 1 ? 'One hand is' : `${n} hands are`} owed <em>${all} cr</em>${s.owed ? `, and ${s.owed} of that is late` : ''}.</p>`, opts: [
-      { t: 'Pay everyone', icon: 'coin', cost: `${all} cr`, dis: have < all, re: up(1), fn: () => { paid(all, 2); a.outcome({ txt: 'Everyone is paid in full. The crew are pleased.' }); } },
+    const R = bd() && bd().raise(), no = R ? () => bd().refuse(R.k) : () => {}, r1 = R && HANDS.includes(R.k) ? { [R.k]: -1 } : {};
+    a.card({ html: `<p class="q">Payday. ${n === 1 ? 'One hand is' : `${n} hands are`} owed <em>${all} cr</em>${s.owed ? `, and ${s.owed} of that is late` : ''}.${R ? ` <em>${R.n} gets ${R.now} cr a day, and is asking for ${R.want}.</em>` : ''}</p>`, opts: [
+      ...(R ? [{ t: `Pay everyone, and give ${R.n} the raise`, icon: 'coin', cost: `${all} cr`, sub: `${(R.want - R.now) * 7} cr more each week from now on`, dis: have < all, re: up(1), fn: () => { bd().give(R.k); paid(all, 2); a.outcome({ txt: `Everyone is paid in full. ${R.n} counts it, and then counts it again.` }); } }] : []),
+      { t: R ? 'Pay everyone, but no raise' : 'Pay everyone', icon: 'coin', cost: `${all} cr`, sub: R ? `${R.n} will remember it` : '', dis: have < all, re: { ...up(1), ...r1 }, fn: () => { no(); paid(all, 2); a.outcome({ txt: R ? `Everyone is paid in full. ${R.n} takes the money without a word.` : 'Everyone is paid in full. The crew are pleased.' }); } },
       { t: 'Pay half, owe half', icon: 'coin', cost: `${half} cr`, dis: have < half, re: up(-1), fn: () => { paid(half, 1); a.outcome({ txt: '"When do we get the rest?" says somebody. You tell them soon.' }); } },
       { t: 'Ask them to wait', re: up(-1), fn: () => { paid(0, 0); a.outcome({ txt: 'Nobody is happy about it. They want to know when they will be paid.' }); } },
     ] });

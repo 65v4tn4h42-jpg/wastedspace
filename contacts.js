@@ -133,6 +133,7 @@ window.RimContacts = api => {
     J: 'Jory jokes around for ten minutes. Then he talks quietly for almost an hour.', T: 'Tobiah explains how the whole coolant system works, and the person on the other end <em>listens to all of it.</em>',
   };
   const ASK = {
+    care: { t: () => 'Send a doctor, and pay for it', sub: id => `${api.bonds().far(id).k}, since day ${api.day(api.bonds().far(id).t)}`, icon: 'talk', top: 3, live: 1, cost: () => 150, when: id => !!(api.bonds && api.bonds() && api.bonds().far(id)), run: id => { api.bonds().helpFar(id); att(id, 1); say(id, '"You didn\'t have to do that," they say. You hear them put the phone down for a moment. <em>"There\'s somebody at the door with a bag. Thank you."</em>'); } },
     /* the crew's own people */
     puton: { t: id => `Put ${CREW[PALS[id]].name} on`, icon: 'talk', cd: 96, live: 1, when: id => PALS[id] && aboard(PALS[id]) && !(id === 'dessa' && !peace()), run: id => { const i = PALS[id]; mood(i, 7); att(id, 1); jot(i, `Talked to ${first(id)} for an hour`); say(id, LINES[i], { who: [i, { id }], name: `${CREW[i].name} and ${first(id)}`, sub: 'Radio room' }); } },
     charter: { t: () => 'Ask for his papers', sub: () => 'Patrols wave you through. Ines will owe him', icon: 'badge', when: id => id === 'cassian' && can('charter'), run: () => LF().go('charter', refresh) },

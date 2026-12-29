@@ -171,7 +171,7 @@ window.RimFleet = a => {
     far: { n: 'Long trips', x: 1.5, bad: 16, b: 'Good money, a long way from any help.' },
     any: { n: 'Whatever pays', x: 2.3, bad: 30, b: 'No questions. Sometimes there\'s trouble.' },
   };
-  const pay = (k, c, r) => r10(SHIPS[k].earn * ROUTES[r].x * (1 - CAPTS[c].share / 100)), busy = () => kept().map(k => own()[k].work && own()[k].work.c).filter(Boolean), atWork = () => kept().filter(k => own()[k].work);
+  const pay = (k, c, r) => r10(SHIPS[k].earn * ROUTES[r].x * (1 - share(c) / 100)), share = c => CAPTS[c].share + ((S().fleet || {}).more || {})[c] * 1 || CAPTS[c].share, busy = () => kept().map(k => own()[k].work && own()[k].work.c).filter(Boolean), atWork = () => kept().filter(k => own()[k].work);
   const span = h => h < 48 ? `${Math.max(1, Math.round(h))} h` : `${Math.round(h / 24)} days`;
 
   function tick() { // runs on every refresh, from the clock
@@ -185,8 +185,8 @@ window.RimFleet = a => {
       }
     }
   }
-  const EVS = { customs: 1, broken: 1, scavs: 1, wreck: 1, offer: 1, found: 1, books: 1, late: 1, taken: 1 };
-  function pickEv(k, w) { const c = CAPTS[w.c], l = ['customs', 'broken', 'scavs', 'wreck', 'found', 'late']; if (k !== 'hauler') l.push('offer'); if (c.bent) l.push('books', 'books'); if (c.kind) l.push('wreck', 'wreck'); if (w.r === 'any') l.push('taken', 'customs', 'scavs'); const x = l.filter(e => e !== w.last); return w.last = pick(x); }
+  const EVS = { customs: 1, broken: 1, scavs: 1, wreck: 1, offer: 1, found: 1, books: 1, late: 1, taken: 1, share: 1, ill: 1, done: 1 };
+  function pickEv(k, w) { const c = CAPTS[w.c], l = ['customs', 'broken', 'scavs', 'wreck', 'found', 'late']; if (k !== 'hauler') l.push('offer'); if (c.bent) l.push('books', 'books'); if (c.kind) l.push('wreck', 'wreck'); if (w.r === 'any') l.push('taken', 'customs', 'scavs'); if (w.weeks > 4 && share(w.c) < CAPTS[w.c].share + 12) l.push('share', 'share'); if (w.weeks > 2) l.push('ill'); if (w.weeks > 3 && ['scavs', 'taken', 'broken'].includes(w.last) && c.nerve < 65) l.push('done', 'done', 'done', 'done'); const x = l.filter(e => e !== w.last); return w.last = pick(x); }
   const waiting = () => { const f = S().fleet; return f && f.ev && f.ev.find(e => own()[e.k] && own()[e.k].work); };
   function moment() { const e = waiting(); if (!e || S().dark) return false; event(e); return true; }
   function event(e, then) {
@@ -195,6 +195,18 @@ window.RimFleet = a => {
     const num = (n, r = 10) => Math.round(n / r) * r, no = n => S().credits < n, roll = p => { const ok = a.roll(p); return { ok, roll: `${c.n} · ${p}% · ${ok ? 'success' : 'failed'}` }; }, card = (q, opts) => a.card({ ...C(), q, opts });
     const fee = num(s.cr * .02 + 80), fix = num(s.cr * .035 + 100), big = num(s.cr * .2 + 300, 50), offer = num(s.cr * 1.1, 50);
     const E = {
+      share: () => card(`"I've been flying ${the} for ${w.weeks} weeks," says ${c.n}. "I get ${share(w.c)}% of what she earns. <em>I'd like ${share(w.c) + 5}%. I think I've earned it.</em>"`, [
+        { t: `Give them ${share(w.c) + 5}%`, sub: `About ${cr(num(wk * 5 / (100 - share(w.c))))} cr less for you each week`, icon: 'coin', fn: () => { f.more = f.more || {}; f.more[w.c] = (f.more[w.c] || 0) + 5; end('"Thank you, captain. You won\'t be sorry."'); } },
+        { t: 'One payment now, and nothing more', icon: 'coin', cost: `${num(wk * .4)} cr`, dis: no(num(wk * .4)), odds: 75, fn: () => { a.money(-num(wk * .4)); const r = roll(75); if (r.ok) return end('"All right. That\'s fair."', r); idle('"It\'s kind of you, but somebody else has offered me the share." <em>They leave the ship at the dock, and the keys at the office.</em>', r); } },
+        { t: 'No', sub: 'They may leave', odds: 55, fn: () => { const r = roll(55); if (r.ok) return end('"I had to ask," they say. They sound tired.', r); idle('"Then you\'ll need another captain." <em>The ship is waiting at the dock.</em>', r); } } ]),
+      ill: () => card(`"It's the first mate, on ${the}. The captain can't get out of bed," says a voice you don't know. "It's a bad fever. <em>We've stopped at a port. What do you want us to do?</em>"`, [
+        { t: 'Pay for a good doctor', icon: 'coin', cost: `${fee} cr`, dis: no(fee), fn: () => { a.money(-fee); end(`"I'm up again," says ${c.n}, a few days later. "They told me who paid. I'll remember that."`); } },
+        { t: 'Wait until they\'re well', sub: 'No money for three weeks', fn: () => { end(`"Give me three weeks," says ${c.n}. You can hear the cough.`); w.next = S().t + 21 * D; } },
+        { t: 'Let the mate fly her', odds: 60, fn: () => { const r = roll(60); if (r.ok) { a.money(num(wk * .7)); return end('"We did it! Well, mostly. <em>Here\'s most of the money.</em>"', r); } const x = Math.min(S().credits, fix); a.money(-x); end('"I hit the dock," says the mate. "Only a bit. <em>They want us to pay for the dock.</em>"', r); } } ]),
+      done: () => card(`"I've been lying awake since last time," says ${c.n}. "I hear a noise and I think it's them again. <em>I don't think I can do this any more. I'd like to stop.</em>"`, [
+        { t: 'Thank them, and let them stop', sub: 'The ship waits at the dock for a new captain', fn: () => idle(`"Thank you for not being angry," says ${c.n}. "I've cleaned her for whoever comes next."`) },
+        { t: 'Pay for a month at home first', icon: 'coin', cost: `${num(wk * .5)} cr`, dis: no(num(wk * .5)), odds: 70, fn: () => { a.money(-num(wk * .5)); const r = roll(70); if (r.ok) { end('"I slept," they say, a month later. "I actually slept. All right. I\'ll go up again."', r); w.next = S().t + 28 * D; return; } idle('"I tried," they say. "I got as far as the ramp. <em>I\'m sorry.</em>"', r); } },
+        { t: 'Move them to a safer route', dis: w.r === 'safe' || !Object.keys(ROUTES).some(r => ROUTES[r].bad < ROUTES[w.r].bad), sub: 'It pays less', fn: () => { w.r = Object.keys(ROUTES).sort((x, y) => ROUTES[x].bad - ROUTES[y].bad)[0]; w.last = ''; end('"The quiet one? Yes. Yes, I could do the quiet one."'); } } ]),
       customs: () => card(`"Customs have stopped us," says ${c.n}. "They say one of the stamps is wrong. It isn't, but they want ${fee} cr. <em>Do I pay them?</em>"`, [
         { t: 'Pay them', icon: 'coin', cost: `${fee} cr`, dis: no(fee), fn: () => { a.money(-fee); end('"Done. They even wished us a good trip."'); } },
         { t: 'Tell them to argue', odds: c.nerve, fn: () => { const r = roll(c.nerve); if (r.ok) return end('"I read them the rule book, all of it, out loud. It took two hours. <em>They let us go.</em>"', r); const x = Math.min(S().credits, fee * 2); a.money(-x); end('"That was a mistake. They looked for something else to fine us for, and they found it."', r); } },

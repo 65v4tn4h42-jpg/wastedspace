@@ -209,7 +209,7 @@ window.RimYard = a => {
     const s = sh(), t = s.trip, who = t.who.filter(i => CREW[i] || a.hired(i)), w = WORK[t.k], N = both(who); s.trip = null; a.clear();
     if (!who.length) { if (t.k === 'job') a.board().fly.stop(t.job, t.stops); a.markNew('SHIP'); a.travel(`The ${s.name} came back`); return a.outcome({ name: `The ${s.name}`, txt: 'The shuttle flies itself home and docks. There is nobody on it.' }); }
     if (t.k === 'rest') {
-      s.wear = cl(s.wear - 3, 5, 100); const key = [...who].sort().join(''), two = who.length > 1; who.forEach(i => { s['r' + i] = S().t; a.mood(i, two ? 10 : 8); if (CREW[i]) a.life().trust(i, 5); if (CREW[i]) a.life().jot(i, two ? `Had a day off with ${nm(who.find(x => x !== i))}` : 'Had a day off with the shuttle', 1); });
+      s.wear = cl(s.wear - 3, 5, 100); const key = [...who].sort().join(''), two = who.length > 1; who.forEach(i => { s['r' + i] = S().t; if (i === who[0] && a.bonds && a.bonds()) a.bonds().rested(who); a.mood(i, two ? 10 : 8); if (CREW[i]) a.life().trust(i, 5); if (CREW[i]) a.life().jot(i, two ? `Had a day off with ${nm(who.find(x => x !== i))}` : 'Had a day off with the shuttle', 1); });
       a.travel(`${N} came back from a day off`); return a.outcome({ who, name: N, txt: two ? PAIR[key] || 'They found a warm place by the water. They say nobody talked about work all day.' : REST[who[0]] || tell('{They} slept late, walked round a market and ate far too much. {They} came back smiling.', who) });
     }
     if (t.ask) answer(t, w.call[1][0][2].quit ? {} : { p: w.call[1][0][2].p || 0 }); // they couldn't reach you, so they decided for themselves

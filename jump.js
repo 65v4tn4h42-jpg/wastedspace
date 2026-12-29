@@ -157,20 +157,25 @@
     }
 
     /* ------------------------------------------------------------------ had enough */
+    const BD = () => a.bonds && a.bonds();
     function reason(k) {
+      const q = BD() && BD().reason(k); if (q) return q; // they have made up their mind, see bonds.js
       const o = N().st().owed; if (o > 0) return ['pay', '"I haven\'t been paid, captain. I\'ve asked, and I\'ve waited. <em>I can\'t keep working for nothing.</em>"', 'a job that pays'];
       if (N().starving() || N().st().half) return ['food', '"I\'m hungry all the time," {he} says. "We all are. <em>I didn\'t sign on for this.</em>"', 'three meals a day'];
       if (sick() || dead()) return ['fear', '"People get hurt on this ship," {he} says. "And then we just fly on, as if nothing happened. <em>I don\'t know how much longer I can do it.</em>"', 'somewhere safer'];
       return ['mood', own(k) ? { S: '"I used to like getting up in the morning," says Sol. "I liked this ship. <em>I don\'t know when that stopped.</em>"', I: '"I\'m tired," says Ines. "I don\'t mean sleep. I keep saying things, and nobody hears them. <em>I think I may need to go, captain.</em>"', J: '"I\'m not joking this time," says Jory. "You talk to me like I\'m cargo. <em>I\'ve had enough.</em>"', T: '"I\'ve fixed everything on this ship that I know how to fix," says Tobiah. "It isn\'t the ship. <em>I\'m not happy here.</em>"' }[k] : '"It isn\'t working out," {he} says. "I do my job, and nobody cares if I\'m here or not. <em>I\'m thinking of getting off.</em>"', 'a fresh start'];
     }
+    // They say so on their own page and in the feed, and a sign stays on their face. The talk itself waits until you open the page
+    function mark(k, quiet) { const j = st(); j.warn[k] = S().t; j.wlast = S().t; jot(k, 'Is thinking of leaving the ship', -1); if (quiet) a.msg(full(k), { pay: 'I still haven\'t been paid. I can\'t do this for much longer.', food: 'I didn\'t sign on to be hungry. Can we talk?', fear: 'I don\'t feel safe here any more. Can we talk?', mood: 'I\'m not happy here, captain. Could we talk about it, before we land somewhere?' }[reason(k)[0]] || 'Can we talk, captain?'); }
     function warn(k) {
-      const j = st(), [r, q] = reason(k), owed = N().st().owed, b = ten(wage(k) * 10), od = talkOdds(k); j.warn[k] = S().t; j.wlast = S().t; jot(k, 'Is thinking of leaving the ship', -1);
-      const ok = (m, txt, roll) => { warm(k, m, 8); if (mood(k) >= 34) delete j.warn[k]; tell(k, txt, null, roll ? { roll } : {}); };
+      const j = st(), [r, q] = reason(k), owed = N().st().owed, b = ten(wage(k) * 10), od = talkOdds(k); if (j.warn[k] === undefined) mark(k);
+      const ok = (m, txt, roll) => { warm(k, m, 8); if (mood(k) >= 34 || BD() && BD().firm(k)) delete j.warn[k]; if (BD()) BD().eased(k); tell(k, txt, null, roll ? { roll } : {}); };
       say(k, own(k) ? 'Outside your cabin' : 'On the bridge', `${/says {?/.test(q) ? '' : '{n} shuts the door first. '}${q}`, [
+        ...(BD() ? BD().offers(k, (m, txt) => ok(m, txt)) : []),
         r === 'pay' && { t: 'Pay everybody what\'s late', cost: `${owed} cr`, icon: 'coin', dis: S().credits < owed, re: own(k) ? { [k]: 1 } : null, fn: () => { a.money(-owed); N().settle(owed); a.travel(`Paid the crew ${owed} cr they were owed`); ok(20, '{n} counts it, and lets out a long breath. "Thank you," {he} says. "I didn\'t want to go."'); } },
         r !== 'pay' && { t: 'Give {him} a bonus', cost: `${b} cr`, icon: 'coin', dis: S().credits < b, re: own(k) ? { [k]: 1 } : null, fn: () => { a.money(-b); ok(18, '"It isn\'t only about money," says {n}. {He} takes it, though. "But it helps to know that you noticed."'); } },
         { t: 'Sit down, and listen', sub: '2 h', odds: od, need: ['C'], re: own(k) ? { [k]: 1 } : null, fn: () => { a.hours(2); const c = a.check(['C'], od, 'listen'); if (c.ok) return ok(20, '{n} talks for two hours, and you don\'t interrupt. "That\'s all I wanted, really," {he} says at the end. {He} looks lighter.', c.txt); tell(k, 'You keep telling {him} how to fix it. {n} nods, and says that {he} should get back to work. <em>{He} still wants to go.</em>', null, { roll: c.txt }); } },
-        { t: 'Say that things will get better', sub: `${up(he(k))} will give you a few days`, fn: () => { j.warn[k] = S().t + 3 * D; feel(k, 5); tell(k, '"All right," says {n}. "I\'ll wait and see." <em>If nothing changes, {he} will get off.</em>'); } },
+        !(j.warn[k] > S().t) && { t: 'Say that things will get better', sub: `${up(he(k))} will give you a few days`, fn: () => { j.warn[k] = S().t + 3 * D; feel(k, 5); tell(k, '"All right," says {n}. "I\'ll wait and see." <em>If nothing changes, {he} will get off.</em>'); } },
         { t: 'Then get off at the next town', sub: 'No hard feelings', fn: () => { j.warn[k] = -1; tell(k, '"I will," says {n}. {He} holds out {his} hand, and you shake it.'); } } ]);
     }
     // They told you, and nothing changed. The very unhappy don't say goodbye.
@@ -178,11 +183,12 @@
       const j = st(), [, , why] = reason(k), told = j.warn[k] < 0; j.last = S().t; L().st().tempt = S().t;
       const off = () => go(k, why, '"Look after yourselves," says {n}. {He} walks away without turning round, and then at the corner {he} does.', then, { mail: 'I\'m all right. I\'ve got a room, and work. I was angry when I left. I\'m less angry now.' });
       if (told) return off();
-      if (mood(k) < 20) return slip(k, why, then);
+      const firm = BD() && BD().firm(k), fine = () => { delete j.warn[k]; if (BD()) BD().eased(k); }; if (mood(k) < 20 && !firm) return slip(k, why, then);
       const b = ten(wage(k) * 16), sorry = Math.round(cl(stays(k, 0) * .8 + 6 * a.sk('C', 'Lead'), 8, 85));
-      say(k, 'At the ramp, with a bag', `"I told you I'd go if nothing changed," says {n}. <em>"Nothing changed."</em>`, [
-        { t: 'Say that you\'re sorry, and mean it', odds: sorry, need: ['C'], re: own(k) ? { [k]: 1 } : null, fn: () => { const c = a.check(['C'], sorry, 'say sorry'); if (c.ok) { delete j.warn[k]; warm(k, 18, 10); jot(k, 'Had a bag packed. Unpacked it again', 1); return tell(k, '{n} looks at {his} bag for a while. "You\'ve never said that before," {he} says. {He} carries it back up the ramp.', then, { roll: c.txt }); } off(); } },
-        { t: 'Offer {him} more money', cost: `${b} cr`, icon: 'coin', dis: S().credits < b, re: own(k) ? { [k]: 1 } : null, fn: () => { a.money(-b); delete j.warn[k]; warm(k, 14, 2); tell(k, '"One more month," says {n}. "Then we\'ll see."', then); } },
+      say(k, 'At the ramp, with a bag', firm ? '"I\'ve thought about it, and I haven\'t changed my mind," says {n}. <em>"I\'d like to get off here, captain. I don\'t want us to be angry about it."</em>' : `"I told you I'd go if nothing changed," says {n}. <em>"Nothing changed."</em>`, [
+        ...(BD() ? BD().offers(k, (m, txt) => { fine(); warm(k, m, 6); tell(k, txt, then); }) : []),
+        { t: firm ? 'Ask {him} to stay' : 'Say that you\'re sorry, and mean it', odds: sorry, need: ['C'], re: own(k) ? { [k]: 1 } : null, fn: () => { const c = a.check(['C'], sorry, 'say sorry'); if (c.ok) { fine(); warm(k, 18, 10); jot(k, 'Had a bag packed. Unpacked it again', 1); return tell(k, '{n} looks at {his} bag for a while. "All right," {he} says. "I needed to hear that." {He} carries it back up the ramp.', then, { roll: c.txt }); } off(); } },
+        { t: 'Offer {him} more money', cost: `${b} cr`, icon: 'coin', dis: S().credits < b, re: own(k) ? { [k]: 1 } : null, fn: () => { a.money(-b); fine(); warm(k, 14, 2); tell(k, '"One more month," says {n}. "Then we\'ll see."', then); } },
         { t: 'Shake {his} hand, and let {him} go', fn: () => { if (own(k)) L().trust(k, 10); off(); } } ]);
     }
     function slip(k, why, then) {
@@ -244,7 +250,7 @@
       // somebody on the way back to us
       const r = gone().find(k => j.ride[k] && s.t - j.ride[k] > 10); if (r) { atRamp(r, then); return true; }
       if (s.t - Math.max(j.last || -99, L().st().tempt || -99) < 2.5 * D || s.t - L().st().from < 1.5 * D) return false;
-      for (const k in j.warn) if (!aboard(k)) delete j.warn[k]; else if (j.warn[k] >= 0 && mood(k) >= 42) { delete j.warn[k]; jot(k, 'Has stopped talking about leaving', 1); }
+      for (const k in j.warn) if (!aboard(k)) delete j.warn[k]; else if (j.warn[k] >= 0 && mood(k) >= 42 && !(BD() && BD().firm(k))) { delete j.warn[k]; jot(k, 'Has stopped talking about leaving', 1); }
       const w = everyone().find(k => j.warn[k] !== undefined && well(k) && s.t - j.warn[k] > 16 && !settled(k)); if (w) { bag(w, then); return true; }
       if (s.t - (j.last || -99) < 4 * D || !a.roll(32)) return false; // a card like this about once a week, not at every stop
       const here = everyone().filter(k => well(k) && !settled(k) && (gen || !own(k) || a.has(k))), l = [];
@@ -262,7 +268,7 @@
     // A quiet time in orbit: somebody has had enough, or somebody calls.
     function moment() {
       const s = S(), j = st(); if (s.t - L().st().from < 1.5 * D || s.t - (j.wlast || -99) < 1.5 * D) return false;
-      const k = everyone().filter(k => well(k) && !settled(k) && mood(k) < 30 && j.warn[k] === undefined && days(k) > 3).sort((x, y) => mood(x) - mood(y))[0]; if (k) { warn(k); return true; }
+      const k = everyone().filter(k => well(k) && !settled(k) && mood(k) < 30 && j.warn[k] === undefined && days(k) > 3).sort((x, y) => mood(x) - mood(y))[0]; if (k) mark(k, 1);
       if (s.dark || s.t - (j.last || -99) < 2 * D) return false;
       const c = gone().filter(k => !j.set[k] && !j.no[k] && !j.want[k] && !j.ride[k] && since(k) > 4 && s.t - (j.call[k] || -999) > 9 * D && L0(k) >= 25); if (c.length && a.roll(50)) { phone(pick(c)); return true; } return false;
     }
