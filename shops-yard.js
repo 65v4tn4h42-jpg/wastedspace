@@ -5,23 +5,22 @@
 //   shops.js makes one of these for itself. The parts are in shops-parts.js. The people who build the special ones are in shops-near.js, shops-mid.js and shops-far.js.
 //
 //   A town has a Shipyard when somebody works there who builds parts (WHO[id].p, or where they moved to), when it sells ships (SHIPYARDS in fleet.js), or when it's in ALSO.
-//   A town that the captain founded has one when a.settle().shipyard(p) gives its size (1 to 4). It gets no pin of its own: settle.js opens it from its yard with a.shops().yard().
-//   A bigger one has more parts and lower prices. It builds from our own drawings, it repairs the ship for nothing (fix in settle.js), and people who have built
-//   something for us can come and work in it (staffRows in shops.js).
-//   A town also has one when the captain paid for it (S.shop.built, foundCard in shops.js). Each yard does one thing better than the others (style in shops.js), and any of them can improve
-//   what is in the ship already (tab ups). Rare parts are gold rows over every tab (rareRows in shops.js).
+//   A town that the captain founded has one when a.settle().shipyard(p) gives its size (1 to 4). It gets no pin of its own: settle.js opens it from its yard with a.shops().yard(). It repairs the ship for nothing (fix in settle.js).
+//   A town also has one when the captain paid for it (S.shop.built, foundCard in shops.js).
+//   Both of these are HIS yards. They start small, and what they can build depends on the machines and the mechanics there: shops-own.js (OW). They have three more tabs, and every row says what is missing for it.
+//   Each yard does one thing better than the others (style in shops.js), and any of them can improve what is in the ship already (tab ups). Rare parts are gold rows over every tab (rareRows in shops.js).
 //   NEW THING TO SELL? A part: shops-parts.js, with an icon in ICON_OF and a tab in TAB_OF if the guess below isn't right. Any other thing: a row with tab: '...' in lists().
 //   A row is an option for card() in game.js: { tab, t, sub, icon, cost, dis, fn }. tab 'top' is shown over every tab.
 (function (root) {
   const { PARTS, KIND } = root.RimShopParts, D = 24;
-  const TABS = { orders: 'Your orders', rooms: 'Rooms', cargo: 'Cargo', engine: 'Engine', hull: 'Hull', ups: 'Upgrades', ships: 'Ships', crew: 'Builders', repair: 'Repairs' };
+  const TABS = { yard: 'The yard', crew: 'Mechanics', cust: 'Customers', orders: 'Your orders', rooms: 'Rooms', cargo: 'Cargo', engine: 'Engine', hull: 'Hull', ups: 'Upgrades', ships: 'Ships', repair: 'Repairs' };
   const ALSO = ['g6p2t2', 'g60p1t0', 'g62p2t0']; // Gallows Yard, and in the Middle Worlds First Street and The Long Canal: only the usual parts
   const NAME = { ferrow: `Ma Tull's yard`, orrin: 'The mill workshop' }; // names that the story uses. Everywhere else the town's name is enough
   const PLACED = ['ferrow', 'orrin', 'lantern', 'ashby', 'wreckers']; // the painted towns, where game.js knows the spot for the pin
 
   /* ---------------------------------------------------------------- what every yard can build, and what each part looks like in the list */
   // Every yard sells some of these, always the same ones in the same town. The rest is built by one or two people in the whole galaxy.
-  const STD = { rooms: ['hammocks', 'family', 'quiet', 'warm', 'windows', 'bath', 'steam', 'oven', 'table', 'sickbay', 'laundry', 'library', 'cellar', 'slide'], cargo: ['pod', 'bins', 'stalls', 'strong', 'winch', 'crane', 'cold', 'shelves'], engine: ['saddle', 'tankb', 'lean', 'pump2', 'batt', 'cooler', 'boosters', 'flywheel'], hull: ['chair', 'doors', 'beam', 'plough', 'mast', 'skirts', 'fins', 'shutters'] }, MANY = { rooms: 4, cargo: 3, engine: 3, hull: 3 }, OWN = { rooms: [0, 3, 6, 9, 99], cargo: [0, 2, 4, 6, 99], engine: [0, 2, 4, 6, 99], hull: [0, 2, 4, 6, 99] }; // OWN: in a yard of our own, by its size
+  const STD = { rooms: ['hammocks', 'family', 'quiet', 'warm', 'windows', 'bath', 'steam', 'oven', 'table', 'sickbay', 'laundry', 'library', 'cellar', 'slide'], cargo: ['pod', 'bins', 'stalls', 'strong', 'winch', 'crane', 'cold', 'shelves'], engine: ['saddle', 'tankb', 'lean', 'pump2', 'batt', 'cooler', 'boosters', 'flywheel'], hull: ['chair', 'doors', 'beam', 'plough', 'mast', 'skirts', 'fins', 'shutters'] }, MANY = { rooms: 4, cargo: 3, engine: 3, hull: 3 }; // a yard of our own can build all of them, when it has the people and the machines
   const BY_PLACE = { aft: 'rooms', loft: 'rooms', cabins: 'rooms', wash: 'rooms', galley: 'rooms', sick: 'rooms', hold: 'cargo', corner: 'cargo', lock: 'cargo', belly: 'cargo', engine: 'engine', power: 'engine', passage: 'rooms', floor: 'rooms' }; // everything else is on the hull
   const TAB_OF = { family: 'rooms', rootroom: 'rooms', guests: 'rooms', bench: 'rooms', bins: 'cargo', roofbox: 'cargo', trap: 'hull', bar: 'hull', saddle: 'engine', tankb: 'engine', drum: 'engine', scoop: 'engine', sail: 'engine', clock: 'engine', kelp: 'rooms', filter: 'rooms', shelves: 'rooms', ring: 'rooms', still: 'rooms', roofgarden: 'rooms', crane: 'cargo', hitch: 'cargo', net: 'cargo', towhook: 'cargo', floatfloor: 'cargo', ballast: 'hull', skirts: 'hull', boosters: 'engine', starsail: 'engine', skyscoop: 'engine', oldmaps: 'engine' };
   const tabOf = k => TAB_OF[k] || BY_PLACE[PARTS[k].z] || 'hull';
@@ -45,7 +44,7 @@
 
   // a: what game.js hands to shops.js. H: what shops.js knows about parts and people
   function make(a, H) {
-    const S = () => a.S, PL = a.PLACES, { WHO } = H, last = {}, hash = H.hash, cap = s => s[0].toUpperCase() + s.slice(1), days = d => `${d} day${d === 1 ? '' : 's'}`, vol = u => `${M3(u)} m³`, cr = n => Math.round(n).toLocaleString('en-US');
+    const S = () => a.S, PL = a.PLACES, { WHO, OW } = H, last = {}, hash = H.hash, cap = s => s[0].toUpperCase() + s.slice(1), days = d => `${d} day${d === 1 ? '' : 's'}`, vol = u => `${M3(u)} m³`, cr = n => Math.round(n).toLocaleString('en-US');
     const sells = () => (a.fleet && a.fleet() || {}).YARDS || {}, staff = p => Object.keys(WHO).filter(id => H.placeOf(id) === p && H.open(id));
     const ours = p => H.size(p); // a town that the captain founded: settle.js says when its own yard is big enough for all of this
     const at = p => !!p && !!PL[p] && (PL[p].stl ? !!ours(p) : !a.silent(p) && (!!sells()[p] || ALSO.includes(p) || !!H.mineAt(p) || staff(p).length > 0 || !!((S().shop || {}).kept || {})[p] || !!(S().shop && S().shop.work || []).some(w => w.p === p && !w.yard && !w.self))), all = () => Object.keys(PL).filter(at), here = () => S().phase === 'planet' && at(S().place) ? S().place : '';
@@ -53,19 +52,20 @@
 
     // The parts for sale in a town: [{ k, id }]. id: who builds it, or 'yard' for the people of the yard themselves
     function parts(p) {
-      const crew = staff(p), l = Math.min(4, Math.floor(ours(p) || 0)), own = [...(l ? H.drawn() : []), ...crew.flatMap(id => Object.keys(WHO[id].make))], o = crew.flatMap(id => H.offers(id).map(k => ({ k, id }))).filter(x => !(l && H.drawn().includes(x.k)));
-      for (const t in STD) o.push(...[...STD[t]].sort((x, y) => hash(p + x) - hash(p + y)).filter(k => !own.includes(k)).slice(0, l ? OWN[t][l] : MANY[t]).map(k => ({ k, id: 'yard' })));
+      const crew = staff(p), l = OW.mine(p), own = [...(l ? H.drawn() : []), ...crew.flatMap(id => Object.keys(WHO[id].make))], o = crew.flatMap(id => H.offers(id).map(k => ({ k, id }))).filter(x => !(l && H.drawn().includes(x.k)));
+      for (const t in STD) o.push(...[...STD[t]].sort((x, y) => hash(p + x) - hash(p + y)).filter(k => !own.includes(k)).slice(0, l ? 99 : MANY[t]).map(k => ({ k, id: 'yard' })));
       return o;
     }
     const STDS = Object.values(STD).flat(), only = k => !STDS.includes(k) && Object.keys(WHO).filter(id => WHO[id].make[k]).length === 1; // built in one place in the whole galaxy
 
     /* -------------------------------------------------------------- the rows */
     const chip = (n, g, ok, t) => `<span class="ymat ${ok ? 'ok' : 'no'}">${g ? `${a.mini(g)}${root.RimSize.t(g, n)} ${t || a.gName(g)}` : t}</span>`; // a material: green when it's in the hold. n counts loads (sizes.js)
+    const chips = L => L.filter(x => !x.own).map(x => { const s = x.g ? null : H.near(x.k), g = x.g || s && s.g; return chip(x.n, g, !!x.g, g ? '' : KIND[x.k].n); }).join('');
     const price = (c, d) => `${c ? `${c} cr ` : ''}<small>${d}</small>`; // the space behind cr: the row can be opened without the money for it
     function row(p, { k, id }) {
       const P = PARTS[k], L = H.mats(id, k), c = H.price(id, k, L), w = S().shop.work.find(x => x.k === k && x.hull === H.me()), has = H.has(k), m = WHO[id];
-      const need = L.filter(x => !x.own).map(x => { const s = x.g ? null : H.near(x.k), g = x.g || s && s.g; return chip(x.n, g, !!x.g, g ? '' : KIND[x.k].n); }).join('');
-      return { tab: tabOf(k), only: only(k) ? 0 : id === 'yard' ? 2 : 1, t: P.n, sub: has ? `In your ship ${H.pips(k)}` : w ? `Ordered. ${S().t >= w.due ? 'It\'s ready' : `Ready on day ${a.dayOf(w.due)}`}` : `${only(k) ? '<span class="yonly">Built only here</span>' : ''}<span class="mkl">${H.tells(k)}</span>${need ? `<span class="mkl">${need}</span>` : ''}`, icon: iconOf(k), cost: has || w ? '' : c ? price(c, days(H.time(id, k, L))) : `${m.pays || 'free'}<small>${days(H.time(id, k, L))}</small>`, dis: !has && !!w, fn: () => has ? H.improve(k, open) : H.design(id, k) };
+      const need = chips(L), mine1 = OW.mine(p) && !has && !w ? { J: OW.jobOf(k), o: { must: id === 'yard' ? '' : id } } : null;
+      const r1 = { tab: tabOf(k), only: only(k) ? 0 : id === 'yard' ? 2 : 1, t: P.n, sub: has ? `In your ship ${H.pips(k)}` : w ? `Ordered. ${S().t >= w.due ? 'It\'s ready' : `Ready on day ${a.dayOf(w.due)}`}` : `${only(k) ? '<span class="yonly">Built only here</span>' : ''}<span class="mkl">${H.tells(k)}</span>${need ? `<span class="mkl">${need}</span>` : ''}`, icon: iconOf(k), cost: has || w ? '' : c ? price(c, days(H.time(id, k, L))) : `${m.pays || 'free'}<small>${days(H.time(id, k, L))}</small>`, dis: !has && !!w, fn: () => has ? H.improve(k, open) : H.design(id, k) }; return mine1 ? OW.tag(p, { ...r1, ...mine1 }, open) : r1;
     }
     const small = (p, back) => H.stock(p).map(x => ({ tab: tabOf(x.k), only: 3, t: PARTS[x.k].n, sub: H.has(x.k) ? 'Already in your ship' : `<span class="mkl">${H.tells(x.k)}</span>`, icon: iconOf(x.k), cost: H.has(x.k) ? '' : price(x.cr, `${PARTS[x.k].h} h`), dis: H.has(x.k), fn: () => H.small(x, back) }));
     // What we have ordered here: to have it fitted, to go on waiting, or to stop it
@@ -79,29 +79,30 @@
     }
     // Our own yard also builds what we have drawings of. That costs only the materials
     const mineRows = (p, back) => H.own(p, back).map(o => { const P = PARTS[o.k]; if (o.w) return { ...o, tab: 'orders', icon: iconOf(o.k), sub: o.dis ? `Ready on day ${a.dayOf(o.w.due)}` : `Ready since day ${a.dayOf(o.w.due)}`, cost: `<small>${o.dis ? days(H.left(o.w)) : `${P.h} h`}</small>` };
-      return { ...o, tab: tabOf(o.k), only: -1, t: P.n, icon: iconOf(o.k), sub: `<span class="yonly">From your drawings</span><span class="mkl">${H.tells(o.k)}</span><span class="mkl">${H.mats('', o.k).map(x => { const s = x.g ? null : H.near(x.k), g = x.g || s && s.g; return chip(x.n, g, !!x.g, g ? '' : KIND[x.k].n); }).join('')}</span>`, cost: `free<small>${days(o.d)}</small>` }; });
+      return { ...o, tab: tabOf(o.k), only: -1, t: P.n, icon: iconOf(o.k), sub: `<span class="yonly">From your drawings</span><span class="mkl">${H.tells(o.k)}</span><span class="mkl">${chips(H.mats('', o.k))}</span>`, cost: `free<small>${days(o.d)}</small>`, J: OW.jobOf(o.k) }; }).map(o => o.J ? OW.tag(p, o, back) : o);
     // Everything that is sold here, each with the tab it goes in
     function lists(p) {
-      const back = open, x = a.yardExtra ? a.yardExtra(p, back) : {}, mine = ours(p), P = [...(mine ? mineRows(p, back) : []), ...parts(p).map(q => row(p, q))].sort((m, n) => (m.only || 0) - (n.only || 0)), at1 = (l, tab) => l.map(o => ({ tab, ...o }));
+      const back = open, x = a.yardExtra ? a.yardExtra(p, back) : {}, mine = ours(p), his = OW.mine(p), P = [...(his ? mineRows(p, back) : []), ...parts(p).map(q => row(p, q))].sort((m, n) => !!m.lack - !!n.lack || (m.only || 0) - (n.only || 0) || (m.lack || 0) - (n.lack || 0)), at1 = (l, tab) => l.map(o => ({ tab, ...o })), needs1 = l => his ? l.map(o => OW.tag(p, o, back)) : l;
       const goods = at1(a.yard().rows(back), 'hull').map(o => o.mat ? { ...o, sub: `${o.sub}<span class="mkl">${Object.entries(o.mat).map(([g, n]) => chip(n, g, (S().cargo[g] || 0) >= n - .001, g === 'quick' ? 'quickiron' : '')).join('')}</span>` } : o), gear = at1(a.inv().fits(back), 'engine'), scrap = o => o.tab === 'repair';
-      const ups = Object.keys(PARTS).filter(k => H.has(k) && !PARTS[k].shelf).sort((m, n) => (PARTS[m].rare || 0) - (PARTS[n].rare || 0) || H.ups(m) - H.ups(n)).map(k => H.upRow(k, back));
-      const rows = [...H.rareRows(p, back), ...(x.rows || []).filter(o => !(mine && o.tab === 'repair')), ...orders(p), ...P, ...ups, ...goods, ...gear.filter(o => !scrap(o)), ...at1(a.holds().rows(back, 'yard'), 'cargo'), ...small(p, back), ...at1(a.fleet().rows(back, p), 'ships'), ...(mine ? at1(H.staffRows(p, back), 'crew') : []), ...repairs(p, back), ...gear.filter(scrap), ...(mine ? [] : people(p))];
+      const ups = Object.keys(PARTS).filter(k => H.has(k) && !PARTS[k].shelf).sort((m, n) => (PARTS[m].rare || 0) - (PARTS[n].rare || 0) || H.ups(m) - H.ups(n)).map(k => H.upRow(k, back)).map((o, i, l) => his && o.cost ? OW.tag(p, { ...o, J: OW.upJob(o.k, H.ups(o.k)) }, back) : o);
+      const rows = [...(his ? OW.rows(p, back) : []), ...H.rareRows(p, back), ...(x.rows || []).filter(o => !(mine && o.tab === 'repair')), ...orders(p), ...P, ...ups, ...needs1(goods), ...needs1(gear.filter(o => !scrap(o))), ...needs1(at1(a.holds().rows(back, 'yard'), 'cargo')), ...small(p, back), ...needs1(at1(a.fleet().rows(back, p), 'ships')), ...repairs(p, back), ...gear.filter(scrap), ...(his ? [] : people(p))];
       return { q: x.q || '', rows: rows.map(o => o.cost ? { ...o, cost: String(o.cost).replace(/\d{5,}/g, n => cr(n)) } : o) };
     }
     const LINE = { // the short line over a list, with what we have now
-      rooms: () => { const n = a.needs().residents().length; return `${MYSHIP.bunks} bunks, for ${n} ${n === 1 ? 'person' : 'people'}`; }, cargo: () => `Free in the hold: ${vol(Math.max(0, CAP - a.cargoT()))} of ${vol(CAP)}`, engine: () => `Fuel: ${Math.round(S().fuel)} of ${TANK} m³`, repair: () => a.worn && a.worn() ? `Worn: ${a.worn()}` : '', crew: p => `Places taken: ${H.staffOf(p).length} of ${H.seats(p)}. A bigger yard has more`, ups: () => 'Every part can be improved twice.',
+      rooms: () => { const n = a.needs().residents().length; return `${MYSHIP.bunks} bunks, for ${n} ${n === 1 ? 'person' : 'people'}`; }, cargo: () => `Free in the hold: ${vol(Math.max(0, CAP - a.cargoT()))} of ${vol(CAP)}`, engine: () => `Fuel: ${Math.round(S().fuel)} of ${TANK} m³`, repair: () => a.worn && a.worn() ? `Worn: ${a.worn()}` : '', yard: () => '', crew: p => OW.lines.crew(p), cust: p => OW.lines.cust(p), ups: () => 'Every part can be improved twice.',
     };
     // What this yard does better than the others, and whose it is
-    const says1 = (p, on) => { const T = H.style(p), pay = MANY[on] || on === 'ups'; return !pay ? '' : (H.mineAt(p) ? `<p class="sline yown"><b>Your own yard</b>: 15% cheaper, and it sends you ${H.weekly(p)} cr a week</p>` : '') + (T.n ? `<p class="sline ystyle"><b>${T.n}:</b> ${T.s}</p>` : ''); };
+    const says1 = (p, on) => { const T = H.style(p), pay = MANY[on] || on === 'ups'; return !pay ? '' : (T.n ? `<p class="sline ystyle"><b>${T.n}:</b> ${T.s}</p>` : ''); };
     function open(tab) {
       const p = here(); if (!p) return a.leave(); H.st(); if (typeof tab === 'string') last[p] = tab; H.visited(p); H.rareSeen(p);
-      const { q, rows } = lists(p), T = {}; for (const k in TABS) T[k] = rows.filter(r => r.tab === k); const top = rows.filter(r => r.tab === 'top'), tabs = Object.keys(TABS).filter(k => T[k].length); if (!tabs.includes(last[p])) last[p] = tabs[0]; const on = last[p], says = on === 'ships' && a.fleet().says(p) || q;
-      const el = a.card({ cls: 'yd', close: true, opts: [...top.filter(r => !r.sale || MANY[on] || on === 'ups'), ...T[on], { t: 'Leave the shipyard', fn: a.leave }], html: head('Shipyard', name(p)) + `<div class="stabs" role="tablist">${tabs.map(k => `<button role="tab" data-tab="${k}" aria-selected="${k === on}">${TABS[k]}</button>`).join('')}</div>` + (says ? `<p class="q">${says}</p>` : '') + says1(p, on) + (ours(p) && MANY[on] ? `<p class="sline yown"><b>${Math.round((1 - H.off1(p) / 1.2) * 100)}% cheaper</b> than other shipyards${H.drawn().length ? '' : `. With the drawings of a part, you pay nothing for the work`}</p>` : '') + (LINE[on] && LINE[on](p) ? `<p class="sline">${LINE[on](p)}</p>` : '') });
-      el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { last[p] = b.dataset.tab; open(); }); return el;
+      const { q, rows } = lists(p), T = {}; for (const k in TABS) T[k] = rows.filter(r => r.tab === k); const top = rows.filter(r => r.tab === 'top'), tabs = Object.keys(TABS).filter(k => T[k].length || k === 'yard' && OW.mine(p)); if (!tabs.includes(last[p])) last[p] = tabs[0]; const on = last[p], says = on === 'ships' && a.fleet().says(p) || q;
+      if (OW.mine(p)) OW.seen(p);
+      const el = a.card({ cls: on === 'yard' ? 'yd yhall' : 'yd', close: true, ...(on === 'yard' ? { ship: { gads: ['yd_hall'], hall: OW.hall(p) } } : {}), opts: [...top.filter(r => !r.sale || MANY[on] || on === 'ups'), ...T[on], { t: 'Leave the shipyard', fn: a.leave }], html: head('Shipyard', name(p)) + `<div class="stabs" role="tablist">${tabs.map(k => `<button role="tab" data-tab="${k}" aria-selected="${k === on}">${TABS[k]}</button>`).join('')}</div>` + (says ? `<p class="q">${says}</p>` : '') + (on === 'yard' ? OW.head(p) : '') + says1(p, on) + (OW.mine(p) && MANY[on] ? `<p class="sline yown"><b>${Math.round((1 - H.off1(p) / 1.2) * 100)}% cheaper</b> than other shipyards${H.drawn().length ? '' : `. With the drawings of a part, you pay nothing for the work`}</p>` : '') + (LINE[on] && LINE[on](p) ? `<p class="sline">${LINE[on](p)}</p>` : '') });
+      el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { last[p] = b.dataset.tab; open(); }); if (on === 'yard') OW.bind(el, p, open); return el;
     }
     const enter = tab => { a.inShop(open); return open(tab); }; // from the pin: whatever happens inside, hub() comes back here
-    const hot = p => S().shop && H.rareNew(p) || S().shop && S().shop.work.some(w => w.p === p && !w.self && S().t >= w.due - .01) || staff(p).some(id => H.brought(id) || WHO[id].news && WHO[id].news(H.kit(id))) || H.brought('yard', p) || !!(a.fleet().news && a.fleet().news());
+    const hot = p => S().shop && (H.rareNew(p) || OW.hot(p)) || S().shop && S().shop.work.some(w => w.p === p && !w.self && S().t >= w.due - .01) || staff(p).some(id => H.brought(id) || WHO[id].news && WHO[id].news(H.kit(id))) || H.brought('yard', p) || !!(a.fleet().news && a.fleet().news());
     const pin = p => ({ t: NAME[p] ? `Shipyard<small>${NAME[p]}</small>` : 'Shipyard', hotIf: () => hot(p), fn: enter });
-    return { at, all, parts, only, staff, open, enter, order, pin, hot, name, pins: p => at(p) && !PLACED.includes(p) && !PL[p].stl ? [pin(p)] : [], specials: p => parts(p).filter(x => x.id !== 'yard') };
+    return { at, all, parts, only, staff, open, enter, mats: chips, order, pin, hot, name, pins: p => at(p) && !PLACED.includes(p) && !PL[p].stl ? [pin(p)] : [], specials: p => parts(p).filter(x => x.id !== 'yard') };
   }
 })(window);

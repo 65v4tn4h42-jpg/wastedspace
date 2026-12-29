@@ -3,7 +3,7 @@
 //   A card gets one from card({ ship: { gads, scene } }), or by itself when one of its options has gad: 'gun' (see card() in game.js).
 //   With more than one add-on it shows them in turn. A drag turns the ship and a tap goes to the next one.
 //   To add a new add-on: an entry in G. n and at say what it is and where; p is the point the label is tied to; view is [turn, tilt];
-//   in: 1 means it is inside, so the hull turns to glass; parts are its solids; fx draws what it does.
+//   in: 1 means it is inside, so the hull turns to glass; parts are its solids; fx draws what it does. alone: 1 leaves the ship out (the machines of a shipyard).
 window.RimShip = (() => {
   /* ------------------------------------------------------------------ solids. x is to the ship's left, y is up, z is towards the nose */
   const face = (p, c) => { // the normal always points away from the middle of the solid
@@ -173,7 +173,7 @@ window.RimShip = (() => {
   function fig(o, onShow) {
     const gads = [...new Set((o.gads || []).map(k => k === 'up:green' ? 'greenhouse' : k.replace('up:', '')))].filter(k => gadOf(shipOf(o.hull), k)), sc = SCENE[o.scene] || null; if (!gads.length && !sc) return null;
     const el = document.createElement('div'); el.className = 'hship'; el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="hscap" aria-live="off"></div>`; const cv = el.firstChild, cap = el.lastChild, g = cv.getContext('2d');
-    const me = NOW = shipOf(o.hull), HULL = me.hull, RODS = me.rods || [], F = me.fit; let i = 0, since = 0, yaw = 0, tilt = 0, far = 1, sx = 0, sy = 0, held = null, off = [0, 0], own = 0, W0 = 0, H0 = 0, last = 0, first = 1, gone = 0, sized = 0, big = false, zm = 1, pan = [0, 0], two = null; const touch = new Map();
+    const me = NOW = shipOf(o.hull), F = me.fit; let i = 0, since = 0, yaw = 0, tilt = 0, far = 1, sx = 0, sy = 0, held = null, off = [0, 0], own = 0, W0 = 0, H0 = 0, last = 0, first = 1, gone = 0, sized = 0, big = false, zm = 1, pan = [0, 0], two = null; const touch = new Map();
     o.born = performance.now(); const cur = () => { NOW = me; return gads.length ? gadOf(me, gads[i]) : sc; }; let said = '';
     const pick = (n, by) => { if (gads.length) i = (n + gads.length) % gads.length; since = performance.now(); off = [0, 0]; zm = 1; pan = [0, 0]; own = by ? since + 6000 : own; const c = cur(); cap.innerHTML = `<b>${c.n}</b>${o.say && gads.length === 1 ? `<span>${o.say}</span>` : c.at || c.cap ? `<span>${c.cap ? said = c.cap(0, o) : c.at}</span>` : ''}${gads.length > 1 && big ? `<nav>${gads.map((q, n) => `<button type="button" data-g="${n}" class="${n === i ? 'on' : ''}">${gadOf(me, q).n.replace(/^The (.)/, (_, c) => c.toUpperCase())}</button>`).join('')}</nav>` : gads.length > 1 ? `<i>${gads.map((_, q) => `<u class="${q === i ? 'on' : ''}"></u>`).join('')}</i>` : ''}`; if (onShow) onShow(gads[i], i); };
     el.show = k => { const n = gads.indexOf(k === 'up:green' ? 'greenhouse' : String(k).replace('up:', '')); if (n >= 0 && n !== i) pick(n, 1); else if (n >= 0) own = performance.now() + 6000; };
@@ -186,9 +186,9 @@ window.RimShip = (() => {
     const corner = document.createElement('button'); corner.type = 'button'; corner.className = 'hsbig'; corner.setAttribute('aria-label', 'See the ship on the whole screen'); corner.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>'; corner.onclick = e => { e.stopPropagation(); if (el.onbig) el.onbig(); };
 
     function draw(now) {
-      const c = cur(), t = still.matches ? 1.1 : (now - since) / 1000, view = c.view || (sc && sc.view) || [-.6, .2], w = W0, h = H0;
+      const c = cur(), HULL = c.alone ? [] : me.hull, RODS = c.alone ? [] : me.rods || [], t = still.matches ? 1.1 : (now - since) / 1000, view = c.view || (sc && sc.view) || [-.6, .2], w = W0, h = H0;
       const aim = [view[0] + off[0] + (still.matches ? 0 : Math.sin(now / 2600) * .16), view[1] + off[1]]; let dy = (aim[0] - yaw) % 6.2832; if (dy > 3.1416) dy -= 6.2832; if (dy < -3.1416) dy += 6.2832;
-      const k = first ? 1 : held ? .5 : .11, wide = Math.max(c.zoom ? c.zoom(t, o, c) : c.far || .98, sc && sc.far || 0) * (me.far || 1); yaw += dy * k; tilt += (aim[1] - tilt) * k; far += (wide - far) * k;
+      const k = first ? 1 : held ? .5 : .11, wide = Math.max(c.zoom ? c.zoom(t, o, c, w / h) : c.far || .98, sc && sc.far || 0) * (c.alone ? 1 : me.far || 1); yaw += dy * k; tilt += (aim[1] - tilt) * k; far += (wide - far) * k;
       const cy = Math.cos(yaw), syy = Math.sin(yaw), cp = Math.cos(tilt), sp = Math.sin(tilt), D = 24, sc1 = Math.min(w / 11.6, h / 7.4) / far * zm;
       const rot = ([x, y, z]) => { const a = x * cy + z * syy, b = -x * syy + z * cy; return [a, y * cp - b * sp, y * sp + b * cp]; };
       // keep the add-on near the middle
@@ -222,7 +222,7 @@ window.RimShip = (() => {
       const TINT = { black: [[8, 16, 24], .93], lit: [[120, 240, 150], .5], dim: [[110, 222, 238], .28], mate: [[255, 198, 90], .42], cab: [[190, 250, 255], .14], sleeper: [[255, 176, 60], .4], bottle: [[255, 176, 60], 1], floor: [[110, 222, 238], .2], wall: [[110, 222, 238], .1], plain: [A, .92], shut: [A, .16], water: [[90, 180, 255], .9], leaf: [GR, .92] }; // cabins, and the bottles in them
       const solid = (faces, c0, a0, at, w) => { for (const [q] of order(faces.map(e => put(e, at, w)))) { const [col, al] = TINT[q.k] || [c0, a0]; const l = .3 + .7 * lit(q); path(q.p.map(pr)); g.fillStyle = `rgba(${col.map(e => Math.round(e * l * .8)).join()},${al})`; g.fill(); g.lineWidth = 1; g.strokeStyle = rgb(col, Math.min(1, al + .15)); g.stroke(); } };
       if (sc) { solid(sc.parts(sc.move ? t : now / 1000, o), sc.col || R, .8, 1); sc.fx(d, sc.move ? t : now / 1000, o); }
-      gads.forEach((q, n) => { if (n !== i) { const w = gadOf(me, q); if (w.part || !(w.raw && me.in)) solid(w.parts(0, o), w.col || A, .3, F ? 0 : 1, w); } }); // the others wait their turn
+      gads.forEach((q, n) => { if (n !== i) { const w = gadOf(me, q); if (w.alone || c.alone) return; if (w.part || !(w.raw && me.in)) solid(w.parts(0, o), w.col || A, .3, F ? 0 : 1, w); } }); // the others wait their turn
       if (gads.length) { solid(c.parts(t, o), o.hot ? R : c.col || A, .92); if (c.fx) c.fx(d, t, o); if (c.cap) { const s = c.cap(t, o); if (s !== said) { said = s; cap.querySelector('span').textContent = s; } } }
     }
     function size() { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return 0; const box = cv.getBoundingClientRect(), k = Math.min(2, Math.max(1, (box.width / w || 1) * (devicePixelRatio || 1))); W0 = w; H0 = h; const a = Math.round(w * k), b = Math.round(h * k); if (cv.width !== a || cv.height !== b) { cv.width = a; cv.height = b; } g.setTransform(k, 0, 0, k, 0, 0); return 1; }
