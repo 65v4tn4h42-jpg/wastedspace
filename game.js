@@ -1805,7 +1805,7 @@ function courseState(w) {
 }
 function setCourse(w) { const ok = courseState(w)[0]; if (!ok && !INV.helps(w)) return; mapLevel = null; $('#mapPanel').innerHTML = ''; $('#mapPins').innerHTML = ''; setView('bridge'); S.course = w; refresh(); if (!ok) INV.short(w); } // the fingerprint reader on the helm starts the burn
 let mapShown = null;
-function renderMap() { drawMap(); RimPocket.map(mapLevel, mapLevel === 'planet' ? mapTown : mapSel); const t = mapLevel === 'planet' ? mapTown : null; if (t && t !== mapShown && !RimPocket.on) $('#mapPanel .town.sel')?.scrollIntoView({ block: 'nearest' }); mapShown = t; }
+function renderMap() { drawMap(); RimPocket.map(mapLevel, mapLevel === 'planet' ? mapTown : mapSel); const t = mapLevel === 'planet' ? mapTown : null; if (t && t !== mapShown && !RimPocket.on) ($('#mapPanel .town.sel [data-land]') || $('#mapPanel .town.sel'))?.scrollIntoView({ block: 'nearest' }); mapShown = t; }
 function drawMap() {
   const M = MAPS[mapLevel], sysL = isSys(mapLevel) ? mapLevel : sysOf(mapWorld), secL = isSec(mapLevel) ? mapLevel : secOf(sysL);
   const order = mapLevel === 'driftless' ? inBelt() ? ['driftless'] : ['galaxy', 'driftless'] : ['galaxy', secL, sysL, 'planet'], title = l => l === 'planet' ? WORLDS[mapWorld].name : MAPS[l].title;
