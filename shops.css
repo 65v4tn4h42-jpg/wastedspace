@@ -18,7 +18,7 @@
 /* The Shipyard (shops-yard.js): rows like the market's, the days under the price, and what a part is made of in small tiles, green when we have it */
 .card.yd:not(.holo):has(.stabs){width:620px}.yd h3.shop small{display:block;margin:2px 0 0}
 .yd .opt .cost{text-align:right;line-height:1.25}.yd .opt .cost small{display:block;font-size:14px;opacity:.7}
-.yd .opt .face{flex:none}.yonly{display:block;color:#ffcf7a}
+.yd .opt .face{flex:none}.yonly{display:block;color:#ffcf7a}.yown b{font-weight:400;color:#8ef59a}
 .ymat{display:inline-flex;align-items:center;gap:5px;margin:4px 12px 0 0;white-space:nowrap;color:#ffbe86}.ymat .gki{width:19px;height:19px;margin:0;vertical-align:0}.ymat .gki>*{width:100%;height:100%}
 .ymat.ok{color:#8ef59a}.ymat.ok::after{content:'\2713'}
 .pk .ymat{white-space:normal}

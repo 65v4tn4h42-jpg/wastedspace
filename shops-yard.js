@@ -5,19 +5,21 @@
 //   shops.js makes one of these for itself. The parts are in shops-parts.js. The people who build the special ones are in shops-near.js, shops-mid.js and shops-far.js.
 //
 //   A town has a Shipyard when somebody works there who builds parts (WHO[id].p, or where they moved to), when it sells ships (SHIPYARDS in fleet.js), or when it's in ALSO.
-//   A town that the captain founded has one when a.settle().shipyard(p) says so. It gets no pin of its own: settle.js opens it from its yard with a.shops().yard().
+//   A town that the captain founded has one when a.settle().shipyard(p) gives its size (1 to 4). It gets no pin of its own: settle.js opens it from its yard with a.shops().yard().
+//   A bigger one has more parts and lower prices. It builds from our own drawings, it repairs the ship for nothing (fix in settle.js), and people who have built
+//   something for us can come and work in it (staffRows in shops.js).
 //   NEW THING TO SELL? A part: shops-parts.js, with an icon in ICON_OF and a tab in TAB_OF if the guess below isn't right. Any other thing: a row with tab: '...' in lists().
 //   A row is an option for card() in game.js: { tab, t, sub, icon, cost, dis, fn }. tab 'top' is shown over every tab.
 (function (root) {
   const { PARTS, KIND } = root.RimShopParts, D = 24;
-  const TABS = { orders: 'Your orders', rooms: 'Rooms', cargo: 'Cargo', engine: 'Engine', hull: 'Hull', ships: 'Ships', repair: 'Repairs' };
+  const TABS = { orders: 'Your orders', rooms: 'Rooms', cargo: 'Cargo', engine: 'Engine', hull: 'Hull', ships: 'Ships', crew: 'Builders', repair: 'Repairs' };
   const ALSO = ['g6p2t2', 'g60p1t0', 'g62p2t0']; // Gallows Yard, and in the Middle Worlds First Street and The Long Canal: only the usual parts
   const NAME = { ferrow: `Ma Tull's yard`, orrin: 'The mill workshop' }; // names that the story uses. Everywhere else the town's name is enough
   const PLACED = ['ferrow', 'orrin', 'lantern', 'ashby', 'wreckers']; // the painted towns, where game.js knows the spot for the pin
 
   /* ---------------------------------------------------------------- what every yard can build, and what each part looks like in the list */
   // Every yard sells some of these, always the same ones in the same town. The rest is built by one or two people in the whole galaxy.
-  const STD = { rooms: ['hammocks', 'family', 'quiet', 'warm', 'windows', 'bath', 'steam', 'oven', 'table', 'sickbay'], cargo: ['pod', 'bins', 'stalls', 'strong', 'winch'], engine: ['saddle', 'tankb', 'lean', 'pump2', 'batt'], hull: ['chair', 'doors', 'beam', 'plough', 'mast'] }, MANY = { rooms: 3, cargo: 2, engine: 2, hull: 2 };
+  const STD = { rooms: ['hammocks', 'family', 'quiet', 'warm', 'windows', 'bath', 'steam', 'oven', 'table', 'sickbay'], cargo: ['pod', 'bins', 'stalls', 'strong', 'winch'], engine: ['saddle', 'tankb', 'lean', 'pump2', 'batt'], hull: ['chair', 'doors', 'beam', 'plough', 'mast'] }, MANY = { rooms: 3, cargo: 2, engine: 2, hull: 2 }, OWN = { rooms: [0, 2, 4, 7, 99], cargo: [0, 1, 3, 5, 99], engine: [0, 1, 3, 5, 99], hull: [0, 1, 3, 5, 99] }; // OWN: in a yard of our own, by its size
   const BY_PLACE = { aft: 'rooms', loft: 'rooms', cabins: 'rooms', wash: 'rooms', galley: 'rooms', sick: 'rooms', hold: 'cargo', corner: 'cargo', lock: 'cargo', belly: 'cargo', engine: 'engine', power: 'engine' }; // everything else is on the hull
   const TAB_OF = { family: 'rooms', rootroom: 'rooms', guests: 'rooms', bench: 'rooms', bins: 'cargo', roofbox: 'cargo', trap: 'hull', bar: 'hull', saddle: 'engine', tankb: 'engine', drum: 'engine', scoop: 'engine', sail: 'engine', clock: 'engine', kelp: 'rooms', filter: 'rooms' };
   const tabOf = k => TAB_OF[k] || BY_PLACE[PARTS[k].z] || 'hull';
@@ -39,14 +41,14 @@
   function make(a, H) {
     const S = () => a.S, PL = a.PLACES, { WHO } = H, last = {}, hash = H.hash, cap = s => s[0].toUpperCase() + s.slice(1), days = d => `${d} day${d === 1 ? '' : 's'}`, vol = u => `${M3(u)} m³`, cr = n => Math.round(n).toLocaleString('en-US');
     const sells = () => (a.fleet && a.fleet() || {}).YARDS || {}, staff = p => Object.keys(WHO).filter(id => H.placeOf(id) === p && H.open(id));
-    const ours = p => { const s = a.settle && a.settle(); return !!(s && s.shipyard && s.shipyard(p)); }; // a town that the captain founded: settle.js says when its own yard is big enough for all of this
-    const at = p => !!p && !!PL[p] && (PL[p].stl ? ours(p) : !a.silent(p) && (!!sells()[p] || ALSO.includes(p) || staff(p).length > 0 || !!(S().shop && S().shop.work || []).some(w => w.p === p && !w.yard && !w.self))), all = () => Object.keys(PL).filter(at), here = () => S().phase === 'planet' && at(S().place) ? S().place : '';
+    const ours = p => H.size(p); // a town that the captain founded: settle.js says when its own yard is big enough for all of this
+    const at = p => !!p && !!PL[p] && (PL[p].stl ? !!ours(p) : !a.silent(p) && (!!sells()[p] || ALSO.includes(p) || staff(p).length > 0 || !!((S().shop || {}).kept || {})[p] || !!(S().shop && S().shop.work || []).some(w => w.p === p && !w.yard && !w.self))), all = () => Object.keys(PL).filter(at), here = () => S().phase === 'planet' && at(S().place) ? S().place : '';
     const name = p => NAME[p] || PL[p].name, head = (t, s) => `<h3 class="shop">${t}<small>${s}</small></h3>`;
 
     // The parts for sale in a town: [{ k, id }]. id: who builds it, or 'yard' for the people of the yard themselves
     function parts(p) {
-      const crew = staff(p), own = crew.flatMap(id => Object.keys(WHO[id].make)), o = crew.flatMap(id => H.offers(id).map(k => ({ k, id })));
-      for (const t in STD) o.push(...[...STD[t]].sort((x, y) => hash(p + x) - hash(p + y)).filter(k => !own.includes(k)).slice(0, MANY[t]).map(k => ({ k, id: 'yard' })));
+      const crew = staff(p), l = Math.min(4, Math.floor(ours(p) || 0)), own = [...(l ? H.drawn() : []), ...crew.flatMap(id => Object.keys(WHO[id].make))], o = crew.flatMap(id => H.offers(id).map(k => ({ k, id }))).filter(x => !(l && H.drawn().includes(x.k)));
+      for (const t in STD) o.push(...[...STD[t]].sort((x, y) => hash(p + x) - hash(p + y)).filter(k => !own.includes(k)).slice(0, l ? OWN[t][l] : MANY[t]).map(k => ({ k, id: 'yard' })));
       return o;
     }
     const STDS = Object.values(STD).flat(), only = k => !STDS.includes(k) && Object.keys(WHO).filter(id => WHO[id].make[k]).length === 1; // built in one place in the whole galaxy
@@ -66,28 +68,30 @@
     // Whoever builds something special here has a story, for a captain who wants to talk. In the tab with the things they build
     const people = p => staff(p).map(id => { const m = WHO[id], l = Object.keys(m.make), s = m.news && m.news(H.kit(id)); return { tab: tabOf(H.offers(id)[0] || l[0]), t: `Talk to ${m.n}`, sub: s || cap(m.what), face: 'shop:' + id, fn: () => H.visit(id) }; });
     function repairs(p, back) {
-      if (PL[p].stl) return []; // our own yard does that for nothing, see its card in settle.js
-      const s = S(), o = [...a.needs().service(1, back).map(x => ({ ...x, tab: 'repair' }))]; if (s.press < 100) o.unshift({ tab: 'repair', t: 'Patch the hull', sub: `The ship is losing air. It's at ${s.press}%`, icon: 'wrench', cost: '200 cr', dis: s.credits < 200, fn: () => { a.money(-200); s.press = 100; a.travel(`The hull was patched at ${PL[p].name}`); a.outcome({ txt: 'They weld a new plate over the hole. The ship holds its air again.', then: back }); } });
+      const s = S(), mine = ours(p), o = (mine ? a.settle().fix(p, back) : a.needs().service(1, back)).map(x => ({ ...x, tab: 'repair' })); if (s.press < 100 && !(mine > 1)) o.unshift({ tab: 'repair', t: 'Patch the hull', sub: `The ship is losing air. It's at ${s.press}%`, icon: 'wrench', cost: '200 cr', dis: s.credits < 200, fn: () => { a.money(-200); s.press = 100; a.travel(`The hull was patched at ${PL[p].name}`); a.outcome({ txt: 'They weld a new plate over the hole. The ship holds its air again.', then: back }); } });
       const c = a.cratePrice ? a.cratePrice(p) : 200; o.push({ tab: 'repair', t: 'Spare parts crate', sub: `You have ${s.crates} · ${a.holds().kitLine()}`, icon: 'crate', cost: `${c} cr`, dis: s.credits < c || !a.holds().kitFits(KIT.crate), fn: () => { a.money(-c); s.crates++; a.note('+1 crate', 'p'); a.markNew('SHIP'); a.outcome({ txt: 'You get one crate of mixed spares.', then: back }); } }); return o;
     }
+    // Our own yard also builds what we have drawings of. That costs only the materials
+    const mineRows = (p, back) => H.own(p, back).map(o => { const P = PARTS[o.k]; if (o.w) return { ...o, tab: 'orders', icon: iconOf(o.k), sub: o.dis ? `Ready on day ${a.dayOf(o.w.due)}` : `Ready since day ${a.dayOf(o.w.due)}`, cost: `<small>${o.dis ? days(H.left(o.w)) : `${P.h} h`}</small>` };
+      return { ...o, tab: tabOf(o.k), only: -1, t: P.n, icon: iconOf(o.k), sub: `<span class="yonly">From your drawings</span><span class="mkl">${H.tells(o.k)}</span><span class="mkl">${H.mats('', o.k).map(x => { const s = x.g ? null : H.near(x.k), g = x.g || s && s.g; return chip(x.n, g, !!x.g, g ? '' : KIND[x.k].n); }).join('')}</span>`, cost: `free<small>${days(o.d)}</small>` }; });
     // Everything that is sold here, each with the tab it goes in
     function lists(p) {
-      const back = open, x = a.yardExtra ? a.yardExtra(p, back) : {}, P = parts(p).map(q => row(p, q)).sort((m, n) => m.only - n.only), at1 = (l, tab) => l.map(o => ({ tab, ...o }));
+      const back = open, x = a.yardExtra ? a.yardExtra(p, back) : {}, mine = ours(p), P = [...(mine ? mineRows(p, back) : []), ...parts(p).map(q => row(p, q))].sort((m, n) => (m.only || 0) - (n.only || 0)), at1 = (l, tab) => l.map(o => ({ tab, ...o }));
       const goods = at1(a.yard().rows(back), 'hull').map(o => o.mat ? { ...o, sub: `${o.sub}<span class="mkl">${Object.entries(o.mat).map(([g, n]) => chip(n, g, (S().cargo[g] || 0) >= n - .001, g === 'quick' ? 'quickiron' : '')).join('')}</span>` } : o), gear = at1(a.inv().fits(back), 'engine'), scrap = o => o.tab === 'repair';
-      const rows = [...(x.rows || []), ...orders(p), ...P, ...goods, ...gear.filter(o => !scrap(o)), ...at1(a.holds().rows(back, 'yard'), 'cargo'), ...small(p, back), ...at1(a.fleet().rows(back), 'ships'), ...repairs(p, back), ...gear.filter(scrap), ...people(p)];
+      const rows = [...(x.rows || []).filter(o => !(mine && o.tab === 'repair')), ...orders(p), ...P, ...goods, ...gear.filter(o => !scrap(o)), ...at1(a.holds().rows(back, 'yard'), 'cargo'), ...small(p, back), ...at1(a.fleet().rows(back, p), 'ships'), ...(mine ? at1(H.staffRows(p, back), 'crew') : []), ...repairs(p, back), ...gear.filter(scrap), ...(mine ? [] : people(p))];
       return { q: x.q || '', rows: rows.map(o => o.cost ? { ...o, cost: String(o.cost).replace(/\d{5,}/g, n => cr(n)) } : o) };
     }
     const LINE = { // the short line over a list, with what we have now
-      rooms: () => { const n = a.needs().residents().length; return `${MYSHIP.bunks} bunks, for ${n} ${n === 1 ? 'person' : 'people'}`; }, cargo: () => `Free in the hold: ${vol(Math.max(0, CAP - a.cargoT()))} of ${vol(CAP)}`, engine: () => `Fuel: ${Math.round(S().fuel)} of ${TANK} m³`, repair: () => a.worn && a.worn() ? `Worn: ${a.worn()}` : '',
+      rooms: () => { const n = a.needs().residents().length; return `${MYSHIP.bunks} bunks, for ${n} ${n === 1 ? 'person' : 'people'}`; }, cargo: () => `Free in the hold: ${vol(Math.max(0, CAP - a.cargoT()))} of ${vol(CAP)}`, engine: () => `Fuel: ${Math.round(S().fuel)} of ${TANK} m³`, repair: () => a.worn && a.worn() ? `Worn: ${a.worn()}` : '', crew: p => `Places taken: ${H.staffOf(p).length} of ${H.seats(p)}. A bigger yard has more`,
     };
     function open(tab) {
       const p = here(); if (!p) return a.leave(); H.st(); if (typeof tab === 'string') last[p] = tab; H.visited(p);
       const { q, rows } = lists(p), T = {}; for (const k in TABS) T[k] = rows.filter(r => r.tab === k); const top = rows.filter(r => r.tab === 'top'), tabs = Object.keys(TABS).filter(k => T[k].length); if (!tabs.includes(last[p])) last[p] = tabs[0]; const on = last[p], says = on === 'ships' && a.fleet().says(p) || q;
-      const el = a.card({ cls: 'yd', close: true, opts: [...top, ...T[on], { t: 'Leave the shipyard', fn: a.leave }], html: head('Shipyard', name(p)) + `<div class="stabs" role="tablist">${tabs.map(k => `<button role="tab" data-tab="${k}" aria-selected="${k === on}">${TABS[k]}</button>`).join('')}</div>` + (says ? `<p class="q">${says}</p>` : '') + (LINE[on] && LINE[on]() ? `<p class="sline">${LINE[on]()}</p>` : '') });
+      const el = a.card({ cls: 'yd', close: true, opts: [...top, ...T[on], { t: 'Leave the shipyard', fn: a.leave }], html: head('Shipyard', name(p)) + `<div class="stabs" role="tablist">${tabs.map(k => `<button role="tab" data-tab="${k}" aria-selected="${k === on}">${TABS[k]}</button>`).join('')}</div>` + (says ? `<p class="q">${says}</p>` : '') + (ours(p) && MANY[on] ? `<p class="sline yown"><b>${Math.round((1 - H.off1(p) / 1.2) * 100)}% cheaper</b> than other shipyards${H.drawn().length ? '' : `. With the drawings of a part, you pay nothing for the work`}</p>` : '') + (LINE[on] && LINE[on](p) ? `<p class="sline">${LINE[on](p)}</p>` : '') });
       el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { last[p] = b.dataset.tab; open(); }); return el;
     }
     const enter = tab => { a.inShop(open); return open(tab); }; // from the pin: whatever happens inside, hub() comes back here
-    const hot = p => S().shop && S().shop.work.some(w => w.p === p && !w.yard && !w.self && S().t >= w.due - .01) || staff(p).some(id => H.brought(id) || WHO[id].news && WHO[id].news(H.kit(id))) || H.brought('yard', p) || !!(a.fleet().news && a.fleet().news());
+    const hot = p => S().shop && S().shop.work.some(w => w.p === p && !w.self && S().t >= w.due - .01) || staff(p).some(id => H.brought(id) || WHO[id].news && WHO[id].news(H.kit(id))) || H.brought('yard', p) || !!(a.fleet().news && a.fleet().news());
     const pin = p => ({ t: NAME[p] ? `Shipyard<small>${NAME[p]}</small>` : 'Shipyard', hotIf: () => hot(p), fn: enter });
     return { at, all, parts, only, staff, open, enter, order, pin, hot, name, pins: p => at(p) && !PLACED.includes(p) && !PL[p].stl ? [pin(p)] : [], specials: p => parts(p).filter(x => x.id !== 'yard') };
   }
