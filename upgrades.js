@@ -193,7 +193,7 @@ window.RimYard = a => {
       if (x.to !== now) { const f = S().flight, there = f && f.jump ? S().t + (f.total - f.h) * (f.step || 1) : S().t; x.until = there + Math.max(1, a.jumpDays(a.firstOf(x.to), base())) * D; x.to = now; x.ask = 0; const n = `day ${a.day(x.until)}`; trip() ? a.msg(both(x.who), tell(`{We}'ve finished here, but you've already left. {We}'re coming after you. {We} should catch up on ${n}.`, x.who)) : a.msg(LEND[x.k].n, `We came to give the shuttle back, but you've gone. Our pilot will bring it to you. It should be there on ${n}.`); }
       else if (!x.said && S().phase === 'planet') { x.said = 1; a.alert(`The ${sh().name} is back in orbit`, 4000); }
     }
-    if (due() && !S().flight) { clearTimeout(timer); timer = setTimeout(() => { if (a.idle() && due()) { moment(); a.refresh(); } }, 900); }
+    if (due() && !S().flight) { clearTimeout(timer); timer = setTimeout(() => { if (a.idle() && due()) { a.hush(moment); a.refresh(); } }, 900); }
   }
   // game.js asks for this in flight, once an hour
   const flown = f => { const d = due(); if (d && !f.queue.includes('yard')) f.queue.push('yard'); };

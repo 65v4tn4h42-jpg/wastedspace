@@ -1447,7 +1447,8 @@ function alert(txt, ms = 6000) {
   const b = $('#banner'); b.querySelector('.al').textContent = txt; b.classList.add('on'); clearTimeout(alertTimer);
   if (ms) alertTimer = setTimeout(() => { if (!S.fire && !S.stranded) b.classList.remove('on'); }, ms);
 }
-function msg(from, txt, more) { const m = { t: S.t, from, txt: CW.low(txt), read: false, ...more }; if (BR.held(m)) return; S.msgs.push(m); snd.msg(); markNew('FEED'); alert(`Message · ${from}`); if (S.detail && !['part', 'job'].includes(S.detail.type)) { S.detail = null; } }
+function msg(from, txt, more) { const m = { t: S.t, from, txt: CW.low(txt), read: false, ...more }; if (BR.held(m)) return; S.msgs.push(m); if (!m.warn) return; snd.msg(); markNew('FEED'); alert(warnTxt = `${from} · ${HUSH.short(txt)}`, 9000); } // quiet: it is in the feed. warn: 1 is for danger, and says what is wrong on the top screen
+let warnTxt = '';
 function news(x) { msg('Rim news relay', x); }
 
 function hot(x, y, w, h, label, fn, cls = '') {
@@ -1910,7 +1911,9 @@ const WAYOUT = /^(Back|Leave|Leave the (market|Core store))$/; // a last row tha
 const nobody = p => p.need && p.need.length ? (onPlanet() || !!p.dis) && p.need.some(gone) : !!p.dis && LIFEOK() && !!S.life && ['S', 'I', 'J', 'T'].some(i => LIFE.away(i) && new RegExp(`\\b${CREW[i].name}\\b(?!'s father)`).test(p.t));
 const gone = id => id !== 'C' && !!(S.crew[id] || {}).gone;
 const SHIP_SCENE = { patrol: 'cutter', skiffs: 'scavs', fire: 'fire', leak: 'leak', thinair: 'leak' };
+let HUSH = null; // hush.js: what may interrupt the captain
 function card(o) {
+  let hush = null; if (HUSH && HUSH.on) { if (o.opts && S.party.some(k => !CREW[k])) o = { ...o, opts: o.opts.map(actOpt) }; hush = HUSH.card(o.opts && o.opts.some(nobody) ? { ...o, opts: o.opts.filter(p => !nobody(p)) } : o); if (hush && hush.filed) return document.createElement('div'); if (hush && hush.show) o = hush.show; }
   closeCard();
   if (o.opts && S && S.party.some(k => !CREW[k])) o = { ...o, opts: o.opts.map(actOpt) };
   if (o.opts && S && o.opts.some(nobody)) { const l = o.opts.filter(p => !nobody(p)); o = { ...o, opts: l, close: o.close || !l.length }; }
@@ -1979,7 +1982,8 @@ function outcome(o) {
   const deltas = ledger.length ? `<div class="deltas">${ledger.map(l => `<span class="dl ${l.cls || ''}">${l.txt}</span>`).join('')}</div>` : '';
   // an answer in a call goes back to the call. nav: then() is only the step before, not more story
   const call = o.call === undefined ? callNow : o.call, step = call && (!o.then || o.nav || o.then === refresh);
-  const el = card({ ...(step ? { call: { ...call, must: 0 }, close: true, ...(o.nav ? { back: o.then } : {}) } : { call: null }), raw: o.raw, her: o.her, ship: o.ship, line: o.line, talk: o.talk, who: o.who, name: o.name, sub: o.sub, html: `${o.roll ? `<div class="roll">${o.roll}</div>` : ''}${o.pic ? `<img class="cardpic" src="art/${o.pic}.jpg" alt="">` : ''}<p class="outcome">${o.txt}</p>${o.job ? BOARD.offer(o.job) : ''}${deltas}${step ? '' : `<button class="go">${o.go || 'Continue'}</button>`}` });
+  if (HUSH && HUSH.outcome(o, ledger.map(l => l.txt).join(', '))) { ledger = []; return save(); }
+  const el = card({ big: 1, ...(step ? { call: { ...call, must: 0 }, close: true, ...(o.nav ? { back: o.then } : {}) } : { call: null }), raw: o.raw, her: o.her, ship: o.ship, line: o.line, talk: o.talk, who: o.who, name: o.name, sub: o.sub, html: `${o.roll ? `<div class="roll">${o.roll}</div>` : ''}${o.pic ? `<img class="cardpic" src="art/${o.pic}.jpg" alt="">` : ''}<p class="outcome">${o.txt}</p>${o.job ? BOARD.offer(o.job) : ''}${deltas}${step ? '' : `<button class="go">${o.go || 'Continue'}</button>`}` });
   if (!step) el.querySelector('.go').addEventListener('click', () => { ledger = []; closeCard(); inCall(call, () => within(el.flow || null, () => (o.then || (() => {}))())); refresh(); });
   ledger = []; save();
 }
@@ -2138,7 +2142,7 @@ function holdBurn() { if (owed()) return; if (S.flight) { S.flight.hold = !S.fli
 function flightTick(ms) {
   const f = S.flight; if (!f) return;
   if (cardOpen || RimFilm.on || S.fire || S.stranded || DANGER.lost() || asideHere().some(a => !a.late)) return;
-  if (f.queue.length) { const id = f.queue.shift(); EVENTS[id.split(':')[0]](id.split(':')[1]); save(); return; }
+  if (f.queue.length) { const id = f.queue.shift(); HUSH.by(() => EVENTS[id.split(':')[0]](id.split(':')[1])); save(); return; }
   if (f.hold || mapLevel || bigLog) return;
   f.acc += ms;
   if (f.acc < HOUR_MS) return;
@@ -2150,7 +2154,7 @@ function flightTick(ms) {
   ledger = []; if (f.fuelAcc >= 1) { const d = Math.floor(f.fuelAcc); f.fuelAcc -= d; fuel(-d); } ledger = [];
   DANGER.air();
   f.queue.push(...due); INV.ticked(f); { const id = BR.overdue(); if (id) f.queue.push('ic:' + id); }
-  YARD.flown(f);
+  YARD.flown(f); if (HUSH.due() && !f.queue.includes('meal')) f.queue.push('meal');
   if (f.h >= f.total) f.queue.push('arrive');
   refresh();
 }
@@ -2164,7 +2168,7 @@ function arriveLeg() {
     quickHold(); INV.arrived(); if (f.leg === 'hop') FLEET.arrived(f.jump);
     if (S.parts.coolant < 50 && roll((100 - S.parts.coolant) * PARTS.coolant.w)) return evFire(askJory);
     if (crewBeat()) return;
-    if (S.seen.jory && (!FALL.unheard() && BLOOD.moment() || LAB.moment() || BLOOD.clearI() && ARC.moment() || JUMP.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || SELV.moment() || WINF.moment() || SOLAR.moment() || WEAVE.moment() || BEYOND.moment() || SPHERE.moment() || FALL.moment() || RETURN.moment() || MATES.moment() || FLEET.moment())) return;
+    if (S.seen.jory && HUSH.by(() => HUSH.feedCard() || !FALL.unheard() && BLOOD.moment() || LAB.moment() || BLOOD.clearI() && ARC.moment() || JUMP.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || SELV.moment() || WINF.moment() || SOLAR.moment() || WEAVE.moment() || BEYOND.moment() || SPHERE.moment() || FALL.moment() || RETURN.moment() || MATES.moment() || FLEET.moment()) && cardOpen) return;
     return askJory();
   }
   refresh(); endRun();
@@ -2182,8 +2186,8 @@ const RADIO = {
 };
 function radio(id) {
   if (S.dark) { S.flight && S.flight.missed++; return; }
-  if (id === 'tide') { const st = HELD_NEWS.find(([k, at]) => held() >= at && !S.seen['hn' + k]); if (st && deep()) { S.seen['hn' + st[0]] = 1; snd.static(); return msg('Rim news relay', st[2]); } const n = S.seen.tideN || 0; if (n >= TIDE.length || !held()) return; S.seen.tideN = n + 1; snd.static(); return msg(...TIDE[n]); }
-  const [from, txt] = FALL.down() && ['watch', 'hop', 'rota'].includes(id) ? FALL.radio() : RADIO[id]; snd.static(); msg(from, txt);
+  if (id === 'tide') { const st = HELD_NEWS.find(([k, at]) => held() >= at && !S.seen['hn' + k]); if (st && deep()) { S.seen['hn' + st[0]] = 1; return msg('Rim news relay', st[2]); } const n = S.seen.tideN || 0; if (n >= TIDE.length || !held()) return; S.seen.tideN = n + 1; return msg(...TIDE[n]); }
+  const [from, txt] = FALL.down() && ['watch', 'hop', 'rota'].includes(id) ? FALL.radio() : RADIO[id]; if (S.msgs.slice(-60).some(m => m.txt === txt)) return; msg(from, txt);
 }
 const EVENTS = {
   pump: () => { if (!S.seen.pump) LIFE.aboard('T') ? BR.want('T', 'pump') : evPump(); }, fail: () => evFail(), arrive: () => arriveLeg(), air: () => evAir(),
@@ -2321,7 +2325,7 @@ function descend(dest, pick) {
 }
 // Let the ship settle before anyone walks up to it.
 const settling = () => !!L.ship && L.ship.t < 1;
-function touchDown(dest) { if (!settling()) return scene('pad', arrive); setTimeout(() => { if (S.place === dest && !cardOpen) { scene('pad', arrive); refresh(); } }, 3300); }
+function touchDown(dest) { if (!settling()) return HUSH.by(() => scene('pad', arrive)); setTimeout(() => { if (S.place === dest && !cardOpen) { HUSH.by(() => scene('pad', arrive)); refresh(); } }, 3300); }
 function hop(dest) {
   ledger = []; hours(1); fuel(-1); ledger = []; S.place = dest; travel(`${isGen(worldOf(dest)) ? 'Flew the ship to' : 'Shuttle hop to'} ${PLACES[dest].name}`);
   fadeTo(async () => { await showScene(dest); snd.land(settling()); closeCard(); refresh(); touchDown(dest); });
@@ -2332,7 +2336,7 @@ function liftOff() {
   ledger = []; hours(1); fuel(-2); ledger = [];
   if (L.ship) L.ship.up = .01; snd.lift(); travel(`${isGen(worldOf(S.place)) ? 'Lifted off from' : 'Shuttle back up from'} ${PLACES[S.place].name}`);
   S.party = ['C']; S.place = null; S.phase = 'orbit'; aboard = null;
-  fadeTo(async () => { setView('bridge'); refresh(); if (S.job.end && !S.seen.doneHint) { S.seen.doneHint = 1; alert('Job done · Leave burns out, or pick a world on the map'); } if (!cardOpen) ARC.moment() || LAB.moment() || JUMP.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || SELV.moment() || WINF.moment() || SOLAR.moment() || WEAVE.moment() || BEYOND.moment() || SPHERE.moment() || FALL.moment() || RETURN.moment() || MATES.moment(); });
+  fadeTo(async () => { setView('bridge'); refresh(); if (S.job.end && !S.seen.doneHint) { S.seen.doneHint = 1; alert('Job done · Leave burns out, or pick a world on the map'); } if (!cardOpen) HUSH.by(() => HUSH.feedCard() || ARC.moment() || LAB.moment() || JUMP.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || SELV.moment() || WINF.moment() || SOLAR.moment() || WEAVE.moment() || BEYOND.moment() || SPHERE.moment() || FALL.moment() || RETURN.moment() || MATES.moment()); });
 }
 
 // Places you can walk to, pinned on the painting itself. Every open town has one market; MK names the building it is in.
@@ -3646,7 +3650,7 @@ $('#hold').addEventListener('click', onLogClick);
 $('#yardBar').addEventListener('click', onLogClick);
 // Everything on the top screen opens a hologram. While an alert covers it, the tap is about the alert.
 $('#banner').addEventListener('click', e => {
-  if ($('#banner').classList.contains('on')) { const x = $('#banner .al').textContent; if (/^Message · /.test(x) && S.msgs.length) { feedOn = 'feed'; S.detail = { type: 'msg', id: S.msgs.length - 1 }; S.msgs[S.msgs.length - 1].read = true; snd.click(); renderLog(); return save(); } if (S.fire || S.stranded) return DANGER.check(); return openTop('alert|'); }
+  if ($('#banner').classList.contains('on')) { const x = $('#banner .al').textContent; if (x && x === warnTxt && S.msgs.length) { feedOn = 'feed'; S.detail = { type: 'msg', id: S.msgs.length - 1 }; S.msgs[S.msgs.length - 1].read = true; snd.click(); renderLog(); return save(); } if (S.fire || S.stranded) return DANGER.check(); return openTop('alert|'); }
   if (e.target.closest('[data-go]')) onLogClick(e);
 });
 RimPocket.open = k => { if (S.side === k && !S.detail) return; S.side = k; S.detail = null; renderLog(); save(); };
@@ -3731,7 +3735,7 @@ RANGE = window.RimRange({ voyage: () => VOYAGE, pod: () => PODS ? PODS.card() : 
 Object.assign(EVENTS, BR.events); BR.wire();
 INV = window.RimInv({ vary: (k, l) => VOYAGE.vary(k, l), salv: () => MATES ? MATES.salv() : 0, get S() { return S; }, hours, name: i => CREW[i].name, placeName: () => S.place ? PLACES[S.place].name : 'a yard', placeKind: () => S.phase !== 'planet' ? '' : SEC.places[S.place] ? GT(S.place).kind : S.place, card, outcome, mood, fuel, part, money, travel, note, alert, markNew, chance, roll, check, sk, snd, CREW, tip, refresh, sec, A, deep, knows, evFire, danger: () => DANGER, busy: () => !canLeave(), tripNeed, tripHours, people: () => NEEDS.residents().filter(r => !r.out).slice(0, NEEDS.BUNKS).map(r => r.n), leg: tripLeg, span, msg, worldName: w => WORLDS[w].name, day, burn: w => burnSafe(w), dark: () => BR.toggle(), dueAt: w => BOARD.active().filter(j => j.place && PLACES[j.place] && worldOf(j.place) === w).map(j => ({ j, due: (j.r || j.c || j.g || {}).due })).filter(x => x.due > S.t).sort((a, b) => a.due - b.due) });
 Object.assign(EVENTS, INV.events);
-CONTACTS = window.RimContacts({ br: () => BR, logGo: e => onLogClick(e), trust: () => TRUST, capt: CAPT, get S() { return S; }, inCall, callNow: () => callNow, closeCard, save, arc: () => typeof ARC !== 'undefined' && ARC, card, outcome, mood, money, fuel, part, note, travel, alert, chance, roll, check, sk, snd, CREW, PARTS, PLACES, WORLDS, SEC, GEN, ECO, TRUTH, CUR, sysOf, sysName, jumpDays, worldOf, addCond, news, good, meet, att, day, hours, job, markNew, A, sec, row, face, attWord, refresh, cargoT, learn, knows, known, held, heldRisk, gName, cap, hub, gJob, ambush, inBelt,
+CONTACTS = window.RimContacts({ hush: fn => HUSH.by(fn), br: () => BR, logGo: e => onLogClick(e), trust: () => TRUST, capt: CAPT, get S() { return S; }, inCall, callNow: () => callNow, closeCard, save, arc: () => typeof ARC !== 'undefined' && ARC, card, outcome, mood, money, fuel, part, note, travel, alert, chance, roll, check, sk, snd, CREW, PARTS, PLACES, WORLDS, SEC, GEN, ECO, TRUTH, CUR, sysOf, sysName, jumpDays, worldOf, addCond, news, good, meet, att, day, hours, job, markNew, A, sec, row, face, attWord, refresh, cargoT, learn, knows, known, held, heldRisk, gName, cap, hub, gJob, ambush, inBelt,
   busy: () => !canLeave() || !onPlanet() && !!asideHere().length, needs: () => typeof NEEDS !== 'undefined' && NEEDS, life: () => typeof LIFE !== 'undefined' && LIFE, galley: () => GALLEY, host: id => hired(id), mates: () => MATES });
 RANGE.asks();
 Object.assign(EVENTS, CONTACTS.events); Object.assign(ICON, CONTACTS.icons);
@@ -3741,7 +3745,7 @@ EVENTS.tail = id => BOARD.tail(id);
 for (const k in PLACES) GROUND[k].push({ get t() { return BOARD.label(k); }, board: 1, x: 690, y: 930, show: () => !!BOARD.here(k), hotIf: () => true, fn: () => BOARD.run(k) }); // the next stop of a job from the board
 LIFE = window.RimCrew({ trust: () => TRUST, jump: () => JUMP, capt: CAPT, danger: () => DANGER, off: id => !!YARD && YARD.off(id), get S() { return S; }, card, outcome, mood, money, fuel, note, alert, markNew, travel, msg, news, roll, chance, check, sk, good, hours, meet, face, CREW, PLACES, GRADE, moodWord, moodCol, doing, knows, learn, deep, day, snd, hub, has, cargoT, gName,
   feed: d => NEEDS.feed(d), vol: d => NEEDS.vol(d), booming: () => BT.booming(S.world), rich: () => !!WORLDS[S.world].rich || S.world === 'brannock', worldName: w => WORLDS[w].name, portrait: id => PORTRAIT.has(id) ? `<img class="fig" src="${facePath(id)}" alt="">` : face(id), invTags: id => (t => t ? `<div class="tags">${t}</div>` : '')(INV.crewTags(id) + GALLEY.tags(id)), invOpts: id => [...(LAB ? LAB.crewOpts(id) : []), ...INV.crewOpts(id), ...GALLEY.crewOpts(id)], learnOpt: id => [...GALLEY.learnOpt(id), ...MATES.learnOpt(id)], mates: () => MATES, arc: () => ARC });
-ARC = window.RimArc({ board: () => BOARD, openJob: id => { if (inTown()) openTownJobs(); else S.side = BOARD.tabOf(id); S.detail = { type: 'job', id }; BOARD.read(id); refresh(); }, sphere: () => SPHERE, selv: () => SELV, weave: () => WEAVE, keep: n => SAVES.keep('story', n), get S() { return S; }, card, outcome, mood, money, fuel, part, note, alert, markNew, travel, msg, news, roll, chance, check, sk, good, hours, day, knows, learn, has, hub, CREW, PLACES, WORLDS, gName, deep, reach, held, heldSet, addCond, sysOf, irow, A, sec, endRun, life: () => LIFE,
+ARC = window.RimArc({ loud: g => HUSH.loud(g), hungry: c => HUSH && HUSH.hungry(c), board: () => BOARD, openJob: id => { if (inTown()) openTownJobs(); else S.side = BOARD.tabOf(id); S.detail = { type: 'job', id }; BOARD.read(id); refresh(); }, sphere: () => SPHERE, selv: () => SELV, weave: () => WEAVE, keep: n => SAVES.keep('story', n), get S() { return S; }, card, outcome, mood, money, fuel, part, note, alert, markNew, travel, msg, news, roll, chance, check, sk, good, hours, day, knows, learn, has, hub, CREW, PLACES, WORLDS, gName, deep, reach, held, heldSet, addCond, sysOf, irow, A, sec, endRun, life: () => LIFE,
   rich: () => !!WORLDS[S.world].rich || S.world === 'brannock', beast: () => S.pet ? gName(S.pet) : (k => k && gName(k))(Object.keys(S.hold).find(g => ['riverox', 'ironcrab', 'woolback', 'longmilk', 'fattail'].includes(g))) });
 Object.assign(EVENTS, ARC.events);
 TRADE = window.RimTradePlay({ get S() { return S; }, PLACES, news, addCond, travel, day, away: daysTo, worldOf, hours, outcome, kind: id => CONTACTS.kindOf ? CONTACTS.kindOf(id) : 'trade', hops: (x, y) => sysOf(x) === sysOf(y) ? 0 : jumpDays(x, y) });
@@ -3766,7 +3770,7 @@ Object.assign(ICON, PROD.icons); SOLVE.addSource(() => PROD.source());
 ICON.pot = GALLEY.icon; SOLVE.addSource(() => GALLEY.source());
 Object.assign(EVENTS, NEEDS.events);
 SOLVE.addSource(() => ARC.source());
-YARD = window.RimYard({ fleet: () => FLEET, mates: () => MATES, cook: () => GALLEY ? GALLEY.chef() : '', hired, hiredName, sexOf, danger: () => DANGER, get S() { return S; }, inv: () => INV, CREW, PLACES, WORLDS, SEC, GRADE, card, outcome, alert, travel, news, msg, note, money, mood, fuel, part, good, hours, day, hh, cap, chance, check, roll, sk, snd, sec, row, A, markNew, moodWord, learn, knows, cargoT, sysOf, worldOf, hopH, jumpDays, inBelt, refresh,
+YARD = window.RimYard({ hush: fn => HUSH.by(fn), fleet: () => FLEET, mates: () => MATES, cook: () => GALLEY ? GALLEY.chef() : '', hired, hiredName, sexOf, danger: () => DANGER, get S() { return S; }, inv: () => INV, CREW, PLACES, WORLDS, SEC, GRADE, card, outcome, alert, travel, news, msg, note, money, mood, fuel, part, good, hours, day, hh, cap, chance, check, roll, sk, snd, sec, row, A, markNew, moodWord, learn, knows, cargoT, sysOf, worldOf, hopH, jumpDays, inBelt, refresh,
   towns: townsHere, dark: id => !!(SEC.places[id] && GK(id).dark), biome: id => { const p = SEC.places[id]; return p ? CW.is(id) && p.biome || SEC.worlds[p.world].biome : ''; }, corePost: id => !!(SEC.places[id] && GK(id).core), yard: id => SEC.places[id] ? !!GK(id).crate : ['ferrow', 'orrin', 'ringhold', 'glasslight', 'haddon', 'ashby'].includes(id),
   firstOf: y => Object.keys(WORLDS).find(w => sysOf(w) === y), feed: (d, w) => NEEDS.feed(d, w), stock: (k, t) => GALLEY.stock(k, t), life: () => LIFE, board: () => BOARD, clear: () => { ledger = []; }, idle: () => !cardOpen && !mapLevel && !bigLog && !asideHere().length && $('#intro').style.display === 'none' });
 Object.assign(ICON, YARD.icons); SOLVE.addSource(() => YARD.source()); EVENTS.yard = () => YARD.moment();
@@ -3789,7 +3793,7 @@ EVENTS.windfall = () => WINF.event(); for (const id in WINF.FIRST) DEEP_IN[id] =
 EVENTS.weave = () => WEAVE.event(); CONTACTS.WORDS.extra.push(id => WEAVE.chat(id)); CONTACTS.LINKS.push(...WEAVE.LINKS); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => WEAVE.brief(id));
 BEYOND = window.RimBeyond(Object.assign(SECTOR, { knows, held, heldSet, blood: () => typeof BLOOD !== 'undefined' ? BLOOD : null })); // the lost towns and the settlers
 SPHERE = window.RimSphere(SECTOR); EVENTS.sphere = () => SPHERE.event(); CONTACTS.WORDS.extra.push(id => SPHERE.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => SPHERE.brief(id));
-FALL = window.RimFall(Object.assign(SECTOR, { alert, roll, sphere: () => SPHERE, weave: () => WEAVE })); EVENTS.fall = () => FALL.event(); CONTACTS.WORDS.extra.push(id => FALL.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => FALL.brief(id));
+FALL = window.RimFall(Object.assign(SECTOR, { loud: g => HUSH.loud(g), alert, roll, sphere: () => SPHERE, weave: () => WEAVE })); EVENTS.fall = () => FALL.event(); CONTACTS.WORDS.extra.push(id => FALL.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => FALL.brief(id));
 RETURN = window.RimReturn(Object.assign(SECTOR, { fall: () => FALL, trust: () => TRUST, fleet: () => FLEET, lab: () => typeof LAB !== 'undefined' ? LAB : null })); EVENTS.back = () => RETURN.event(); CONTACTS.WORDS.extra.push(id => RETURN.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => RETURN.brief(id));
 EVENTS.beyond = () => BEYOND.event(); CONTACTS.WORDS.extra.push(id => BEYOND.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => BEYOND.brief(id));
 BLOOD = window.RimBlood({ back: () => RETURN ? RETURN.back() : '', beyond: () => BEYOND, danger: () => DANGER, life: () => LIFE, mates: () => MATES, arc: () => ARC, inv: () => INV, get S() { return S; }, CREW, PLACES, A, card, outcome, mood, money, fuel, note, travel, msg, hours, markNew, good, roll, chance, check, sk, snd, hub, refresh, name: crewName, gName, sexOf, held, heldRisk, reach, belt: inBelt, residents: () => NEEDS.residents(), healers: id => !!(SEC.places[id] && GK(id).heal),
@@ -3802,6 +3806,7 @@ VOYAGE = window.RimVoyage(Object.assign(SECTOR, { snd, PARTS, danger: () => DANG
 EVENTS.way = EVENTS.aboard = id => VOYAGE.play(id);
 for (const k in VOYAGE.OLD) { const run = EVENTS[k]; EVENTS[k] = x => { if (!(S.dark && VOYAGE.OLD[k].radio)) VOYAGE.saw(k); return run(x); }; } // the older scenes are in the same deck
 JUMP = window.RimJump(Object.assign(SECTOR, { CREW, roll, has, snd, sexOf, knows, galley: () => GALLEY, danger: () => DANGER, off: id => !!YARD && YARD.off(id), racing: () => !!WINF && WINF.racing(), healers: id => !!(SEC.places[id] && GK(id).heal) })); // people who leave, and come back
+HUSH = window.RimHush({ get S() { return S; }, card, outcome, mood, part, travel, PARTS, name: crewName, pick: l => l[Math.floor(Math.random() * l.length)], clean: fn => { ledger = []; within(null, fn); } }); EVENTS.meal = () => HUSH.feedCard();
 DANGER = window.RimDanger({ blood: () => BLOOD, acting: id => acting[id], get S() { return S; }, CREW, PLACES, WORLDS, PARTS, card, outcome, mood, money, fuel, part, note, travel, alert, msg, hours, markNew, good, roll, chance, check, sk, snd, day, hub, refresh, partCard, name: crewName, goods: k => STORES_NAME(k), lots: () => HOLDS.lots(), drop: dropGoods,
   life: () => LIFE, mates: () => MATES, arc: () => ARC, sells: id => NEEDS.sells(id), foam: then => INV.fireOpts(then), airLoss: () => INV.airLoss(), airGain: () => INV.airGain(), breach: breachCard, profile: id => crewCard(id), portrait: id => PORTRAIT.has(id) ? `<img class="fig" src="${facePath(id)}" alt="">` : '', belt: inBelt,
   keep: n => SAVES.keep('safe', n), saves: () => SAVES.list().filter(e => e.kind !== 'bad'), load: id => SAVES.load(id), loadCard: () => SAVES.loadCard(), clear: () => { ledger = []; }, idle: () => !cardOpen && !mapLevel && !bigLog && !asideHere().length && $('#intro').style.display === 'none' });
@@ -3814,6 +3819,6 @@ FLEET = window.RimFleet({ get S() { return S; }, PLACES, WORLDS, SEC, CREW, card
   redraw: () => { if (app && onPlanet()) dressScene(S.place); } });
 if (CONTACTS.TALK) CONTACTS.TALK.extra.push(() => FLEET.brief());
 
-window.__rw = { get QUARTERS() { return QUARTERS; }, get HOLDVIEW() { return HOLDVIEW; }, get LAB() { return LAB; }, FLEET, VOYAGE, get TRUST() { return TRUST; }, SPHERE, FALL, RETURN, JUMP, BLOOD, BEYOND, WEAVE, DANGER, CAPT, get TRADE() { return TRADE; }, get MARKET() { return MARKET; }, courseState, SELV, WINF, SOLAR, PODS, MATES, YARD, SAVES, fitSave, enter, PROD, STORES, GROUND, WORLDS, HOLDS, RANGE, BOARD, BR, GALLEY, ARC, beltLab, endRun, SOLVE, card, LIFE, CONTACTS, NEEDS, BT, ghall, INV, flightTick, evPatrol, ambush, search, liftOff, crewBeat, held, reach, gate, enterBelt, evHeld, heldTown, chart, mapSelect: id => { mapSel = id; renderMap(); }, mapGo, arriveNow: () => scene('pad', arrive), get L() { return L; }, get S() { return S; }, openMap, setCourse: w => { setCourse(w); burnNow(); }, course: setCourse, coreDate, descend, leaveCard, fns: { kesh, iceField, hesper, vaskDeal, cardGame, teo, orchard, marn, raid, villas, yards, dish, eastWood }, burn: startBurn, refresh, newRun, evFire, evStrand, EVENTS, DEEP_IN, ghall, learn, GEN, ECO, fast(ms) { HOUR_MS = ms; }, snd };
+window.__rw = { arrive: () => arrive(), PL: PLACES, get HUSH() { return HUSH; }, msg: (...x) => msg(...x), outcome: o => outcome(o), get QUARTERS() { return QUARTERS; }, get HOLDVIEW() { return HOLDVIEW; }, get LAB() { return LAB; }, FLEET, VOYAGE, get TRUST() { return TRUST; }, SPHERE, FALL, RETURN, JUMP, BLOOD, BEYOND, WEAVE, DANGER, CAPT, get TRADE() { return TRADE; }, get MARKET() { return MARKET; }, courseState, SELV, WINF, SOLAR, PODS, MATES, YARD, SAVES, fitSave, enter, PROD, STORES, GROUND, WORLDS, HOLDS, RANGE, BOARD, BR, GALLEY, ARC, beltLab, endRun, SOLVE, card, LIFE, CONTACTS, NEEDS, BT, ghall, INV, flightTick, evPatrol, ambush, search, liftOff, crewBeat, held, reach, gate, enterBelt, evHeld, heldTown, chart, mapSelect: id => { mapSel = id; renderMap(); }, mapGo, arriveNow: () => scene('pad', arrive), get L() { return L; }, get S() { return S; }, openMap, setCourse: w => { setCourse(w); burnNow(); }, course: setCourse, coreDate, descend, leaveCard, fns: { kesh, iceField, hesper, vaskDeal, cardGame, teo, orchard, marn, raid, villas, yards, dish, eastWood }, burn: startBurn, refresh, newRun, evFire, evStrand, EVENTS, DEEP_IN, ghall, learn, GEN, ECO, fast(ms) { HOUR_MS = ms; }, snd };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

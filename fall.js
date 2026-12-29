@@ -236,7 +236,7 @@
       ['own', () => st().core && !!S().flight && day() > 2 && 'SJTI'.split('').some(i => on(i) && !f()['own_' + i]) && (!f().ownT || wait('ownT', 3.5)), then => { const i = 'SJTI'.split('').find(x => on(x) && !f()['own_' + x]); f()['own_' + i] = 1; f().ownT = S().t; a.mood(i, 8); OWN[i](then); }],
       ['coins', () => st().core && kind() !== 'small' && day() > 5 && !f().coins, coins] ];
     const due = () => S() && S().phase !== 'ended' && S().fall && !(S().belt || {}).in && TALK.find(x => x[1]());
-    function moment() { const x = due(); if (!x) return false; x[2](() => {}); return true; }
+    function moment() { const x = due(); if (!x) return false; (['quiet', 'log', 'sky', 'core'].includes(x[0]) && a.loud || (g => g()))(() => x[2](() => {})); return true; }
     function event() { moment(); }
     const INVITE = [ // days after the fall, the mark it leaves, who writes, the message, the job
       [3, 'tableT', () => alive('marn') ? 'Widow Marn' : 'Greyhaven', 'There isn\'t anybody in charge of anything. So we\'re having a meeting, in the old fish market in Greyhaven, on Brannock. Everybody can come. <em>Bring a chair.</em>', ['fa-table', 'Go to the meeting about who runs things now', 'Greyhaven, on Brannock', 'In the old fish market']],

@@ -7,7 +7,7 @@
 //   State is S.arc.after { t, had, keep, papers, called, signs }. Everything else stays in S.arc, so arc.js reads it as before.
 //   Cards here carry her: 1, so that crew.js doesn't put somebody else's name where hers belongs.
 window.RimArcAfter = kit => {
-  const { api, val, st, get, got, mark, gap, once, seen, since, father, fatherEnd, week, man, MEN, NAME, NEAR, labTown, enough, conceive, drop, own, first, gn, live, feedWith, LEAF, STONE, STILL, HOLD, LIVING, DOUBT, DK, leftD, TERM, night, needs, ready, enoughHand, handUse, makeTask, HJ, warnDue } = kit;
+  const { api, val, st, get, got, mark, gap, once, seen, since, father, fatherEnd, week, man, MEN, NAME, NEAR, labTown, enough, conceive, drop, own, first, gn, live, feedWith, METAL, LEAF, STONE, STILL, HOLD, LIVING, DOUBT, DK, leftD, TERM, night, needs, ready, enoughHand, handUse, makeTask, HJ, warnDue } = kit;
   const { mood, money, part, note, alert, markNew, travel, msg, news, chance, check, sk, good, hours, day, learn, knows, has, hub, CREW, PLACES, WORLDS } = api;
   const S = () => api.S, L = () => api.life(), D = 24, cl = (v, a, b) => Math.max(a, Math.min(b, v)), pick = a => a[Math.floor(Math.random() * a.length)], T = () => S().t;
   const card = o => api.card(val({ ...o, her: 1 })), outcome = o => api.outcome(val({ ...o, her: 1 }));
@@ -262,7 +262,7 @@ window.RimArcAfter = kit => {
     if (a.coat && !seen('ringMsg') && t > a.coat + 3 * D) { once('ringMsg'); if (!seen('ring')) { S().jobs.push({ id: 'ring', short: 'See the crater at Copper Landing', place: 'g10p4t2', by: 'Rim news relay', pay: null, status: 'The whole town disappeared in one night. Just before that, a cow there got pregnant with no bull. It might be the same thing that is growing in the shell' }); markNew('JOBS'); news('Surveyors have measured the bowl at Copper Landing, on Ashlar. It\'s a perfect circle, nine miles wide. Just before it appeared, a rancher there had written to three vets about a cow that was pregnant with no bull'); } }
     if (a.coat && !got('blood') && !seen('bloodMsg') && t > a.coat + D) { once('bloodMsg'); msg('Your own log', 'We still don\'t know what is in the shell that Ines left. Somebody should look at it under a better microscope than ours. <em>Any healers\' town would have one, or a survey camp, or Nell\'s clinic at Ferrow.</em>'); }
     if (a.known && !a.changed && !a.born) {
-      if (!a.fed) a.fed = t; if (t - a.fed > 6 * D) { a.fed = t; const g = feedWith(); if (g && g !== 'crate') { if (g === 'quick') S().cargo.quick = +(S().cargo.quick - .5).toFixed(1); else drop(g); msg('Your own log', `Ten cubic meters are missing. The ${g === 'quick' ? 'quickiron' : gn(g)} is gone, and so is the strap that held it. <em>The child got hungry and ate it. If somebody feeds it, it might leave the cargo alone.</em>`); } else { part(pick(['reactor', 'coolant', 'injector', 'clamps', 'nav'].filter(x => S().parts[x] !== undefined)), -14); msg('Your own log', 'Something has taken a bite out of the engine room. <em>If somebody feeds the child, it might stop.</em>'); } }
+      api.hungry({ a, METAL, own, drop, gn, once, nurse: () => me() ? 'You' : N(), who: () => P('Cargo hold') }); // hush.js: asks once, and then goes on as the captain said
     }
     if (a.born && Math.floor(t / D) !== a.pd) { a.pd = Math.floor(t / D); if (a.pd % 3 === 0) for (const i of here()) S().crew[i].c = cl(S().crew[i].c + 2, 0, 100); }
   }

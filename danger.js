@@ -280,7 +280,7 @@
       if (!S() || !S().life || quiet()) return; const s = S(), d = st();
       if (d3()) { if (!ring) { ring = 1; setTimeout(() => { ring = 0; if (d3() && a.idle()) lostCard(); }, 300); } return; } // the list of saves was closed again
       if (d.power && !broken('reactor')) { d.power = null; s.stranded = false; } heal();
-      for (const k in s.parts) { if (s.parts[k] > 25) delete d.warned[k]; else if (!d.warned[k]) { d.warned[k] = 1; a.msg(able('T') ? a.name('T') : 'Watcher', `${broken(k) ? `The ${low(a.PARTS[k].name)} is broken.` : `The ${low(a.PARTS[k].name)} is nearly worn out.`} ${FAILS[k]}${broken(k) ? '' : ' if it breaks'}. <em>A spare would fix it, or any yard.</em>`); } }
+      for (const k in s.parts) { if (s.parts[k] > 25) delete d.warned[k]; else if (!d.warned[k]) { d.warned[k] = 1; a.msg(able('T') ? a.name('T') : 'Watcher', `${broken(k) ? `The ${low(a.PARTS[k].name)} is broken.` : `The ${low(a.PARTS[k].name)} is nearly worn out.`} ${FAILS[k]}${broken(k) ? '' : ' if it breaks'}. <em>A spare would fix it, or any yard.</em>`, { warn: 1 }); } }
       if (d.mail) for (const m of [...d.mail]) if (s.t >= m.t) { d.mail = d.mail.filter(x => x !== m); for (const [f, x] of MAIL[m.k] || []) a.msg(f, x); }
       if ((s.fire || d.power) && a.idle() && !ring) { ring = 1; setTimeout(() => { ring = 0; if (!a.idle()) return; if (S().fire) fire(); else if (st().power) power(); }, 600); } // its card was lost: bring it back
       if (asking() && a.idle() && !s.fire && !s.stranded && !ring) { ring = 1; setTimeout(() => { ring = 0; const k = asking(); if (k && a.idle() && !S().fire && !S().stranded) { dying(k); a.refresh(); } }, 500); }

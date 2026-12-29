@@ -179,7 +179,7 @@ window.RimFleet = a => {
       const w = own()[k].work; if (!w) continue; let n = 0;
       while (S().t >= w.next && n++ < 20 && !w.stop) {
         w.next += 7 * D; w.weeks = (w.weeks || 0) + 1; const r = ROUTES[w.r], c = CAPTS[w.c];
-        if (Math.random() * 100 < r.bad) { w.stop = 1; f.ev.push({ k, e: pickEv(k, w) }); a.msg(c.n, `Captain, something's happened with ${SHIPS[k].the}. I need you to decide. Call me when you can.`); break; }
+        if (Math.random() * 100 < r.bad) { w.stop = 1; f.ev.push({ k, e: pickEv(k, w) }); a.msg(c.n, `Captain, something's happened with ${SHIPS[k].the}. I need you to decide. Call me when you can.`, { warn: 1 }); break; }
         const m = r10(pay(k, w.c, w.r) * (.85 + Math.random() * .3)); S().credits += m; w.sum = (w.sum || 0) + m; a.travel(`${SHIPS[k].n} earned us ${cr(m)} cr this week`); if (w.weeks === 1 || w.weeks % 4 === 0) a.msg(c.n, `${cap(SHIPS[k].the)} is doing well. I've sent you ${cr(m)} cr for this week.${w.weeks > 1 ? ` That's ${cr(w.sum)} so far.` : ''}`);
       }
     }

@@ -123,7 +123,7 @@ root.RimGalley = function (a) {
     // no greens and no fruit, day after day
     const fresh = kinds().some(x => x === 'green' || x === 'fruit'), was = g.dull; g.dull = fresh ? 0 : g.dull + k;
     if (was < 6 && g.dull >= 6 && g.dull < 12) a.msg(on('I') ? 'Ines' : 'Galley', 'We haven\'t had fruit or greens for a week. <em>If this goes on, people will get scurvy.</em> Please buy some at the next stop.');
-    if (was < 12 && g.dull >= 12) { a.msg(on('I') ? 'Ines' : 'Galley', 'The crew have scurvy. <em>Everyone is weaker, and all skills are a grade worse.</em> We need fruit or greens as soon as possible.'); a.travel('Scurvy aboard. Nobody had eaten anything green for twelve days'); }
+    if (was < 12 && g.dull >= 12) { a.msg(on('I') ? 'Ines' : 'Galley', 'The crew have scurvy. <em>Everyone is weaker, and all skills are a grade worse.</em> We need fruit or greens as soon as possible.', { warn: 1 }); a.travel('Scurvy aboard. Nobody had eaten anything green for twelve days'); }
     if (was >= 12 && fresh) a.alert('Fresh food · the scurvy is lifting');
     const w0 = g.great >= 2; g.great = m === 'A' ? g.great + k : 0; if (!w0 && g.great >= 2) a.alert('The crew are eating very well · everyone works better');
     if (up && !N().starving() && !N().st().half) for (const i of CREWS) if (on(i)) { const v = G.crew[i].c; G.crew[i].c = up > 0 ? Math.max(v, Math.min(m === 'A' ? 88 : 74, v + up)) : Math.min(v, Math.max(25, v + up)); } // food alone makes nobody love the ship, or leave it

@@ -372,7 +372,7 @@ window.RimArc = api => {
   /* ------------------------------------------------------------ the clock */
   const cond = () => { // the next scene in orbit, in order of weight
     const a = st(), life = L().st(); if (after()) return AF.cond(); if (!aboard('I') || a.lost || (S().belt && S().belt.in)) return null;
-    if (a.changed && !a.born) return S().t >= a.birth ? birth : null;
+    if (a.changed && !a.born) return S().t >= a.birth ? then => api.loud(() => birth(then)) : null;
     if (a.born) return null;
     if (a.known) {
       if (S().t >= a.due) return lastNight;
@@ -420,7 +420,7 @@ window.RimArc = api => {
     if (a.coat && !seen('ringMsg') && t > a.coat + 5 * D) { once('ringMsg'); if (!seen('ring')) { S().jobs.push({ id: 'ring', short: 'See the crater at Copper Landing', place: 'g10p4t2', by: 'Rim news relay', pay: null, status: 'The whole town disappeared in one night. Just before that, a cow there got pregnant with no bull. Ines read about it twice, and she would like to know what happened' }); markNew('JOBS'); news('Surveyors have measured the bowl at Copper Landing, on Ashlar. It\'s a perfect circle, nine miles wide. Just before it appeared, a rancher there had written to three vets about a cow that was pregnant with no bull'); } }
     if (a.coat && !got('blood') && !seen('bloodMsg') && t > a.coat + 2 * D) { once('bloodMsg'); msg('Ines', 'I\'d like to test the baby\'s blood, and I need a better microscope than ours. <em>Any healers\' town would have one, or a survey camp, or Nell\'s clinic at Ferrow. I want to know that the baby is all right.</em>'); }
     if (a.known && !a.changed) { // it gets hungry
-      if (!a.fed) a.fed = t; if (t - a.fed > 6 * D) { a.fed = t; const g = feedWith(); if (g && g !== 'crate') { if (g === 'quick') S().cargo.quick = +(S().cargo.quick - .5).toFixed(1); else drop(g); msg('Tobiah', `We're missing ten cubic meters. The ${g === 'quick' ? 'quickiron' : gn(g)} is gone, and so is the strap that held it. <em>The baby got hungry in the night and ate it. If Ines feeds it herself, it might leave our cargo alone.</em>`); } else { const k = pick(['reactor', 'coolant', 'injector', 'clamps', 'nav'].filter(x => S().parts[x] !== undefined)); part(k, -14); msg('Tobiah', 'Something has taken a bite out of the engine room. I think it\'s the baby. <em>If Ines fed it, it might stop.</em>'); } } 
+      api.hungry({ a, METAL, own, drop, gn, once, nurse: () => 'Ines', who: () => ({ who: ['I'], name: 'Ines' }) }); // hush.js: asks once, and then goes on as the captain said
     }
     if (a.born && Math.floor(t / D) !== a.pd) { a.pd = Math.floor(t / D); if (a.pd % 3 === 0) for (const i of ['S', 'I', 'J', 'T']) if (aboard(i)) S().crew[i].c = cl(S().crew[i].c + 2, 0, 100); }
   }
@@ -484,7 +484,7 @@ window.RimArc = api => {
   // Once she is born she can help with anybody's trouble, when she is rested. See solve.js.
   const source = () => S() && S().arc && S().arc.born && (aboard('I') || after()) && since(S().arc.power || -99) >= 4 ? [{ id: 'arc:child', n: NAME(), sub: 'Rested, and curious', who: after() ? AF.keeper() : 'I', props: { grow: 3, purify: 3, water: 2, fix: 3, seal: 2, heal: 2, food: 2, bane: 2, gift: 1 }, take: () => { st().power = S().t; } }] : [];
 
-  const AF = window.RimArcAfter({ api, val, st, get, got, mark, gap, once, seen, since, father, fatherEnd, week, man, MEN, NAME, NEAR, labTown, enough, conceive, drop, own, first, gn, live, feedWith, LEAF, STONE, STILL, HOLD, LIVING, DOUBT, DK, leftD, TERM, VOICE, N, ask2, night, needs, ready, enoughHand, handUse, makeTask, handOpt, HJ, warnDue });
+  const AF = window.RimArcAfter({ api, val, st, get, got, mark, gap, once, seen, since, father, fatherEnd, week, man, MEN, NAME, NEAR, labTown, enough, conceive, drop, own, first, gn, live, feedWith, METAL, LEAF, STONE, STILL, HOLD, LIVING, DOUBT, DK, leftD, TERM, VOICE, N, ask2, night, needs, ready, enoughHand, handUse, makeTask, handOpt, HJ, warnDue });
   return { again, undo, after: () => !!(S() && S().arc) && after(), died: () => { st(); AF.f(); const j = S().jobs.find(x => x.id === 'coat' && !x.done); if (j) j.status = 'An old man left his coat there for Ines. He said he was her father. Fetch it, and ask when he was there. It might explain what happened to her'; }, last: AF.last, keeper: AF.keeper, source, st, moment, leaving, plan, events, daily, pins, opts, labOpt, row, detail, line, epilogue, tags, brief, carrying: () => carrying(), healer: () => !!(S() && S().arc && S().arc.seen.healer && !S().arc.lost), born: () => !!(S() && S().arc && S().arc.born), ended: () => S().arc && S().arc.lost ? 'mouth' : '',
     test: { AF, SIGN, PIECE, DOUBT, VOICE, MEN, said, write, names, confess, truth, stop, argue, change, ask, hand, coat, bloods, ring, archive, lastNight, mouth, birth, mend, feed, sing, evening, conceive, get, callCoat, cond, sign, planOp, syncHand, ready, warn } };
 };
