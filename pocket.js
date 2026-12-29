@@ -7,7 +7,7 @@
   const CROP = { bridge: [392, 200, 908, 545], scene: [0, 0, W, H], map: [0, 0, W, H], planet: [110, 230, 780, 640] };
   // where each piece goes when the deck is out
   const PLAN = { '#pkTop': ['#menuBtn', '#sndBtn'], '#pkStat': ['#banner', '#comLamp'], '#pkRun': ['#goTown', '#feedBar', '#needs', '#helm'], '#pkSide': ['#side'], '#pkCrew': ['#log'],
-    '#pkShip': ['#coreBox', '#yardBar', '#hold', '#lights', '#life', '#warnLamp', '#resSw', '#rigs'], '#pkPlate': ['#sPlate'], '#pkGo': ['#sTools'], '#pkTown': ['#places', '#party'], '#pkCrumb': ['#crumbs', '#mapClose'], '#pkMap': ['#mapPanel'], '#deck': ['#cards', '#later'], 'body': ['#intro', '#jobHolo', '#holdHolo'] };
+    '#pkShip': ['#coreBox', '#yardBar', '#hold', '#lights', '#life', '#warnLamp', '#resSw', '#rigs'], '#pkPlate': ['#sPlate'], '#pkGo': ['#sTools'], '#pkTown': ['#places', '#party'], '#pkCrumb': ['#crumbs', '#mapClose'], '#pkMap': ['#mapPanel'], '#deck': ['#cards', '#later'], 'body': ['#intro', '#jobHolo', '#holdHolo', '#feedHolo'] };
   const NAV = [['JOBS', 'Jobs'], ['TASKS', 'Tasks'], ['CONTACTS', 'Contacts'], ['CREW', 'Crew'], ['SHIP', 'Ship']];
   let on = false, s = 1, v = 'bridge', level = null, tab = 'JOBS', was = 'JOBS', detail = '', deck = null, picked = null; const marks = new Map();
   const whole = () => Math.min(innerWidth / W, innerHeight / H);

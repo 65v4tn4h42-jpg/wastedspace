@@ -833,7 +833,7 @@ function setView(v) {
   if (v === 'bridge' && S && inTown()) v = 'scene'; // while you are in a town, the town is home: closing a map comes back to it, not to the bridge
   if (app) { L.bridge.visible = v === 'bridge'; L.scene.visible = v === 'scene'; L.map.visible = v === 'map'; }
   $('#bgimg').style.visibility = v === 'bridge' ? 'visible' : 'hidden';
-  for (const id of ['#banner', '#helm', '#log', '#side', '#lights', '#comLamp', '#warnLamp', '#resSw', '#coreBox', '#life', '#rigs', '#needs', '#feedBar', '#goTown', '#hold', '#hots', '#cues', '#jobHolo', '#holdHolo']) { const e = $(id); if (e) e.style.display = v === 'bridge' ? '' : 'none'; }
+  for (const id of ['#banner', '#helm', '#log', '#side', '#lights', '#comLamp', '#warnLamp', '#resSw', '#coreBox', '#life', '#rigs', '#needs', '#feedBar', '#goTown', '#hold', '#hots', '#cues', '#jobHolo', '#holdHolo', '#feedHolo']) { const e = $(id); if (e) e.style.display = v === 'bridge' ? '' : 'none'; }
   $('#scene').classList.toggle('on', v === 'scene');
   $('#map').classList.toggle('on', v === 'map');
   $('#menuBtn').style.display = $('#sndBtn').style.display = v === 'map' ? 'none' : '';
@@ -847,7 +847,7 @@ function fadeTo(fn) {
 /* -------------------------------------------------------------- log */
 // The green terminal. NOW is a one-screen overview; every underlined word opens a detail page.
 const TABS = ['SHIP', 'JOBS', 'TASKS', 'CONTACTS']; // the enlarged log. On the bridge the right screen is the crew and the ships in range, with no tabs
-const SIDE_TABS = ['JOBS', 'TASKS', 'FEED', 'CONTACTS']; // what the left comm screen can show. FEED has no tab: the line of news on the top screen opens it. CONTACTS opens from the foot of the right screen
+const SIDE_TABS = ['JOBS', 'TASKS', 'CONTACTS']; // what the left comm screen can show. CONTACTS opens from the foot of the right screen
 const ICO = {
   truth: '<svg viewBox="0 0 16 16"><path d="M8 1.5l6.5 6.5L8 14.5 1.5 8z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2.2" fill="currentColor"/></svg>',
   dest: '<svg viewBox="0 0 16 16"><path d="M2 8h9M8 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
@@ -1024,13 +1024,14 @@ function renderLog() {
 let lastSide = 'JOBS';
 function onLogClick(e) {
   const sd = e.target.closest('[data-side]');
-  if (sd) { const k = sd.dataset.side; if (S.side === 'FEED' && k !== 'FEED') S.msgs.forEach(m => m.read = true); const tab = k !== 'CONTACTS'; if (tab) lastSide = k; S.side = !tab && S.side === k && !S.detail ? lastSide : k; // a second tap on Contacts puts back what was there
+  if (sd) { const k = sd.dataset.side; const tab = k !== 'CONTACTS'; if (tab) lastSide = k; S.side = !tab && S.side === k && !S.detail ? lastSide : k; // a second tap on Contacts puts back what was there
     S.detail = null; renderLog(); save(); return; }
   const t = e.target.closest('[data-tab]');
   if (t) { S.tab = t.dataset.tab; S.detail = null; S.newTabs = S.newTabs.filter(x => x !== S.tab); renderLog(); save(); return; }
   if (e.target.closest('[data-big]')) return toggleBig();
   const a = e.target.closest('[data-go]'); if (!a) return;
   const [type, id] = a.dataset.go.split(':');
+  if (type === 'feedx') { snd.click(); closeFeed(); renderLog(); save(); return; }
   if (type === 'back' || type === 'comms') S.detail = null;
   else if (type === 'msg') { S.detail = { type, id: +id }; const m = S.msgs[+id]; if (m) m.read = true; }
   else if (type === 'tab') { S.tab = id; S.detail = null; }
@@ -1098,20 +1099,29 @@ function renderJobHolo() {
   if (el.dataset.h === h) return; const at = k === holoWas && h ? [el.scrollTop, el.querySelector('.gjx').scrollTop] : [0, 0]; el.dataset.h = h; el.innerHTML = h ? h + '<i class="hbeam"></i>' : ''; el.classList.toggle('on', !!h);
   if (h) { el.scrollTop = at[0]; el.querySelector('.gjx').scrollTop = at[1]; } if (h && !holoWas) { el.classList.remove('rise'); void el.offsetWidth; el.classList.add('rise'); } holoWas = k; // from one job to the next it only changes
 }
-// The feed has no tab. The strip of news above the console opens it, and says how many messages came in since it was last open. A second tap puts back what was there.
-function openFeed() { const open = S.side === 'FEED' && !S.detail; if (open) S.msgs.forEach(m => m.read = true); S.side = open ? lastSide : 'FEED'; S.detail = null; snd.click(); renderLog(); save(); }
-function feedNew() { if (S.side === 'FEED' && !S.detail || S.feedN === undefined || S.feedN > S.msgs.length) S.feedN = S.msgs.length; const n = S.msgs.length - S.feedN; return n > 99 ? '99+' : n || ''; }
+// John, 2026-12-29: the feed is a hologram over the windshield. The strip of news across the sill opens it, and a second tap closes it.
+// A message opens in the same hologram. Anything else that opens (a job, a hold, a page) takes its place.
+let feedOn = false, feedWas = '';
+const inFeed = () => feedOn && !bigLog && !inTown() && (!S.detail || S.detail.type === 'msg');
+function openFeed() { snd.click(); if (inFeed()) closeFeed(); else { feedOn = true; S.detail = null; } renderLog(); save(); }
+function closeFeed() { if (!feedOn) return; feedOn = false; S.msgs.forEach(m => m.read = true); if (S.detail && S.detail.type === 'msg') S.detail = null; } // what came in stays marked until then
+function renderFeedHolo() {
+  if (feedOn && !inFeed()) closeFeed(); const el = $('#feedHolo'), one = feedOn && S.detail, k = feedOn ? one ? 'm' + S.detail.id : 'list' : '';
+  const h = !feedOn ? '' : money$(`<button class="jx" data-go="feedx:" aria-label="Close the feed">×</button>` + (one ? `<button class="fback" data-go="back:">◂ Back</button><div class="fhb one">${logDetail(S.detail).replace(/^<p class="back">.*?<\/p>/, '')}</div>` : `<div class="fhb">${BOARD.feed()}</div>`));
+  if (el.dataset.h === h) return; const b = el.querySelector('.fhb'); if (b && feedWas === 'list') el.dataset.at = b.scrollTop; el.dataset.h = h; el.innerHTML = h ? h + '<i class="hbeam"></i>' : ''; el.classList.toggle('on', !!h);
+  if (k === 'list' && feedWas) el.querySelector('.fhb').scrollTop = +el.dataset.at || 0; if (h && !feedWas) { el.classList.remove('rise'); void el.offsetWidth; el.classList.add('rise'); } feedWas = k;
+}
 function renderSide() {
   const el = $('#side'); if (!el) return;
   if (S.detail && S.detail.type === 'job') { if (!BOARD.find(S.detail.id)) S.detail = null; else S.side = BOARD.tabOf(S.detail.id); }
-  const inHold = HOLDVIEW.open(), page = S.detail && S.detail.type !== 'job' && !inHold ? S.detail : null, // an open hold hangs over the windshield too
+  const inHold = HOLDVIEW.open(), page = S.detail && S.detail.type !== 'job' && !inHold && !inFeed() ? S.detail : null, // an open hold hangs over the windshield too
     key = page ? page.type + ':' + page.id : S.side, old = el.querySelector('.body'), top = old && el.dataset.k === key ? old.scrollTop : 0; el.dataset.k = key;
   const tabs = `<div class="tabs side2">${['JOBS', 'TASKS'].map(t => `<button data-side="${t}" class="${S.side === t && !page ? 'on' : ''}">${t} ${t === 'JOBS' ? BOARD.count() : BOARD.tasks()}</button>`).join('')}</div>`;
   let body;
   if (page) body = `<p class="back">${A('back:', '◂ Back')}</p>` + sideVisual(page) + logDetail(page).replace(/^<p class="back">.*?<\/p>/, '');
   else if (S.side === 'CONTACTS') body = CONTACTS.list();
-  else body = S.side === 'FEED' ? BOARD.feed() : BOARD.list(0, S.side);
-  el.innerHTML = money$(tabs + `<div class="body">${body}</div>`); el.querySelector('.body').scrollTop = top; renderJobHolo(); HOLDVIEW.render(); RimPocket.side(inHold ? null : S.detail, S.side, CONTACTS.waiting());
+  else body = BOARD.list(0, S.side);
+  el.innerHTML = money$(tabs + `<div class="body">${body}</div>`); el.querySelector('.body').scrollTop = top; renderFeedHolo(); renderJobHolo(); HOLDVIEW.render(); RimPocket.side(inHold ? null : S.detail, S.side, CONTACTS.waiting());
 }
 /* ------------------------------------------------------ console glass */
 // The three panes under the windshield, placed by console.css. Writing stands upright; what follows the
@@ -1140,9 +1150,10 @@ const NEED_ICO = {
 function fuelGauge() {
   const f = Math.round(clamp(S.fuel, 0, TANK)), full = 100 / TANK, need = Math.min(burnLeft(), f), after = f - need; let line = '';
   if (need) line = after <= 3 ? 'Dry on arrival' : `${after} m³ on arrival`;
-  else if (S.phase === 'orbit' || S.phase === 'depart') { const [can, n] = inReach(); line = !n ? '' : can === n ? 'All in reach' : `${can} of ${n} in reach`; }
+  else if (S.phase === 'orbit' || S.phase === 'depart') { const [can, n] = inReach(); line = !n || can === n ? '' : `${can} of ${n} in reach`; } // said only when some are out of reach (John, 2026-12-29)
   const rv = INV.reserve ? INV.reserve() : null, slow = !!(S.inv && S.inv.on && S.inv.on.reserve), rn = slow ? tripPace().res : 0;
   if (rn && !need) line = `${f} m³ on arrival`;
+  if (!line && !(rv && rv.has)) line = `Tank ${TANK} m³`;
   const heat = S.inv && S.inv.heat > 45 ? Math.round(S.inv.heat) : 0;
   return { id: 'fuel', t: 'Fuel', big: f, unit: 'm³', pct: after * full, ghost: need * full, cls: f < 20 || (need && after <= 3) || heat > 75 ? 'r' : f < 35 || heat ? 'a' : '', line: heat ? `Engine heat ${heat}%` : line, extra: rv && rv.has ? { now: Math.round(rv.now), max: rv.max || 30, on: slow, need: Math.min(rv.now, Math.ceil(rn)) } : null };
 }
@@ -1160,7 +1171,7 @@ const townsHere = () => Object.keys(WORLDS).filter(w => sysOf(w) === sysOf(S.wor
 function renderNeeds() {
   const el = $('#needs'); if (!el || !NEEDS) return;
   const sel = S.detail && S.detail.type === 'need' ? S.detail.id : '';
-  el.innerHTML = `<div class="nhead"><span>Core Date: <b>${coreDate(S.t)}</b></span><i>${hh(S.t)}</i></div>` + [...NEEDS.gauges(), fuelGauge()].map(n => { const b = String(n.big); if (n.html) return `<button class="need ${n.cls} ${n.id === sel ? 'sel' : ''}" data-go="need:${n.id}" aria-label="${n.t}: ${n.line}. ${n.say}"><span class="nt">${NEED_ICO[n.id]}${n.t}</span>${n.html}<span class="nl">${n.line}</span></button>`; return `<button class="need ${n.cls} ${n.id === sel ? 'sel' : ''}" data-go="need:${n.id}" aria-label="${n.t}: ${b}${n.unit === '%' ? '%' : ' ' + n.unit}. ${n.line}${n.extra ? `. Reserve tank${n.extra.on ? ', in use' : ''}: ${n.extra.now} of ${n.extra.max} m³` : ''}"><span class="nt">${NEED_ICO[n.id]}${n.t}</span><span class="nb"><b class="${b.length > 6 ? 'l6 l7' : b.length > 5 ? 'l6' : b.length > 4 ? 'l5' : b.length > 3 && n.grade ? 'l4' : ''}">${b}</b><small>${n.unit}</small>${n.grade ? `<em class="ng g-${n.grade}">${n.grade}</em>` : ''}</span><span class="bar2"><i style="width:${n.pct}%"></i>${n.ghost ? `<u style="width:${n.ghost}%"></u>` : ''}</span>${n.extra ? `<span class="bar3 ${n.extra.on ? 'on' : ''}"><i style="width:${100 * (n.extra.now - n.extra.need) / n.extra.max}%"></i>${n.extra.need ? `<u style="width:${100 * n.extra.need / n.extra.max}%"></u>` : ''}</span>` : ''}<span class="nl">${n.line}</span>${n.extra ? `<span class="rsv ${n.extra.on ? 'on' : n.extra.now ? '' : 'mt'}">Reserve ${n.extra.now}/${n.extra.max}<small> m³</small></span>` : ''}</button>`; }).join('');
+  el.innerHTML = `<div class="nhead"><span>Core Date: <b>${coreDate(S.t)}</b></span><i>${hh(S.t)}</i></div>` + [...NEEDS.gauges(), fuelGauge()].map(n => { const b = String(n.big); if (n.html) return `<button class="need ${n.cls} ${n.id === sel ? 'sel' : ''}" data-go="need:${n.id}" aria-label="${n.t}: ${n.line}. ${n.say}"><span class="nt">${NEED_ICO[n.id]}${n.t}</span>${n.html}<span class="nl">${n.line}</span></button>`; return `<button class="need ${n.cls} ${n.line && n.extra ? 'pair' : ''} ${n.id === sel ? 'sel' : ''}" data-go="need:${n.id}" aria-label="${n.t}: ${b}${n.unit === '%' ? '%' : ' ' + n.unit}. ${n.line}${n.extra ? `. Reserve tank${n.extra.on ? ', in use' : ''}: ${n.extra.now} of ${n.extra.max} m³` : ''}"><span class="nt">${NEED_ICO[n.id]}${n.t}</span><span class="nb"><b class="${b.length > 6 ? 'l6 l7' : b.length > 5 ? 'l6' : b.length > 4 ? 'l5' : b.length > 3 && n.grade ? 'l4' : ''}">${b}</b><small>${n.unit}</small>${n.grade ? `<em class="ng g-${n.grade}">${n.grade}</em>` : ''}</span><span class="bar2"><i style="width:${n.pct}%"></i>${n.ghost ? `<u style="width:${n.ghost}%"></u>` : ''}</span>${n.extra ? `<span class="bar3 ${n.extra.on ? 'on' : ''}"><i style="width:${100 * (n.extra.now - n.extra.need) / n.extra.max}%"></i>${n.extra.need ? `<u style="width:${100 * n.extra.need / n.extra.max}%"></u>` : ''}</span>` : ''}<span class="nl">${n.line}</span>${n.extra ? `<span class="rsv ${n.extra.on ? 'on' : n.extra.now ? '' : 'mt'}">Reserve ${n.extra.now}/${n.extra.max}<small> m³</small></span>` : ''}</button>`; }).join('');
 }
 // What each kind of cargo is, and who pays for it. Anything new added to S.cargo still shows, under its own key.
 const CARGO = {
@@ -1217,7 +1228,7 @@ const stowed = j => { const w = HOLDS.view().filter(h => h.in.some(x => x.job ==
 const GX = (u, y) => { const l = 157 - .785 * y; return l + (443 - .448 * y - l) * u; };
 function renderHold() {
   const el = $('#hold'); if (!el) return;
-  const V = HOLDS.view(), all = cargoT(), n = V.length, T = 52, B = 130, sel = S.detail && S.detail.type === 'bay' ? S.detail.id : '', lot = S.detail && S.detail.type === 'cargo' ? S.detail.id : '';
+  const V = HOLDS.view(), all = cargoT(), n = V.length, T = 51, B = 128, sel = S.detail && S.detail.type === 'bay' ? S.detail.id : '', lot = S.detail && S.detail.type === 'cargo' ? S.detail.id : '';
   const pt = (u, y) => `${GX(u, y).toFixed(1)},${y.toFixed(1)}`, box = (a, b, y0, y1) => `${pt(a, y0)} ${pt(b, y0)} ${pt(b, y1)} ${pt(a, y1)}`;
   let svg = '', html = '';
   V.forEach((h, i) => {
@@ -1225,7 +1236,7 @@ function renderHold() {
     for (const x of h.in.flatMap(HOLDVIEW ? HOLDVIEW.parts : x => [x])) { const hh = (B - T - 6) * x.t / full, on = lot && x.k === lot; s += `<polygon points="${box(a + .006, b - .006, y - hh, y)}" fill="${holdCol(x)}" fill-opacity="${lot && !on ? .3 : .9}"/>`; if (x.hot) s += `<polygon points="${box(a + .006, b - .006, y - hh, y)}" fill="url(#hotp)"/>`; y -= hh; if (hh > 3) s += `<polyline points="${pt(a + .006, y)} ${pt(b - .006, y)}" stroke="#04181c" stroke-width="1.500"/>`; }
     svg += `<g class="${h.id === sel ? 'sel' : ''} ${h.hid ? 'hid' : ''}"><polygon class="well" points="${box(a, b, T, B)}"/>${s}${[.25, .5, .75].map(q => `<polyline class="tick" points="${pt(b - .02, B - (B - T) * q)} ${pt(b, B - (B - T) * q)}"/>`).join('')}</g>`;
     const at = (y, t, k = '') => `<span class="${k}" style="left:${(GX(c, y + 8) - 40).toFixed(1)}px;top:${y}px">${t}</span>`;
-    html += `<button class="hb1 ${h.id === sel ? 'sel' : ''} ${h.hid ? 'hid' : ''} ${over ? 'over' : pc >= 100 ? 'full' : ''}" data-go="bay:${h.id}" title="${h.n}" aria-label="${h.n}${h.hid ? ', hidden' : ''}: ${M3(h.used)} of ${M3(h.cap)} cubic meters, ${pc}% full, ${M3(h.free)} left">${at(28, h.s, 'hn')}${at(135, `<b>${whole(h.used)}</b>/${M3(h.cap)}`)}${at(156, pc + '%', 'hp')}${at(177, over ? 'over' : `${Math.max(0, M3(h.cap) - whole(h.used))}${HOLDS.LIST.some(x => x.cap >= 10) ? '' : ' left'}`, 'hl')}<i style="clip-path:polygon(${[[i / n, 26], [(i + 1) / n, 26], [(i + 1) / n, 200], [i / n, 200]].map(([u, y]) => `${GX(u, y).toFixed(0)}px ${y}px`).join(',')})"></i></button>`;
+    html += `<button class="hb1 ${h.id === sel ? 'sel' : ''} ${h.hid ? 'hid' : ''} ${over ? 'over' : pc >= 100 ? 'full' : ''}" data-go="bay:${h.id}" title="${h.n}" aria-label="${h.n}${h.hid ? ', hidden' : ''}: ${M3(h.used)} of ${M3(h.cap)} cubic meters, ${pc}% full, ${M3(h.free)} left">${at(25, h.s, 'hn')}${at(134, `<b>${whole(h.used)}</b>/${M3(h.cap)}`)}${at(155, pc + '%', 'hp')}${at(176, over ? 'over' : `${Math.max(0, M3(h.cap) - whole(h.used))}${HOLDS.LIST.some(x => x.cap >= 10) ? '' : ' left'}`, 'hl')}<i style="clip-path:polygon(${[[i / n, 26], [(i + 1) / n, 26], [(i + 1) / n, 200], [i / n, 200]].map(([u, y]) => `${GX(u, y).toFixed(0)}px ${y}px`).join(',')})"></i></button>`;
   });
   el.innerHTML = `<button class="hcap" data-go="bay:all" title="Everything aboard" style="left:${GX(0, 12) + 4}px;width:${GX(1, 12) - GX(0, 12) - 8}px"><span>${ICO.cargo}Cargo</span><span><b>${M3(all)}</b>/${M3(CAP)} m³</span></button><svg class="bars" viewBox="0 0 454 204" aria-hidden="true"><defs><pattern id="hotp" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="7" fill="#04181c" fill-opacity=".62"/></pattern></defs>${svg}</svg>${html}`;
 }
@@ -1348,8 +1359,8 @@ function renderPlate() {
 // The newest entries of the feed run along the strip, each behind the mark of its kind. The line only starts again when there is something new.
 const brief = x => { const t = String(x).replace(/<[^>]+>/g, ''); return t.length > 120 ? t.slice(0, 110).replace(/\s+\S*$/, '') + '…' : t; }; // tap for the rest
 function renderFeed() {
-  const el = $('#feedBar'); if (!el) return; if (!el.firstChild) { el.innerHTML = '<span class="tkl">Feed<b></b></span><span class="tkr"><span class="run"></span></span>'; el.onclick = openFeed; }
-  const nw = String(feedNew()), tk = el.querySelector('.tkl b'); if (tk.textContent !== nw) tk.textContent = nw; el.classList.toggle('on', S.side === 'FEED' && !S.detail);
+  const el = $('#feedBar'); if (!el) return; if (!el.firstChild) { el.innerHTML = '<span class="tkr"><span class="run"></span></span><span class="tkb" aria-hidden="true"><svg viewBox="0 0 24 18"><path d="M2 3h2M8 3h14M2 9h2M8 9h14M2 15h2M8 15h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span>'; el.onclick = openFeed; }
+  el.classList.toggle('on', inFeed()); el.setAttribute('aria-expanded', inFeed());
   const feed = [...S.msgs.map((m, i) => ({ t: m.t, i: i - S.msgs.length, k: BOARD.mark(m), x: `<b>${m.from}</b> ${brief(m.txt)}` })), ...S.travel.map((e, i) => ({ t: e.t, i: i - S.travel.length, k: BOARD.mark(e), x: e.x }))].sort((a, b) => b.t - a.t || b.i - a.i).slice(0, 6), fk = feed.map(e => e.t + e.x).join('|'), run = el.querySelector('.run');
   if (run.dataset.k !== fk) { run.dataset.k = fk; run.innerHTML = feed.map(e => `<span class="fe">${e.k}<i>${hh(e.t)}</i> ${e.x}</span>`).join(''); run.style.animation = 'none'; void run.offsetWidth; run.style.animation = ''; run.style.animationDuration = `${Math.max(16, Math.round(run.textContent.length * .15))}s`; }
 }
@@ -1357,13 +1368,15 @@ function renderFeed() {
 const PRINT = `<svg viewBox="0 0 80 100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M40 52v12c0 9-2 16-5 22M33 58v-6a7 7 0 0 1 14 0v11c0 11-2 20-6 27M33 66c0 7-2 13-5 18M26 68V52a14 14 0 0 1 28 0v9M54 68c0 9-2 17-5 23M19 73c1-4 1-8 1-12v-9a20 20 0 0 1 14-19M41 32a20 20 0 0 1 19 20v11c0 8-1 14-3 21M13 66c1-3 1-6 1-14a26 26 0 0 1 9-20M29 28a26 26 0 0 1 37 24v10c0 5 0 9-1 13M9 54c-1-13 5-24 15-31M31 19a32 32 0 0 1 41 32v10M17 21a38 38 0 0 1 46 0"/></svg>`;
 let scanning = 0, charting = 0;
 let aimed = null; // a course set from a job's hologram: Burn stands out until it is pressed or the course changes
+const ARROW = d => `<svg class="arw" viewBox="0 0 48 34" aria-hidden="true"><path d="${d > 0 ? 'M24 3L44 21H32V31H16V21H4z' : 'M24 31L4 13H16V3H32V13H44z'}" fill="currentColor"/></svg>`;
 function renderHelm() {
   const h = $('#helm'), busy = S.fire || S.stranded, f = S.flight, orbit = (S.phase === 'orbit' || S.phase === 'depart') && !f && !busy, to = courseTo(), fuelOk = !orbit || !to || courseState(to)[0];
   const land = inShip(), st = busy ? 'dead' : land ? 'none' : f ? f.hold ? 'ready' : 'on' : to && fuelOk && S.phase !== 'ended' ? 'ready' : 'none', lab = st === 'on' ? 'Hold' : 'Burn';
+  const btn = (id, d, name, ok) => `<button class="hbtn ghost" ${ok ? `id="${id}"` : 'disabled'} aria-label="${name}" title="${name}">${ARROW(d)}</button>`;
   const why = busy ? DANGER.trouble() : land ? 'Lift off first' : S.phase === 'ended' ? 'The run is over' : !to && !f ? 'No destination. Pick a world on the star map' : !fuelOk ? courseState(to)[1] : f ? (f.hold ? 'Burn again' : 'Hold the burn') : `Burn for ${WORLDS[to].name}`;
   if (aimed && aimed !== to) aimed = null; h.className = st + (aimed && st === 'ready' && !f ? ' aim' : '');
   h.innerHTML = `<div class="scanrow"><button id="hGo" class="scan ${scanning ? 'read' : ''}" aria-disabled="${st === 'none' || st === 'dead'}" aria-label="${why}" title="${why}"><span class="glass">${PRINT}<i></i></span></button><b class="slab">${lab}</b><b class="slab chart">Star<br>map</b><button id="hMap" class="scan ${charting ? 'read' : ''} ${st === 'none' && orbit && !to ? 'pickme' : ''}" aria-label="Star map" title="Star map"><span class="glass">${PRINT}<i></i></span></button></div>
-    <div class="hb ${land ? 'one' : ''}">${land ? '<button class="hbtn ghost" id="hUp">Lift off ▲</button>' : orbit ? '<button class="hbtn ghost" id="hLand">Land</button><button class="hbtn ghost" id="hOut" title="Burn for deep space. Ends the run">Leave</button>' : '<button class="hbtn ghost" disabled>Land</button><button class="hbtn ghost" disabled>Leave</button>'}</div>`;
+    <div class="hb">${btn('hLand', -1, 'Land', orbit && !land)}${land ? btn('hUp', 1, 'Lift off', 1) : btn('hOut', 1, 'Leave the system. Ends the run', orbit)}</div>`;
   $('#hGo').onclick = () => {
     if (scanning) return; if (!fuelOk && canLeave() && INV.helps(to)) { snd.click(); clearHolos(); if (!cardOpen) INV.short(to); return; } if (st === 'none' || st === 'dead') { snd.click(); return alert(why, 3500); } if (st === 'ready') { clearHolos(); if (cardOpen) return; }
     if (f) { snd.click(); return holdBurn(); }
@@ -1803,7 +1816,7 @@ let aside = [], flow = null, shopBack = null;
 function clearHolos() {
   for (let i = 0; cardOpen && i < 5; i++) { const el = cardOpen; dismiss(el); if (cardOpen === el) break; }
   if (!S.flight) aside.forEach(a => { if (!a.place) { a.gate = false; a.late = 1; } });
-  if (S.detail && S.detail.type === 'job') S.detail = null;
+  if (S.detail && S.detail.type === 'job') S.detail = null; closeFeed();
   refresh();
 }
 const asideHere = () => aside.filter(a => a.place === (inTown() ? S.place : null));
@@ -3577,7 +3590,7 @@ $('#hold').addEventListener('click', onLogClick);
 $('#yardBar').addEventListener('click', onLogClick);
 $('#banner').addEventListener('click', e => { if (e.target.closest('[data-go]')) { snd.click(); onLogClick(e); } }); // the place on the top screen opens its page
 RimPocket.open = k => { if (S.side === k && !S.detail) return; S.side = k; S.detail = null; renderLog(); save(); };
-$('#jobHolo').addEventListener('click', onLogClick);
+$('#jobHolo').addEventListener('click', onLogClick); $('#feedHolo').addEventListener('click', onLogClick);
 $('#holdHolo').addEventListener('click', onLogClick);
 $('#needs').addEventListener('click', onLogClick);
 for (const ev of ['mouseover', 'mouseout', 'focusin', 'focusout']) $('#hold').addEventListener(ev, e => { const c = /over|in$/.test(ev) && e.target.closest('[data-c]'); $('#hold').querySelectorAll('[data-c]').forEach(x => x.classList.toggle('lit', !!c && x.dataset.c === c.dataset.c)); });
@@ -3592,10 +3605,10 @@ addEventListener('keydown', e => {
    work with a card open: the tap reaches them, and the card closes too unless they put up another. */
 const CONTROLS = '#side,#log,#helm,#needs,#feedBar,#hold,#core,#lights,#life,#warnLamp,#resSw,#rigs,#banner,#comLamp,#idSw,#menuBtn,#pkNav,#mapPanel,#crumbs,#mapClose';
 { let down = null, quietTo = 0;
-  const holos = [$('#jobHolo'), $('#holdHolo')], job = () => holos.find(h => h.classList.contains('on') && h.getClientRects().length); // the open job or hold, over the windshield
-  const box = () => bigLog || cardOpen || job(), shut = b => b === bigLog ? toggleBig() : b === cardOpen ? dismiss(b) : holos.includes(b) && (S.detail = null, refresh());
+  const holos = [$('#jobHolo'), $('#holdHolo'), $('#feedHolo')], job = () => holos.find(h => h.classList.contains('on') && h.getClientRects().length); // the open job or hold, over the windshield
+  const box = () => bigLog || cardOpen || job(), shut = b => b === bigLog ? toggleBig() : b === cardOpen ? dismiss(b) : holos.includes(b) && (closeFeed(), S.detail = null, refresh());
   addEventListener('pointerdown', e => {
-    down = null; const b = box(), t = e.target; if (!b || !(t instanceof Element) || t.closest('.card,.hfig,.hship,#shipBig,.logbig,#jobHolo,#holdHolo,#later,#sndBtn,#pkSwap,#intro,#film') || e.button) return;
+    down = null; const b = box(), t = e.target; if (!b || !(t instanceof Element) || t.closest('.card,.hfig,.hship,#shipBig,.logbig,#jobHolo,#holdHolo,#feedHolo,#later,#sndBtn,#pkSwap,#intro,#film') || e.button) return;
     const typing = b.contains(document.activeElement) && document.activeElement.matches('input,textarea'), press = t.closest(CONTROLS) && t.closest('button,a,[data-go],[data-crew],[data-part],[data-c],[role=button]');
     const r = holos.includes(b) && b.getBoundingClientRect(), on = r && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom; if (r && (press || t.closest('#side'))) return; // the left screen goes with the job
     down = { b, typing, press, on, x: e.clientX, y: e.clientY }; if (!press) e.stopPropagation(); if (typing) document.activeElement.blur(); // the first tap only puts the keyboard away
@@ -3627,7 +3640,7 @@ let notice = null;
 // Puts a game on the screen: at the start, or when a save is loaded. False if it breaks.
 function enter(s) {
   try {
-    S = s; aboard = null; CAPT.wear(); aside = []; shopBack = null; for (const k of Object.values(s.later || {}).flat()) delete s.seen[k]; delete s.later; // scenes put aside and never finished play again
+    S = s; aboard = null; feedOn = false; CAPT.wear(); aside = []; shopBack = null; for (const k of Object.values(s.later || {}).flat()) delete s.seen[k]; delete s.later; // scenes put aside and never finished play again
     tradeCache = null; ledger = []; lastSide = 'JOBS'; if (bigLog) toggleBig(); closeCard(); if (mapLevel) { setView('bridge'); mapLevel = null; $('#mapPanel').innerHTML = ''; $('#mapPins').innerHTML = ''; }
     clearTimeout(alertTimer); $('#banner').classList.remove('on'); snd.level();
     HOLDS.sync();
