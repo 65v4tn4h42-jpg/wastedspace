@@ -46,6 +46,35 @@
         ...['S', 'I', 'J', 'T'].filter(h.on).slice(0, 4).map(i => ({ t: h.nm(i), re: { [i]: 1 }, fn: () => { h.md({ [i]: 7 }); h.tell(`${h.nm(i)} goes there every evening after that, with a blanket, and is asleep in the chair by ten. Hedda works until two. <em>They don't talk, and it suits them both.</em>`, then); } })), { t: 'You', fn: () => { h.all(1); h.tell(`You sit in the corner with a blanket. For the first hour you hear every single one of them. Then you don't hear anything, and it's morning. <em>You haven't slept like that since the war.</em>`, then); } }]); } } },
     },
 
+    // Iron Yard, on Meridew: smugglers, and a lot of old wrecks in the ice
+    croft: {
+      n: 'Lazlo Croft', f: 'Lazlo', he: 'he', p: 'g7p5t0', shop: 'A shed with no name on it', look: 'm hood scar pale black', what: 'builds harpoon guns', secret: 1, own: ['rope'],
+      hi: `"I used to pull wrecks out of the ice with this," says the man in the hood. It's a steel hook, on a gun as long as a bed. "Then one day some scavs tried to take my ship, so I pulled them in as well. They had eleven crates of spares, and they were quite polite about it. I'm Lazlo Croft. <em>I've been building these ever since, and I've never had to buy a spare part again.</em>"`,
+      back: [`"Don't touch the red handle," says Lazlo. You weren't going to. <em>There's a hole in the wall behind you, and it's as big as a hook.</em>`, `"Nobody saw you come in?" says Lazlo. A woman waves at you from across the street. "That's my mother," he says. "She doesn't count."`],
+      make: { harpoon: { q: `"It goes on your nose," says Lazlo. "You let them come close. They always come close. Then you put the hook in behind their engine, and you pull, and they'll give you nearly anything to make it stop. If you miss, they're angry with you, so it's good to have somebody who can shoot.`,
+        ok: h => `${h.on('J') ? 'Jory' : 'Somebody'} wants to try it, and there's a rock at the edge of the ice, as big as a house. "Go on, then," says Lazlo. <em>It takes the rest of the afternoon to get the hook out of the rock.</em>` } },
+      talk: h => [h.ask('bath', 'Ask him how he gets on with the neighbors', `"We have a bath together on Fridays," says Lazlo. "The whole town does. If somebody has stolen something, that's when you ask. It's very hard to tell a lie with no clothes on." He thinks about it. <em>"I didn't go for a month once," he says. "Then everybody knew that it was me."</em>`, { re: { J: 1 }, fn: () => h.good(1) })],
+    },
+
+    // Low Spring, on Cairn: four towns on one river, and every promise is painted on a beam
+    bly: {
+      n: 'Nestor Bly', f: 'Nestor', he: 'he', p: 'g10p2t1', shop: 'Bly, barges', look: 'm beard cap dark black', what: 'builds floors with water in them', own: ['water'],
+      hi: `The workshop's on a barge. Six children are running up and down it, and it doesn't move at all. "That's the water," says the man at the table. "There's a hand of it under every floor. It keeps her steady, it puts out fires, and a bullet stops in it. I'm Nestor Bly. <em>I could do the same for your ship. She'd be heavier, and you'd all be a lot safer.</em>"`,
+      back: [`There's a fish swimming about under Nestor's feet. You can see it through a small window in the floor. "He came with the water," says Nestor.`, `"Mind the wet paint," says Nestor. He's painting a promise on a beam. <em>It says that he'll be home for supper on Thursday.</em>`],
+      make: { ballast: { q: `"I put flat tanks under every floor, and I fill them from the river," says Nestor. "If a stone comes through your hull, it gets as far as the water, and then it stops. If there's a fire, you open one tap. She has to stay here for it, because all of the floors come up.`,
+        ok: `Nestor puts a glass on the floor, full to the top, and he jumps up and down next to it. He's a big man. The glass doesn't spill one drop. <em>Then he drinks it. "River water," he says. "It's very good for you."</em>` } },
+      talk: h => [h.ask('beam', 'Ask him what the oldest promise is', `It's right over the door, and the paint has nearly gone. It says I'LL COME BACK. "That was my great-grandmother," says Nestor. "She went to look for work, and she left three children here with her sister." You ask him if she did. <em>"It took her nineteen years," he says. "But you can't write that on a beam. There isn't room."</em>`, { re: { I: 1, S: 1 }, fn: () => h.good(1) })],
+    },
+
+    // Long Yard, on Rook: caravan people. They give you water before they ask your name
+    haddad: {
+      n: 'Yusra Haddad', f: 'Yusra', he: 'she', p: 'g11p1t2', shop: 'Haddad, wagons', look: 'f scarf tan black', what: 'builds barges that you pull behind you',
+      hi: `A woman climbs down from the roof of a truck, and she gives everybody a cup of water before she asks who you are. The truck has nine wagons behind it. "People always ask how much a truck can carry," she says. "It's better to ask how much it can pull. I'm Yusra Haddad. <em>I can hang a barge behind your ship. It holds fifty cubic meters, and you'll be slower.</em>"`,
+      back: [`"Drink first," says Yusra. You drink. "Now, what do you need?"`, `Yusra is counting wagons. There should be nine, and there are ten. <em>"It's always a good day when it's ten," she says.</em>`],
+      make: { hitch: { q: `"It's two steel bars and a barge," says Yusra. "Every trip takes longer, because you've got a house behind you. If you fly long roads with heavy things, it pays for itself in a month. If you're always in a hurry, don't buy it. I'd rather tell you now.`,
+        ok: h => `${h.on('S') ? 'Sol flies her once round the town with the barge behind her, very slowly. When he comes back, his shirt\'s wet. "She\'s very long," says Sol.' : 'You fly her once round the town with the barge behind her, very slowly. When you come back, your shirt\'s wet.'} <em>"You'll scrape something in the first week," says Yusra. "Everybody does. After that you never do it again."</em>` } },
+      talk: h => [h.ask('ten', 'Ask her where the tenth wagon came from', `"Somebody couldn't pull it any further," says Yusra, "so they hung it on the end of ours, in the night, and they didn't say anything. People do that. We take it as far as we're going, and then somebody comes and fetches it. <em>There's usually a melon in it for us.</em>"`, { re: { T: 1, J: 1 }, fn: () => h.good(1) })],
+    },
     berg: {
       n: 'Bronwen Berg', f: 'Bronwen', he: 'she', p: 'g3p1t1', shop: 'The growing shed', look: 'f long tan brown', what: 'grows cabins out of living brick',
       hi: `There isn't a nail in the whole shed. The walls are alive, and there are small leaves in the corners. "Don't lean on that," says a woman with a watering can. "It's still soft. I'm Bronwen Berg. <em>I don't build rooms. I grow them.</em>"`,

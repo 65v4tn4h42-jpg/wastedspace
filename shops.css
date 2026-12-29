@@ -25,3 +25,7 @@
 .pk .yd .stabs{gap:4px 14px}.pk .yd .stabs button{font-size:15px}
 .yd .shfact{grid-template-columns:repeat(auto-fill,minmax(152px,1fr))}.pk .yd .shfact{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .card:not(.holo)>.shd .shch>.shfact:only-child{flex:1;max-width:none}.pk .card.card>.shd .shch>.shfact{max-width:none;margin:0 0 8px}
+/* Improvements: one dot for each, gold when it's done. Rare parts: gold words, and a gold edge on their row */
+.ypip{display:inline-flex;gap:5px;vertical-align:1px;margin:0 4px 0 2px}.ypip i{width:9px;height:9px;border-radius:50%;border:1.500px solid #ffcf7a;opacity:.6}.ypip i.on{background:#ffcf7a;opacity:1}
+.yrare{color:#ffd76a}.yd .opt .yrare{display:block}.yd .opt:has(.yrare){border-color:rgba(255,215,106,.75);box-shadow:inset 3px 0 0 #ffd76a}
+.ystyle b{font-weight:400;color:#ffcf7a}

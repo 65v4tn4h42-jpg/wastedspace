@@ -158,8 +158,9 @@ window.RimInv = api => {
     if (first || roll({ good: 70, bad: 20, wreck: 90 }[how])) got.push(gain(drawPart(th)));
     if (got.length && (how === 'wreck' && roll(35) || good('magnet') && roll(40))) got.push(gain(drawPart(th)));
     if (roll({ good: 35, bad: 0, wreck: 50 }[how] * (m ? 2 : 1))) { sp = 1; S().crates++; note('+1 spare', 'p'); }
-    if (!got.length && !sp) return '';
-    return `<br><span class="invdo">In the scrap: <b>${list([...got.map(an), ...(sp ? ['a crate of spares'] : [])])}</b>.</span>`;
+    const rare = window.RimRareFind ? window.RimRareFind(how) : ''; // now and then there's a rare ship part under all of it (shops.js)
+    if (!got.length && !sp) return rare;
+    return `${rare}<br><span class="invdo">In the scrap: <b>${list([...got.map(an), ...(sp ? ['a crate of spares'] : [])])}</b>.</span>`;
   }
   // John, 2026-12-29: a no is a no. shelved[k] is set by a no, and nobody proposes that one again. It stays on the maker's profile (hush.js).
   const no = k => st().shelved[k] !== undefined, open1 = k => !has(k) && !(st().job && st().job.k === k), free = k => open1(k) && !no(k), GAP = 3 * D;
@@ -523,5 +524,5 @@ window.RimInv = api => {
   const chip = () => has('mule') ? '<span class="mule" title="The Mule: faster searches, better odds"><svg viewBox="0 0 40 26"><path d="M3 15l4-8h14l3 5h11l2 6H3z" fill="none" stroke="#ffc65a" stroke-width="2"/><g fill="#1a120c" stroke="#ffc65a" stroke-width="2"><circle cx="9" cy="20" r="4"/><circle cx="20" cy="20" r="4"/><circle cx="31" cy="20" r="4"/></g><circle cx="29" cy="14.500" r="1.200" fill="#ffc65a"/><circle cx="33" cy="14.500" r="1.200" fill="#ffc65a"/></svg></span>' : '';
 
   const events = { scrap: evScrap, dry, heard, idea: () => moment(), overheat: () => { S().parts.coolant = Math.min(S().parts.coolant, 20); snd.alarm(); travel('Ran the bypass too hot'); api.evFire(); } };
-  return { ITEMS, PARTS, sift, plan, gain, scrap, ripe, st, felt, moment, found, step, ticked, arrived, events, fireOpts, patrolOpts, ambushOpts, lureOpts, airOpts, heldOpts, helps, short, late, has, armed, slips, hidden, caught, airLoss, airGain, heldMul, skill, siteOdds, siteHours, sawCheck, render, rows, making, detail, rework, crewTags, projects: id => [...projects(id), ...tonics(id)], refused: no, chip, pitch, press, reserve, full, pace, hourly, drain, drive, fits, outrun, bottles, useBottle };
+  return { ITEMS, PARTS, sift, plan, gain, pull: th => an(gain(drawPart(th))), scrap, ripe, st, felt, moment, found, step, ticked, arrived, events, fireOpts, patrolOpts, ambushOpts, lureOpts, airOpts, heldOpts, helps, short, late, has, armed, slips, hidden, caught, airLoss, airGain, heldMul, skill, siteOdds, siteHours, sawCheck, render, rows, making, detail, rework, crewTags, projects: id => [...projects(id), ...tonics(id)], refused: no, chip, pitch, press, reserve, full, pace, hourly, drain, drive, fits, outrun, bottles, useBottle };
 };

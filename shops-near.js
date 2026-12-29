@@ -43,6 +43,18 @@
         { t: 'Let him do it. We\'re tired', re: { J: 1, T: -1 }, fn: () => { h.md({ J: 2, S: 2, I: 2 }); h.tell(`You find some shade and sleep in it. All afternoon you can hear Hemming sanding, and singing. <em>He only knows one song.</em>`, then); } }]); } } },
     },
 
+    // Saltmere: the miners box on Saturdays
+    strickland: {
+      n: 'Biddy Strickland', f: 'Biddy', he: 'she', p: 'saltmere', shop: 'Biddy\'s gym', look: 'f old crop pale grey', what: 'builds boxing rings',
+      hi: `"Hit me," says a small woman of about sixty. She's holding up two flat gloves, and she means you. Nobody wants to. "That's the trouble with nice people," she says. "I'm Biddy Strickland. The miners come in here on Saturday and hit each other, and on Sunday they all have breakfast together. <em>I could build a ring like this one into your ship.</em>"`,
+      back: [`"Move your feet!" shouts Biddy at a man twice her size. Then she sees you. "Hello. What do you need?"`, `There's a man lying in the ring, and he's laughing. "He's all right," says Biddy. "He always laughs when he loses."`, `Biddy looks at your hands. "You've been carrying things," she says. "Good. Sit down."`],
+      make: { ring: { q: `"It's four posts, some rope and a thick mat," says Biddy. "It goes in a corner of the hold. When two people are angry, they put the gloves on and go in there for nine minutes, and after that they can talk. And when somebody points a gun at them, they don't shake as much.`,
+        ok: h => h.on('J') && h.on('S') ? `Biddy stays for the first fight. It's Jory against Sol, and it lasts four minutes. Sol's a lot faster than anybody thought. Jory sits down on the mat, and he can't stop laughing. <em>"You see?" says Biddy. "Now they'll have breakfast together."</em>` : `Biddy stays for the first fight. It's you against her, and it lasts one minute. She helps you up. <em>"You looked at my hands," says Biddy. "Look at my shoulders."</em>` } },
+      talk: h => [
+        h.lesson('train', 'Let her teach somebody', 4, '"Who needs it?" says Biddy, and she throws you a pair of gloves.', i => i === 'C' ? `She makes you stand on one leg for an hour. Then she lets you hit something. "You were holding your breath," says Biddy. <em>"People do that when they're scared. Breathe out, and then hit."</em>` : `${h.nm(i)} comes back with a red face and a towel. "She's sixty-one," says ${h.nm(i)}. <em>"She didn't let me sit down once."</em>`),
+        h.ask('belt', 'Ask her about the belt on the wall', `"I won that when I was twenty-four," says Biddy. "There was a ship full of soldiers here for the winter, and nobody had anything to do. I beat eleven of them. The last one was the cook, and he was as big as a door. <em>I've been married to him for thirty-six years.</em>"`, { re: { J: 1 }, fn: () => h.good(1) }),
+      ],
+    },
     /* ============================================================ Brannock */
     quayle: {
       n: 'Dorrie Quayle', f: 'Dorrie', he: 'she', p: 'orrin', shop: 'The mill kitchen', look: 'f bun brown pale', what: 'builds bread ovens, long tables and hen houses', pays: '20 m³ of grain',
@@ -124,6 +136,18 @@
         { t: 'Say that it isn\'t for us', re: { J: 1 }, fn: () => { h.md({ J: 2 }); h.tell(`"Of course," says Hobart. He puts on his hat, and he carries it himself, with his daughter at the other end. <em>They go very slowly.</em>`, then); } }]); } } },
     },
 
+    // Millbrook: every farm has a still, and nobody will say so
+    tarr: {
+      n: 'Obadiah Tarr', f: 'Obadiah', he: 'he', p: 'millbrook', shop: 'Tarr, tractor repairs', look: 'm old brim stubble pale grey', what: 'builds copper stills',
+      hi: `"It's for cleaning tractors," says the man in the barn. You haven't asked him anything yet. Behind him there's a copper pot as big as a cow, and the whole barn smells of plums. He looks at your boots, and then he looks past you at the road. "All right. It isn't for tractors," he says. "I'm Obadiah Tarr. <em>You put in whatever's left over from your kitchen, and ten days later you've got plum brandy.</em>"`,
+      back: [`Obadiah is asleep on a bag of plums. "I was thinking," he says.`, `"Do you know anything about tractors?" says Obadiah. You don't. "Good," he says. "Nor do I."`, `There are three neighbors in the barn, and they all look at the ceiling when you come in. "They're all right," says Obadiah. The neighbors breathe out.`],
+      make: { still: { q: `"You need a corner of the hold, and you need to leave it alone," says Obadiah. "That's the hard part. Everybody wants to lift the lid. Every ten days it gives you a small barrel. You can sell it nearly anywhere, or you can be very popular at home.`,
+        ok: h => `Obadiah pours everybody a thimble out of his own bottle. Nobody can speak for a while. ${h.on('I') ? 'Then Ines asks him if she can have some to clean the instruments with.' : 'Then somebody asks if there\'s any more.'} <em>"That one's still a bit young," says Obadiah.</em>` } },
+      talk: h => [
+        h.ask('who', 'Ask him who buys it', `"Everybody," says Obadiah. "They come one at a time, in the evening, and they all tell me that it's for their knees. The doctor comes on Thursdays. I asked him once if it's any good for knees. <em>He said that he'd never had any trouble with his.</em>"`, { re: { J: 1, T: 1 }, fn: () => h.good(1) }),
+        h.ask('pick', 'Help him bring in the plums', () => `It takes all afternoon, and everybody's fingers are blue. ${h.on('J') ? 'Jory has eaten more than he\'s picked. He isn\'t feeling very well.' : 'You have eaten more than you\'ve picked.'} <em>"I'll build you one for less," says Obadiah. "Come and see me when you want it."</em>`, { sub: '5 h', re: { T: 1, J: 1 }, fn: () => { h.a.hours(5); h.good(1); h.md({ T: 3, J: 3, I: 2, S: 2 }); h.cut(.7, 'You helped with the plums'); } }),
+      ],
+    },
     /* ============================================================ Pell */
     cobb: {
       n: 'Abner and Caleb Cobb', f: 'Abner', he: 'they', p: 'wreckers', shop: 'Cobb and Cobb', look: 'm beard brim tan brown', what: 'build extra fuel tanks onto ships',
@@ -193,6 +217,18 @@
       talk: h => [h.ask('soup', 'Bring something for the soup', `You put it on the bench, and a woman with a very big knife starts on it at once. It feeds twenty people, because by the time it's ready there are twenty people. <em>"You can come again," says Danuta.</em>`, { sub: 'Five days of your food', icon: 'crate', dis: h.S.cargo.stores < h.a.needs().weigh(5), re: { I: 1, T: 1 }, fn: () => { h.S.cargo.stores = +(h.S.cargo.stores - h.a.needs().weigh(5)).toFixed(3); h.good(1); h.cut(.8); h.md({ I: 2, T: 2 }); } })],
     },
 
+    // Haddon's Post: there are raiders on the north road
+    prentice: {
+      n: 'Zelda Prentice', f: 'Zelda', he: 'she', p: 'haddon', shop: 'Prentice, guns and targets', look: 'f scarf scar tan black', what: 'builds shooting galleries',
+      hi: `There's a row of tins on the wall outside, and they fall off, one after the other. You can't see who's doing it. Then a woman comes round the corner with a rifle under her arm, and she puts the tins back on the wall. "Zelda Prentice," she says. "I rode with the caravans for twenty-two years. There are raiders on the north road, so I taught everybody how to shoot. <em>I could build a gallery into your ship. Then you'd get better on the way.</em>"`,
+      back: [`"Wait," says Zelda. A tin falls off the wall. "All right. Hello."`, `Three children are putting tins back on the wall. "They get a credit for every ten," says Zelda. "They've stopped going to school."`, `Zelda is cleaning a rifle, and she doesn't need to look at it. "What do you need?" she says.`],
+      make: { range: { q: `"It's a long box," says Zelda, "with a target at one end and a lot of sand behind it. It goes along your passage, so you don't lose any space. You only need half an hour every evening. After a month you can all hit a tin.`,
+        ok: h => `Zelda hangs up the first target herself. ${h.on('J') ? 'Jory hits the wall, the lamp and the target, in that order.' : 'You hit the wall, the lamp and the target, in that order.'} "Good," says Zelda. "Now you know where everything is." <em>She's brought another lamp.</em>` } },
+      talk: h => [
+        h.lesson('shoot', 'Let her teach somebody', 4, '"Who can\'t hit anything?" says Zelda. Everybody looks at somebody else.', i => i === 'C' ? `"You're trying too hard," says Zelda. "Look at the tin. Don't look at the gun." You shoot at it forty times. <em>The forty-first time it falls off the wall, and one of the children claps.</em>` : `${h.nm(i)} comes back with a tin that has a hole in it, and puts it on the shelf over the bunk. <em>Nobody's allowed to throw it away.</em>`),
+        h.ask('road', 'Ask her about the raiders', `"They come when the sun's behind them, so you can't see them," says Zelda. "So we used to stop for lunch then, with the carts in a ring. They'd come over the hill, and there'd be sixty of us, all looking at them, and eating. <em>Most of the time they went home again.</em>"`, { re: { S: 1 }, fn: () => h.good(1) }),
+      ],
+    },
     /* ============================================================ the rest of Calder */
     blum: {
       n: 'Oskar Blum', f: 'Blum', he: 'he', p: 'deep', shop: 'The gun tunnel', look: 'm crop scar pale grey', what: 'builds fire doors, and traps for people who board your ship', pays: 'medicine', if: S => !!S.seen.keshTrust,

@@ -2403,6 +2403,7 @@ function evLure() {
     ] });
 }
 function ambush(q) { // q: who they are, if it is not a trap like evLure
+  if (SHOPS.wards()) return; // a listening post hears them first, or they see the turret (shops.js)
   const fight = Math.min(95, chance(35, 10, sk('J', 'Shooting')) + RimFit('bar'));
   card({ who: ['J'], name: 'Scav skiffs', sub: typeof q === 'string' ? 'They come straight at you' : 'Two small ships come at you out of the dark', q: typeof q === 'string' ? q : VOYAGE.vary('amb', ['There was nobody who needed help. It was a trap. Cables hit the hull. <em>They\'re armed.</em>', 'There\'s no ship here. There\'s only a speaker on a pole. Then something bangs on the airlock. <em>They\'re armed.</em>', 'It was a trap. "Nothing personal," says a man on the radio. "Open the door, and nobody gets hurt." <em>They\'re armed.</em>']),
     prob: { k: 'skiffs', once: 1, win: r => { travel(`Saw off scavs: ${r.title.toLowerCase()}`); }, lose: () => { S.press = Math.min(S.press, 80); if (SHOPS.safe()) return 'They can\'t open the strongroom, so they take nothing, and leave a leak in the airlock.'; money(-Math.min(300, S.credits)); travel('Scavs breached the lock and took credits'); return 'They take the cash box, and leave a leak in the airlock.'; } },

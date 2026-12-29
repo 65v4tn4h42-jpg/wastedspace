@@ -96,6 +96,15 @@
       busy: h => `"It takes as long as it takes," says Mrs. Bowen. <em>They give you a corner of something to hold.</em>`,
     },
 
+    // Anchor: a fishing fleet with nothing left to catch
+    lunn: {
+      n: 'Signe Lunn', f: 'Signe', he: 'she', p: 'g23p1t0', shop: 'Lunn, nets and rope', look: 'f braid pale fair', what: 'ties nets that ships pull behind them', own: ['rope'],
+      hi: `There's rope everywhere in this town, and all of it has to come from somebody. "That's me," says the woman on the deck. She goes on tying knots while she talks, and she doesn't look at her hands. "I'm Signe Lunn. We used to be a fishing fleet, and now there aren't any fish. <em>But you fly from star to star, and there's a lot of stuff floating about out there. Nobody ever puts a net out for it.</em>"`,
+      back: [`"Hold that," says Signe, and she gives you the end of a rope. An hour later she takes it back. "Thank you," she says. "What do you need?"`, `Signe is up a mast. "I can hear you," she shouts. "Just talk."`],
+      make: { net: { q: `"There are two long arms at the back, and a net between them," says Signe. "You put it out when you leave, and you pull it in when you get there. Four times out of ten there's something in it. It's mostly ore. Sometimes it's a crate. Once it was a door, and we've still got the door.`,
+        ok: h => `"Don't stand in it," says Signe. ${h.on('J') ? 'Jory\'s standing in it. It takes three people to get him out.' : 'You\'re standing in it. It takes two people to get you out.'} Signe can't help, because she's laughing too much. <em>"It works, then," she says.</em>` } },
+      talk: h => [h.ask('knot', 'Ask her to show you a knot', `She does it slowly, and you nearly see how. "My father showed me that one when I was four," says Signe. "It gets tighter when you pull, and it opens when you push." You practice it all evening. <em>Around midnight she looks at yours, and she nods, and she goes to bed.</em>`, { re: { T: 1, S: 1 }, fn: () => { h.md({ T: 2, S: 2 }); h.good(1); } })],
+    },
     /* ============================================================ the Windfall Sector */
     flynn: {
       n: 'Zadie Flynn', f: 'Zadie', he: 'she', p: 'g32p1t0', shop: 'Flynn, race mechanic', look: 'f crop goggles dark black', what: 'makes ships faster, with racing nozzles and a slick coat', own: ['slick'], x: 1.1, knows: ['quicksilver', 'piper'],
@@ -175,6 +184,15 @@
       talk: h => [h.ask('own', 'Ask if he has ever painted something real', `"Once," says Casimir. "I painted my wife. It took me a year." There's a picture on the back wall, with a cloth over it. "It's so good that I say good morning to it. <em>She lives with a dentist now. She says that he never says good morning to her at all.</em>"`)],
     },
 
+    // Elbow Room: three people to every bed
+    poole: {
+      n: 'Rafferty Poole', f: 'Rafferty', he: 'he', p: 'g30p1t0', shop: 'Poole\'s beds, by the hour', look: 'm brim tache pale brown', what: 'builds beds for people who sleep in turns', d: .75,
+      hi: `"It's four credits for eight hours," says the man at the door. "Or do you want to buy one?" Behind him there's a very long room full of people asleep. Somebody gets up, and somebody else lies down before the pillow's cold. "There are three people to every bed in this town," he says. "I'm Rafferty Poole. <em>You've got bunks on your ship that are empty for sixteen hours a day. It hurts me just to think about it.</em>"`,
+      back: [`"Shh," says Rafferty. He points at the room. Four hundred people are asleep in it, and one of them is talking about ducks.`, `Rafferty has fallen asleep at his desk. There's a man standing next to him with a ticket. "I think that it's my turn," says the man.`],
+      make: { shift: { q: `"You don't need more beds," says Rafferty, very quietly. "You need a second name on the ones that you've got. Everybody gets two covers of their own, so you're never in somebody else's sheets. It's cheap, it doesn't take long, and then you've got room for three more people. They won't love it, but they'll be asleep.`,
+        ok: h => `There's a list next to every bunk now, with two names on it, and the hours. ${h.on('T') ? 'Tobiah corrects one of them with a pencil. "That adds up to twenty-five," he says.' : 'One of them adds up to twenty-five.'} <em>"You'll be surprised how fast people get up," says Rafferty, "when there's somebody standing next to the bed."</em>` } },
+      talk: h => [h.ask('why', 'Ask him when he sleeps', `"Between the late people and the early people," says Rafferty. "It's about forty minutes. I came here with a hundred credits, and I bought one bed, and I never slept in it. <em>I've got two hundred beds now, and I still haven't had one of them for a whole night.</em>"`, { re: { I: 1 }, fn: () => h.good(1) }), h.did('why') && h.ask('night', 'Do his night for him', () => `You sit at his desk with the tickets, and he goes to bed. ${h.on('I') ? 'Ines sits with you, and she writes down who snores.' : 'It\'s a very quiet job.'} In the morning he comes out, and he looks like somebody's son. <em>"I had a dream," says Rafferty. "I'd forgotten that you get those." He'll build your beds for half the price.</em>`, { sub: '9 h', re: { I: 1, T: 1 }, fn: () => { h.a.hours(9); h.good(2); h.md({ I: 3, T: 2 }); h.cut(.5, 'You did his night for him'); } })],
+    },
     /* ============================================================ the Core Sector */
     duffield: {
       n: 'Birger Duffield', f: 'Birger', he: 'he', p: 'g44p1t0', shop: 'The lounge on hill nine', look: 'm beard cap pale grey', what: 'builds lounges out of an old passenger liner', x: .85,
@@ -199,5 +217,137 @@
     },
   });
 
+  /* ============================================================ the Core Sector, the Middle Worlds and Far Acres: eleven more */
+  Object.assign(R.WHO, {
+
+    // Hellas, on Mars. They've been able to breathe outside for a few years, and before that everybody lived under glass
+    obi: {
+      n: 'Folake Obi', f: 'Folake', he: 'she', p: 'g40p4t0', shop: 'Obi and daughter, glass', look: 'f scarf dark black', what: 'builds gardens under glass', own: ['clear'],
+      hi: `"My family has built glass roofs for nine generations," says the woman on the ladder. "If the glass broke, everybody died, so we got quite good at it." She looks up. There's nothing over the town now but the sky. "And now people grow their beans outside. I'm Folake Obi. <em>I've got four hundred panes of very good glass, and I'd like to put some of it on your roof.</em>"`,
+      back: [`Folake is looking at the sky again. "It looks as if it might break," she says. "I know that it can't."`, `A girl of about ten is jumping up and down on a pane of glass. "She's testing it," says Folake. "What do you need?"`],
+      make: { roofgarden: { q: `"It's a long glass box on your roof," says Folake, "with beans, tomatoes and one small tree in it. You can hit the glass with a hammer. My daughter does, when we have visitors. There's something fresh to eat every day, and the plants clean your air a bit. I've got the glass.`,
+        ok: `The tree goes in last. It's an apple tree, and it's as high as your knee. "It'll give you one apple in the third year," says Folake. "Just one. <em>Cut it up, so that everybody gets a piece.</em>"` } },
+      talk: h => [h.ask('last', 'Help her take down the last old roof', () => `It's over the school, and it's three hundred years old. You carry it down the ladder, one pane at a time, and nobody drops any. ${h.on('T') ? 'Tobiah finds a name scratched into one of them. It says OBI.' : 'There\'s a name scratched into one of them. It says OBI.'} Folake doesn't say anything for a while. <em>"You'd better have the drawings," she says. "Somebody ought to have them who still needs a roof."</em>`, { sub: '7 h', re: { T: 1, S: 1, J: 1 }, fn: () => { h.a.hours(7); h.good(2); h.md({ T: 4, S: 2, J: 2, I: 2 }); h.plan('roofgarden'); h.a.travel('Folake Obi gave us the drawings of a roof garden'); } })],
+    },
+
+    // Conamara, on Europa: the harbor under the ice
+    meehan: {
+      n: 'Donal Meehan', f: 'Donal', he: 'he', p: 'g40p6t0', shop: 'Meehan\'s boats', look: 'm old cap beard pale grey', what: 'builds hulls for the bottom of the sea', own: ['seal'],
+      hi: `"Put your ear on that," says the man in the workshop. He means the wall. It creaks, and then it creaks again, further away. "There's sixty miles of water on the other side of that, and it wants to come in," he says. "I'm Donal Meehan. I build the boats that go down there. <em>After that, a rock isn't much. I could build you the same hull.</em>"`,
+      back: [`Donal is lying under a boat, and he's listening to it. You wait. "It's fine," he says. "Hello."`, `"Is it raining up there?" says Donal. You tell him that it never rains on Europa. "I know," he says. "I like to ask."`],
+      make: { pressure: { q: `"It's a second wall inside the first one, with ribs like a fish," says Donal. "Whatever hits you has to get through both of them. If it only gets through one, you've still got your air. She'd have to stay here, because I take her to pieces.`,
+        ok: `Donal locks all of you in, and he walks round the outside with a big hammer. After an hour he opens the door. "Did you hear anything?" he says. You didn't hear anything. <em>"I was hitting her as hard as I could," says Donal. He looks very pleased.</em>` } },
+      talk: h => [h.ask('lost', 'Ask if one of his boats ever broke', `"One," says Donal. "It was my first one, and luckily there was nobody in it. It was a bolt as long as my thumb." He opens a drawer, and he shows you half of it. <em>"I look at it every morning before I start," he says. "It takes a minute. I've never lost another one."</em>`, { re: { T: 1, S: 1 }, fn: () => { h.good(1); h.md({ T: 3 }); } })],
+      mid: { down: { go(h, w, then) { h.say(`The ship's in pieces all over the workshop. "You can't do anything here," says Donal. "My sister's going down for the lamp fish. <em>There's room for you in the boat, if you don't mind the dark."</em>`, [
+        { t: 'Go down with her', re: { S: 1, I: 1, J: 1, T: 1 }, fn: () => { h.all(4); h.good(1); h.tell(`It gets dark, and then it gets darker than that. You can hear the hull. Then somebody switches off the lamp, and there are thousands of small lights all round you, and they're all moving. Nobody says anything for an hour. <em>${h.on('S') ? '"It\'s like flying," says Sol, when you\'re up again. "It\'s exactly like flying."' : 'When you\'re up again, you find that you\'ve been holding somebody\'s hand.'}</em>`, then); } },
+        { t: 'Stay, and help Donal', sub: 'It\'s done a day sooner', re: { T: 1 }, fn: () => { w.due -= 24; h.md({ T: 4 }); h.tell(`You hold things, and Donal hits them. He sings while he works, and all of the songs are about people who drowned. <em>"They're cheerful songs, really," says Donal. "If you listen to the tune."</em>`, then); } }]); } } },
+    },
+
+    // Kraken, on Titan. The air is thick, so people fly with wings
+    moen: {
+      n: 'Ingvild Moen', f: 'Ingvild', he: 'she', p: 'g40p8t0', shop: 'Moen, wings and sails', look: 'f young crop goggles pale fair', what: 'sews wings, tail fins and whole ships out of cloth', own: ['sail'],
+      hi: `A woman flies in through the window, because the door's on the other side. She takes her wings off and hangs them on a hook. "Everybody here flies," she says. "The air's thick, and you don't weigh much. So I sew wings. I'm Ingvild Moen. <em>I sew bigger things too. Last year I sewed a whole ship.</em>"`,
+      back: [`There's a very big wing on the table, and Ingvild is somewhere underneath it. "I'm coming out!" she shouts. It takes a while.`, `"Which way did you come?" says Ingvild. You came by the stairs. <em>"Oh," she says. She looks sorry for you.</em>`],
+      make: {
+        balloon: { q: `"It's a ship made of cloth," says Ingvild. "It has your colors, your windows and your name on it. When somebody comes after you, you pull a string, and it blows up behind you in four seconds. They go after that one, and you go home. I've got the cloth.`, ok: h => `She blows it up on the beach. It lies there next to the real one, and you can't tell them apart. ${h.on('S') ? 'Sol walks up to the wrong one and looks for the door.' : 'A man from the harbor walks up to the wrong one and knocks on it.'} <em>It takes all of you an hour to fold it up again.</em>` },
+        fins: { q: `"You've got no tail," says Ingvild. She walks round your ship to make sure. "It must be like throwing a chair. I'd give you two fins that move by themselves. The ship goes where the pilot wants it to go, and it's a lot softer when you land.`, ok: h => `${h.on('S') ? 'Sol takes her up for ten minutes, and he comes back after an hour and a half. "I had to be sure," he says.' : 'You take her up for ten minutes, and you come back after an hour and a half.'} <em>There's a row of people with wings on, waiting on the roof. They want to know what it was like.</em>` },
+      },
+      talk: h => [
+        h.lesson('fly', 'Let her teach somebody to fly', 3, '"Who wants to?" says Ingvild. She\'s already holding the wings.', i => i === 'C' ? `You jump off the tower. For the first two seconds you're quite sure that it was a mistake. Then the wings catch, and you're over the sea, and somebody flies past you with a bag of onions. <em>"Bend your knees!" shouts Ingvild. "Your KNEES!"</em>` : `${h.nm(i)} jumps off the tower with both eyes shut, and lands in the sea. The second time is better. <em>The third time ${h.nm(i)} doesn't want to come down for supper.</em>`),
+        h.ask('ship', 'Ask her about the ship that she sewed', `"It was for a boy's birthday," says Ingvild. "He's seven, and he wanted a ship. We let it go from the tower, and it flew over the sea for two days, and then we couldn't see it any more. I thought that he'd cry. <em>He said that it's only gone to look, and it'll come back. He still goes up there in the evenings.</em>"`, { re: { I: 1, J: 1 }, fn: () => h.good(1) }),
+      ],
+    },
+
+    // Zanzibar, on Earth: every door is carved
+    kassim: {
+      n: 'Juma Kassim', f: 'Juma', he: 'he', p: 'g40p2t2', shop: 'Kassim, doors and figures', look: 'm old glasses dark grey', what: 'carves figures for the front of a ship',
+      hi: `Every door in this street is carved, and no two are the same. There's an old man in front of one of them, with a very small knife. "I'm on this one until the spring," he says. "Then I start on the one next to it. I'm Juma Kassim. <em>I carve figures for ships, too. People forget a ship, but they don't forget a face.</em>"`,
+      back: [`Juma has finished one leaf since last time. He shows it to you. It's a very good leaf.`, `"Don't lean on the door," says Juma. "The left half isn't finished." He's been working on it for eleven years.`],
+      make: { figure: { q: `"It goes right on the nose of your ship, and I carve it out of one piece of wood," says Juma. "The children see it first. Then they tell everybody. When you land in a town for the first time, people are already smiling at you. But you have to tell me who it is.`,
+        ok: (h, w) => ({
+          S: `It's Sol, with one hand over his eyes, looking for something a long way off. Sol walks round it twice. "I don't stand like that," he says. <em>He's standing like that.</em>`,
+          I: `It's Ines, with her sleeves rolled up and her hair in the wind. Ines looks at it for a long time. "She looks as if she knows what she's doing," says Ines. <em>"She does," says Juma.</em>`,
+          J: `It's Jory, and he's laughing, and his arms are wide open. Jory can't say anything for nearly a minute. <em>Then he says, "I want to be buried with it."</em>`,
+          T: `It's Tobiah, holding a small lamp. Tobiah says that it's very well made, and that he has to go and check something. <em>The next morning somebody has polished it.</em>`,
+          C: `It's you, and you're taller, and you look as if you've never been wrong in your life. <em>"I only had the back of your head to look at," says Juma. "So I made up the rest."</em>`,
+          D: `It's a dog, with its nose in the wind and its ears flat. It isn't anybody's dog. <em>By the evening it has a name, and people have started to pat it before they go aboard.</em>`,
+        })[w.like] || `She has one hand out in front of her, as if she's opening a door. <em>"I don't know who she is," says Juma. "She was in the wood."</em>` } },
+      deal(h, x, go) {
+        const l = ['S', 'I', 'J', 'T'].filter(h.on), one = i => () => { h.md({ ...Object.fromEntries(l.map(j => [j, -1])), [i]: 7 }); go({ with: { like: i }, say: `Juma asks ${h.nm(i)} to stand in the light for a moment. It takes two hours. <em>"Don't smile unless you want to," says Juma.</em>` }); };
+        h.say(`"Who is it going to be?" says Juma. He has a pencil behind each ear. <em>${l.length > 1 ? 'Everybody\'s pretending not to listen.' : '"Take your time," he says.'}</em>`, [
+          ...l.map(i => ({ t: h.nm(i), re: { [i]: 1 }, fn: one(i) })),
+          l.length < 4 && { t: 'You', fn: () => go({ with: { like: 'C' }, say: `"Turn round," says Juma. You turn round. He draws for a while. <em>"Thank you," he says. "That's all I need."</em>` }) },
+          { t: 'A dog', re: { J: 1, T: 1 }, fn: () => { h.md({ J: 2, T: 2 }); go({ with: { like: 'D' }, say: `"What sort of dog?" says Juma. Nobody agrees. <em>"A good one, then," he says, and he writes it down.</em>` }); } },
+          { t: 'Let him decide', fn: () => go({ with: { like: 'W' }, say: `"Good," says Juma. He puts his hand flat on the wood, and he waits for a bit. <em>"Yes," he says. "I think that there's somebody in here already."</em>` }) },
+          { t: 'Back', fn: x.no }]);
+      },
+      talk: h => [h.ask('door', 'Ask him which door is the best one', `"That one," says Juma. It's the first door in the street. "I was nineteen, and I made every mistake that you can make. Look, that's meant to be a fish. People come from all over the island to see it. <em>They think that I did it on purpose.</em>"`, { re: { T: 1, I: 1 }, fn: () => h.good(1) })],
+    },
+
+    // Low Steam: tea and hot baths
+    allardyce: {
+      n: 'Goro Allardyce', f: 'Goro', he: 'he', p: 'g61p1t0', shop: 'Low tables', look: 'm crop glasses tan black', what: 'builds tea corners', own: ['heat'],
+      hi: `"Ichiro makes the tea," says the man at the bench. "I make what's under it." He pulls a low table out of the wall with one finger, and four cushions come out after it, and then a kettle. "I'm Goro Allardyce. <em>People talk differently when they're sitting on the floor with something warm in their hands. I don't know why. It works on everybody.</em>"`,
+      back: [`Goro is sitting at one of his tables, and he hasn't noticed you. You sit down too. It's a while before anybody says anything.`, `"This one has a short leg," says Goro. "I made it for a man with a short temper. He has to hold on to the table, so he can't wave his arms."`],
+      make: { teacorner: { q: `"It goes in a corner of your galley," says Goro. "A low table, four cushions, and a kettle that's never cold. When somebody comes aboard to talk about money, you give them a cup of tea first. After that they'll tell you what they really want.`,
+        ok: h => `Goro pours the first cup, and then he doesn't say anything for ten minutes. ${h.on('J') ? '"Is it always this quiet?" says Jory, after six of them.' : 'It feels a lot longer.'} <em>Then everybody starts to talk at the same time, and nobody gets up until midnight.</em>` } },
+      talk: h => [h.ask('two', 'Ask for a table for two people who don\'t get on', `"That's the smallest one," says Goro. He takes it off the shelf. It's as big as a hat. "They have to hold their cups in their hands, because there's no room for them. And they have to ask each other for the kettle. Take it with you. <em>You can give it back when they've stopped needing it.</em>"`, { re: { I: 1 }, fn: () => { h.all(3); h.good(1); h.a.travel('Goro Allardyce lent us a very small table'); } })],
+    },
+
+    // Low Season: ninety hotels, and a spoon of sand in the jar for everybody who talks about work
+    pickering: {
+      n: 'Dolly Pickering', f: 'Dolly', he: 'she', p: 'g61p2t0', shop: 'Pickering, hotel rooms', look: 'f old curly glasses pale grey', what: 'builds hotel rooms and slides',
+      hi: `"There are ninety hotels in this town," says the woman with the tape measure, "and I hung the mirrors in eighty-one of them." Then she says a bad word, and she puts a spoon of sand in a jar. "We're not supposed to talk about work here. I'm Dolly Pickering. <em>If you had one really good room on that ship, there'd always be somebody rich who wants to sleep in it.</em>"`,
+      back: [`"Sit down, love," says Dolly. "Not on that one, that one's for show."`, `Dolly's jar is full. She's bought a second one.`],
+      make: {
+        suite: { q: `"You need a bed that doesn't squeak, a mirror that's kind to people, and a bell," says Dolly. "It goes under your roof. You don't have to look for the guests, because they look for you. Whenever you fly to another star, somebody pays you a hundred and fifty to come along. Your own people have to carry the bags, mind, and they won't like that.`, ok: `Dolly takes her shoes off, lies down on the bed and bounces. It doesn't squeak. Then she rings the bell, and everybody looks at everybody else. <em>"One of you has to come when it rings," says Dolly. "You'd better decide who."</em>` },
+        slide: { q: `"We had one from the pier down to the beach," says Dolly, "until somebody's uncle got stuck in it. I've still got the drawings. It goes from your cabins down to the hold. If there's a fire, everybody's out in no time. If there isn't, they'll use it anyway.`, ok: h => `${h.on('T') ? 'Tobiah goes first. He says that he\'s testing it. He tests it nine times.' : 'You go first, to test it. You test it nine times.'} <em>"I've put a rug at the bottom," says Dolly. "Somebody's uncle always forgets to put his feet down."</em>` },
+      },
+      talk: h => [h.ask('nine', 'Ask about the other nine hotels', `"They've still got the old mirrors," says Dolly. "You look at yourself, and you think that you've got a week to live. I've offered to change them. They say that it's part of the style." <em>She puts another spoon of sand in the jar. "That was work as well," she says.</em>`, { re: { J: 1 }, fn: () => h.good(1) })],
+    },
+
+    // Chandlers Row: a candle in every window
+    reuter: {
+      n: 'Lorenz Reuter', f: 'Lorenz', he: 'he', p: 'g62p1t0', shop: 'Reuter, small rooms', look: 'm old long beard pale grey', what: 'builds quiet rooms with a candle in them', own: ['lamp'],
+      hi: `The workshop smells of wax and fresh wood. "We make nine thousand candles a week in this town," says the old man, "and nobody ever tells me what they want them for. So I've started to build the rooms that you put them in. I'm Lorenz Reuter. <em>There are two benches, one candle, and a door that shuts. Every ship should have a room where nobody wants anything from you.</em>"`,
+      back: [`Lorenz is sitting in one of his own rooms, with the door open. "I'm trying it out," he says. He's been trying it out since breakfast.`, `"Smell that," says Lorenz. It's a new candle. It smells of rain. "I don't know how I did it," he says.`],
+      make: { chapel: { q: `"It doesn't belong to any church," says Lorenz. "People go in there when they've lost somebody, or when they've had enough of each other. After a while they come out again, and they're all right. It's as big as a cupboard, and it goes next to your passage. I've got the candles.`,
+        ok: h => `On the first day nobody goes in. On the second day the candle's a bit shorter. <em>${h.on('T') ? 'On the third day you meet Tobiah in the doorway. "I was only looking at the hinges," he says.' : 'On the third day you go in yourself. You only wanted to look at the hinges.'}</em>` } },
+      talk: h => [
+        h.fits('chapel') && (h.a.danger().deadNames() || []).length && h.ask('names', 'Ask him to carve a name into the bench', () => { const l = h.a.danger().deadNames(); return `Lorenz asks you how to spell ${l.length > 1 ? 'them' : 'it'}. He asks what ${l.length > 1 ? 'they were' : `${l[0]} was`} like, too, and he goes on carving while you tell him. It takes most of the night. <em>"There," he says. "${h.and(l)}. Now there's somewhere to sit next to ${l.length > 1 ? 'them' : 'that'}."</em>`; }, { re: { S: 1, I: 1, J: 1, T: 1 }, fn: () => { h.all(6); h.good(1); h.a.travel('Lorenz Reuter carved a name into the bench in the room with the candle'); } }),
+        h.ask('rule', 'Ask what people do in there', `"I had one of these built into my own house," says Lorenz. "My wife went in there every day for thirty years. I asked her once what she did in there." He trims the wick with his thumb. <em>"She said that she was counting. She never told me what."</em>`, { re: { I: 1 }, fn: () => h.good(1) }),
+      ],
+    },
+
+    // The Long Canal. Whoever stops on the ice gets a stretcher
+    hartog: {
+      n: 'Joris Hartog', f: 'Joris', he: 'he', p: 'g62p2t0', shop: 'Hartog, post boxes', look: 'm young cap goggles pale fair', what: 'builds mail rooms',
+      hi: `You can't stand still on the ice, so you skate round the workshop in a circle, and so does the man that you're talking to. "Joris Hartog!" he says, every time he comes past. "We've carried the post on this canal for a hundred and ninety years. I build the boxes that it goes in. <em>You're flying from star to star anyway. If you took the post with you, people would pay you for it.</em>"`,
+      back: [`"Keep moving!" shouts Joris. You keep moving. "What do you need?" he says, on the next round.`, `Joris goes past you with a box under each arm. He comes back without them. "Hello!" he says. He's gone again.`],
+      make: { mailroom: { q: `"It's a wall of small boxes, a stamp and a scale," says Joris. "It takes up one corner of the hold. Wherever you land, you hand over one bag, and they give you the next one. It isn't a lot of money, but it comes every single time, and you don't have to do anything for it.`,
+        ok: `The first bag's already in there. There are forty-one letters in it, and a parcel with a cake in it. You know that because it says CAKE on the outside. <em>"I'd do that one first," says Joris.</em>` } },
+      talk: h => [h.ask('slow', 'Ask him what the slowest letter was', `"Sixty-four years," says Joris. "It was behind a cupboard. My grandmother found it, and she put her skates on, and she took it there herself. It was a man asking a girl if she'd go to a dance with him." You wait for him to come round again. <em>"She was eighty-three," says Joris. "She said that she'd have to ask her husband."</em>`, { re: { I: 1, T: 1 }, fn: () => h.good(1) })],
+    },
+
+    // Upright: forty-one flights of stairs, and Mr. Osei
+    finch: {
+      n: 'Ravi Finch', f: 'Ravi', he: 'he', p: 'g64p0t0', shop: 'Finch cranes', look: 'm young curly tan black', what: 'builds cranes that run on a rail', own: ['rope'],
+      hi: `"There are forty-one flights of stairs in this town," says the young man, "and everything that we eat has to come up them. So my grandmother built a crane. Then Mr. Osei fell off the ninth floor and landed on our roof, and she built a better one. I'm Ravi Finch. <em>I could put a small one in your ship, on a rail. Then you can stack the crates right up to the ceiling.</em>"`,
+      back: [`Ravi lets you up in a basket, so that you don't have to take the stairs. It goes round a bit. "Everybody's sick the first time," he says.`, `"Mr. Osei says hello," says Ravi. He's standing behind him, and he does.`],
+      make: { crane: { q: `"It's small, but it lifts more than it looks," says Ravi. "It runs on a rail, all the way through the hold. There's a lot of space up there that you've never used, because nobody could reach it. That's twelve cubic meters. You've had them all the time.`,
+        ok: h => `Ravi lifts one crate, and then four crates, and then ${h.on('J') ? 'Jory, who\'s sitting on a fifth one' : 'you'}. "My grandmother used to do that," says Ravi. <em>"She left my uncle up there for a whole afternoon once. He'd been rude."</em>` } },
+      talk: h => [h.ask('osei', 'Ask if Mr. Osei was hurt', `"He broke our roof and both of his legs," says Ravi. "He said sorry for the roof. He couldn't do the stairs for a year, so he stayed. He was only going to stay until his legs were better." <em>He counts on his fingers. "That was sixteen years ago," says Ravi. "He does the cooking."</em>`, { re: { J: 1, I: 1 }, fn: () => h.good(1) })],
+    },
+
+    // Three Ships, in Far Acres: they were on their way to the Driftless, and they turned round
+    whitlock: {
+      n: 'Levi Whitlock', f: 'Levi', he: 'he', p: 'g51p1t0', shop: 'The second ship, by the ramp', look: 'm beard brim tan brown', what: 'builds bunks like the ones on the settler ships', own: ['rope'],
+      hi: `You can hear the man before you can see him, because he's wearing a small bell. Everybody here does. "We came out in these," he says. There are three big ships standing in a field of beans, with washing on them. "There were three hundred and sixty of us in each one, on shelves. I'm Levi Whitlock. <em>I know how to get a lot of people into a small space, so that they're still friends when they get out.</em>"`,
+      back: [`"You still haven't got a bell," says Levi. "Nobody knows where you are."`, `Levi is planting beans between the landing legs. "She isn't going anywhere," he says, and he pats the ship.`],
+      make: { shelves: { q: `"Two stacks, three beds high, along the walls of your hold," says Levi. "That's room for six more people. Everybody gets a lamp, a curtain, and a net for their shoes. Don't laugh about the net. After a month in space, most of the fights are about shoes.`,
+        ok: h => `Levi climbs up to the top shelf and lies down with his hat on. "I had one like this," he says. "I could touch the ceiling with my nose." ${h.on('I') ? 'Ines asks him if it was bad.' : 'You ask him if it was bad.'} <em>"No," says Levi. "That's where I met my wife. She was on the next shelf down, and I dropped a boot on her."</em>` } },
+      talk: h => [h.ask('bell', 'Ask him about the bells', `"When you're alone, you listen for the others," says Levi. "And if you can't hear anybody, you go and look." He gives you a handful of small bells out of a tin. <em>"One for each of you," he says. "You'll get used to it. It's when it's quiet that you should worry."</em>`, { re: { I: 1, T: 1, J: -1 }, fn: () => { h.good(1); h.md({ I: 3, T: 3, S: 1, J: -1 }); h.a.travel('Everybody aboard has a small bell now'); } })],
+    },
+  });
   function flip(h, x, go, heads, free) { const ok = Math.random() < .5; if (ok) return go({ c: 0, say: `It goes up, and it comes down, and it's ${heads ? 'heads' : 'tails'}. ${free}` }); go({ c: x.c * 2, say: `It goes up, and it comes down, and it's ${heads ? 'tails' : 'heads'}. Baz catches it before it's stopped. <em>"Oh dear," he says. "That's ${(x.c * 2).toLocaleString('en-US')} credits. My sister's going to be so pleased."</em>` }); }
 })(window);
