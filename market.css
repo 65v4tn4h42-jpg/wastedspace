@@ -14,3 +14,8 @@ h3.shop.mkt1{display:flex;align-items:center;gap:12px}.mkt1 .gki{width:44px;heig
 .mkt svg.mki{width:20px;height:16px;margin-right:6px;vertical-align:-2px}.mkt .mkh{opacity:.75}.mkt .mkb b{font-weight:600}.mkt .mkb i{display:block;font-style:normal;opacity:.75}
 .mkt .mkb em{font-size:18px}.mkt .mkb em small{display:block;font-size:15px;opacity:.75}.mkt .mkn{font-size:15px;color:#7ff0a0;justify-content:flex-start}
 .mkw{margin:0 0 10px!important;padding:8px 12px;border-left:3px solid #ffd98a;font-size:16px;line-height:1.4;background:rgba(255,217,138,.07);text-transform:none}
+/* a card about one good (lay in market.js): the prices stand beside the good and its buttons. On a phone they come after the buttons */
+.pk .mkr{margin-top:16px}
+body:not(.pk) .mkcols{clear:both;display:grid;grid-template-columns:minmax(0,1fr) 540px;gap:0 28px}
+body:not(.pk) .mkr{clear:both}body:not(.pk) .mkl>.sline{margin-bottom:14px}body:not(.pk) .mkr .mkc{margin-top:2px}body:not(.pk) .mkr>:last-child{margin-bottom:0!important}
+body:not(.pk) .mkr .mkb em{display:flex;flex-direction:row-reverse;align-items:baseline;gap:8px}body:not(.pk) .mkr .mkb em span{min-width:3.1em}

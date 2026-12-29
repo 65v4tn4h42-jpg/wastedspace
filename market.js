@@ -79,14 +79,22 @@
     function table(k) {
       const l = buyers(k), me = secOf(home()), secs = [...new Set([me, ...l.map(x => x.sec)])]; if (!l.length) return '<p class="mute">No town is looking for this. Any market will take it, but they won\'t pay much.</p>' + notes(k);
       return `<div class="mkt">${secs.map(s => { const q = l.filter(x => x.sec === s), x = q[0], boom = x && a.boomEnd(x.w);
-        return `<div class="${x && x === l[0] ? 'top' : ''}"><p class="mkh">${ADR.of(s)}<em>${x ? `average ${per(mean(q), k)}` : 'nobody wants it'}</em></p>` + (x ? `<p class="mkb">${ADR.of(x.id, { to: 'star' })}<em>${per(x.v, k)}<small>${dist(x)}</small></em></p>${x === l[0] || boom ? `<p class="mkn">${[x === l[0] ? 'Highest price today' : '', boom ? `booming until day ${boom}` : ''].filter(Boolean).join(', ')}</p>` : ''}` : '') + '</div>'; }).join('')}</div>${notes(k)}`;
+        return `<div class="${x && x === l[0] ? 'top' : ''}"><p class="mkh">${ADR.of(s)}<em>${x ? `average ${per(mean(q), k)}` : 'nobody wants it'}</em></p>` + (x ? `<p class="mkb">${ADR.of(x.id, { to: 'star' })}<em><span>${per(x.v, k)}</span><small>${dist(x)}</small></em></p>${x === l[0] || boom ? `<p class="mkn">${[x === l[0] ? 'Highest price today' : '', boom ? `booming until day ${boom}` : ''].filter(Boolean).join(', ')}</p>` : ''}` : '') + '</div>'; }).join('')}</div>${notes(k)}`;
     }
     const notes = k => a.notes ? a.notes(bare(k)) : '';
     const title = (k, name) => `<h3 class="shop mkt1">${mini(k)}<span>${name[0].toUpperCase() + name.slice(1)}<small>${(KIND[kind(k)] || { n: 'Goods' }).n}</small></span></h3>`;
     const what = k => ECO.HOW[bare(k)] ? `<p class="q">${ECO.HOW[bare(k)]}</p>` : '';
     const loadTxt = k => SZ.of(k) < 10 ? `A load is only ${SZ.t(k)}. ` : '';
-    // On a phone the list of towns fills the screen, so there the buttons come before it
-    const buyFirst = el => { if (el && document.querySelector('.pk')) el.append(...el.querySelectorAll('.mkc,.mkt,.mkw')); return el; };
+    // A card with a price list has two halves: the good and its buttons, and the prices beside them, so that all of it is on the screen at once.
+    // On a phone the prices come after the buttons (market.css). card() in game.js calls this for every card that has a price list.
+    function lay(el) {
+      const t = el.querySelector('.mkt'); if (!t || t.closest('.mkr')) return;
+      const div = c => { const d = document.createElement('div'); d.className = c; return d; }, l = div('mkl'), r = div('mkr'), h = el.querySelector(':scope>h3.shop,.herd>.hhead'), foot = el.querySelector(':scope>.cfoot');
+      const c = t.previousElementSibling, side = [t]; if (c && c.matches('.mkc')) side.unshift(c); for (let n = t.nextElementSibling; n && n.matches('.mkw'); n = n.nextElementSibling) side.push(n);
+      r.append(...side); l.append(...[...el.children].filter(x => x !== h && x !== foot && !x.matches('.x,.purse'))); const two = l.textContent.trim(), all = two ? div('mkcols') : r; if (two) all.append(l, r);
+      if (h) el.append(h); el.append(all); if (foot) el.append(foot); if (!two) return; // nothing but prices: an ordinary card
+      const x = parseFloat(el.style.left); el.style.width = '1120px'; if (x) el.style.left = x > 800 ? '526px' : x > 500 ? '288px' : '50px'; // as far from the ship as it can be: card() has chosen the side
+    }
     // The buttons that buy a good by the load (10 m³ of most goods, less of small ones: sizes.js): one, three, ten at 20% off, and, when ten is too many, as many as you can take.
     // each = the price of a load, bulk = what three or more loads cost as a share of that, stock = how many loads they will sell, max = the most they ever sell in a week.
     // TEN must stay above what the same town pays back: at most 60% for a good it makes, see offer() in stores.js.
@@ -102,14 +110,14 @@
     // an ordinary good on a market shelf. Rich worlds' goods have their own card (goodCard in bounty.js), with the same table on it
     function goodCard(g, cost, back) {
       const s = S(), n = s.hold[g] || 0, buy = loads({ k: g, each: cost, icon: icon(g), get: m => { s.hold[g] = (s.hold[g] || 0) + m; a.sync(); goodCard(g, cost, back); } });
-      return buyFirst(a.card({ close: true, html: title(g, a.gName(g)) + what(g) + `<p class="sline">${n ? `You hold ${SZ.t(g, n)}. ` : ''}${loadTxt(g)}It costs ${per(cost, g)} a m³ here.</p><h5 class="mkc">What towns pay for a m³</h5>` + table('g-' + g), opts: [...buy, { t: 'Back', fn: back }] }));
+      return a.card({ close: true, html: title(g, a.gName(g)) + what(g) + `<p class="sline">${n ? `You hold ${SZ.t(g, n)}. ` : ''}${loadTxt(g)}It costs ${per(cost, g)} a m³ here.</p><h5 class="mkc">What towns pay for a m³</h5>` + table('g-' + g), opts: [...buy, { t: 'Back', fn: back }] });
     }
     // the same card for special cargo (S.cargo), such as kessit and ring ice, at the few places that sell it
     function cargoCard(k, cost, q, back) {
       const s = S(), n = s.cargo[k] || 0, c = a.cargo(k), buy = loads({ k, each: cost, icon: icon(k), get: m => { s.cargo[k] = +((s.cargo[k] || 0) + m).toFixed(1); a.note(`+${SZ.t(k, m)} ${c.n.toLowerCase()}`, 'p'); a.sync(); cargoCard(k, cost, q, back); } });
-      return buyFirst(a.card({ close: true, html: title(k, c.n) + `<p class="q">${q}</p><p class="sline">${n ? `You hold ${SZ.t(k, n)}. ` : ''}${loadTxt(k)}It costs ${per(cost, k)} a m³ here.</p><h5 class="mkc">What towns pay for a m³</h5>` + table(k), opts: [...buy, { t: 'Back', fn: back }] }));
+      return a.card({ close: true, html: title(k, c.n) + `<p class="q">${q}</p><p class="sline">${n ? `You hold ${SZ.t(k, n)}. ` : ''}${loadTxt(k)}It costs ${per(cost, k)} a m³ here.</p><h5 class="mkc">What towns pay for a m³</h5>` + table(k), opts: [...buy, { t: 'Back', fn: back }] });
     }
-    return { buyers, average, sellLine, buyLine, table, title, what, loads, buyFirst, goodCard, cargoCard, mini, icon, kind, tag };
+    return { buyers, average, sellLine, buyLine, table, title, what, loads, lay, goodCard, cargoCard, mini, icon, kind, tag };
   }
   root.RimMarket = { KIND, CLASS, kind, icon, mini, svg: svgOf, play };
 })(window);

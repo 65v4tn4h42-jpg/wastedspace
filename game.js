@@ -2009,6 +2009,7 @@ function card(o) {
   else if (onPlanet()) { el.style.left = !L.ship ? '568px' : L.ship.x > W / 2 ? '200px' : '930px'; el.style.bottom = '130px'; }
   else if (inBelt()) { el.style.left = '1010px'; el.style.bottom = '90px'; }
   else { el.style.left = '430px'; el.style.bottom = '470px'; }
+  if (!glass) el.style.setProperty('--b', el.style.bottom); // tidy.css: no card is taller than the room above this
   // The ship in 3D: for any option that uses an add-on (gad), or when the card asks for it (ship: { gads, scene })
   const gads = (o.opts || []).filter(p => p.gad).sort((a, b) => !!a.dis - !!b.dis).map(p => p.gad), mark = k => el.querySelectorAll('.opt[data-gad]').forEach(b => b.classList.toggle('gadnow', b.dataset.gad === k && gads.length > 1));
   const fig = (o.ship || gads.length) && window.RimShip ? RimShip.fig({ hull: o.ship && o.ship.hull, bunks: (SHIPS[o.ship && o.ship.hull] || MYSHIP).bunks, say: o.ship && o.ship.say, gads: o.ship && o.ship.gads || gads, scene: o.ship && o.ship.scene || SHIP_SCENE[o.prob && o.prob.k], names: o.ship && o.ship.names, beds: o.ship && o.ship.names && QUARTERS && o.ship.names.map(n => (QUARTERS.rooms().find(r => r.n === n) || { bed: -1 }).bed), hot: o.ship && o.ship.hot, rooms: o.ship && o.ship.rooms, hood: INV.has('hood'), ...(o.ship && String(o.ship.gads) === 'cabins' ? { rooms: QUARTERS.rooms(), now: o.ship.now, at: o.ship.at, onbed: o.ship.onbed, guest: NEEDS.GUEST } : {}) }, mark) : null;
@@ -2026,6 +2027,7 @@ function card(o) {
   inCard = false;
   if (Object.keys(acting).length) { const was = el.innerHTML, h = actName(was, acting); if (h !== was) el.innerHTML = h; }
   if (LIFE && !o.raw) { const was = el.innerHTML, h = LIFE.say(was, o.her ? 'I' : '', o); if (h !== was) el.innerHTML = h; } // someone has left: name whoever covers for them
+  if (!glass && MARKET) MARKET.lay(el);
   el.addEventListener('click', e => {
     if (e.target.closest('.x')) return dismiss(el);
     const go = (c, fn) => { ledger = []; closeCard(); inCall(c, () => within(el.flow || null, fn)); refresh(); };
@@ -2039,6 +2041,8 @@ function card(o) {
     el.fig = fig; if (gads.length) { mark(gads[0]); el.addEventListener('pointerover', e => { const b = e.pointerType === 'mouse' && e.target.closest('.opt[data-gad]'); if (b) fig.show(b.dataset.gad); }); }
   }
   el.light = light; $('#cards').append(...light, el); cardOpen = el; BR.sync(); paintAside();
+  // Too tall for the picture: an ordinary card gets wider first. What still doesn't fit scrolls inside the card (tidy.css)
+  if (!glass && !RimPocket.on && el.offsetWidth === 560 && el.scrollHeight > el.clientHeight + 2 && !el.querySelector('.stabs')) { const x = parseFloat(el.style.left); el.style.width = '760px'; el.style.left = x - (x > 800 ? 200 : x > 500 ? 100 : 0) + 'px'; }
   if (o.icons) el.querySelectorAll('.ic svg').forEach(s => { s.style.width = '26px'; s.style.height = '26px'; });
   renderHots();
   setTimeout(() => el.querySelector('.opt:not([disabled]),.go,.cback,.cend')?.focus({ preventScroll: true }), 50);

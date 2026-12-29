@@ -26,9 +26,14 @@
 #side .body .row{grid-template-columns:6.4em minmax(0,1fr)}
 #menuBtn,#sndBtn{color:#d8ccb4;background:rgba(0,0,0,.55);box-shadow:inset 0 0 0 1px rgba(255,230,190,.22)}
 
+/* No card is ever cut off: it ends below the top edge of the picture, and what doesn't fit scrolls inside it. --b is how high the card stands (card() in game.js).
+   A hologram, and every card on a phone, has a place of its own. :where makes this the weakest rule, so a card with a height of its own keeps it */
+.card:where(:not(.holo)){max-height:calc(100% - var(--b,130px) - 16px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,207,122,.4) transparent}
+
 /* one close button, easy to hit: never under 44 px on the glass, however small the stage is drawn, and it stays put while a card scrolls */
 .card .x,.logbig .status button,.logbig .jtown button{width:clamp(60px,calc(44px/var(--k,1)),112px);height:clamp(60px,calc(44px/var(--k,1)),112px);font-size:clamp(38px,calc(28px/var(--k,1)),72px);line-height:1;display:grid;place-items:center;border-radius:8px;color:#f4ecdc;background:rgba(10,16,18,.82);box-shadow:inset 0 0 0 1px rgba(255,230,190,.3);z-index:6}
 .card:not(.wide):not(.dossier) .x{position:sticky;float:right;top:0;right:auto;margin:-8px -10px 6px 12px}
+.card:where(:not(.holo)) .x{background:#0a1012} /* text scrolls under it */
 .card.holo .x{color:rgba(var(--h),1);box-shadow:inset 0 0 0 1px rgba(var(--h),.45)}
 .card .x:hover,.logbig .jtown button:hover,.logbig .status button:hover{color:#fff;background:rgba(60,72,76,.9)}
 .logbig .status{right:14px;top:14px}.logbig .tabs{padding-right:clamp(76px,calc(56px/var(--k,1)),126px)}
