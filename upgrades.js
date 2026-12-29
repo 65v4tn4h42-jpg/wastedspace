@@ -25,6 +25,7 @@ window.RimYard = a => {
     hull: { n: 'Quickiron hull', cr: 4500, q: 1, h: 72, late: 1, does: 'Space rocks bounce off. Every part takes half the damage, and the ship is lighter, so it burns 10% less fuel.', ok: 'The new plates are so thin that you could bend one with your hands. You try, and you can\'t. <em>The yard has sealed them in kessit, so the glitter can\'t eat them.</em>' },
     warp: { n: 'Quickiron warp drive', cr: 6000, q: 1, h: 72, late: 1, does: 'Flights between stars take half the time and half the fuel.', ok: 'Tobiah turns it on for one second. The whole yard goes quiet. <em>"I don\'t think we\'ll need the old one any more," he says.</em>' },
     green: { n: 'Greenhouse', cr: 1600, h: 24, does: 'Grows fresh food on board, and you choose the crop. It grows twice as much with a water maker.', ok: 'It\'s a long glass room on the upper deck, with warm lamps and wet soil. <em>Tobiah has already planted something, and he won\'t say what.</em>' },
+    pen: { n: 'Animal pen', cr: 1400, h: 18, does: 'Room for 10 m³ of live animals that takes no space in the hold. They lay eggs and give milk on the way, and the crew eat better.', ok: 'It\'s a low room with a wooden fence, a lamp, and a lot of straw. <em>It already smells like a farm.</em>' },
     water: { n: 'Water maker', cr: 1300, h: 24, does: 'Makes clean water from waste and engine steam. Your stores last longer, and dry towns will buy what you don\'t need.', ok: 'It rattles for a minute, and then clean water runs out of the tap. Ines drinks a whole glass. <em>"That\'s better than Harrow," she says.</em>' },
   };
   const KEYS = Object.keys(UP), known = () => a.knows('quick') || S().cargo.quick > 0 || has('hull') || has('warp') || has('rail');
@@ -234,7 +235,7 @@ window.RimYard = a => {
   /* ---------------------------------------------------------------- the screens */
   const SHUT = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M1.500 9.500L5 6h5.500l4 3.500-1.500 1.500H2.500zM5 6l1.500-2.500H9L10.500 6M4 11v2M11 11v2M7 8.300h2.500"/></svg>';
   const PLUS = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linejoin="round"><path d="M8 1.500v13M4.500 5L8 1.500 11.500 5M2 14.500h12M4.500 10H8"/></svg>';
-  const ICON_OF = { shuttle: 'ship2', guns: 'gun2', rail: 'gun2', hull: 'badge', warp: 'fuel', green: 'leaf2', water: 'drop2' };
+  const ICON_OF = { shuttle: 'ship2', guns: 'gun2', rail: 'gun2', hull: 'badge', warp: 'fuel', green: 'leaf2', water: 'drop2', pen: 'b_hoof' };
   const svg = d => `<svg viewBox="0 0 32 32" fill="none" stroke="#ffe6b8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${d}</svg>`;
   const icons = { ship2: svg('<path d="M3 19l7-7h11l8 7-3 3H5zM10 12l3-5h5l3 5M8 22v4M22 22v4"/>'), gun2: svg('<path d="M4 20h9l3-5h13M4 20v5h8v-5M16 15v-4h5v4"/>'), leaf2: svg('<path d="M6 27c0-12 6-19 20-20 0 13-7 18-16 17M6 27c3-6 7-10 12-12"/>'), drop2: svg('<path d="M16 4c5 7 8 11 8 15a8 8 0 0 1-16 0c0-4 3-8 8-15z"/>') };
   const state = () => { const s = sh(), x = out(), back = () => S().t >= x.until ? 'coming in' : `back in ${span(x.until - S().t)}`; return !s ? '' : trip() ? a.cap(back()) : rent() ? `Rented, ${back()}` : 'Docked'; };

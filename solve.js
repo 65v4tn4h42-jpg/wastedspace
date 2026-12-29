@@ -83,7 +83,7 @@
     cores: ['the purifiers', 1, { purify: 3, water: 1 }], stores: ['our own food', .5, { food: 2, gift: 1 }], serum: ['the serum', .2, { fever: 3 }], seed: ['seed stock', 1, { grow: 3, food: 1 }], arms: ['the rifles', 1, { threat: 3 }], crystal: ['glowcrystal', 1, { light: 3, gift: 2 }],
     kessit: ['kessit', 1, { bane: 3, fever: 3, seal: 2, heal: 1 }], quick: ['quickiron', .5, { lure: 3, armor: 3, build: 2, pay: 3 }], gas: ['brightgas', 1, { fuel: 3, heat: 2, blast: 2, burn: 1 }], ice: ['ring ice', 1, { water: 3, cool: 3, douse: 2 }], oil: ['mireback oil', 1, { light: 2, lube: 3, fuel: 2, burn: 1 }], pearl: ['a pearl', 1, { gift: 3, pay: 3 }], parts: ['the machine parts', 1, { fix: 3, build: 1 }],
   };
-  for (const X of [root.RimSelvage, root.RimWindfall, root.RimCore]) if (X) Object.assign(GOODS, X.PROPS);
+  for (const X of [root.RimSelvage, root.RimWindfall, root.RimCore, root.RimStock]) if (X) Object.assign(GOODS, X.PROPS);
   const CREW_P = { C: { lead: 2, talk: 2, truth: 2, calm: 1, law: 1 }, S: { fly: 3, weather: 1, decoy: 2, find: 1 }, I: { heal: 2, fever: 1, poison: 1, blood: 1, calm: 2, talk: 3, law: 1 }, J: { threat: 2, lift: 2, talk: 1, reach: 1, gift: 1 }, T: { fix: 3, seal: 1, power: 1, build: 1, jam: 1, reach: 1, cut: 1 } };
   const RIG = { foam: { douse: 3, seal: 1 }, gun: { threat: 3, blast: 1 }, hush: { jam: 3, hush: 2, sleep: 1 }, hood: { decoy: 1 }, wake: { decoy: 3 }, mule: { lift: 2, find: 1, move: 1 }, green: { air: 2, scrub: 2 }, still: { calm: 2, sleep: 2 }, burner: { fuel: 1, power: 1 }, ear: { find: 1, truth: 1, signal: 1 }, tells: { truth: 2, talk: 1 }, coast: { time: 1 }, bypass: { fly: 1, power: 1 }, reserve: { fuel: 2, burn: 1 }, kick: { fly: 3, blast: 1 }, magnet: { find: 1, lift: 1 }, jig: { fix: 2, build: 1 }, scope: { find: 2, light: 1 } };
   const TRAIT = ['burn', 'licence', 'forget', 'vile'];
@@ -309,7 +309,7 @@
       if (!miss && (!use.length || (use.length === 1 && use[0].who))) { const want = Object.keys(lex(txt)), best = all.filter(t => !t.no && !t.move).map(t => [want.reduce((a, p) => a + (t.props[p] || 0), 0) - (t.friend || t.cost ? .5 : 0), t]).sort((a, b) => b[0] - a[0])[0]; if (best && best[0] > .5 && !use.includes(best[1]) && (!use.length || !best[1].who)) use = [best[1], ...use]; }
       return { use, line };
     }
-    const where = g => ECO.WHERE && ECO.WHERE[g] ? ` They make it on <em>${ECO.whereMade(g)}</em>.` : '';
+    const where = g => root.RimStock && root.RimStock.from(g) ? ` It comes from ${root.RimStock.from(g)}.` : ECO.WHERE && ECO.WHERE[g] ? ` They make it on <em>${ECO.whereMade(g)}</em>.` : '';
     // What the crew would look for. One line for each way in, and one thing out there that would do it.
     function hints(def) {
       const wd = S().world, dist = w => !SEC.worlds[w] || !SEC.worlds[wd] ? 2 : sysOf(w) === sysOf(wd) ? 0 : jumpDays(wd, w), used = new Set([def.ask && def.ask[0]]);

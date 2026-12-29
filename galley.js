@@ -31,6 +31,7 @@
   // cargo a cook would like to open: what a tonne of it becomes
   const OPEN = { grain: 'grain', spice: 'spice', salt: 'salt', sunsalt: 'salt', nightwheat: 'nightwheat', winterfruit: 'winterfruit', longmilk: 'milk', fattail: 'meat', riverox: 'meat', woolback: 'meat', ironcrab: 'crab', tellhoney: 'honey',
     strawberry: 'berries', berryjam: 'jam', lemon: 'lemons', tomato: 'tomatoes', butter: 'butter', maple: 'syrup', coffee: 'coffee', chocolate: 'choc', vanilla: 'vanilla', salmon: 'salmon', nightprawn: 'prawns', rustpotato: 'redpot' };
+  if (root.RimStock) { Object.assign(FOOD, root.RimStock.FOOD); for (const g in root.RimStock.OPEN) OPEN[g] = OPEN[g] || root.RimStock.OPEN[g]; } // animals and what they give (herd-goods.js)
 
   const SKILL = { cook: ['Cooking', 'Better meals from the same stores'], buy: ['Finding food', 'Buys well, and finds it in the wild'], thrift: ['Making it last', 'Less eaten, nothing spoiled'], table: ['The table', 'Suppers that mend a crew'] };
   const START = { C: { cook: 1, buy: 1, thrift: 1, table: 1 }, S: { cook: 1, buy: 0, thrift: 1, table: 0 }, I: { cook: 1, buy: 0, thrift: 2, table: 1 }, J: { cook: 2, buy: 1, thrift: 0, table: 2 }, T: { cook: 0, buy: 2, thrift: 2, table: 0 } };
@@ -183,7 +184,7 @@ root.RimGalley = function (a) {
   const edible = () => Object.keys(S().hold || {}).filter(k => OPEN[k] && S().hold[k] > 0);
   function open(back) {
     const then = back || (() => {});
-    a.card({ close: true, html: head(), opts: [...edible().map(k => { const f = FOOD[OPEN[k]], days = Math.round((f[1] === 'spice' ? .3 : .96) / N().rate()); return { t: `Open the ${a.gName(k)} ${pill(QL[f[2]])}`, sub: `10 m³ of cargo becomes ${N().m3(f[1] === 'spice' ? .3 : .96)} of food · ${f[1] === 'spice' ? 'flavour for weeks' : `about ${days} days`} · ${GROUP[f[1]].toLowerCase()}`, icon: 'crate', fn: () => { if (--S().hold[k] <= 0) delete S().hold[k]; stock(OPEN[k], f[1] === 'spice' ? .3 : .96); a.travel(`Opened 10 m³ of ${a.gName(k)} for the galley`); a.outcome({ ...who(), txt: f[2] >= 4 ? 'You move it from the hold to the galley. The crew will eat well.' : 'You move it from the hold to the galley.', then }); } }; }), { t: 'Back', fn: then }] });
+    a.card({ close: true, html: head(), opts: [...edible().map(k => { const f = FOOD[OPEN[k]], days = Math.round((f[1] === 'spice' ? .3 : .96) / N().rate()); const live = root.RimStock && root.RimStock.live(k); return { t: `${live ? 'Eat' : 'Open'} the ${a.gName(k)} ${pill(QL[f[2]])}`, sub: `10 m³ of cargo becomes ${N().m3(f[1] === 'spice' ? .3 : .96)} of food · ${f[1] === 'spice' ? 'flavour for weeks' : `about ${days} days`} · ${GROUP[f[1]].toLowerCase()}`, icon: 'crate', fn: () => { if (--S().hold[k] <= 0) delete S().hold[k]; stock(OPEN[k], f[1] === 'spice' ? .3 : .96); a.travel(`${live ? 'Took' : 'Opened'} 10 m³ of ${a.gName(k)} for the galley`); a.outcome({ ...who(), txt: live ? 'Nobody says much at supper. <em>The food is very good.</em>' : f[2] >= 4 ? 'You move it from the hold to the galley. The crew will eat well.' : 'You move it from the hold to the galley.', then }); } }; }), { t: 'Back', fn: then }] });
   }
 
   /* --------------------------------------------------------- in the towns */

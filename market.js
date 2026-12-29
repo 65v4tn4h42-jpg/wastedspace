@@ -42,7 +42,9 @@
   const CRATE = '<svg class="gk" style="color:#a99f8c" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 9l12-5 12 5v14l-12 5-12-5zM4 9l12 5 12-5M16 14v14"/></svg>';
   const svgOf = k => KIND[k] ? `<svg class="gk" style="color:${KIND[k].c}" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${KIND[k].p}"/></svg>` : CRATE;
   for (const k in KIND) B.icons['b_' + k] = svgOf(k); B.icons.b_ = CRATE; // the names used for an option's icon in card()
-  const icon = k => 'b_' + kind(k), mini = k => `<span class="gki" title="${(KIND[kind(k)] || { n: 'Goods' }).n}">${svgOf(kind(k))}</span>`;
+  const STOCK = root.RimStock, own = k => STOCK && root.RimHerdArt && root.RimHerdArt.has(bare(k)) ? bare(k) : ''; // animals and what they give have color pictures of their own (herd-art.js)
+  if (STOCK && root.RimHerdArt) for (const g of root.RimHerdArt.keys) B.icons['b_g_' + g] = root.RimHerdArt.pic(g);
+  const icon = k => own(k) ? 'b_g_' + own(k) : 'b_' + kind(k), mini = k => `<span class="gki ${own(k) ? 'gkp' : ''}" title="${(KIND[kind(k)] || { n: 'Goods' }).n}">${own(k) ? root.RimHerdArt.pic(own(k)) : svgOf(kind(k))}</span>`;
 
   const PLANET = '<svg class="mki" viewBox="0 0 20 16" role="img" aria-label="Planet" fill="none" stroke="currentColor" stroke-width="1.500"><circle cx="10" cy="8" r="4.600" fill="currentColor" fill-opacity=".35"/><ellipse cx="10" cy="8" rx="9" ry="2.600" transform="rotate(-18 10 8)"/></svg>';
   const CLUSTER = '<svg class="mki" viewBox="0 0 20 16" role="img" aria-label="Star cluster" fill="currentColor"><path d="M8 2.200l1.300 4 4 1.300-4 1.300-1.300 4-1.300-4-4-1.300 4-1.300z"/><circle cx="15.500" cy="3.500" r="1.700"/><circle cx="16.500" cy="10" r="1.300"/><circle cx="13.300" cy="13.500" r="1.500"/><circle cx="3" cy="2.800" r="1.200"/><circle cx="3.600" cy="13" r="1.200"/></svg>';

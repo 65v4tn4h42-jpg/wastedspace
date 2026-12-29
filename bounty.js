@@ -104,11 +104,13 @@
 
   // Earth and its delicacies (core.js). Its four towns sell different things (R.at), and only so much of each in a week: the seventh entry of a good.
   if (root.RimCore) { Object.assign(GOODS, root.RimCore.GOODS); Object.assign(RICH, root.RimCore.RICH); }
+  const STOCK = root.RimStock; if (STOCK) { Object.assign(KIND, STOCK.KIND); Object.assign(GOODS, STOCK.GOODS); } // animals, and what they give (herd-goods.js). Always last, so that the prices of older goods stay as they were
   const goodsAt = (id, w) => !RICH[w] ? [] : RICH[w].at ? RICH[w].at[id] || [] : RICH[w].goods; // what one town of a rich world sells
 
   const worldName = w => SEC.worlds[w] ? SEC.worlds[w].name : 'Brannock', starName = w => SEC.worlds[w] ? ECO.starOf(w) : 'Calder';
   const FROM = {};
   for (const [w, R] of Object.entries(RICH)) [...R.goods, ...(R.more || [])].forEach(g => { FROM[g] = w; });
+  if (STOCK) Object.assign(FROM, STOCK.HOME);
   for (const [g, d] of Object.entries(GOODS)) { G.GOODS[g] = [d[0], d[2]]; Object.defineProperty(ECO.HOW, g, { enumerable: true, configurable: true, get: () => GOODS[g][3] }); if (FROM[g]) ECO.WHERE[g] = FROM[g]; }
   const oldMade = ECO.whereMade; ECO.whereMade = g => FROM[g] ? `${worldName(FROM[g])}, ${starName(FROM[g]).replace(/^The /, 'the ')}` : oldMade(g);
   const lean = Object.keys(SEC.worlds).filter(w => !RICH[w] && !/^g[234]\d/.test(w)).sort();
@@ -140,7 +142,7 @@
       if (e.fuel) o.push(`+${e.fuel} m³ fuel`); if (e.part) o.push(`${PN[e.part[0]].name.toLowerCase()} +${e.part[1]}`); if (e.crates) o.push(`+${e.crates} spares`); if (e.air) o.push('clean air');
       if (e.buff) o.push(`${e.buff.sk ? Object.entries(e.buff.sk).map(([k, v]) => `${k} +${v}`).join(', ') : 'setbacks hurt half as much'} for ${e.buff.d} days${e.buff.after ? ', then everyone gets tired' : ''}`);
       if (e.all) o.push('crew happier'); if (e.pet) o.push(e.sk ? `${a.CREW[e.sk[0]].name} +1 ${Object.keys(e.sk[1]).join(', ')}` : e.wear ? 'parts wear a third slower' : e.calm ? 'bad moods hit a third softer' : e.find ? `+${e.find}% on every search` : e.haul ? '+10 m³ from every outing' : 'the crew cheers up daily');
-      if (e.sick) o.push('cures scurvy'); if (kind(g) === 'hoof') o.push(g === 'dairycow' ? 'fresh milk every day' : 'fresh food aboard, crew happier daily'); return o.join(', '); };
+      if (e.sick) o.push('cures scurvy'); if (STOCK && STOCK.live(g) && STOCK.fresh(g)) o.push(STOCK.fresh(g)); else if (kind(g) === 'hoof') o.push(g === 'dairycow' ? 'fresh milk every day' : 'fresh food aboard, crew happier daily'); return o.join(', '); };
     const use = (g, then) => { const e = ab(g); drop(g, 1);
       if (e.fuel) a.fuel(e.fuel); if (e.part) a.part(...e.part); if (e.crates) { S().crates += e.crates; a.note(`+${e.crates} spares`, 'p'); } if (e.air) { S().o2 = 100; a.note('Air 100%', 'p'); }
       if (e.buff) { S().doses = (S().doses || []).filter(x => x.g !== g).concat({ g, end: S().t + e.buff.d * 24 }); a.note(effect(g), 'p'); }
@@ -153,14 +155,15 @@
     // one good, on one card: what it is, what it does for you, who wants it, and the button that matters
     function goodCard(g, o) {
       const id = S().place, n = held(g), price = o.shop ? askAt(id, g) : 0, e = ab(g), again = () => goodCard(g, o), opts = [];
-      if (o.shop) opts.push(...a.market().loads({ each: price, bulk: .92, stock: left(g), max: week(g) || 99, icon: 'b_' + kind(g), own: n ? `You hold ${M3(n)} m³` : '', get: k => { S().hold[g] = (S().hold[g] || 0) + k; took(g, k); a.sync(); again(); } }));
-      if (n && e.use) opts.push({ t: e.use, sub: `−10 m³ · ${effect(g)}`, icon: 'b_' + kind(g), fn: () => use(g, o.back) });
+      if (o.shop) opts.push(...a.market().loads({ each: price, bulk: .92, stock: left(g), max: week(g) || 99, icon: a.market().icon(g), own: n ? `You hold ${M3(n)} m³` : '', get: k => { S().hold[g] = (S().hold[g] || 0) + k; took(g, k); a.sync(); again(); } }));
+      if (n && e.use) opts.push({ t: e.use, sub: `−10 m³ · ${effect(g)}`, icon: a.market().icon(g), fn: () => use(g, o.back) });
       if (n && e.pet) opts.push({ t: S().pet ? 'Swap it for the one aboard' : 'Keep it with the crew', sub: `Takes no hold space · ${effect(g)}`, icon: 'b_paw', fn: () => adopt(g, o.back) });
+      if (STOCK && STOCK.live(g) && a.herd && a.herd()) opts.push({ t: 'What they need, and where they could live', icon: a.market().icon(g), fn: () => a.herd().test.beast(g, { back: again }) });
       opts.push({ t: 'Back', fn: o.back });
       const el = a.card({ close: true, html: `${a.market().title(g, GOODS[g][0])}<p class="q">${GOODS[g][3]}</p>${effect(g) ? `<p class="sline">Use it aboard: ${effect(g)}</p>` : ''}${price ? `<p class="sline">It costs ${price / 10} cr a m³ here. ${spare(g)}</p>` : ''}<h5 class="mkc">What towns pay for a m³</h5>${a.market().table('g-' + g)}`, opts }); if (o.shop) a.market().buyFirst(el);
     }
     // what a rich world sells at its markets, and whether there is anything new to go out for
-    const wares = (id, w, back) => goodsAt(id, w).map(g => ({ t: cap(GOODS[g][0]), sub: (held(g) ? `You hold ${M3(held(g))} m³` : '') + a.market().buyLine('g-' + g, askAt(id, g)), vol: 1, icon: 'b_' + kind(g), cost: `${askAt(id, g)} cr`, fn: () => goodCard(g, { shop: 1, back }) }));
+    const wares = (id, w, back) => goodsAt(id, w).map(g => ({ t: cap(GOODS[g][0]), sub: (held(g) ? `You hold ${M3(held(g))} m³` : '') + a.market().buyLine('g-' + g, askAt(id, g)), vol: 1, icon: a.market().icon(g), cost: `${askAt(id, g)} cr`, fn: () => goodCard(g, { shop: 1, back }) }));
     const canGo = w => !!RICH[w].go && !(S().seen['wild_' + w] && S().t - S().seen['wild_' + w] < 8 * 24);
     function outing(id, w) {
       const [q, who, win, lose] = RICH[w].go, R = RICH[w].wild ? { ...RICH[w], goods: RICH[w].wild } : RICH[w], h = G.hash(w + Math.floor(S().t / 24));
@@ -176,7 +179,7 @@
       const gs = Object.keys(S().hold), p = S().pet, rich = gs.filter(g => GOODS[g]), plain = gs.filter(g => !GOODS[g]);
       a.card({ close: true, html: `<p class="q">${M3(a.cargoT())} of ${M3(CAP)} m³ aboard.</p>`, opts: [
         ...(p ? [{ t: cap(GOODS[p][0]), sub: `With the crew · ${effect(p)}`, icon: 'b_paw', vol: 1, dis: a.cargoT() + 1 > CAP, cost: 'To the hold', fn: () => { S().hold[p] = (S().hold[p] || 0) + 1; S().pet = null; hold(); } }] : []),
-        ...rich.map(g => ({ t: cap(GOODS[g][0]), sub: effect(g) || KIND[kind(g)].n, icon: 'b_' + kind(g), cost: `${M3(held(g))} m³`, fn: () => goodCard(g, { back: hold }) })),
+        ...rich.map(g => ({ t: cap(GOODS[g][0]), sub: effect(g) || KIND[kind(g)].n, icon: a.market().icon(g), cost: `${M3(held(g))} m³`, fn: () => goodCard(g, { back: hold }) })),
         ...plain.map(g => ({ t: cap(G.GOODS[g][0]), sub: KIND[a.market().kind(g)] ? KIND[a.market().kind(g)].n : '', icon: a.market().icon(g), cost: `${M3(S().hold[g])} m³`, fn: () => a.card({ close: true, html: a.market().title(g, G.GOODS[g][0]) + a.market().what(g) + '<h5 class="mkc">What towns pay for a m³</h5>' + a.market().table('g-' + g), opts: [{ t: 'Back', fn: hold }] }) })),
       ] });
     }

@@ -22,6 +22,7 @@
       cloth: ['a hard cold spell has started on {w}, and people need warm things', 'the looms on {w} have burned down'], build: ['a storm has knocked down half a town on {w}', 'they have started building a new town on {w}'],
       metal: ['the yards on {w} have more ships to repair than metal to do it with', 'they are building a new dock on {w}'], power: ['the power plant on {w} has failed', 'the nights on {w} are getting longer, and the power keeps going out'],
       tool: ['the main workshop on {w} has burned down', 'they are opening a new factory on {w}'], med: ['a fever is spreading on {w}', 'a mine collapsed on {w}, and the clinics are full'], leaf: ['the healers on {w} have run out of supplies', 'a fever is spreading on {w}'],
+      bug: ['the winter was so hard on {w} that nearly every small animal died'], fin: ['the fish ponds on {w} have run dry'],
       gem: ['the instrument makers on {w} have a big Core order to fill'], tar: ['the fuel depot on {w} has burned down'], hoof: ['a sickness has killed most of the herds on {w}'], paw: ['they are opening new mines on {w}, and they need working animals'],
       treat: ['there is going to be a very big wedding on {w}, and everybody is invited', 'a rich family on {w} is giving a party, and they want to show off'],
     },
@@ -32,6 +33,7 @@
     // goods whose reason is their own
     own: { firework: { need: ['there is a week-long festival coming up on {w}'] }, salt: { need: ['they are salting the whole catch for winter on {w}'], fail: ['the salt pans on {w} have flooded'], glut: ['it has been so dry on {w} that the salt pans are overflowing'] },
       signink: { need: ['they are signing every land contract again on {w}'] }, stormglass: { need: ['the storms have started early on {w}'] }, hushfelt: { need: ['the Core is flying more patrols near {w}, and ships want to hide'] }, ghostbark: { need: ['the Core is flying more patrols near {w}, and ships want to hide'] },
+      ...(root.RimStock ? root.RimStock.NEWS : {}),
       darkcloth: { need: ['the sun hardly sets on {w} at this time of year, and nobody can sleep'] }, burnlac: { need: ['the yards on {w} have a long line of burnt hulls to repair'] }, patseed: { need: ['they are planting a new forest on {w}'] } },
     full: ['three freighters have landed on {w} with the same cargo', 'a Core supply convoy has filled every store on {w}'],
   };
@@ -44,7 +46,7 @@
   const sysAt = w => SEC.worlds[w] ? SEC.worlds[w].sys : 'calder', secAt = w => { const y = SEC.systems.find(s => s.id === sysAt(w)); return y ? y.sec || 'outer' : 'cluster'; };
   const daysOff = (w, v) => sysAt(w) === sysAt(v) ? 0 : root.RimChart.days(sysAt(w), sysAt(v));
   G.far = (w, g) => ECO.WHERE[g] ? 1 + STEEP * Math.max(0, daysOff(w, ECO.WHERE[g]) - 1) : 1;
-  const C = root.RimCore, late = g => !!C && C.good(g), inCore = w => /^g4\d/.test(w); // the Core Sector came last (core.js). What it added must not move the prices, the news and the gaps that a saved game already has
+  const C = root.RimCore, X = root.RimStock, late = g => X && X.good(g) ? 2 : C && C.good(g) ? 1 : 0, inCore = w => /^g4\d/.test(w); // the Core Sector came last (core.js). What it added must not move the prices, the news and the gaps that a saved game already has
   const plain = G.trade; let RARE = null;
   function rare() { // { town: [goods] }
     if (RARE) return RARE; RARE = {}; const T = Object.values(SEC.places).filter(p => !G.KINDS[p.kind].dark && SEC.worlds[p.world]), secs = [...new Set(T.map(p => secAt(p.world)))], want = {};
@@ -74,17 +76,18 @@
     let memo = {}, mseed = 0;
     function ev(n) { // the event that begins in the two days after n * EVERY
       const seed = st().seed; if (seed !== mseed) { mseed = seed; memo = {}; now.key = ''; } if (memo[n] !== undefined) return memo[n];
-      const core = n > 5e5, at = n - (core ? 1e6 : 0), r = G.rng(G.hash('mkt' + seed + ':' + n)), all = worlds(), ids = Object.keys(all).filter(w => inCore(w) === core).sort(), pick = l => l[Math.floor(r() * l.length)], w = pick(ids), x = r(), start = (at + r()) * EVERY, end = start + (10 + r() * 8) * D, e = { n, w, start, end };
+      const beast = n > 15e5, core = !beast && n > 5e5, at = n - (beast ? 2e6 : core ? 1e6 : 0), r = G.rng(G.hash('mkt' + seed + ':' + n)), all = worlds(), ids = Object.keys(all).filter(w => beast || inCore(w) === core).sort(), pick = l => l[Math.floor(r() * l.length)], w = pick(ids), x = r(), start = (at + r()) * EVERY, end = start + (10 + r() * 8) * D, e = { n, w, start, end };
       const line = (k, g) => { const l = WHY.own[g] && WHY.own[g][k] || WHY[k][M.kind(g)] || WHY[k]['']; return pick(l).replace('{w}', name(w)); };
-      const old = l => core ? l : l.filter(g => !late(g));
-      if (x < .36) { const g = pick(old([...all[w].sell])); Object.assign(e, { k: 'need', g, x: pick([1.35, 1.5, 1.65]) }); e.why = line('need', g); }
+      const old = l => l.filter(g => core ? late(g) < 2 : !late(g));
+      if (beast) { const g = pick(Object.keys(X.GOODS).filter(g => ECO.WHERE[g] !== w && !all[w].buy.has(g) && G.GOODS[g][1] <= 1000 && (WHY.own[g] || WHY.need[M.kind(g)]))), had = all[w].sell.has(g); Object.assign(e, { k: had ? 'need' : 'new', g, x: had ? pick([1.35, 1.5, 1.65]) : 1.8 }); e.why = line('need', g); }
+      else if (x < .36) { const g = pick(old([...all[w].sell])); Object.assign(e, { k: 'need', g, x: pick([1.35, 1.5, 1.65]) }); e.why = line('need', g); }
       else if (x < .54) { const l = old(Object.keys(G.GOODS)).filter(g => G.GOODS[g][1] <= 420 && !all[w].buy.has(g) && !all[w].sell.has(g) && WHY.need[M.kind(g)]), g = pick(l); Object.assign(e, { k: 'new', g, x: 1.8 }); e.why = line('need', g); }
       else if (x < .7) { const g = pick([...all[w].buy]); Object.assign(e, { k: 'fail', g, x: 1.25 }); e.why = line('fail', g); }
       else if (x < .88) { const g = pick([...all[w].buy]); Object.assign(e, { k: 'glut', g, x: .72 }); e.why = line('glut', g); }
       else { const g = pick(old([...all[w].sell])); Object.assign(e, { k: 'full', g, x: .65 }); e.why = pick(WHY.full).replace('{w}', name(w)); }
       return memo[n] = e.g ? e : null;
     }
-    const span = (from, to) => { const o = []; for (let n = Math.floor(from / EVERY); n <= Math.floor(to / EVERY); n++) for (const m of C && n % 3 === 0 ? [n, n + 1e6] : [n]) { const e = ev(m); if (e) o.push(e); } return o; }; // the Core Sector has something every six days
+    const span = (from, to) => { const o = []; for (let n = Math.floor(from / EVERY); n <= Math.floor(to / EVERY); n++) for (const m of [n, ...(C && n % 3 === 0 ? [n + 1e6] : []), ...(X && n % 3 === 1 ? [n + 2e6] : [])]) { const e = ev(m); if (e) o.push(e); } return o; }; // the Core Sector has something every six days, and so have the animals
     const force = e => clamp(Math.min((S().t - e.start) / D, (e.end - S().t) / (3 * D)), 0, 1); // a day to take hold, three to die down
     function now() { const t = S().t, key = st().seed + '|' + t; if (now.key !== key) { now.key = key; now.l = span(t - 19 * D, t).filter(e => e.start <= t && e.end > t); } return now.l; }
     const drift = (id, g) => 1 + .05 * Math.sin(S().t / (D * 2.6) + G.hash(id + g) % 628 / 100);
@@ -160,12 +163,12 @@
     // what is known about one good: shown under its prices
     function notes(g) {
       const l = now().filter(e => e.g === g && knowsOf(e.w)).map(e => `${cap(e.why)}. ${effect(e)}, ${until(e)}.`), c = coming().filter(e => e.g === g && st().heard[e.n]).map(e => `You heard ${early(e)}. ${soon(e)}.`);
-      const p = gaps().filter(e => e.g === g && gapsKnown(e)).map(e => `${cap(e.why)}. ${gapTxt(e)}.${e.k === 'high' && soldTo(e) > GAPQ / 2 ? ' They have nearly all they need now, so the price is dropping.' : ''}`), m = [...((st().mul || {})[g] && st().mul[g].why ? [st().mul[g].why] : []), ...(ECO.WHERE[g] ? [`Made only on ${ECO.whereMade(g)}. The farther away you sell it, the more it's worth.`] : [])];
+      const p = gaps().filter(e => e.g === g && gapsKnown(e)).map(e => `${cap(e.why)}. ${gapTxt(e)}.${e.k === 'high' && soldTo(e) > GAPQ / 2 ? ' They have nearly all they need now, so the price is dropping.' : ''}`), m = [...((st().mul || {})[g] && st().mul[g].why ? [st().mul[g].why] : []), ...(ECO.WHERE[g] ? [X && X.about(g) ? X.about(g).replace('{h}', name(ECO.WHERE[g])) : `Made only on ${ECO.whereMade(g)}. The farther away you sell it, the more it's worth.`] : [])];
       return [...p, ...l, ...c, ...m].map(x => `<p class="mkw">${x}</p>`).join('');
     }
     // why this town wants it, when that is news
     const why = (id, g) => { const p = SEC.places[id], e = p && now().find(e => e.g === g && e.w === p.world && (e.k === 'need' || e.k === 'new')); if (e) return cap(e.why); const h = gaps().find(e => e.id === id && e.g === g); return h ? cap(h.why) : ''; };
-    const odd = (id, g) => (rare()[id] || []).includes(g) ? `It comes from ${ECO.whereMade(g)}, and it's hard to get here` : '';
+    const odd = (id, g) => (rare()[id] || []).includes(g) ? X && X.odd(g) || `It comes from ${ECO.whereMade(g)}, and it's hard to get here` : '';
     // called on every refresh: the news, and the line on the planet's page
     function daily() {
       const s = S(), k = st(); if (s.phase === 'ended') return;

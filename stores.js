@@ -5,7 +5,7 @@
 // town has no use for is low; towns that want them pay far more. Cargo that belongs to a job is shown there but never sold.
 // Each one is a single card with tabs. game.js says what a town has; needs.js and galley.js supply the food.
 (function (root) {
-  const TABS = { food: 'Food', sell: 'Sell', fresh: 'New products', goods: 'Goods', ship: 'Ship', under: 'Under the counter', desk: 'Core office' };
+  const TABS = { food: 'Food', sell: 'Sell', fresh: 'New products', goods: 'Goods', beasts: 'Animals', ship: 'Ship', under: 'Under the counter', desk: 'Core office' };
   const OFF = .85, HOURS = 48, r5 = n => Math.round(n / 5) * 5;
   // What a town pays for 10 m³ of something it has no use for: a share of the usual price for goods, and set prices for special
   // cargo, all below what they cost to buy. A new kind of S.cargo needs a line in ODD, or no store will take it.
@@ -26,7 +26,7 @@
     function offer(o, k, x) {
       const id = S().place, g = k.slice(0, 2) === 'g-' ? k.slice(2) : ''; if (!g) return { p: r5((ODD[k] || 0) / x) };
       if (o.pays && o.pays[g]) return { p: o.pays[g], why: a.why(id, g) || 'They need it here' }; const base = a.base(g), low = a.asks(id, g);
-      if (o.any && !o.core) return { p: r5(base * o.any), why: 'Mae buys anything' };
+      if (o.any && !o.core && !(low && a.herd && a.herd() && a.herd().lowest(id, g))) return { p: r5(base * o.any), why: 'Mae buys anything' };
       const p = base * (o.core ? TAKE_CORE : TAKE) / x; return { p: r5(low ? Math.min(p, low * .6) : p), here: !!low };
     }
     const key = (id, k) => k.slice(0, 2) === 'g-' ? id + k.slice(2) : id + '~' + k; // S.sat. products.js reads the goods in it, so special cargo is kept apart
@@ -57,7 +57,7 @@
     function open(o, tab) {
       const id = S().place, town = a.PLACES[id].name, key = id + (o.core ? 'c' : 'm'), f = o.core ? file() : null, d = o.core ? null : deal(id), x = f ? f.x : (d && d.ok ? OFF : 1) * (a.deal ? a.deal() : 1);
       if (tab) last[key] = tab;
-      const again = () => o.again ? o.again() : open(o), T = { food: [], sell: [], fresh: [], goods: [], ship: [], under: [], desk: [] }, N = a.needs(), P = n => r5(n * x);
+      const again = () => o.again ? o.again() : open(o), T = { food: [], sell: [], fresh: [], goods: [], beasts: [], ship: [], under: [], desk: [] }, N = a.needs(), P = n => r5(n * x);
       const buy = (tb, t, sub, price, icon, get, txt, off, vol, k) => { const p = tb === 'ship' ? P(price) : price; T[tb].push({ t, sub, vol, icon, cost: `${p} cr`, dis: k ? off : S().credits < p || off, look: k && { k, no: S().credits < p ? 'You don\'t have enough money' : '', back: again }, fn: () => { a.money(-p); get(); a.outcome({ txt, then: again }); } }); };
       if (f && f.no) return a.card({ close: true, html: head('Core store', town) + '<p class="q"><span class="bad">Your ship is on the wanted list. They won\'t sell you anything.</span></p>', opts: [...(o.extra || []).filter(e => e.tab === 'desk' || e.k), { t: 'Leave', fn: a.leave }] });
       const eat = !o.quiet && N.sells(id);
@@ -74,7 +74,7 @@
       if (o.cores && S().cargo.cores > 0) T.sell.push({ k: 'cores', t: 'Sell the purifier cores', sub: N.m3(S().cargo.cores) + (o.cores < 300 ? ' · water is plentiful here' : o.cores > 400 ? ' · water is short here' : ''), icon: 'coin', cost: `+${Math.round(S().cargo.cores * o.cores)} cr`, fn: () => a.sellCores(o.cores, town) });
       if (root.PROD_LIVE && eat) T[o.core ? 'fresh' : 'under'].push(...(o.core ? root.PROD_LIVE.shelf(again) : root.PROD_LIVE.gray(again))); // products.js: what the Core has announced
       if (!o.core) T.sell.push(...a.yard().waterOpts(again));
-      (o.extra || []).forEach(e => T[e.tab || 'goods'].push(e));
+      (o.extra || []).forEach(e => T[e.tab || 'goods'].push(e)); if (!o.core && a.herd && a.herd()) T.beasts.push(...a.herd().shelf(again)); // animals and their feed, herds.js
       for (const e of T.sell) if (e.k) { const v = (a.special(e.k).find(b => b[0] === id) || [])[1]; e.icon = a.market().icon(e.k); if (v) e.sub = (e.sub || '') + a.market().sellLine(e.k, v); } // sold with a scene of their own
       T.sell.push(...sellRows(o, x < 1 ? 1 : x, again, T.sell.map(e => e.k).filter(Boolean)));
 
@@ -86,7 +86,7 @@
       const line = f ? f.txt : d ? (d.ok ? `You haggled: 15% off food, fuel and parts until ${a.hh(d.t + HOURS)} on day ${a.day(d.t + HOURS)}.` : '') : '';
       const el = a.card({ close: true, opts, html: head(o.core ? 'Core store' : 'Market', o.name && !o.core ? o.name : '') +
         (tabs.length > 1 ? `<div class="stabs" role="tablist">${tabs.map(k => `<button role="tab" data-tab="${k}" aria-selected="${k === on}">${TABS[k]}</button>`).join('')}</div>` : '') +
-        (on === 'food' ? N.foodHead() : on === 'sell' ? `<p class="sline">Free in the hold: ${N.free()} of ${a.cap()}${held ? `<br>${held}` : ''}</p>` : on === 'goods' ? `${o.q ? `<p class="q">${o.q}</p>` : ''}<p class="sline">Free in the hold: ${N.free()}</p>` : '') + (line && on !== 'goods' && on !== 'sell' && on !== 'desk' && on !== 'under' ? `<p class="sline">${line}</p>` : '') });
+        (on === 'food' ? N.foodHead() : on === 'sell' ? `<p class="sline">Free in the hold: ${N.free()} of ${a.cap()}${held ? `<br>${held}` : ''}</p>` : on === 'goods' ? `${o.q ? `<p class="q">${o.q}</p>` : ''}<p class="sline">Free in the hold: ${N.free()}</p>` : on === 'beasts' ? `<p class="q">${a.herd().shelfQ(id)}</p><p class="sline">Free in the hold: ${N.free()}</p>` : '') + (line && on !== 'beasts' && on !== 'goods' && on !== 'sell' && on !== 'desk' && on !== 'under' ? `<p class="sline">${line}</p>` : '') });
       el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { last[key] = b.dataset.tab; again(); });
       return el;
     }
