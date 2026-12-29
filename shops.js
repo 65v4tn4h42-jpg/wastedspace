@@ -33,13 +33,13 @@
     return f;
   }
   const NONE = Object.freeze({ ...ADD, ...MUL, ...MAX, hold: {}, kg: 0 });
-  function total(fit, t) {
-    const o = { ...NONE, hold: {} };
-    for (const k in fit) { if (!PARTS[k]) continue; const f = fxOf(k, fit[k], t); for (const x in f) if (x === 'hold') for (const h in f.hold) o.hold[h] = (o.hold[h] || 0) + f.hold[h]; else if (x in MUL) o[x] *= f[x]; else if (x in MAX) o[x] = Math.max(o[x], f[x]); else o[x] = (o[x] || 0) + f[x]; }
+  function total(fit, t, base) {
+    const o = { ...NONE, hold: {} }, put = f => { for (const x in f) if (x === 'hold') for (const h in f.hold) o.hold[h] = (o.hold[h] || 0) + f.hold[h]; else if (x in MUL) o[x] *= f[x]; else if (x in MAX) o[x] = Math.max(o[x], f[x]); else o[x] = (o[x] || 0) + f[x]; };
+    if (base) put(base); for (const k in fit) if (PARTS[k]) put(fxOf(k, fit[k], t));
     o.burn *= 1 + o.kg * .015; return o;
   }
   function compose(id, fit, t) { // a ship as it is with everything that was built into it
-    const b = SHIPS[id], o = Object.create(b), x = o.adds = fit && Object.keys(fit).length ? total(fit, t) : NONE; o.id = id; if (x === NONE) return o;
+    const b = SHIPS[id], o = Object.create(b), x = o.adds = fit && Object.keys(fit).length || b.fx ? total(fit || {}, t, b.fx) : NONE; o.id = id; if (x === NONE) return o;
     o.bunks = b.bunks + x.bunks; o.tank = b.tank + Math.round(x.tank); o.hold = { ...b.hold }; for (const h in x.hold) o.hold[h] = Math.max(0, +((b.hold[h] || 0) + x.hold[h]).toFixed(2));
     for (const k of ['fast', 'burn', 'hurt']) o[k] = +(b[k] * x[k]).toFixed(4); o.comfort = +((b.comfort || 0) + cl(x.mood * .5, -.3, 1.5)).toFixed(3); return o;
   }

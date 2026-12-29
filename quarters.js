@@ -12,6 +12,9 @@
     magpie: [['Front cabin, outside wall', [0, 1]], ['Front cabin, inside wall', [4, 5]], ['Back cabin, outside wall', [2, 3]], ['Back cabin, inside wall', [6]]],
     ox: ['Upper left', 'Upper right', 'Lower left', 'Lower right'].map((n, i) => [`${n} cabin`, [[0, 2], [1, 3], [4, 6], [5, 7]][i]]),
     quicksilver: [...four([0, 2], [1, 3], [4, 6], [5, 7]), ['The middle of the room', [8]]], wide: ones(9), josephine: ones(14),
+    kite: [['Front cabin', [0, 1]], ['Middle cabin', [2, 3]], ['Back cabin', [4, 5]]], patience: [['Front cabin', [0, 1]], ['Middle cabin', [2, 3]], ['Back cabin', [4, 5]]], greengage: four([0, 2], [1, 3], [4, 6], [5, 7]), toothache: four([0, 2], [1, 3], [4, 6], [5, 7]),
+    ragbone: [['Front left cabin', [0, 1]], ['Back left cabin', [2, 3]], ['Front right cabin', [4, 5]], ['Back right cabin', [6]]], nightjar: [...four([0, 2], [1, 3], [4], [5]), ['The bunk at the back', [6]]],
+    round: [['Outside cabin, right', [0, 1, 2]], ['Inside cabin, right', [3, 4]], ['Inside cabin, left', [5, 6]], ['Outside cabin, left', [7, 8]]], opinion: ones(12), street: Array.from({ length: 11 }, (_, i) => [`${i < 6 ? 'Upstairs' : 'Downstairs'}, cabin ${i < 6 ? i + 1 : i - 5}`, [i * 2, i * 2 + 1]]),
   };
   root.RimQuarters = a => {
     const S = () => a.S, hull = () => CABINS[a.ship()] ? a.ship() : 'hauler', cabins = () => window.RimRefit ? [...CABINS[hull()], ...RimRefit.cabins(hull(), SHIPS[hull()].bunks)] : CABINS[hull()], cabOf = b => cabins().find(c => c[1].includes(b));

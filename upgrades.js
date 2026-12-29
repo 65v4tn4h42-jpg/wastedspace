@@ -1,20 +1,63 @@
 // Ship upgrades bought at a yard, and the shuttle that flies jobs of its own. game.js calls RimYard(api) once and keeps it as YARD.
-//   S.up.fit   what is fitted: { guns: { t, at } }          S.up.sh   the shuttle, once bought: { name, wear, trip, rent, ... }
+//   S.up.fit   what is fitted: { guns: { t, at } }          S.up.sh   the shuttle, once bought: { m, name, wear, trip, rent, ... }
+//   S.up.sh2   the second one. There's never a second one without a first. m: which model (MODEL), nothing means a Sparrow
+//   sh() is the shuttle that we're working with now. Use with(n, fn) to look at shuttle n (1 or 2) for a moment, and on(n) to stay with it.
 //   A trip is one or two of the crew doing work somewhere else in the same star system. It runs on the game clock, calls you once
 //   half way with a question, and catches the ship up if you have left the system. The same goes for a rental.
 //   To add an upgrade: a line in UP, and ask has('id') wherever it should matter. To add work for the shuttle: a line in WORK.
+//   To add a shuttle: a line in MODEL, its shape in hulls.js (R.G.sh_<key>), a line in SELLS if only some yards have it, and work of its own (only: key).
 window.RimYard = a => {
   const S = () => a.S, D = 24, r1 = n => +n.toFixed(1), r10 = n => Math.round(n / 10) * 10, cl = (v, x, y) => Math.max(x, Math.min(y, v)), pick = l => l[Math.floor(Math.random() * l.length)];
   const HANDS = ['S', 'I', 'J', 'T'], CREW = a.CREW, vol = u => `${M3(u)} m³`;
   const st = () => S().up = S().up || { fit: {}, crop: 'greens', grew: S().t, water: 0, wet: S().t };
   const has = k => !!(S() && S().up && S().up.fit[k]) || k === 'guns' && !!MYSHIP.guns; // some ships come with guns (fleet.js)
-  const sh = () => S() && S().up && S().up.sh || null, trip = () => sh() && sh().trip, rent = () => sh() && sh().rent;
+  let cur = 1; const slot = n => S() && S().up && S().up[n === 2 ? 'sh2' : 'sh'] || null, both2 = () => [1, 2].filter(slot), on = n => { cur = n === 2 && slot(2) ? 2 : 1; }, within = (n, fn) => { const c = cur; cur = n; try { return fn(); } finally { cur = c; } };
+  const sh = () => slot(cur) || slot(1), trip = () => sh() && sh().trip, rent = () => sh() && sh().rent;
   // Anybody aboard can go: the crew under S I J T, hired people and the cook under their own key. A post counts as away while the person hired into it is.
-  const M = () => a.mates && a.mates(), off = id => { const t = trip(); return !!t && (t.who.includes(id) || !!CREW[id] && id !== 'C' && !!M() && !!M().at(id) && t.who.includes(M().at(id))); };
+  const M = () => a.mates && a.mates(), aboardOf = id => both2().find(n => { const t = slot(n).trip; return !!t && (t.who.includes(id) || !!CREW[id] && id !== 'C' && !!M() && !!M().at(id) && t.who.includes(M().at(id))); }) || 0, off = id => !!aboardOf(id);
   const nm = i => CREW[i] ? CREW[i].name : a.hiredName(i), she = i => a.sexOf(i) === 'f', lvl = (i, k) => CREW[i] ? a.sk(i, k) : M().knows(i, k), feel = i => CREW[i] ? S().crew[i].c : a.hired(i).mood(i);
   const span = h => h < 48 ? `${Math.max(1, Math.round(h))} h` : `${r1(h / D)} days`, when = t => `day ${a.day(t)}, ${a.hh(t)}`;
   const both = l => l.map(nm).join(' and '), he = i => she(i) ? 'she' : 'he', his = i => she(i) ? 'her' : 'his';
   const tell = (x, who) => { const [l, m] = who, two = !!m, him = she(l) ? 'her' : 'him'; return String(typeof x === 'function' ? x(who) : x).replace(/\{(w|W)e\}'re/g, two ? '$1e\'re' : 'I\'m').replace(/\{(w|W)e\}(?=[ '])/g, two ? '$1e' : 'I').replace(/\{them\}/g, two ? 'them' : him).replace(/\{were\}/g, two ? 'were' : 'was').replace(/\{L\}/g, nm(l)).replace(/\{who\}/g, both(who)).replace(/\{they\}/g, two ? 'they' : he(l)).replace(/\{They\}/g, two ? 'They' : a.cap(he(l))).replace(/\{their\}/g, two ? 'their' : his(l)).replace(/\{are\}/g, two ? 'are' : 'is').replace(/\{have\}/g, two ? 'have' : 'has').replace(/\{us\}/g, two ? 'us' : 'me'); };
+
+  /* ------------------------------------------------------------ the shuttles */
+  // cr: price. fuel: m³ for one job. seats: who fits in. t: time it takes for the way there and back. wear: how fast it wears out (1 = like the Sparrow).
+  // all: added to every chance. at: { work: [added to the chance, times the pay] }. rent: times the pay when it's rented out. good, bad: for the pages.
+  const MODEL = {
+    sparrow: { n: 'Sparrow', the: 'the Sparrow', kind: 'Small shuttle', cr: 2800, fuel: 5, seats: 2, t: 1, wear: 1, rent: 1, start: 92, does: 'A small, plain shuttle with room for two. She can do a bit of everything.', good: ['Two seats', 'Cheap to buy and to mend'], bad: [], ok: 'The clamps close, and the docking light turns green. She\'s small and she\'s been painted at least four times, but her engine is good. <em>The name on the side says Sparrow.</em>' },
+    flea: { n: 'Flea', the: 'the Flea', kind: 'One-seat hopper', cr: 1500, fuel: 2, seats: 1, t: .95, wear: .8, rent: .6, at: { pipe: [16, 1], freight: [-14, .6] }, does: 'One seat, one engine, and a door that you have to hold shut. She goes where nothing else fits.', good: ['Burns 2 m³ of fuel for a job', 'Fits into very small places'], bad: ['Only one of the crew can go', 'Hardly carries any freight'], ok: 'She\'s so small that two people carry her up the ramp. <em>Jory sits in her straight away, and his knees are next to his ears.</em>' },
+    brick: { n: 'Brick', the: 'the Brick', kind: 'Lifting shuttle', cr: 5200, fuel: 8, seats: 2, t: 1.25, wear: .7, rent: 1.2, at: { freight: [12, 1.7], wreck: [10, 1.5], house: [14, 1], food: [6, 1], race: [-30, 1] }, does: 'She\'s a box with six engines. She\'s ugly and slow, and she can lift a house.', good: ['70% more pay for freight', 'Lifts very heavy things', 'Wears out slowly'], bad: ['The way there takes a quarter longer', 'Burns 8 m³ of fuel for a job'], ok: 'She lands on your back, and the whole ship goes down a hand\'s width. <em>"She\'s heavier than she looks," says the yard hand. "And she looks heavy."</em>' },
+    teapot: { n: 'Teapot', the: 'the Teapot', kind: 'Passenger shuttle', cr: 6800, fuel: 5, seats: 2, t: 1.05, wear: .9, rent: 1.4, at: { clinic: [14, 1.2], ferry: [14, 1.6], rescue: [12, 1.3], tour: [14, 1] }, kind2: 1, does: 'She\'s round and warm, with big windows and eight soft seats. People like to fly in her.', good: ['Better at anything with passengers or patients', 'Towns remember you more', '40% more when you rent her out'], bad: ['No room for heavy freight'], ok: 'There\'s a carpet, and a small stove with a kettle that\'s screwed down. <em>Ines sits by the window, and she says that nobody is going to land in mud with this one.</em>' },
+    swift: { n: 'Swift', the: 'the Swift', kind: 'Fast courier', cr: 9000, fuel: 6, seats: 2, t: .55, wear: 1.3, rent: 1.25, at: { race: [18, 1.2], letter: [14, 1], mail: [10, 1.3], freight: [-8, .7] }, does: 'Two very large engines with a small cabin between them. Nothing else in this class is as fast.', good: ['The way there takes 45% less time', 'Wins races'], bad: ['Wears out faster', 'Little room for freight'], ok: 'Sol reads the papers twice. "This was a navy boat," he says. "They took the guns out, and they forgot to make it slower." <em>He looks ten years younger.</em>' },
+    hornet: { n: 'Hornet', the: 'the Hornet', kind: 'Armed escort', cr: 14000, fuel: 7, seats: 2, t: .8, wear: .8, rent: 1.3, at: { guard: [20, 1.4], escort: [16, 1], rescue: [6, 1] }, does: 'A small fighter with two guns and thick plates. When scavs come, she can fly out and chase them away.', good: ['Can drive off scavs while she\'s docked', '40% more pay for guarding things', 'The way there takes 20% less time'], bad: ['Burns 7 m³ of fuel for a job'], ok: 'She comes with a Core permit and a list of things that you may not do with her. <em>Jory reads the whole list out loud, and he sounds sadder with every line.</em>' },
+    needle: { n: 'Needle', the: 'the Needle', kind: 'Quickiron shuttle', cr: 38000, q: 1, late: 1, fuel: 0, seats: 2, t: .4, wear: .3, rent: 1.8, all: 8, at: { probe: [14, 1], race: [22, 1.2], drill: [8, 1] }, does: 'The whole shuttle is one piece of quickiron. She needs no fuel, and nobody has ever seen a scratch on her.', good: ['Needs no fuel', 'The way there takes 60% less time', 'Hardly ever needs repairs', 'Better chances at every kind of work'], bad: [], ok: 'She doesn\'t make a sound when she docks. Tobiah puts his hand on her side, and he takes it away again quickly. <em>"She\'s warm," he says.</em>' },
+  };
+  const num1 = n => Number(n).toLocaleString('en-US');
+  const mk = s => s && MODEL[s.m] ? s.m : 'sparrow', md = s => MODEL[mk(s || sh())], owned = () => both2().map(n => mk(slot(n))), gad = s => mk(s || sh()) === 'sparrow' ? 'up:shuttle' : 'sh_' + mk(s || sh()), the = s => `the ${(s || sh()).name}`;
+  // Which shuttles a yard has: always the same ones, by the name of the place.
+  const hash = p => { let h = 7; for (const c of String(p)) h = (h * 31 + c.charCodeAt(0)) % 9973; return h; };
+  function stock(p) { const h = hash(p), l = ['sparrow', 'flea', 'brick', 'teapot', 'swift', 'hornet'], o = new Set([l[h % 6], l[(h + 1 + (h >> 3) % 4) % 6], l[(h >> 5) % 6]]); if (h % 4 === 0) o.add('needle'); return Object.keys(MODEL).filter(k => o.has(k) && (!MODEL[k].late || known())); }
+  const worth = s => r10(MODEL[mk(s)].cr * .5 * (.35 + .65 * s.wear / 100)), lookOf = k => ({ gads: [k === 'sparrow' ? 'up:shuttle' : 'sh_' + k] });
+  const facts1 = k => { const m = MODEL[k], u = (c, l) => l.map(x => `<li class="${c}">${x}</li>`).join(''); return `<p class="q">${m.does}</p><ul class="fgb">${u('ok', m.good)}${u('no', m.bad)}</ul>`; };
+  function shutRows(back) { // for a Shipyard: the ones for sale, and the ones we have
+    const p = S().place; return [...stock(p).filter(k => !owned().includes(k)).map(k => ({ tab: 'ships', t: `Shuttle: ${MODEL[k].n}`, sub: `${MODEL[k].kind}. ${MODEL[k].good[0]}`, mat: MODEL[k].q ? { quick: MODEL[k].q } : null, icon: 'ship2', cost: `${num1(MODEL[k].cr)} cr`, fn: () => saleCard(k, back) })),
+      ...both2().filter(n => within(n, docked)).map(n => ({ tab: 'ships', t: `Sell the ${slot(n).name}`, sub: `Our ${MODEL[mk(slot(n))].kind.toLowerCase()}, at ${slot(n).wear}%`, icon: 'coin', cost: `+${num1(worth(slot(n)))} cr`, fn: () => sellCard(n, back) }))];
+  }
+  function saleCard(k, back) {
+    const m = MODEL[k], full = both2().length > 1, q = m.q && (S().cargo.quick || 0) < m.q - .001 ? `You have ${vol(S().cargo.quick || 0)} of quickiron, and it takes ${vol(m.q)}` : '', no = c => q || (S().credits < c ? 'You don\'t have enough money' : '');
+    a.card({ ship: lookOf(k), close: true, name: m.n, html: `<h3 class="shop">${m.n}<small>${m.kind} · ${num1(m.cr)} cr${m.q ? ` + ${vol(m.q)} quickiron` : ''}</small></h3>${facts1(k)}${full ? '<p class="q">Both of your docks are full, so one of your shuttles would have to stay here.</p>' : ''}`, opts: [
+      ...(full ? [] : [{ t: 'Buy her', sub: no(m.cr), icon: 'ship2', cost: `${num1(m.cr)} cr`, dis: !!no(m.cr), re: { J: 1 }, fn: () => bought(k, 0, back) }]),
+      ...both2().filter(n => full || S().credits < m.cr).map(n => { const c = m.cr - worth(slot(n)), out1 = !within(n, docked), x = out1 ? 'She isn\'t here' : no(Math.max(0, c)); return { t: `Trade in the ${slot(n).name}`, sub: x || `They give you ${num1(worth(slot(n)))} cr for her`, icon: 'ship2', cost: c < 0 ? `+${num1(-c)} cr` : `${num1(c)} cr`, dis: !!x, fn: () => bought(k, n, back) }; }), { t: 'Back', fn: back }] });
+  }
+  function drop(n) { const s = st(); if (n === 1 && s.sh2) { s.sh = s.sh2; delete s.sh2; } else if (n === 1) { delete s.sh; delete s.fit.shuttle; } else delete s.sh2; cur = 1; }
+  function bought(k, n, back) {
+    const m = MODEL[k], s = st(); let c = m.cr; if (n) { c -= worth(slot(n)); a.travel(`Traded in the ${slot(n).name}`); drop(n); } a.money(-c); if (m.q) { S().cargo.quick = r1(S().cargo.quick - m.q); a.note(`−${vol(m.q)} quickiron`, 'n'); } a.hours(6);
+    const x = { m: k, name: m.n, wear: m.start || 100, trip: null, rent: null }; if (s.sh) { s.sh2 = x; cur = 2; } else { s.sh = x; cur = 1; } s.fit.shuttle = s.fit.shuttle || { t: S().t, at: S().place };
+    a.mood('J', 4); a.markNew('SHIP'); a.travel(`Bought ${m.the}, a shuttle, at ${a.PLACES[S().place].name}`); a.outcome({ ship: lookOf(k), name: m.n, sub: m.kind, txt: `${m.ok}<br><span class="invdo">In orbit you can send the crew on jobs with her, or rent her out.</span>`, then: back });
+  }
+  function sellCard(n, back) { const s = slot(n), v = worth(s); a.card({ ship: lookOf(mk(s)), close: true, name: s.name, html: `<h3 class="shop">Sell ${the(s)}<small>She's at ${s.wear}%</small></h3><p class="q">They walk round her twice, and then they offer you ${num1(v)} cr.</p>`, opts: [{ t: 'Sell her', icon: 'coin', cost: `+${num1(v)} cr`, re: { J: -1 }, fn: () => { a.money(v); a.travel(`Sold ${the(s)}`); drop(n); a.markNew('SHIP'); a.outcome({ txt: `Somebody from the yard flies her away. <em>The dock is empty now.</em>`, then: back }); } }, { t: 'Back', fn: back }] }); }
+  // Where a shuttle is for sale: the nearest of the yards that have it
+  const seller = k => (a.yards ? a.yards(60) : []).find(p => stock(p).includes(k)) || '';
 
   /* ------------------------------------------------------------ the upgrades */
   // cr: price. q: quickiron it takes, in units of 10 m³. h: hours in the yard. late: only offered once you know what quickiron is.
@@ -29,37 +72,38 @@ window.RimYard = a => {
     water: { n: 'Water maker', cr: 1300, h: 24, does: 'Makes clean water from waste and engine steam. Your stores last longer, and dry towns will buy what you don\'t need.', ok: 'It rattles for a minute, and then clean water runs out of the tap. Ines drinks a whole glass. <em>"That\'s better than Harrow," she says.</em>' },
   };
   const KEYS = Object.keys(UP), known = () => a.knows('quick') || S().cargo.quick > 0 || has('hull') || has('warp') || has('rail');
-  const offered = k => !has(k) && (!UP[k].late || known()) && (!UP[k].after || has(UP[k].after));
+  const offered = k => k !== 'shuttle' && !has(k) && (!UP[k].late || known()) && (!UP[k].after || has(UP[k].after));
   const low = s => s[0].toLowerCase() + s.slice(1), short = k => UP[k].q && S().cargo.quick < UP[k].q - .001;
   const need = k => UP[k].q ? ` + ${vol(UP[k].q)} quickiron` : '';
 
   function fits(back, mend) { // one row, for the yard of a settlement. mend: only the repairs
-    const l = mend ? [] : KEYS.filter(offered), s = sh(), o = [];
-    if (l.length) o.push({ t: 'Ship upgrades', sub: l.map(k => low(UP[k].n)).slice(0, 3).join(', ') + (l.length > 3 ? ' and more' : ''), icon: 'wrench', fn: () => shop(back) });
-    if (s && docked() && s.wear < 90) { const c = Math.max(40, r10((100 - s.wear) * 3)); o.push({ t: `Repair the ${s.name}`, sub: `Now ${s.wear}%`, icon: 'wrench', cost: `${c} cr`, dis: S().credits < c, fn: () => { a.money(-c); s.wear = 100; a.outcome({ txt: 'They fix the dents and change the oil. She\'s as good as new.', then: back }); } }); }
+    const l = mend ? [] : KEYS.filter(offered), o = [], t = mend ? [] : shutRows(() => shop(back));
+    if (l.length || t.length) o.push({ t: 'Ship upgrades', sub: [...(t.length ? ['shuttles'] : []), ...l.map(k => low(UP[k].n))].slice(0, 3).join(', ') + (l.length > 2 ? ' and more' : ''), icon: 'wrench', fn: () => shop(back) });
+    for (const s of both2().filter(n => within(n, docked)).map(slot).filter(s => s.wear < 90)) { const c = Math.max(40, r10((100 - s.wear) * 3 * Math.max(1, md(s).cr / 5000))); o.push({ t: `Repair the ${s.name}`, sub: `Now ${s.wear}%`, icon: 'wrench', cost: `${c} cr`, dis: S().credits < c, fn: () => { a.money(-c); s.wear = 100; a.outcome({ txt: 'They fix the dents and change the oil. She\'s as good as new.', then: back }); } }); }
     return o;
   }
   const core = () => ['ashby'].includes(S().place) || !!(a.SEC.places[S().place] && a.corePost(S().place));
   function shop(back) {
     const l = KEYS.filter(k => offered(k) && !(UP[k].black && core()));
     a.card({ close: true, name: 'Ship upgrades', html: '<h3 class="shop">Ship upgrades<small>The yard fits them while you wait</small></h3>', opts: [
+      ...shutRows(() => shop(back)),
       ...l.map(k => ({ t: UP[k].n, sub: `${span(UP[k].h)} in the yard${need(k)}`, icon: ICON_OF[k], cost: `${UP[k].cr} cr`, fn: () => item(k, back) })), { t: 'Back', fn: back }] });
   }
   // A row for each one in a Shipyard (shops-yard.js). tab: where it goes. mat: goods it takes, in units of 10 m³
   const ROW = { shuttle: ['ships', 'A small second ship for the crew, to send on jobs or rent out'], guns: ['hull', 'To fight off scavs. They come with a Core permit'], rail: ['hull', 'It can stop a Core cutter. It\'s illegal'], hull: ['hull', '<b class="mk up">50% less</b> damage, burns <b class="mk up">10% less</b> fuel'], warp: ['engine', 'Flights between stars take <b class="mk up">half</b> the time and half the fuel'], green: ['rooms', 'Grows fresh food on the way'], pen: ['rooms', 'Room for <b class="mk up">10 m³</b> of animals, for eggs and milk'], water: ['rooms', 'Makes clean water, so the stores last longer'] };
   function rows(back) {
     const s = sh(), o = KEYS.filter(k => offered(k) && !(UP[k].black && core())).map(k => ({ tab: ROW[k][0], t: UP[k].n, sub: ROW[k][1], mat: UP[k].q ? { quick: UP[k].q } : null, icon: ICON_OF[k], cost: `${UP[k].cr} cr <small>${span(UP[k].h)}</small>`, fn: () => item(k, back, 1) }));
-    return [...o, ...fits(back, 1).map(x => ({ tab: 'repair', ...x }))];
+    return [...shutRows(back), ...o, ...fits(back, 1).map(x => ({ tab: 'repair', ...x }))];
   }
   function item(k, back, direct) { // direct: from the row in a Shipyard, so Back goes there
     const u = UP[k], no = S().credits < u.cr ? 'You don\'t have enough money' : short(k) ? `You have ${vol(S().cargo.quick || 0)} of quickiron` : '';
     a.card({ ship: { gads: ['up:' + k] }, name: u.n, html: `<h3 class="shop">${u.n}<small>${span(u.h)} in the yard${need(k)}</small></h3><p class="q">${u.does}</p>`, close: true, opts: [
       { t: 'Fit it', sub: no, icon: 'wrench', cost: `${u.cr} cr`, dis: !!no, re: k === 'rail' ? { J: 1, I: -1 } : k === 'guns' ? { J: 1 } : { T: 1 }, fn: () => {
         a.money(-u.cr); if (u.q) { S().cargo.quick = r1(S().cargo.quick - u.q); a.note(`−${vol(u.q)} quickiron`, 'n'); } a.hours(u.h); fit(k, S().place);
-        a.mood(k === 'guns' || k === 'rail' ? 'J' : 'T', 6); if (k === 'rail') a.mood('I', -4); a.travel(`${u.n} fitted at ${a.PLACES[S().place].name}`); a.outcome({ ship: { gads: ['up:' + k] }, name: u.n, txt: `${u.ok}<br><span class="invdo">${u.does}</span>`, then: () => !direct && KEYS.some(offered) ? shop(back) : back() }); } },
+        a.mood(k === 'guns' || k === 'rail' ? 'J' : 'T', 6); if (k === 'rail') a.mood('I', -4); a.travel(`${u.n} fitted at ${a.PLACES[S().place].name}`); a.outcome({ ship: { gads: ['up:' + k] }, name: u.n, txt: `${u.ok}<br><span class="invdo">${u.does}</span>`, then: () => !direct ? shop(back) : back() }); } },
       { t: 'Back', fn: () => direct ? back() : shop(back) }] });
   }
-  function fit(k, at) { const s = st(); s.fit[k] = { t: S().t, at }; if (k === 'shuttle') s.sh = s.sh || { name: 'Sparrow', wear: 92, trip: null, rent: null }; if (k === 'green') s.grew = S().t; if (k === 'water') { s.wet = S().t; s.water = 0; } a.markNew('SHIP'); }
+  function fit(k, at) { const s = st(); s.fit[k] = { t: S().t, at }; if (k === 'shuttle') s.sh = s.sh || { m: 'sparrow', name: 'Sparrow', wear: 92, trip: null, rent: null }; if (k === 'green') s.grew = S().t; if (k === 'water') { s.wet = S().t; s.water = 0; } a.markNew('SHIP'); }
 
   /* ------------------------------------------------------- food and water */
   // grown: units of 10 m³ a day with no water maker. A person eats about 0.024 a day.
@@ -79,7 +123,13 @@ window.RimYard = a => {
 
   /* --------------------------------------------------------- guns and hull */
   const gunner = () => a.life().aboard('J') ? 'J' : a.life().aboard('S') ? 'S' : 'C';
-  function ambushOpts() {
+  function ambushOpts() { return [...hornetOpts(), ...gunOpts()]; }
+  function hornetOpts() { // the Hornet flies out
+    const n = both2().find(k => mk(slot(k)) === 'hornet' && within(k, docked) && slot(k).wear >= 20); if (!n) return []; const s = slot(n), g = a.life().aboard('S') ? 'S' : a.life().aboard('J') ? 'J' : 'C', p = cl(a.chance(54, 9, a.sk(g, 'Piloting')), 5, 95), N = CREW[g].name;
+    return [{ t: `Send the ${s.name} out`, gad: 'sh_hornet', need: [g], odds: p, re: { J: 1 }, fn: () => { const r = a.check([g], p, 'piloting'); s.wear = cl(s.wear - (r.ok ? 8 : 34), 5, 100); if (r.ok) { a.mood('J', 4); a.travel(`The ${s.name} drove off scavs`); return a.outcome({ ship: lookOf('hornet'), who: [g], name: N, roll: r.txt, txt: 'The clamps open, and she\'s behind them before they\'ve seen her. She shoots out one of their engines. <em>The others cut their cables and run.</em>' }); }
+      S().press = Math.min(S().press, 85); a.part('clamps', -5); a.travel(`Scavs shot up the ${s.name}, and robbed the ship`); a.outcome({ ship: lookOf('hornet'), who: [g], name: N, roll: r.txt, txt: `There are more of them than we could see. The ${s.name} comes back with holes in both wings. <em>The scavs shoot a hole in our hold too, and then they leave.</em> We're losing air.` }); } }];
+  }
+  function gunOpts() {
     if (!has('guns')) return []; const g = gunner(), p = cl(a.chance(has('rail') ? 62 : 48, 9, a.sk(g, 'Shooting')) + (MYSHIP.gun || 0), 5, 95), N = CREW[g].name;
     return [{ t: has('rail') ? 'Fire the rail gun' : 'Fire the deck guns', gad: has('rail') ? 'up:rail' : 'up:guns', need: [g], odds: p, re: { J: 1 }, fn: () => { const r = a.check([g], p, 'gunnery'); if (r.ok) { S().crates++; a.note('+1 spare', 'p'); a.mood('J', 5); a.travel('Drove off scavs with the deck guns'); return a.outcome({ who: [g], name: N, roll: r.txt, txt: 'The first shot takes an engine off one of them. They cut the cables and run. <em>You pick up what they leave behind.</em>' }); }
       if (has('hull')) { a.travel('Scavs shot at the hull and gave up'); return a.outcome({ who: [g], name: N, roll: r.txt, txt: 'Our shots miss, and theirs hit. <em>But they just bounce off the new hull.</em> After a while the scavs give up and leave.' }); }
@@ -109,6 +159,15 @@ window.RimYard = a => {
     ferry: { t: 'Fly a family home', sk: 'Charm', w: 5, pay: 260, b: 'Two parents, three children and a goat. They missed the last ferry.', call: ['"They want to stop and see an old friend on the way. It\'s only one night."', [['Sorry, no time', '', {}], ['Let them stop', '10 h longer, and they\'ll be grateful', { h: 10, x: 1.25, m: 2 }]]], win: 'Everyone got home. The children have drawn on the inside of the shuttle.', lose: 'The goat ate a seat belt and two maps. There was an argument about who should pay.' },
     drill: { t: 'Cut quickiron from an old drill', sk: 'Nerve', w: 8, pay: 0, hard: 18, late: 1, b: 'There\'s an abandoned mine, and there may be quickiron left on the drill head. The glitter may be there too.', call: ['"The dust down here is moving. {We} can see the metal from where {we}\'re standing."', [['Get out now', 'No quickiron, but nobody gets hurt', { quit: 1 }], ['Cut it, and be quick', '', { p: 4 }]]], get: () => { S().cargo.quick = r1((S().cargo.quick || 0) + .5); a.note('+5 m³ quickiron', 'p'); a.learn('quick'); }, says: '{They} cut out 5 m³ of quickiron.', win: '{They} {were} in and out in ten minutes. The saw stayed behind, because something had eaten half of it.', lose: 'The dust came up out of the floor. {They} ran, and left the metal and the tools behind.' },
     food: { t: 'Buy food at the harvest market', sk: 'Charm', w: 5, pay: 0, stake: 50, b: 'It\'s the last day of the market, and everything is cheap. Take 50 cr along.', call: ['"There\'s a man here selling a whole cheese. It\'s as big as a wheel, and {we} think he\'ll take less for it."', [['Just get what we need', 'Safer', { p: 12 }], ['Get the cheese', 'Riskier, and more food', { p: -8, more: 1 }]]], get: t => { const d = t.more ? 9 : 6; if (!a.feed(d)) { a.money(90); return ' There was no room for it in the hold, so {they} sold it to another ship.'; } }, says: '{They} came home with a lot of food.', win: 'It\'s all fresh, and it cost almost nothing.', lose: 'Everything good was gone by noon. {They} came back with a bag of onions.' },
+    mail: { t: 'Carry the mail round', sk: 'Piloting', w: 7, pay: 290, b: 'Eleven farms, and all of them are waiting for letters. The mailman has broken his leg.', call: ['"There\'s nobody home at the last farm, and the door\'s open. {We} could look inside, or {we} could leave the letters on the table."', [['Leave the letters and go', '', {}], ['Look inside', '3 h longer', { h: 3, g: 2, p: 4 }]]], good: 1, win: 'Every letter got there. {They} came home with nine cakes and a jar of eggs.', lose: 'One of the bags fell out over a lake. Half of the farms are still waiting.' },
+    roof: { t: 'Put a roof on the school', sk: 'Mechanics', w: 13, pay: 240, good: 2, b: 'The wind took the old roof off last week, and the children are sitting in their coats.', call: ['"There aren\'t enough plates for all of it. {We} can leave one corner open, or {we} can take the plates off an old barn."', [['Leave one corner open', '', {}], ['Use the barn', '6 h longer, and it\'ll be a whole roof', { h: 6, p: 10, g: 1 }]]], win: 'It rained the same evening, and nobody got wet. The children have written all their names on the inside.', lose: 'It stayed on for a day. The town said thank you anyway.' },
+    count: { t: 'Count animals from the air', sk: 'Nerve', w: 8, pay: 340, b: 'A farmer has lost count of his herd. You have to fly low, and they don\'t like it.', call: ['"There\'s a second herd behind the hill, and it isn\'t his. Should {we} tell him?"', [['Only count his', '', { p: 6 }], ['Tell him about the others', 'He might be able to use that', { x: 1.35, p: -4 }]]], win: 'Four hundred and twelve. The farmer had said three hundred, and he\'s very happy.', lose: 'They all ran, in every direction. The farmer had to go and look for them on foot.' },
+    house: { only: 'brick', t: 'Move a whole house', sk: 'Mechanics', w: 14, pay: 980, hard: 8, good: 1, b: 'The river has come too close, and an old couple want to take their house with them. It\'s made of stone.', call: ['"She won\'t come out of the house. She says she was born in it, and she\'ll fly in it too."', [['Ask her again', '3 h longer', { p: 8, h: 3 }], ['Let her stay in it', 'She\'ll remember it for ever', { p: -10, x: 1.2, g: 2, m: 3 }]]], win: 'It\'s standing on a hill now, with a view. Only one cup was broken.', lose: 'One wall came off on the way. They\'re building it up again, and they only paid for the trip.' },
+    pipe: { only: 'flea', t: 'Fly into a pipe', sk: 'Nerve', w: 5, pay: 620, hard: 6, good: 1, b: 'Something\'s stuck in the big water pipe, half a mile in. No other shuttle fits.', call: ['"It\'s a boat. Somebody\'s old boat. {We} can push it out, or {we} can cut it up in here."', [['Push it out', 'Quicker, but the shuttle gets scratched', { p: 6, wear: 14 }], ['Cut it up', '5 h longer', { p: 14, h: 5 }]]], win: 'The water came back, and it washed {them} out of the other end.', lose: 'It wouldn\'t move. They\'ll have to dig it out from above, and that takes a month.' },
+    tour: { only: 'teapot', t: 'Show some tourists around', sk: 'Charm', w: 9, pay: 820, b: 'Eight people from a rich world. They want to see something that isn\'t in the book.', call: ['"One of them wants to walk on the glacier. The others want lunch."', [['Lunch', 'Safer', { p: 10 }], ['The glacier', 'They\'d pay extra, if nobody falls in', { p: -10, x: 1.5 }]]], win: 'They took four hundred pictures, and most of them are of {L}.', lose: 'It rained, and somebody was sick on the carpet. They want half of their money back.' },
+    letter: { only: 'swift', t: 'Bring a letter before midnight', sk: 'Piloting', w: 2, pay: 1050, hard: 10, b: 'A man has to sign a paper today, or his brother gets the whole farm. He\'s on the other side of the planet.', call: ['"There\'s a storm in between. {We} can go round it, or through it."', [['Go round', 'It might be too late', { p: -4 }], ['Go through', 'The shuttle won\'t like it', { p: 8, wear: 20 }]]], win: 'He signed it with four minutes to go. Then he sat down in the grass and laughed.', lose: 'It was ten past twelve. He read the letter, folded it, and said thank you.' },
+    escort: { only: 'hornet', t: 'Fly beside a freighter', sk: 'Shooting', w: 10, pay: 1250, hard: 12, wear: 6, b: 'She\'s carrying medicine, and two ships like her have been robbed this month.', call: ['"Three small ships, right behind us. They aren\'t answering."', [['Stay close to the freighter', 'Safer', { p: 8 }], ['Turn round and meet them', 'Riskier, and the owner pays extra', { p: -10, x: 1.45 }]]], good: 1, win: 'Three ships came, and three ships left again very quickly. The medicine is there.', lose: 'They got one of the containers. The freighter got home, and that\'s something.' },
+    probe: { only: 'needle', late: 1, t: 'Get a probe out of a storm', sk: 'Nerve', w: 6, pay: 2600, hard: 14, b: 'It has been writing down the weather in there for thirty years, and nobody could ever get it back. Any other shuttle would be crushed.', call: ['"It\'s still working. There\'s a small green light on it. And there\'s another one, further down."', [['Take this one, and come home', 'Safer', { p: 8 }], ['Get the second one too', 'Riskier, and they\'d pay for both', { p: -14, x: 1.8 }]]], win: 'Four scientists were waiting for it on the landing pad, and one of them was crying.', lose: 'It broke in half when {they} touched it. They got a few pages, and they paid for those.' },
   };
   // A day off. For each of them: where they went. Two who get on well do better together.
   const REST = { S: 'He found a quiet lake and slept next to it all afternoon.', I: 'She found a town with a library, and read a whole book.', J: 'He found a bar with a card game. He says he broke even.', T: 'He found a man with an old tractor, and they took it apart together.' };
@@ -124,21 +183,21 @@ window.RimYard = a => {
   const towns = () => a.towns().filter(k => a.PLACES[k].pop !== 'None' && !['flats', 'kettle', 'seam7'].includes(k) && !a.dark(k));
 
   function offers() {
-    const s = sh(), sys = a.sysOf(S().world); if (s.jobs && s.jobs.sys === sys && S().t - s.jobs.t < 48) return s.jobs.l;
-    const T = towns(), ks = Object.keys(WORK).filter(k => (!WORK[k].late || known()) && (k !== 'drill' || a.roll(50))).sort(() => Math.random() - .5), l = [];
-    for (const k of ks) { if (l.length >= 3 || !T.length) break; const p = pick(T); const w = WORK[k]; l.push({ k, p, pay: w.pay && r10(w.pay * (.9 + Math.random() * .3) + (w.stake ? 0 : 6 * 2 * ways(a.worldOf(p)))) }); }
+    const s = sh(), sys = a.sysOf(S().world); if (s.jobs && s.jobs.l && s.jobs.sys === sys && S().t - s.jobs.t < 48) return s.jobs.l;
+    const T = towns(), m = mk(s), ks = Object.keys(WORK).filter(k => (!WORK[k].late || known()) && (!WORK[k].only || WORK[k].only === m && a.roll(65)) && (k !== 'drill' || a.roll(50))).sort(() => Math.random() - .5).sort((x, y) => (WORK[y].only ? 1 : 0) - (WORK[x].only ? 1 : 0)), l = [];
+    for (const k of ks) { if (l.length >= 3 || !T.length) break; const p = pick(T); const w = WORK[k]; l.push({ k, p, pay: w.pay && r10(w.pay * ((md(s).at || {})[k] || [0, 1])[1] * (.9 + Math.random() * .3) + (w.stake ? 0 : 6 * 2 * ways(a.worldOf(p)))) }); }
     s.jobs = { sys, t: S().t, l }; return l;
   }
-  const hoursOf = o => o.k === 'job' ? o.h : 2 * ways(a.worldOf(o.p)) + WORK[o.k].w;
+  const hoursOf = o => o.k === 'job' ? Math.max(1, Math.round(o.h * md().t)) : Math.max(1, Math.round(2 * ways(a.worldOf(o.p)) * md().t)) + WORK[o.k].w;
   // The chance it goes well: the leader's skill, some help from the second, and what state the shuttle is in.
-  function odds(o, lead, mate) { const w = o.k === 'job' ? { sk: 'Piloting', hard: -14 } : WORK[o.k], lv = i => lvl(i, w.sk); return cl(a.chance(34, 11, lv(lead)) + (mate ? 7 + 3 * lv(mate) : 0) - (w.hard || 0) - (sh().wear < 50 ? 10 : 0), 5, 95); }
-  const FUEL = 5, noGo = () => !docked() ? 'The shuttle is out' : !here() ? 'Only from orbit' : S().fuel < FUEL + 5 ? 'Not enough fuel' : sh().wear < 20 ? 'The shuttle needs repairs first' : free().length < 2 ? 'Somebody has to stay aboard' : '';
+  function odds(o, lead, mate) { const w = o.k === 'job' ? { sk: 'Piloting', hard: -14 } : WORK[o.k], lv = i => lvl(i, w.sk); return cl(a.chance(34, 11, lv(lead)) + (mate ? 7 + 3 * lv(mate) : 0) - (w.hard || 0) + (md().all || 0) + ((md().at || {})[o.k] || [0])[0] - (sh().wear < 50 ? 10 : 0), 5, 95); }
+  const FUEL = () => md().fuel, noGo = () => !docked() ? `The ${sh().name} is out` : !here() ? 'Only from orbit' : S().fuel < FUEL() + 5 ? 'Not enough fuel' : sh().wear < 20 ? 'The shuttle needs repairs first' : free().length < 2 ? 'Somebody has to stay aboard' : '';
   const where = p => ADR.of(p);
 
   function jobsCard() {
     const no = noGo() || (S().dark ? 'The ID is off, so nobody can offer us work' : ''); if (no) return a.alert(no, 3000);
     const mine = a.board().fly.list(ways), l = offers();
-    a.card({ name: `The ${sh().name}`, close: true, html: `<h3 class="shop">Work for the ${sh().name}<small>One or two of the crew go. ${vol(FUEL / 10)} of fuel</small></h3>${mine.length + l.length ? '' : '<p class="q">Nobody in this star system needs a shuttle today.</p>'}`, opts: [
+    a.card({ name: `The ${sh().name}`, close: true, html: `<h3 class="shop">Work for the ${sh().name}<small>${md().seats > 1 ? 'One or two of the crew go' : 'One of the crew goes'}. ${FUEL() ? `${vol(FUEL() / 10)} of fuel` : 'No fuel'}</small></h3>${mine.length + l.length ? '' : '<p class="q">Nobody in this star system needs a shuttle today.</p>'}`, opts: [
       ...mine.map(j => ({ k: 'job', ...j })).map(o => ({ t: `${o.whole ? 'Do' : o.load ? 'Fetch' : 'Finish'}: ${o.t}`, sub: `${where(o.p)}<br>Your own job · ${span(o.h)}`, icon: 'crate', cost: o.pay ? `+${o.pay} cr` : '', fn: () => leadCard(o) })),
       ...l.map(o => ({ t: WORK[o.k].t, sub: `${where(o.p)}<br>${span(hoursOf(o))} · ${WORK[o.k].sk}`, icon: 'coin', cost: o.pay ? `+${o.pay} cr` : '', fn: () => leadCard(o) })), { t: 'Back', fn: () => {} }] });
   }
@@ -149,23 +208,24 @@ window.RimYard = a => {
       ...free().map(i => { const no = stay(i) || (ok ? '' : `It costs ${w && w.stake} cr, and you don\'t have it`), k = w ? w.sk : 'Piloting'; return { t: nm(i), sub: no || (v => v > 0 ? `${k} ${a.GRADE[Math.min(v, a.GRADE.length - 1)]}` : `Not trained in ${k.toLowerCase()}`)(lvl(i, k)), self: 1, need: [i], dis: !!no, odds: no ? null : odds(o, i), fn: () => mateCard(o, i) }; }), { t: 'Back', fn: jobsCard }] });
   }
   function mateCard(o, lead) {
-    const l = free().filter(i => i !== lead && !stay(i)), two = free().length > 2;
+    if (md().seats < 2) return launch(o, [lead]);
+    const l = free().filter(i => i !== lead && !stay(i)), two = free().length > 2 && md().seats > 1;
     a.card({ raw: 1, who: [lead], name: nm(lead), sub: 'Leading', close: true, q: 'Should anybody else go?', opts: [
       { t: `${nm(lead)} goes alone`, self: 1, need: [lead], odds: odds(o, lead), fn: () => launch(o, [lead]) },
       ...(two ? l.map(i => ({ t: `Take ${nm(i)}`, self: 1, need: [i], odds: odds(o, lead, i), fn: () => launch(o, [lead, i]) })) : []), { t: 'Back', fn: () => leadCard(o) }] });
   }
   function launch(o, who) {
-    const s = sh(), w = WORK[o.k], h = hoursOf(o), p = odds(o, ...who); a.fuel(-FUEL); if (w && w.stake) a.money(-w.stake);
+    const s = sh(), w = WORK[o.k], h = hoursOf(o), p = odds(o, ...who); a.fuel(-FUEL()); if (w && w.stake) a.money(-w.stake);
     s.trip = { k: o.k, p: o.p, who, odds: p, pay: o.pay || 0, x: 1, good: 0, m: 0, wear: w && w.wear || 0, t0: S().t, until: S().t + h, ask: S().t + Math.max(1, Math.round(h * .5)), to: a.sysOf(a.worldOf(o.p)), t: o.t || w.t, ...(o.k === 'job' ? { job: o.id, stops: o.stops } : {}) };
     if (o.k === 'job') { s.trip.ask = 0; a.board().fly.start(o.id, o.stops); } else s.jobs.l = s.jobs.l.filter(x => x !== o);
     a.snd.click(); a.markNew('SHIP'); a.travel(`${both(who)} took the ${s.name} to ${a.PLACES[o.p].name}`);
-    a.outcome({ ship: { gads: ['up:shuttle'] }, raw: 1, who, name: both(who), sub: `The ${s.name}`, txt: `The clamps let go, and the shuttle turns away towards ${a.WORLDS[a.worldOf(o.p)].name}. <em>${who.length > 1 ? 'They' : a.cap(he(who[0]))} should be back on ${when(s.trip.until)}.</em> Until then, the rest of you have to cover ${who.length > 1 ? 'their' : his(who[0])} work.` });
+    a.outcome({ ship: { gads: [gad(s)] }, raw: 1, who, name: both(who), sub: `The ${s.name}`, txt: `The clamps let go, and the shuttle turns away towards ${a.WORLDS[a.worldOf(o.p)].name}. <em>${who.length > 1 ? 'They' : a.cap(he(who[0]))} should be back on ${when(s.trip.until)}.</em> Until then, the rest of you have to cover ${who.length > 1 ? 'their' : his(who[0])} work.` });
   }
 
   function restCard() {
-    const no = noGo(); if (no) return a.alert(no, 3000); const go = who => { const s = sh(); a.fuel(-FUEL); s.trip = { k: 'rest', p: null, who, t0: S().t, until: S().t + 24, ask: 0, to: a.sysOf(S().world), wear: 0, t: 'A day off' }; a.travel(`${both(who)} took the ${s.name} for a day off`); a.outcome({ raw: 1, who, name: both(who), txt: tell('{They} left before you could change your mind. {They} will be back tomorrow.', who) }); };
-    const tired = i => S().up.sh['r' + i] && S().t - S().up.sh['r' + i] < 6 * D, F = free();
-    const second = i => F.length < 3 ? go([i]) : a.card({ raw: 1, who: [i], name: nm(i), close: true, q: 'Should anybody go too?', opts: [{ t: `${nm(i)} goes alone`, self: 1, need: [i], fn: () => go([i]) }, ...F.filter(x => x !== i && !stay(x) && !tired(x)).map(x => ({ t: `With ${nm(x)}`, self: 1, need: [x], fn: () => go([i, x]) })), { t: 'Back', fn: restCard }] });
+    const no = noGo(); if (no) return a.alert(no, 3000); const go = who => { const s = sh(); a.fuel(-FUEL()); s.trip = { k: 'rest', p: null, who, t0: S().t, until: S().t + 24, ask: 0, to: a.sysOf(S().world), wear: 0, t: 'A day off' }; a.travel(`${both(who)} took the ${s.name} for a day off`); a.outcome({ raw: 1, who, name: both(who), txt: tell('{They} left before you could change your mind. {They} will be back tomorrow.', who) }); };
+    const tired = i => both2().some(n => slot(n)['r' + i] && S().t - slot(n)['r' + i] < 6 * D), F = free();
+    const second = i => F.length < 3 || md().seats < 2 ? go([i]) : a.card({ raw: 1, who: [i], name: nm(i), close: true, q: 'Should anybody go too?', opts: [{ t: `${nm(i)} goes alone`, self: 1, need: [i], fn: () => go([i]) }, ...F.filter(x => x !== i && !stay(x) && !tired(x)).map(x => ({ t: `With ${nm(x)}`, self: 1, need: [x], fn: () => go([i, x]) })), { t: 'Back', fn: restCard }] });
     a.card({ raw: 1, name: 'A day off', close: true, html: `<h3 class="shop">A day off<small>24 h with the ${sh().name}</small></h3><p class="q">Who should have a day away from the ship?</p>`, opts: [...F.map(i => { const x = stay(i) || (tired(i) ? 'Had a day off this week' : ''); return { t: nm(i), sub: x || a.moodWord(feel(i)), self: 1, need: [i], dis: !!x, re: { [i]: 1 }, fn: () => second(i) }; }), { t: 'Back', fn: () => {} }] });
   }
 
@@ -179,9 +239,9 @@ window.RimYard = a => {
     band: { n: 'A band on tour', d: 4, pay: 380, b: 'Four musicians and a drum kit. They say they\'ll play for the crew when they bring it back.', ends: [[7, 'They play for two hours in the hold. Jory sings, and nobody stops him.', s => { s.wear = cl(s.wear - 10, 5, 100); HANDS.forEach(i => a.mood(i, 5)); }], [3, 'The band broke up on the third night. The drummer brought it back alone.', s => { s.wear = cl(s.wear - 12, 5, 100); }]] },
     quiet: { n: 'A man who won\'t say what it\'s for', d: 4, pay: 950, risk: 1, b: 'He pays very well, and he wants it with a full tank.', ends: [[4, 'He brings it back at night and pays in old notes. The floor has been washed.', s => { s.wear = cl(s.wear - 10, 5, 100); }], [4, 'The Core saw the shuttle somewhere it shouldn\'t have been. <em>It\'s registered to us, so our file is flagged.</em>', s => { s.wear = cl(s.wear - 12, 5, 100); if (!/Wanted/.test(S().shipDesig)) S().shipDesig = 'Flagged for review'; a.note('Ship: Flagged', 'n'); a.mood('S', -5); }], [2, 'He never comes back for the crate under the back seat. <em>It\'s full of money.</em>', s => { s.wear = cl(s.wear - 14, 5, 100); a.money(600); }]] },
   };
-  function rentOffers() { const s = sh(), sys = a.sysOf(S().world); if (s.lets && s.lets.sys === sys && S().t - s.lets.t < 48) return s.lets.l; const T = towns(); s.lets = { sys, t: S().t, l: T.length ? Object.keys(LEND).sort(() => Math.random() - .5).slice(0, 3).map(k => ({ k, p: pick(T), pay: r10(LEND[k].pay * (.9 + Math.random() * .25)) })) : [] }; return s.lets.l; }
+  function rentOffers() { const s = sh(), sys = a.sysOf(S().world); if (s.lets && s.lets.sys === sys && S().t - s.lets.t < 48) return s.lets.l; const T = towns(); s.lets = { sys, t: S().t, l: T.length ? Object.keys(LEND).sort(() => Math.random() - .5).slice(0, 3).map(k => ({ k, p: pick(T), pay: r10(LEND[k].pay * md(s).rent * (.9 + Math.random() * .25)) })) : [] }; return s.lets.l; }
   function rentCard() {
-    const s = sh(), no = !docked() ? 'The shuttle is out' : !here() ? 'Only from orbit' : S().dark ? 'The ID is off, so nobody can call us about it' : s.wear < 40 ? 'Nobody will rent it like this. It needs repairs' : ''; if (no) return a.alert(no, 3000);
+    const s = sh(), no = !docked() ? `The ${s.name} is out` : !here() ? 'Only from orbit' : S().dark ? 'The ID is off, so nobody can call us about it' : s.wear < 40 ? 'Nobody will rent it like this. It needs repairs' : ''; if (no) return a.alert(no, 3000);
     const l = rentOffers();
     a.card({ name: 'Rent it out', close: true, html: `<h3 class="shop">Rent out the ${s.name}<small>Half the money now, half when it's back</small></h3>${l.length ? '' : '<p class="q">Nobody in this star system wants it today.</p>'}`, opts: [...l.map(o => { const c = LEND[o.k]; return { t: c.n, sub: `${c.d} days. ${c.b}`, icon: 'coin', cost: `+${o.pay} cr`, re: o.k === 'quiet' ? { S: -1, J: 1 } : null, fn: () => {
       const half = r10(o.pay / 2); a.money(half); s.rent = { k: o.k, p: o.p, t0: S().t, until: S().t + c.d * D, left: o.pay - half, to: a.sysOf(S().world) }; s.lets.l = s.lets.l.filter(x => x !== o); a.travel(`Rented out the ${s.name} for ${c.d} days`); a.markNew('SHIP'); a.outcome({ name: c.n, txt: `They pay half now and fly away with it. <em>It should be back on ${when(s.rent.until)}.</em>` }); } }; }), { t: 'Back', fn: () => {} }] });
@@ -192,19 +252,23 @@ window.RimYard = a => {
   let timer = 0;
   const out = () => trip() || rent();
   const reach = () => !S().dark && !a.inBelt() && !(S().flight && S().flight.jump) && trip().to === a.sysOf(base());
-  function due() { const x = out(); if (!x || S().phase === 'ended' || S().phase === 'planet') return ''; if (S().t >= x.until) return x.to === a.sysOf(base()) && !(S().flight && S().flight.jump) && !a.inBelt() ? 'back' : ''; return x.ask && S().t >= x.ask && trip() && reach() ? 'ask' : ''; }
+  const out2 = () => both2().some(n => within(n, out)), dueAt = () => both2().find(n => within(n, due1)) || 0, due = () => { const n = dueAt(); return n ? within(n, due1) : ''; };
+  function due1() { const x = out(); if (!x || S().phase === 'ended' || S().phase === 'planet') return ''; if (S().t >= x.until) return x.to === a.sysOf(base()) && !(S().flight && S().flight.jump) && !a.inBelt() ? 'back' : ''; return x.ask && S().t >= x.ask && trip() && reach() ? 'ask' : ''; }
   function tick() {
-    if (!S() || !S().up || S().phase === 'ended') return; grow(); const x = out(); if (!x) return;
+    if (!S() || !S().up || S().phase === 'ended') return; if (!slot(cur)) cur = 1; grow(); for (const n of both2()) within(n, tick1);
+    if (due() && !S().flight) { clearTimeout(timer); timer = setTimeout(() => { if (a.idle() && due()) { a.hush(moment); a.refresh(); } }, 900); }
+  }
+  function tick1() {
+    const x = out(); if (!x) return;
     if (S().t >= x.until && !a.inBelt()) {
       const now = a.sysOf(base()); // you have gone to another star: they come after you, and arrive a little later
       if (x.to !== now) { const f = S().flight, there = f && f.jump ? S().t + (f.total - f.h) * (f.step || 1) - (f.part || 0) : S().t; x.until = there + Math.max(1, a.jumpDays(a.firstOf(x.to), base())) * D; x.to = now; x.ask = 0; const n = `day ${a.day(x.until)}`; trip() ? a.msg(both(x.who), tell(`{We}'ve finished here, but you've already left. {We}'re coming after you. {We} should catch up on ${n}.`, x.who)) : a.msg(LEND[x.k].n, `We came to give the shuttle back, but you've gone. Our pilot will bring it to you. It should be there on ${n}.`); }
       else if (!x.said && S().phase === 'planet') { x.said = 1; a.alert(`The ${sh().name} is back in orbit`, 4000); }
     }
-    if (due() && !S().flight) { clearTimeout(timer); timer = setTimeout(() => { if (a.idle() && due()) { a.hush(moment); a.refresh(); } }, 900); }
   }
   // game.js asks for this in flight, once an hour
   const flown = f => { const d = due(); if (d && !f.queue.includes('yard')) f.queue.push('yard'); };
-  function moment() { const d = due(); if (!d) return false; d === 'ask' ? askCard() : home(); return true; }
+  function moment() { const n = dueAt(); if (!n) return false; cur = n; const d = due1(); d === 'ask' ? askCard() : home(); return true; }
   function askCard() {
     const t = trip(), w = WORK[t.k]; t.ask = 0; a.snd.static(); const L = nm(t.who[0]);
     a.card({ raw: 1, who: t.who, name: L, sub: `Calling from ${where(t.p)}`, line: 1, q: tell(w.call[0], t.who), opts: w.call[1].map(([x, sub, e]) => ({ t: x, sub, fn: () => { answer(t, e); a.outcome({ raw: 1, line: 1, who: [t.who[0]], name: L, txt: e.quit ? tell('"Good. {We}\'re leaving."', t.who) : '"All right. I\'ll see you soon."' }); } })) });
@@ -219,24 +283,24 @@ window.RimYard = a => {
       a.travel(`${N} came back from a day off`); return a.outcome({ who, name: N, txt: two ? PAIR[key] || 'They found a warm place by the water. They say nobody talked about work all day.' : REST[who[0]] || tell('{They} slept late, walked round a market and ate far too much. {They} came back smiling.', who) });
     }
     if (t.ask) answer(t, w.call[1][0][2].quit ? {} : { p: w.call[1][0][2].p || 0 }); // they couldn't reach you, so they decided for themselves
-    const ok = !t.quit && a.roll(t.odds), wear = Math.round((ok ? 6 : 16) + t.wear + Math.random() * 6); s.wear = cl(s.wear - wear, 5, 100);
+    const ok = !t.quit && a.roll(t.odds), wear = Math.round(((ok ? 6 : 16) + t.wear + Math.random() * 6) * md(s).wear); s.wear = cl(s.wear - wear, 5, 100);
     const roll = t.quit ? '' : `${who.map(nm).join(' + ')} · ${(w ? w.sk : 'Piloting').toLowerCase()} · ${t.odds}% · ${ok ? 'success' : 'failed'}`; let txt;
     if (t.k === 'job') { txt = a.board().fly.end(t.job, t.stops, ok); }
     else if (t.quit) txt = tell('{They} left the metal where it was. Everybody is safe.', who);
     else {
       txt = tell(ok ? w.win : w.lose, who);
       const pay = r10(t.pay * t.x * (ok ? 1 : w.stake || t.k === 'wreck' ? 0 : .3)); if (pay) a.money(pay);
-      if (ok) { if (w.get) { const x = w.get(t); txt += ' ' + tell(x || w.says, who); } if (w.good) a.good(t.p, w.good + t.good); } else if (t.good) a.good(t.p, 1);
+      if (ok) { if (w.get) { const x = w.get(t); txt += ' ' + tell(x || w.says, who); } if (w.good || t.good) a.good(t.p, (w.good || 0) + t.good + (w.good && md(s).kind2 ? 1 : 0)); } else if (t.good) a.good(t.p, 1);
     }
     who.forEach(i => { a.mood(i, (ok ? 5 : -3) + t.m); if (CREW[i]) a.life().jot(i, `${ok ? 'Did well' : 'Had a bad day'}: ${low(t.t)}`, ok ? 1 : -1); });
     if (s.wear < 40) txt += ` <em>The ${s.name} needs repairs.</em>`;
-    a.markNew('SHIP'); a.travel(`${N} brought the ${s.name} back${t.p ? ` from ${a.PLACES[t.p].name}` : ''}`); a.outcome({ ship: { gads: ['up:shuttle'] }, who, name: N, sub: `Back aboard · ${low(t.t)}`, roll, txt });
+    a.markNew('SHIP'); a.travel(`${N} brought the ${s.name} back${t.p ? ` from ${a.PLACES[t.p].name}` : ''}`); a.outcome({ ship: { gads: [gad(s)] }, who, name: N, sub: `Back aboard · ${low(t.t)}`, roll, txt });
   }
   function rentHome() {
     const s = sh(), r = s.rent, c = LEND[r.k]; s.rent = null; a.clear(); let x = Math.random() * c.ends.reduce((n, e) => n + e[0], 0), e = c.ends[0]; for (const q of c.ends) { x -= q[0]; if (x <= 0) { e = q; break; } }
-    a.money(r.left); e[2](s); a.markNew('SHIP'); a.travel(`${c.n} brought the ${s.name} back`); a.outcome({ ship: { gads: ['up:shuttle'] }, name: c.n, sub: `The ${s.name} is back`, txt: `<em>${a.cap(c.n)} brought the ${s.name} back.</em> ${e[1]}${s.wear < 40 ? ` <em>The ${s.name} needs repairs.</em>` : ''}` });
+    const w0 = s.wear; a.money(r.left); e[2](s); s.wear = cl(Math.round(w0 - (w0 - s.wear) * md(s).wear), 5, 100); a.markNew('SHIP'); a.travel(`${c.n} brought the ${s.name} back`); a.outcome({ ship: { gads: [gad(s)] }, name: c.n, sub: `The ${s.name} is back`, txt: `<em>${a.cap(c.n)} brought the ${s.name} back.</em> ${e[1]}${s.wear < 40 ? ` <em>The ${s.name} needs repairs.</em>` : ''}` });
   }
-  function over() { const s = sh(); if (s && s.trip) { if (s.trip.job) a.board().fly.stop(s.trip.job, s.trip.stops); s.trip = null; } } // the run is ending: everybody is aboard for it
+  function over() { for (const s of both2().map(slot)) if (s.trip) { if (s.trip.job) a.board().fly.stop(s.trip.job, s.trip.stops); s.trip = null; } } // the run is ending: everybody is aboard for it
 
   /* ---------------------------------------------------------------- the screens */
   const SHUT = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M1.500 9.500L5 6h5.500l4 3.500-1.500 1.500H2.500zM5 6l1.500-2.500H9L10.500 6M4 11v2M11 11v2M7 8.300h2.500"/></svg>';
@@ -247,29 +311,34 @@ window.RimYard = a => {
   const state = () => { const s = sh(), x = out(), back = () => S().t >= x.until ? 'coming in' : `back in ${span(x.until - S().t)}`; return !s ? '' : trip() ? a.cap(back()) : rent() ? `Rented, ${back()}` : 'Docked'; };
   // two small buttons under the ships in range
   // for the Items page: the shuttle and the upgrades
-  const lines = L => (sh() ? L('yard:shuttle', SHUT, `${sh().name}, ${state()}`) : '') + L('yard:', PLUS, 'Ship upgrades');
-  function bar() { const el = document.querySelector('#yardBar'); if (!el || !S()) return; const s = sh(); el.innerHTML = (s ? `<button data-go="yard:shuttle">${SHUT}<b>${s.name}</b><small>${state()}</small></button>` : '') + `<button data-go="yard:">${PLUS}<b>Ship upgrades</b><small>${KEYS.filter(has).length} of ${KEYS.length} fitted</small></button><button data-go="fleet:">${SHUT}<b>Our ships</b><small>${MYSHIP.id === 'hauler' ? 'Hauler' : MYSHIP.n}${a.fleet() && a.fleet().kept().length ? ` and ${a.fleet().kept().length} more` : ''}</small></button>`; }
+  const idOf = n => n === 2 ? 'shuttle2' : 'shuttle', lines = L => both2().map(n => within(n, () => L('yard:' + idOf(n), SHUT, `${sh().name}, ${state()}`))).join('') + L('yard:', PLUS, 'Ship upgrades');
+  function bar() { const el = document.querySelector('#yardBar'); if (!el || !S()) return; el.innerHTML = both2().map(n => within(n, () => `<button data-go="yard:${idOf(n)}">${SHUT}<b>${sh().name}</b><small>${state()}</small></button>`)).join('') + `<button data-go="yard:">${PLUS}<b>Ship upgrades</b><small>${KEYS.filter(has).length} of ${KEYS.length} fitted</small></button><button data-go="fleet:">${SHUT}<b>Our ships</b><small>${MYSHIP.id === 'hauler' ? 'Hauler' : MYSHIP.n}${a.fleet() && a.fleet().kept().length ? ` and ${a.fleet().kept().length} more` : ''}</small></button>`; }
   const act = (k, t, no) => `<p>${no ? `<span class="mute">${t}. ${no}</span>` : a.A('up_' + k, t + ' ▸')}</p>`;
   function shuttlePage() {
     const s = sh(), t = trip(), r = rent(); if (!s) return page();
     const c = s.wear < 40 ? 'bad' : s.wear < 65 ? 'warn' : '';
-    return a.sec(`The ${s.name}`) + a.row('Now', state()) + a.row('Condition', `<span class="${c}">${s.wear}%</span>`) +
+    const m = md(s), o = both2().find(n => slot(n) !== s);
+    return a.sec(`The ${s.name}`) + a.row('Kind', m.kind) + a.row('Now', state()) + a.row('Condition', `<span class="${c}">${s.wear}%</span>`) +
       (t ? a.row('Aboard', both(t.who)) + (t.p ? a.row('At', ADR.of(t.p, { go: 1 })) : '') + `<p>${t.t}.</p><p class="mute">Their work here is being covered by the others.</p>`.replace('Their', t.who.length > 1 ? 'Their' : a.cap(his(t.who[0])))
-        : r ? a.row('With', LEND[r.k].n) + a.row('Still to pay', `${r.left} cr`) : act('jobs:', 'Send somebody on a job', noGo()) + act('rest:', 'Give somebody a day off with it', noGo()) + act('rent:', 'Rent it out', !here() ? 'Only from orbit' : s.wear < 40 ? 'It needs repairs first' : '')) +
-      (!t && !r && s.wear < 90 ? act('mend:', `Repair it, 1 of ${S().crates} spares`, S().crates ? '' : 'You have no spares') : '') + (t || r ? '' : `<p>${a.A('see:up:shuttle', 'See it on the ship ▸')}</p>`) + `<p>${a.A('yard:', 'All ship upgrades ▸')}</p>`;
+        : r ? a.row('With', LEND[r.k].n) + a.row('Still to pay', `${r.left} cr`) : act('jobs:' + cur, 'Send somebody on a job', noGo()) + act('rest:' + cur, 'Give somebody a day off with it', noGo()) + act('rent:' + cur, 'Rent it out', !here() ? 'Only from orbit' : s.wear < 40 ? 'It needs repairs first' : '')) +
+      (!t && !r && s.wear < 90 ? act('mend:' + cur, `Repair it, 1 of ${S().crates} spares`, S().crates ? '' : 'You have no spares') : '') + (t || r ? '' : `<p>${a.A('see:' + gad(s), 'See it on the ship ▸')}</p>`) + a.sec('What she\'s like') + `<p>${m.does}</p>` + a.row('Fuel for a job', m.fuel ? vol(m.fuel / 10) : 'None') + [...m.good, ...m.bad].map(x => `<p>▸ ${x}</p>`).join('') + (o ? a.sec('Our other shuttle') + `<p>${a.A('yard:' + idOf(o), `The ${slot(o).name} ▸`)} <span class="mute">${within(o, state).toLowerCase()}</span></p>` : '') + others() + `<p>${a.A('yard:', 'All ship upgrades ▸')}</p>`;
+  }
+  // the ones that we don't have, and where to buy them
+  function others() {
+    const l = Object.keys(MODEL).filter(k => !owned().includes(k) && (!MODEL[k].late || known())); return !l.length ? '' : a.sec(both2().length > 1 ? 'Other shuttles' : 'Shuttles for sale') + (both2().length > 1 ? '<p class="mute">Your ship has room for two, so you\'d have to trade one in.</p>' : '') + l.map(k => { const p = seller(k); return `<p>${a.A(k === 'sparrow' ? 'see:up:shuttle' : 'see:sh_' + k, MODEL[k].n)} <b class="upc">${num1(MODEL[k].cr)} cr${MODEL[k].q ? ` + ${vol(MODEL[k].q)} quickiron` : ''}</b><br><span class="mute">${MODEL[k].does}</span>${p ? `<br>${ADR.of(p, { go: 1 })}` : ''}</p>`; }).join('');
   }
   function page() {
-    const s = st(), on = KEYS.filter(has), l = KEYS.filter(k => !has(k) && (!UP[k].late || known())), Y = a.yards ? a.yards(5) : [];
-    return `<p>${a.A('fleet:', `${MYSHIP.id === 'hauler' ? 'Our hauler' : MYSHIP.n}, and other ships ▸`)}</p><p>${a.A('fitted:', 'What shipyards have built into her ▸')}</p>` + a.sec('Ship upgrades') + (on.length ? on.map(k => k === 'shuttle' ? `<p>▸ ${a.A('yard:shuttle', `The ${sh().name}`)} <span class="mute">${state().toLowerCase()}</span></p>` : `<p>▸ ${a.A('see:up:' + k, UP[k].n)}. <span class="mute">${k === 'water' ? `${vol(s.water)} of ${vol(TANK)} in the tank. Your stores last longer, and dry towns buy the rest.` : k === 'green' ? `Grows ${vol(yields())} of ${CROP[s.crop][0].toLowerCase()} a day${has('water') ? '' : ', or twice that with a water maker'}.` : UP[k].does}</span></p>` + (k === 'green' ? `<p class="crops">${Object.keys(CROP).map(c => c === s.crop ? `<b>${CROP[c][0]}</b>` : a.A('up_crop:' + c, CROP[c][0])).join('')}</p>` : '')).join('') : '<p class="mute">Nothing fitted yet.</p>') +
+    const s = st(), on = KEYS.filter(k => k !== 'shuttle' && has(k)), l = KEYS.filter(k => k !== 'shuttle' && !has(k) && (!UP[k].late || known())), Y = a.yards ? a.yards(5) : [];
+    return `<p>${a.A('fleet:', `${MYSHIP.id === 'hauler' ? 'Our hauler' : MYSHIP.n}, and other ships ▸`)}</p><p>${a.A('fitted:', 'What shipyards have built into her ▸')}</p>` + (sh() ? a.sec('Our shuttles') + both2().map(n => `<p>▸ ${a.A('yard:' + idOf(n), `The ${slot(n).name}`)} <span class="mute">${within(n, state).toLowerCase()}</span></p>`).join('') : '') + a.sec('Ship upgrades') + (on.length ? on.map(k => `<p>▸ ${a.A('see:up:' + k, UP[k].n)}. <span class="mute">${k === 'water' ? `${vol(s.water)} of ${vol(TANK)} in the tank. Your stores last longer, and dry towns buy the rest.` : k === 'green' ? `Grows ${vol(yields())} of ${CROP[s.crop][0].toLowerCase()} a day${has('water') ? '' : ', or twice that with a water maker'}.` : UP[k].does}</span></p>` + (k === 'green' ? `<p class="crops">${Object.keys(CROP).map(c => c === s.crop ? `<b>${CROP[c][0]}</b>` : a.A('up_crop:' + c, CROP[c][0])).join('')}</p>` : '')).join('') : '<p class="mute">Nothing fitted yet.</p>') + others() +
       (l.length ? a.sec('A shipyard can fit') + l.map(k => `<p>${UP[k].n} <b class="upc">${UP[k].cr} cr${need(k)}</b><br><span class="mute">${UP[k].does}${UP[k].after && !has(UP[k].after) ? ' Needs deck guns first.' : ''}</span></p>`).join('') + a.sec('Shipyards near here') + Y.map(k => `<p>${ADR.of(k, { go: 1 })}</p>`).join('') : '') + `<p>${a.A('bay:build', 'Make the cargo holds bigger ▸')}</p>`;
   }
-  const detail = id => id === 'shuttle' ? shuttlePage() : page();
+  const detail = id => /^shuttle/.test(id) ? (on(id === 'shuttle2' ? 2 : 1), shuttlePage()) : page();
   function click(type, id) {
-    const s = sh();
+    if (type !== 'up_crop' && +id) on(+id); const s = sh();
     if (type === 'up_crop' && CROP[id]) { const u = st(); u.crop = id; u.grew = S().t; a.snd.click(); a.alert(`Planted ${CROP[id][0].toLowerCase()} · first crop in 3 days`, 3000); }
     if (type === 'up_mend' && s && docked() && S().crates) { S().crates--; s.wear = cl(s.wear + 40, 0, 100); a.snd.click(); a.travel(`${(n => n === 'You' ? 'We' : n)(a.life().name('T'))} repaired the ${s.name}`); a.alert(`The ${s.name} · ${s.wear}%`, 2500); }
     if (type === 'up_jobs') jobsCard(); if (type === 'up_rest') restCard(); if (type === 'up_rent') rentCard();
   }
-  return { UP, WORK, LEND, st, has, off, fits, rows, fit, tick, flown, moment, due, lines, bar, detail, click, ambushOpts, patrolOpts, caught, rock, waterOpts, source, eats, over, icons, offers, launch, odds, state, home, sh,
-    out: () => !!out(), fuel: () => has('hull') ? .9 : 1, warp: () => has('warp') ? .5 : 1, tough: () => has('hull'), iron: () => (has('hull') ? 1 : 0) + (has('warp') ? 1 : 0), illegal: () => has('rail'), doing: i => trip() && trip().k === 'rest' ? 'Has a day off' : `Away with the ${sh().name}` };
+  return { UP, WORK, LEND, st, has, off, fits, rows, fit, tick, flown, moment, due, lines, bar, detail, click, ambushOpts, patrolOpts, caught, rock, waterOpts, source, eats, over, icons, offers, launch, odds, state, home, sh, slot, on, MODEL, stock, seller, saleCard, about: k => { const m = MODEL[String(k).replace('sh_', '')]; return m && /^sh_/.test(k) ? { n: `The ${m.n}`, does: m.does } : null; }, pageOf: id => idOf(aboardOf(id)),
+    out: out2, fuel: () => has('hull') ? .9 : 1, warp: () => has('warp') ? .5 : 1, tough: () => has('hull'), iron: () => (has('hull') ? 1 : 0) + (has('warp') ? 1 : 0), illegal: () => has('rail'), doing: i => within(aboardOf(i) || cur, () => trip() && trip().k === 'rest' ? 'Has a day off' : `Away with the ${sh().name}`) };
 };

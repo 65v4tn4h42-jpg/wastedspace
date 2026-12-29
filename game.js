@@ -812,7 +812,7 @@ async function dressScene(kind) {
   if (lastGen && lastGen !== ART[kind] && /art\/gen\//.test(lastGen)) PIXI.Assets.unload(lastGen);
   lastGen = ART[kind];
   if (!g) return;
-  const me = MYSHIP, art = me.art, url = shipPic(me.id, 1), tx = shipTex[url] = shipTex[url] || await PIXI.Assets.load(url); if (S.place !== kind || L.ship || MYSHIP.id !== me.id) return;
+  const me = MYSHIP, art = me.art, url = shipPic(me.id, 1), tx = shipTex[url] = shipTex[url] || await (/^data:/.test(url) ? new Promise(ok => { const i = new Image(); i.onload = i.onerror = () => ok(PIXI.Texture.from(i)); i.src = url; }) : PIXI.Assets.load(url)); if (S.place !== kind || L.ship || MYSHIP.id !== me.id) return;
   const { y, m } = g.ship, w = Math.min(g.ship.w * (art ? art.big : 1), 1150), x = clamp(g.ship.x, w / 2 + 20, W - w / 2 - 20), k = w / 820, hgt = w * tx.height / tx.width;
   const shadow = new PIXI.Sprite(tex.glow); shadow.anchor.set(.5); shadow.tint = 0x000000; shadow.position.set(x, y + 4); L.shipC.addChild(shadow);
   const body = new PIXI.Container(), s = new PIXI.Sprite(tx); s.anchor.set(.5, 1); const f = new PIXI.ColorMatrixFilter(); f.matrix = shipLight(m, art); s.filters = [f]; s.scale.set(w / tx.width); body.addChild(s);
@@ -1084,7 +1084,7 @@ function onLogClick(e) {
     return BOARD.contact(id, type === 'jcall' ? 'call' : 'mail', () => { if (!BOARD.find(id)) return refresh(); if (town) openTownJobs(); else if (big) openLog('JOBS'); S.detail = { type: 'job', id }; refresh(); });
   }
   else if (/^jb_/.test(type)) { BOARD.act(type.slice(3), id); refresh(); if (type === 'jb_past' || S.detail) return; }
-  else if (type === 'crew' && YARD.off(id)) S.detail = { type: 'yard', id: 'shuttle' };
+  else if (type === 'crew' && YARD.off(id)) S.detail = { type: 'yard', id: YARD.pageOf(id) };
   else if (/^up_/.test(type)) { if (!canLeave()) return; if (bigLog && !/crop|mend/.test(type)) toggleBig(); YARD.click(type, id); refresh(); return; }
   else if (type === 'crew') { if (canLeave()) { if (bigLog) toggleBig(); if (hired(id)) RANGE.again(id) ? hired(id).call(id) : hired(id).profile(id); else BR.tap(id); } return; }
   else if (type === 'old' || type === 'oldpay') { if (!canLeave()) return; if (bigLog) toggleBig(); OLDCREW.page(id, type === 'oldpay' ? 'send' : ''); refresh(); return; }
@@ -2061,7 +2061,7 @@ function lookCard(p) {
 const SEE = { decoy: 'Drop it, and it looks like a whole ship on radar while we get away.', spoof: 'Changes the number our ID sends, so a patrol takes us for a company tug.', liner: 'Panels of hushfelt round the cabins.' };
 function seeCard(k) {
   if (k === 'cabins') return QUARTERS.open();
-  if (!canLeave() || !RimShip.has(k)) return; const up = k.startsWith('up:') && YARD.UP[k.slice(3)], it = up || INV.ITEMS[k] || SHOPS.about1(k);
+  if (!canLeave() || !RimShip.has(k)) return; const up = k.startsWith('up:') && YARD.UP[k.slice(3)], it = up || YARD.about(k) || INV.ITEMS[k] || SHOPS.about1(k);
   card({ close: true, ship: { gads: [k] }, html: `<h3 class="shop">${it ? it.n : RimShip.G[k].n}</h3><p class="q">${it ? it.does : SEE[k] || ''}</p>`, opts: [] });
 }
 function closeCard() { hidePeek(); $('#cards').innerHTML = ''; RimBig.closed(); cardOpen = null; if (BR && S) { BR.sync(); paintAside(); } }
@@ -3967,7 +3967,7 @@ Object.assign(EVENTS, DANGER.events); for (const k in PARTS) PARTS[k].fails = DA
 for (const k in PLACES) (GROUND[k] = GROUND[k] || []).push({ t: 'Doctor', x: 1010, y: 1010, show: () => DANGER.pin(k), hotIf: () => true, fn: () => DANGER.clinic(k) }, { get t() { const d = DANGER.homePin(k); return d ? `Bring ${CREW[d].name} home` : ''; }, x: 560, y: 1000, show: () => !!DANGER.homePin(k), hotIf: () => true, fn: () => DANGER.takeHome(k) });
 CONTACTS.WORDS.extra.push(id => DANGER.grief(id)); CONTACTS.WORDS.dead = () => DANGER.deadNames(); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(() => DANGER.brief());
 
-FLEET = window.RimFleet({ shops: () => SHOPS, get S() { return S; }, PLACES, WORLDS, SEC, CREW, card, outcome, mood, money, note, travel, msg, hours, markNew, alert, roll, snd, hub, sexOf, sec, row, A, day, cargoT, worldOf, name: crewName, needs: () => NEEDS, life: () => LIFEOK(), yard: () => YARD, holds: () => HOLDS,
+FLEET = window.RimFleet({ shops: () => SHOPS, good, stock: (k, t) => GALLEY.stock(k, t), land: w => (SEC.worlds[w] || {}).biome || (WORLDS[w] || {}).biome || '', get S() { return S; }, PLACES, WORLDS, SEC, CREW, card, outcome, mood, money, note, travel, msg, hours, markNew, alert, roll, snd, hub, sexOf, sec, row, A, day, cargoT, worldOf, name: crewName, needs: () => NEEDS, life: () => LIFEOK(), yard: () => YARD, holds: () => HOLDS,
   racing: () => !!WINF && WINF.racing(), trouble: () => S.fire || S.stranded || !!DANGER.trouble(), keep: n => SAVES.keep('backup', n), dark: id => !!PLACES[id].stl || !!(SEC.places[id] && GK(id).dark), near: w => { const c = x => (x = secOf(sysOf(x))) === 'cluster' ? 'outer' : x; return c(w) === c(S.world); }, days: (x, y) => sysOf(x) === sysOf(y) ? hopH(x, y) / 24 : jumpDays(x, y), sector: w => MAPS[secOf(sysOf(w))].title,
   redraw: () => { if (app && onPlanet()) dressScene(S.place); } });
 if (CONTACTS.TALK) CONTACTS.TALK.extra.push(() => FLEET.brief());
