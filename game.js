@@ -59,7 +59,7 @@ const WORLDS = {
     about: "The Core Republic is proud of this world. It was terraformed in thirty years, with money the rim never saw. Most of the old rim towns that were here first are still here.",
     towns: ['ashby', 'millbrook', 'tessel', 'greyhaven', 'orrin', 'lantern', 'copse'],
     pins: { ashby: [500, 450], copse: [300, 430], millbrook: [330, 560], tessel: [640, 580], greyhaven: [430, 690], orrin: [250, 700], lantern: [610, 790] },
-    svc: { ashby: ['Core store', 'Market', 'Fixer', 'Core Agents'], millbrook: ['Market', 'Farmers'], tessel: ['Market', 'Lounge', 'Villas'], greyhaven: ['Market', 'Memorial', 'Rim folk'], orrin: ['Market', 'Workshop', 'Ferry'], lantern: ['Market', 'Smugglers'], copse: ['Market', 'Woods'] } },
+    svc: { ashby: ['Core store', 'Market', 'Fixer', 'Core Agents'], millbrook: ['Market', 'Farmers'], tessel: ['Market', 'Lounge', 'Villas'], greyhaven: ['Market', 'Memorial', 'Rim folk'], orrin: ['Market', 'Ferry'], lantern: ['Market', 'Smugglers'], copse: ['Market', 'Woods'] } },
   pell: { name: 'Pell', art: 'r-pell@2x', tint: 0xe8b890, sub: 'Dust world · refineries · four settlements',
     chips: ['Dust storms', 'Refineries', 'Core garrison', '~17,000 people'],
     rows: [['Type', 'Dust world'], ['Air', 'Breathable, gritty'], ['Climate', 'Dust storms'], ['Goods', 'Fuel, glowcrystal, salvage'], ['People', '~17,000'], ['Rule', 'Core garrison at Rookstack'], ['Past', 'Bombed in the war']],
@@ -123,7 +123,7 @@ for (const w of Object.values(SEC.worlds)) {
     get rows() { return [['Type', B.t], ['Air', B.air], ['Climate', B.clim], ['Known for', GOOD.mini(ECO.sig(w.id)) + cap(gName(ECO.sig(w.id)))], ...(BTY.isRich(w.id) ? [['Rich in', BTY.goodsOf(w.id).map(g => GOOD.mini(g) + gName(g)).join('<br>')]] : []), ['Also sells', B.makes.map(g => GOOD.mini(g) + gName(g)).join('<br>')], ['Needs', ECO.wants(w.id).map(([g, why]) => `${GOOD.mini(g)}${gName(g)}: ${why}`).join('<br>')], ['Also buys', B.wants.map(g => GOOD.mini(g) + gName(g)).join('<br>')], ['People', '~' + w.pop.toLocaleString()], ['Rule', w.core || CW.is(w.id) ? CW.rule(w.id, FALL && (FALL.st().f || {}).rule) : 'Unaligned']]; },
     get about() { return `${BTY.line(w.id) ? BTY.line(w.id) + '</p><p>' : ''}${ECO.what(w.id)}</p><p>${ECO.life(w.id)}`; },
     towns: w.towns, pins: Object.fromEntries(w.towns.map((t, i) => [t, w.pins && w.pins[t] || GPIN[i]])),
-    svc: Object.fromEntries(w.towns.map(t => { const K = GEN.KINDS[SEC.places[t].kind]; return [t, K.dark ? ['No signal'] : [...(K.core ? ['Core store'] : []), 'Market', 'Work', ...(K.fuel ? ['Fuel'] : []), ...(K.crate ? ['Repairs'] : []), ...(K.heal ? ['Clinic'] : []), ...(K.gear ? ['Gadgets'] : []), ...(K.core ? ['Core Agents'] : [])]]; })) };
+    svc: Object.fromEntries(w.towns.map(t => { const K = GEN.KINDS[SEC.places[t].kind]; return [t, K.dark ? ['No signal'] : [...(K.core ? ['Core store'] : []), 'Market', 'Work', ...(K.fuel ? ['Fuel'] : []), ...(K.heal ? ['Clinic'] : []), ...(K.gear ? ['Gadgets'] : []), ...(K.core ? ['Core Agents'] : [])]]; })) };
 }
 for (const p of Object.values(SEC.places)) PLACES[p.id] = { name: p.name, short: p.short || GEN.KINDS[p.kind].s, pop: p.pop ? '~' + p.pop.toLocaleString() : 'None', icon: p.icon || GEN.KINDS[p.kind].icon, gen: p };
 // starmap.js holds every star's place in space. Days and light-years both come from it.
@@ -994,9 +994,9 @@ function kitRows() {
 const clueRows = () => (known() ? irow('truth', A('truth:', `What the Core hid, ${known()} / ${TRUTH_N} ▸`) + (proven() && !S.seen.told && !(FALL && FALL.fallen()) ? ' <span class="warn">enough to prove it</span>' : ''), 'What the Core hid') : '') +
       (deep() ? irow('truth', A('truth:driftless', `The Driftless, ${deep()} / ${DRIFT_N} ▸`) + (knows('first') && held() ? ` <span class="bad">${about(held())} held</span>` : ''), 'The Driftless') : '');
 function worldBody() {
-  if (S.world && S.world !== 'reach') { const W2 = WORLDS[S.world]; return sec(ADR.head(S.world)) + ADR.line(S.world) + `<p>${A('planet:' + S.world, W2.sub)}</p>` + sec(W2.towns.length > 1 ? 'Settlements' : 'Settlement') + W2.towns.map(k => `<p>${ADR.of(k, { to: 'town', go: 1 })} <span class="mute">${PLACES[k].short.toLowerCase()}</span></p>`).join('') + (S.cond.some(c => c.w === S.world) ? sec('Conditions') + S.cond.filter(c => c.w === S.world).map(c => `<p class="${c.cls}">▸ ${c.txt}</p>`).join('') : '') + `<p>${A('map:', 'Star map ▸')}</p>`; }
+  if (S.world && S.world !== 'reach') { const W2 = WORLDS[S.world]; return sec(ADR.head(S.world)) + ADR.line(S.world) + `<p>${A('planet:' + S.world, W2.sub)}</p>` + sec(W2.towns.length > 1 ? 'Settlements' : 'Settlement') + W2.towns.map(k => `<p>${ADR.of(k, { to: 'town', go: 1 })} <span class="mute">${PLACES[k].short.toLowerCase()}${SHOPS.yardAt(k) ? ', shipyard' : ''}</span></p>`).join('') + (S.cond.some(c => c.w === S.world) ? sec('Conditions') + S.cond.filter(c => c.w === S.world).map(c => `<p class="${c.cls}">▸ ${c.txt}</p>`).join('') : '') + `<p>${A('map:', 'Star map ▸')}</p>`; }
   return sec(ADR.head('reach')) + ADR.line('reach') + `<p>${A('planet:', 'Rim world, terraform half done')}</p>` +
-    sec('Settlements') + ['saltmere', 'ferrow', 'kettle'].map(k => `<p>${ADR.of(k, { to: 'town', go: 1 })} <span class="mute">${{ saltmere: 'job board, market', ferrow: 'clinic, yard, Core store, market', kettle: 'no signal' }[k]}</span></p>`).join('') +
+    sec('Settlements') + ['saltmere', 'ferrow', 'kettle'].map(k => `<p>${ADR.of(k, { to: 'town', go: 1 })} <span class="mute">${{ saltmere: 'job board, market', ferrow: 'clinic, shipyard, Core store, market', kettle: 'no signal' }[k]}</span></p>`).join('') +
     sec('Conditions') + S.cond.map(c => `<p class="${c.cls}">▸ ${c.txt}</p>`).join('') + `<p>${A('map:', 'Star map ▸')}</p>`;
 }
 // The rest of what the right screen's foot used to hold (John, 2026-12-28: no foot there, he looks things up under Cargo). Top of the Items page.
@@ -1163,14 +1163,14 @@ const tp = (id, t, cls = '') => `<button class="tpr ${cls}" data-go="tp:${id}">$
 function topPage(kind, id) {
   const m = BOARD.marks, here = S.world, W2 = WORLDS[id], star = w => `<button class="hvb" data-go="map:${w}">On the star map ▸</button>`;
   const way = w => { if (!here || w === here || S.phase === 'space') return w === here ? '<em>We are here</em>' : ''; const l = tripLeg(w); if (S.flight || !l) return ''; const p = INV.pace(l.n), n = tripNeed(w); return `<em>${span(l.h * p.k)}</em><em class="${n > S.fuel ? 'no' : ''}">${m.fuel}${n} m³</em>`; };
-  const planet = w => tp('world|' + w, `<span class="tpi">${planetImg(WORLDS[w].art)}</span><span><b>${WORLDS[w].name}</b><small>${WORLDS[w].sub || 'Rim world'}</small></span><span class="tpw">${way(w)}</span>`);
+  const planet = w => tp('world|' + w, `<span class="tpi">${planetImg(WORLDS[w].art)}</span><span><b>${WORLDS[w].name}</b><small>${WORLDS[w].sub || 'Rim world'}${(WORLDS[w].towns || Object.keys(PLACES)).some(k => worldOf(k) === w && SHOPS.yardAt(k)) ? ' · Shipyard' : ''}</small></span><span class="tpw">${way(w)}</span>`);
   const goTo = w => { if (w === here || w === courseTo() || S.flight) return ''; const [ok, lab] = courseState(w); return `<button class="hvb set" data-go="tp:go|${w}" ${ok || INV.helps(w) ? '' : 'disabled'}>${ok ? 'Set course' : lab}</button>`; };
   const head = (t, s, at) => `<h4>${t}</h4>${at || ''}${s ? `<p class="tps">${s}</p>` : ''}`;
   if (kind === 'sides') return FAC.sheet(id);
   if (kind === 'world') {
     const reach = id === 'reach', towns = reach ? ['saltmere', 'ferrow', 'kettle'] : W2.towns, rows = FAC.rows(id, reach ? PLANET_ROWS : W2.rows), cond = S.cond.filter(c => c.w === id || reach && !c.w).slice(0, 4), w8 = BOARD.waiting(id);
     return `<div class="tpg"><div class="hglobe">${planetImg(W2.art)}</div><div class="tpw big">${way(id)}</div>${goTo(id)}${star(id)}</div><div class="tpx">${head(ADR.head(id), W2.sub || 'Rim world, terraform half done', ADR.line(id))}${FAC.chip(id)}${W2.about ? `<p>${W2.about}</p>` : ''}${W2.covert && S.seen['cov_' + id] ? `<p class="warn">◈ Hidden: ${W2.covert}</p>` : ''}${cond.map(c => `<p class="${c.cls}">▸ ${c.txt}</p>`).join('')}` +
-      `<div class="tpt">${towns.map(k => `<button class="tpr" data-go="place:${k}"><span class="ic">${ICON[PLACES[k].icon] || ''}</span><span><b>${PLACES[k].name}</b><small>${PLACES[k].short}</small></span><span class="tpw">${w8.filter(([, p]) => p === k).map(([j]) => BOARD.chip(j) + j.short).join('<br>')}</span></button>`).join('')}</div><div class="tpk">${rows.map(([k, v]) => row(k, v)).join('')}${HERD.planet(id)}</div></div>`;
+      `<div class="tpt">${towns.map(k => `<button class="tpr" data-go="place:${k}"><span class="ic">${ICON[PLACES[k].icon] || ''}</span><span><b>${PLACES[k].name}</b><small>${PLACES[k].short}${SHOPS.yardAt(k) ? ' · Shipyard' : ''}</small></span><span class="tpw">${w8.filter(([, p]) => p === k).map(([j]) => BOARD.chip(j) + j.short).join('<br>')}</span></button>`).join('')}</div><div class="tpk">${rows.map(([k, v]) => row(k, v)).join('')}${HERD.planet(id)}</div></div>`;
   }
   if (kind === 'sys') {
     const s = sysOf(id), M = MAPS[s], live = M.pins.filter(p => WORLDS[p.id]);
@@ -1826,7 +1826,7 @@ function picker(note) {
 function planetPanel() {
   const towns = [
     { k: 'saltmere', svc: ['Job board', 'Exchange'], job: S.job.stage < 2 ? 'Medicine run' : null },
-    { k: 'ferrow', svc: ['Fuel', 'Parts', 'Clinic', 'Yard', 'Customs'], job: S.cargo.parts > 0 ? 'Deliver parts' : null },
+    { k: 'ferrow', svc: ['Market', 'Shipyard', 'Clinic', 'Customs'], job: S.cargo.parts > 0 ? 'Deliver parts' : null },
     ...(S.job.stage === 2 ? [{ k: 'flats', svc: ['Crash site'], job: 'Find the serum' }] : []),
     { k: 'kettle', svc: ['No signal'], dark: 1, job: S.seen.kettle ? null : 'Find out why' },
   ];
@@ -1853,7 +1853,7 @@ function worldPanel(w) {
     const p = PLACES[k], sel = mapTown === k, ppl = peopleAt(k).map(([, r]) => r.name).join(', ');
     const jobs = BOARD.badge(k);
     return `<div class="town ${sel ? 'sel' : ''}">
-      <button class="th" data-town="${k}"><span class="ic">${ICON[p.icon]}</span><span class="tn">${p.name}<small>${W2.svc[k].join(', ')}</small></span>${S.good[k] ? `<span class="st">${standing(k)}</span>` : ''}</button>
+      <button class="th" data-town="${k}"><span class="ic">${ICON[p.icon]}</span><span class="tn">${p.name}<small>${W2.svc[k].flatMap(v => v === 'Market' && SHOPS.yardAt(k) ? [v, 'Shipyard'] : [v]).join(', ')}</small></span>${S.good[k] ? `<span class="st">${standing(k)}</span>` : ''}</button>
       <div class="badges">${jobs}</div>
       ${sel ? `<p class="about">${PLACE_INFO[k].about}${ppl ? `<br><span class="sub">Known: ${ppl}</span>` : ''}</p>${S.phase === 'orbit' && S.world === w ? picker(w === 'hollin' ? 'Hard landing in the storms. Sol flies it best' : '') : ''}${landButton(w, p)}` : ''}
     </div>`;
@@ -1958,7 +1958,7 @@ function paintAside() { if (NEEDS && S && inTown()) showPurse(); const a = !inTo
 let callNow = null;
 function inCall(c, fn) { const was = callNow; callNow = c; try { return fn(); } finally { callNow = was; } }
 const HANGUP = 'Hang up'; // a last row with these words becomes End call
-const WAYOUT = /^(Back|Leave|Leave the (market|Core store))$/; // a last row that only closes the card becomes the ×
+const WAYOUT = /^(Back|Leave|Leave the (market|Core store|shipyard))$/; // a last row that only closes the card becomes the ×
 // A choice nobody is left to take: it needs somebody who has left with no stand-in, or it can't be picked and names somebody who has left.
 const nobody = p => p.need && p.need.length ? (onPlanet() || !!p.dis) && p.need.some(gone) : !!p.dis && LIFEOK() && !!S.life && ['S', 'I', 'J', 'T'].some(i => LIFE.away(i) && new RegExp(`\\b${CREW[i].name}\\b(?!'s father)`).test(p.t));
 const gone = id => id !== 'C' && !!(S.crew[id] || {}).gone;
@@ -1994,7 +1994,7 @@ function card(o) {
       const dis = p.dis || missing.length;
       const oddsCls = p.odds >= 70 ? 'g' : p.odds < 45 ? 'r' : '';
       const cr = (/^(\d+) cr$/.exec(p.cost) || [])[1];
-      const btn = `<button class="opt" data-i="${i}" ${p.gad ? `data-gad="${p.gad}"` : ''} ${p.need ? `data-need="${p.need.join(' ')}"` : ''} ${cr ? `data-cr="${cr}" ${p.dis && S.credits < cr ? 'data-poor="1"' : ''}` : ''} ${dis ? 'disabled' : ''}>${(p.need || []).map(id => face(gone(id) && LIFE && LIFE.stand(id) || id, { sm: 1, off: missing.includes(id) })).join('')}${p.icon ? `<span class="ic">${ICON[p.icon]}</span>` : ''}
+      const btn = `<button class="opt" data-i="${i}" ${p.gad ? `data-gad="${p.gad}"` : ''} ${p.need ? `data-need="${p.need.join(' ')}"` : ''} ${cr ? `data-cr="${cr}" ${p.dis && S.credits < cr ? 'data-poor="1"' : ''}` : ''} ${dis ? 'disabled' : ''}>${(p.need || []).map(id => face(gone(id) && LIFE && LIFE.stand(id) || id, { sm: 1, off: missing.includes(id) })).join('')}${p.face ? face(p.face, { sm: 1 }) : ''}${p.icon ? `<span class="ic">${ICON[p.icon]}</span>` : ''}
         <span class="lb">${p.t}${p.sub ? `<small>${p.sub}</small>` : ''}</span>${reacts(p.re)}${p.cost && !(o.job && o.job.pay && p.cost === `+${o.job.pay} cr`) ? `<span class="cost">${p.cost}</span>` : ''}${p.odds != null ? `<span class="odds ${oddsCls}">${p.odds}%</span>` : ''}${p.risk != null ? `<span class="odds r">${p.risk}% fire</span>` : ''}</button>`, chip = p.vol ? volChip(p.vol) : ''; return chip ? `<div class="optw">${btn}${chip}</div>` : btn; // beside the option, not in it: it works when the option doesn't
     }).join('') + (call || hang ? `<div class="cfoot">${back ? '<button type="button" class="cback">Back</button>' : ''}<button type="button" class="cend">End call${hang ? reacts(hang.re) : ''}</button></div>` : ''));
   inCard = false;
@@ -2431,7 +2431,6 @@ const GROUND = {
   ],
   ferrow: [
     { t: "Nell's clinic", x: 398, y: 430, hotIf: () => S.job.stage >= 3 || !S.seen.clinic, fn: () => clinic() },
-    { t: "Ma Tull's yard", x: 1282, y: 800, hotIf: () => S.cargo.parts > 0, fn: () => yard() },
     { t: 'Market', x: 175, y: 700, fn: () => market() },
     { t: 'Core store', x: 1450, y: 690, fn: () => ferrowCore() },
     { t: 'Customs post', x: 1513, y: 600, fn: () => customsVisit() },
@@ -2596,10 +2595,7 @@ function raid() {
 }
 
 // Orrin's Ford: a river town with a good workshop
-const workshop = () => shop({ again: workshop, name: 'Mill workshop', fits: 1, q: 'This is the mill workshop. The machines run on water power, and the miller knows a lot about engines.', crate: 180, extra: [
-  ...(S.parts.injector < 90 ? [{ t: 'Rebuild the injector valve', tab: 'ship', icon: 'wrench', cost: '250 cr', dis: S.credits < 250, fn: () => { money(-250); part('injector', 92 - S.parts.injector); delete S.rigged.injector; outcome({ txt: 'I made you a new one. It\'s better than the factory ones.', then: workshop }); } }] : []),
-  ...(S.parts.nav < 90 ? [{ t: 'Recalibrate the nav array', tab: 'ship', icon: 'wrench', cost: '200 cr', dis: S.credits < 200, fn: () => { money(-200); part('nav', 92 - S.parts.nav); outcome({ txt: 'It\'s reading the stars properly again.', then: workshop }); } }] : []),
-] });
+const riverMarket = () => shop({ again: riverMarket, name: 'River market', q: 'The farmers bring everything down the river by boat, and they sell it from the landing.' });
 function ferry() {
   meet('bel');
   if (S.seen.ferry) return seenCard(S.seen.ferryOk ? 'The ferry\'s running. You can fill up from my tanks any time you\'re here.' : 'It\'s still broken. Half the town is still stuck on the other side.', 'bel');
@@ -2979,7 +2975,7 @@ Object.assign(GROUND, {
   millbrook: [{ t: MK('Grain co-op'), x: 330, y: 470, fn: coop }, { t: "Hesper's farm", x: 600, y: 560, hotIf: () => !S.seen.pim, fn: hesper }, { t: 'The canal', x: 1150, y: 800, hotIf: () => !S.seen.thresher, fn: thresher }],
   tessel: [{ t: 'Falls lounge', x: 260, y: 640, hotIf: () => !S.seen.cardgame, fn: cardGame }, { t: MK('Falls arcade'), x: 1280, y: 700, hotIf: () => S.cargo.pearl || S.cargo.oil, fn: tesselMarket }, { t: 'Villas', x: 720, y: 520, hotIf: () => !S.seen.villas, fn: villas }],
   greyhaven: [{ t: 'Market', x: 900, y: 760, fn: smallMarket('') }, { t: 'Widow Marn', x: 380, y: 640, hotIf: () => !S.seen.letter, fn: marn }, { t: 'War memorial', x: 860, y: 500, hotIf: () => !S.seen.memorial, fn: memorial }, { t: 'Print shop', x: 1340, y: 660, hotIf: () => !S.seen.raid, fn: raid }],
-  orrin: [{ t: MK('Mill workshop'), x: 420, y: 560, fn: workshop }, { t: 'The ferry', x: 1150, y: 780, hotIf: () => !S.seen.ferry, fn: ferry }],
+  orrin: [{ t: MK('River market'), x: 700, y: 760, fn: riverMarket }, { t: 'The ferry', x: 1150, y: 780, hotIf: () => !S.seen.ferry, fn: ferry }],
   lantern: [{ t: MK('Fish market'), x: 300, y: 600, fn: lanternMarket }, { t: "Teo's boat", x: 880, y: 800, hotIf: () => !S.seen.frigate || (job('sample') && !job('sample').done), fn: teo }, { t: 'Sea caves', x: 1450, y: 640, hotIf: () => !S.seen.caves, fn: caves }],
   copse: [{ t: 'Market', x: 900, y: 860, fn: smallMarket('') }, { t: 'Old orchard', x: 480, y: 760, hotIf: () => !S.seen.bunkerDone, fn: orchard }, { t: 'East wood', x: 1320, y: 620, hotIf: () => !S.seen.lights, fn: eastWood }],
   deep: [{ t: MK('Common stores'), x: 700, y: 820, fn: smallMarket('Common stores') }, { t: 'Mother Kesh', x: 520, y: 660, hotIf: () => !S.seen.keshTrust || S.pass || S.cargo.seed || S.cargo.arms, fn: kesh }, { t: 'Listening dish', x: 1150, y: 430, hotIf: () => S.seen.keshTrust && (!S.seen.dish || (proven() && S.seen.told !== 'rim' && !FALL.fallen())), fn: dish }, { t: 'The ice field', x: 1380, y: 860, hotIf: () => S.seen.frigate && !S.seen.frT, fn: iceField }],
@@ -2989,7 +2985,7 @@ Object.assign(PLACE_INFO, {
   millbrook: { mood: () => 'Busy. Afraid of the levy', rows: [['Sells', 'Seed stock 20 cr/m³'], ['Buys', 'Cores 22 cr/m³']], about: 'Neat grain farms. The Core levy takes a son from one family in three.' },
   tessel: { mood: () => 'Idle and rich', rows: [['Who', 'Core officials on leave'], ['Law', 'Private security']], about: 'Villas next to a waterfall. Core officials come here on holiday.' },
   greyhaven: { mood: () => S.good.greyhaven > 0 ? 'Friendly' : 'Sullen', rows: [['Who', 'Rim folk, here before the terraform'], ['Law', 'Agents raid often']], about: 'An old rim mining town, from before the Core came. Its memorial lists four thousand people from the resistance who died in the war.' },
-  orrin: { mood: () => 'Practical', rows: [['Parts', '180 cr a crate'], ['Repairs', 'Injector, nav']], about: 'A mill town on the big river. It has the best workshop on Brannock, and the Core doesn\'t know about it.' },
+  orrin: { mood: () => 'Practical', rows: [['Shipyard', 'In the old mill'], ['Parts', '180 cr a crate']], about: 'A mill town on the big river. It has the best shipyard on Brannock, and the Core doesn\'t know about it.' },
   lantern: { mood: () => 'Foggy. Nobody asks questions', rows: [['Sells', 'Decoys, spoofers'], ['Buys', 'Rifles, anything strange']], about: 'A fishing harbour. Half the boats really do fish. The other half are smugglers.' },
   copse: { mood: () => S.seen.lights ? '<span class="bad">Scared of the east wood</span>' : 'Quiet', rows: [['Who', 'Woodcutters'], ['Strange', 'Lights in the east wood']], about: 'A few cabins at the edge of the old forest. The resistance families planted the orchard.' },
   deep: { mood: () => S.seen.keshTrust ? 'Careful, but they trust you' : '<span class="warn">Ready to shoot</span>', rows: [['Who', 'War holdouts'], ['Fuel', '8 cr/m³, once they trust you'], ['Buys', 'Seed stock, rifles']], about: 'A listening post dug into the ice during the war. Forty people here never surrendered. They have a radio dish that still works, and there\'s a Core wreck nearby that nobody will touch.' },
@@ -3079,16 +3075,26 @@ function sellCores(rate, where) {
 const ferrowCore = () => shop({ again: ferrowCore, core: 1, fuel: 110, crate: 200 });
 const market = () => shop({ again: market, q: 'Ferrow\'s own market. It\'s busy, and nobody checks papers.', svc: false, fuel: 150, crate: 240, decoy: 120, spoof: 380, cores: 360,
   extra: sellX('ice', 600, 'ring ice', 'The people who work the wells cheer. They\'ve finally got clean water.', market, () => good('ferrow', 1)) });
-function yard() {
-  const first = !S.seen.yard; S.seen.yard = 1;
-  if (first && has('T') && LIFE.aboard('T')) mood('T', 6);
-  const opts = [];
-  if (S.cargo.parts > 0) opts.push({ t: 'Unload her machine parts', icon: 'crate', cost: '+600 cr', fn: () => { S.cargo.parts = 0; money(600); const j = job('haul'); j.status = 'Delivered to Ma Tull. Paid 600 cr'; j.done = 1; travel('Delivered 40 m³ machine parts to Ma Tull'); att('tull', 1); markNew('SHIP'); outcome({ who: [{ id: 'tull' }], name: 'Ma Tull', txt: 'It\'s all here. That doesn\'t happen often. Thank you.', then: yard }); } });
-  if (S.press < 100) opts.push({ t: 'Patch the hull', icon: 'wrench', cost: '200 cr', dis: S.credits < 200, fn: () => { money(-200); S.press = 100; travel('Ma Tull patched the hull'); outcome({ who: [{ id: 'tull' }], name: 'Ma Tull', txt: 'I\'ve welded it. You were losing air.', then: yard }); } });
-  if (S.parts.coolant < 90) opts.push({ t: 'Rebuild the coolant pump', sub: S.good.ferrow > 0 ? 'For the clinic, no charge' : 'Brought up by shuttle', icon: 'wrench', cost: S.good.ferrow > 0 ? 'free' : '300 cr', dis: S.good.ferrow <= 0 && S.credits < 300, fn: () => { if (S.good.ferrow <= 0) money(-300); part('coolant', 92 - S.parts.coolant); travel('Ma Tull rebuilt the coolant pump'); outcome({ who: [{ id: 'tull' }], name: 'Ma Tull', txt: 'It\'s done. Tell Tobiah he doesn\'t have to be so gentle with it.', then: yard }); } });
-  opts.push(...INV.fits(yard), ...YARD.fits(yard), ...HOLDS.fits(yard, 'yard'), { t: 'Back', fn: hub });
-  card({ who: [{ id: 'tull' }], name: 'Ma Tull', sub: 'Scrap yard', q: first && has('T') && LIFE.aboard('T') ? '<em>Tobiah!</em> Your mother asks me about you every week.' : 'What do you need?', opts, close: true });
+// What a shipyard in the old stories sells besides the usual things (shops-yard.js): { q: a line over the list, rows: options with a tab }
+const CRATE_CR = { ferrow: 240, ashby: 230, orrin: 180, ringhold: 210 }, cratePrice = p => CRATE_CR[p] || (GT(p) && GEN.KINDS[GT(p).kind].crate ? 180 : 200);
+function yardExtra(p, back) {
+  const rows = [], add = (tab, o) => rows.push({ ...o, tab }); let q = '';
+  if (p === 'ferrow') {
+    const first = !S.seen.yard, son = has('T') && LIFE.aboard('T'), tull = (txt, then = back) => outcome({ who: [{ id: 'tull' }], name: 'Ma Tull', txt, then }); S.seen.yard = 1; if (first && son) mood('T', 6);
+    if (first) q = son ? '<em>"Tobiah!"</em> says Ma Tull. "Your mother asks me about you every week."' : '"What do you need?" says Ma Tull.';
+    if (S.cargo.parts > 0) add('top', { t: 'Unload Ma Tull\'s machine parts', icon: 'crate', cost: '+600 cr', fn: () => { S.cargo.parts = 0; money(600); const j = job('haul'); if (j) { j.status = 'Delivered to Ma Tull. Paid 600 cr'; j.done = 1; } travel('Delivered 40 m³ machine parts to Ma Tull'); att('tull', 1); markNew('SHIP'); tull('It\'s all here. That doesn\'t happen often. Thank you.'); } });
+    if (S.parts.coolant < 90) add('repair', { t: 'Rebuild the coolant pump', sub: S.good.ferrow > 0 ? 'For the clinic, no charge' : `Now ${S.parts.coolant}%`, icon: 'wrench', cost: S.good.ferrow > 0 ? 'free' : '300 cr', dis: S.good.ferrow <= 0 && S.credits < 300, fn: () => { if (S.good.ferrow <= 0) money(-300); part('coolant', 92 - S.parts.coolant); travel('Ma Tull rebuilt the coolant pump'); tull('It\'s done. Tell Tobiah he doesn\'t have to be so gentle with it.'); } });
+  }
+  if (p === 'orrin') {
+    if (S.parts.injector < 90) add('repair', { t: 'Rebuild the injector valve', sub: `Now ${S.parts.injector}%`, icon: 'wrench', cost: '250 cr', dis: S.credits < 250, fn: () => { money(-250); part('injector', 92 - S.parts.injector); delete S.rigged.injector; outcome({ txt: '"I made you a new one," says the miller. "It\'s better than the factory ones."', then: back }); } });
+    if (S.parts.nav < 90) add('repair', { t: 'Recalibrate the nav array', sub: `Now ${S.parts.nav}%`, icon: 'wrench', cost: '200 cr', dis: S.credits < 200, fn: () => { money(-200); part('nav', 92 - S.parts.nav); outcome({ txt: 'It\'s reading the stars properly again.', then: back }); } });
+  }
+  const worst = Object.keys(PARTS).sort((x, y) => S.parts[x] - S.parts[y])[0], plate = GT(p) && tideOpts(p, GK(p), back).find(e => e.look && e.look.k === 'hull'); // plating with quickiron, in some towns
+  if (!['ferrow', 'orrin'].includes(p) && S.parts[worst] < 85) add('repair', { t: `Overhaul the ${PARTS[worst].name.toLowerCase()}`, sub: `Now ${S.parts[worst]}%`, icon: 'wrench', cost: '260 cr', dis: S.credits < 260, fn: () => { money(-260); part(worst, 94 - S.parts[worst]); outcome({ txt: 'It\'s as good as new. Maybe better.', then: back }); } });
+  if (plate) add('hull', plate);
+  return { q, rows };
 }
+const yard = () => SHOPS.yard(); // Ma Tull's
 const FEVER = { back: () => clinic(), def: { hours: 3, see: 'Forty-one people in the low quarter have the fever, and they all drink from the same bad well.', bad: { burn: 'There are oxygen tanks in here' }, levers: [
   { n: 'Break the fever', root: 1, need: { fever: 1, heal: .35 }, ok: 'She tries it on the sickest patient first. By morning his fever has gone.' },
   { n: 'Clean the well', root: 1, need: { purify: 1, water: .8 }, ok: 'Nobody new gets sick for two days. On the third day, the first patient walks home.' },
@@ -3263,11 +3269,11 @@ function ghall() {
   for (const g in tr) if (tr[g].sell) tr[g].sell = Math.round(tr[g].sell * up * PROD.demand(g) / 5) * 5; // a booming town pays more for everything. townPays() must match
   const pays = Object.fromEntries(Object.keys(tr).filter(g => tr[g].sell && !HERD.lowest(id, g)).map(g => [g, tr[g].sell])); // stores.js does the selling
   for (const g in tr) if (tr[g].buy) opts.push({ t: cap(gName(g)), sub: [S.hold[g] ? `You hold ${RimSize.t(g, S.hold[g])}` : '', g === ECO.sig(GT(id).world) ? (S.hold[g] ? 'made only here' : 'Made only here') : ''].filter(Boolean).join(' · ') + MARKET.buyLine('g-' + g, tr[g].buy), vol: { t: 1, g }, icon: GOOD.icon(g), cost: `${tr[g].buy} cr`, fn: () => MARKET.goodCard(g, tr[g].buy, again) });
-  if (K.crate) { const worst = Object.keys(PARTS).sort((a, b) => S.parts[a] - S.parts[b])[0]; if (S.parts[worst] < 85) opts.push({ t: `Overhaul the ${PARTS[worst].name.toLowerCase()}`, tab: 'ship', sub: `Now ${S.parts[worst]}%`, icon: 'wrench', cost: '260 cr', dis: S.credits < 260, fn: () => { money(-260); part(worst, 94 - S.parts[worst]); outcome({ txt: 'It\'s as good as new. Maybe better.', then: again }); } }); }
+  const yard1 = SHOPS.yardAt(id); if (K.crate && !yard1) { const worst = Object.keys(PARTS).sort((a, b) => S.parts[a] - S.parts[b])[0]; if (S.parts[worst] < 85) opts.push({ t: `Overhaul the ${PARTS[worst].name.toLowerCase()}`, tab: 'ship', sub: `Now ${S.parts[worst]}%`, icon: 'wrench', cost: '260 cr', dis: S.credits < 260, fn: () => { money(-260); part(worst, 94 - S.parts[worst]); outcome({ txt: 'It\'s as good as new. Maybe better.', then: again }); } }); }
   if (K.heal && ['S', 'I', 'J', 'T'].some(i => S.crew[i].c < 75)) opts.push({ t: 'Rest here a day', tab: 'ship', sub: 'Beds, soup, quiet', icon: 'cross', cost: '60 cr', dis: S.credits < 60, fn: () => { money(-60); hours(24); for (const i of ['S', 'I', 'J', 'T']) mood(i, 7); travel(`Rested a day at ${PLACES[id].name}`); outcome({ txt: 'You all get a day of peace and quiet.', then: again }); } });
-  if (S.press < 100 && (K.crate || K.fuel)) opts.push({ t: 'Patch the hull', tab: 'ship', icon: 'wrench', cost: '200 cr', dis: S.credits < 200, fn: () => { money(-200); S.press = 100; outcome({ txt: 'Welded and tested.', then: again }); } });
+  if (S.press < 100 && (K.crate || K.fuel) && !yard1) opts.push({ t: 'Patch the hull', tab: 'ship', icon: 'wrench', cost: '200 cr', dis: S.credits < 200, fn: () => { money(-200); S.press = 100; outcome({ txt: 'Welded and tested.', then: again }); } });
   if (BTY.isRich(wd)) opts.push(...BT.wares(id, wd, again)); opts.push(...HERD.wares(again));
-  opts.push(...tideOpts(id, K, again).filter(e => e.tab !== 'desk'));
+  opts.push(...tideOpts(id, K, again).filter(e => e.tab !== 'desk' && !(yard1 && e.look && e.look.k === 'hull')));
   const need = ECO.wants(GT(id).world).map(([g]) => `<em>${gName(g)}</em> from ${ECO.whereMade(g)}`).join(', and ');
   shop({ again, pays, name: GHALL(K), svc: !K.core, fits: K.crate, q: `${BT.booming(wd) ? '<em>The town is booming, and people have money to spend.</em> ' : ''}They pay best for ${need}.`, fuel: K.fuel ? 90 : 160, crate: K.crate ? 180 : 0, decoy: K.gear ? 120 : 0, spoof: K.gear ? 360 : 0, extra: opts });
 }
@@ -3387,8 +3393,8 @@ function garrive() {
   if (S.seen[key] || !(DEEP_IN[id] || FIRST_IN[k])) return hub();
   S.seen[key] = 1; if (DEEP_IN[id] || !CONTACTS.ASKS.door(k, Object.keys(S.seen).filter(x => x !== key && /^a_/.test(x) && (GT(x.slice(2)) || {}).kind === k).length)) (DEEP_IN[id] || FIRST_IN[k])(id);
 }
-const SHIPYARD = { t: 'Shipyard', hotIf: () => FLEET.news(), fn: () => FLEET.yardCard() }; // where ships are sold (fleet.js)
-for (const id in SHIPYARDS) if (!SEC.places[id]) GROUND[id].push({ ...SHIPYARD, x: SHIPYARDS[id].x, y: SHIPYARDS[id].y });
+// The Shipyard of a painted town, where it stands in the painting. In every other town SHOPS.pins finds it a place (shops-yard.js)
+for (const [id, x, y] of [['ferrow', 1282, 800], ['orrin', 420, 560], ...['lantern', 'ashby', 'wreckers'].map(k => [k, SHIPYARDS[k].x, SHIPYARDS[k].y])]) GROUND[id].push({ get t() { return SHOPS.yardPin(id).t; }, x, y, hotIf: () => id === 'ferrow' && S.cargo.parts > 0 || SHOPS.yardPin(id).hotIf(), fn: () => SHOPS.yard() });
 for (const p of Object.values(SEC.places)) {
   const id = p.id, K = GEN.KINDS[p.kind], sp = genScene(id).spots, tr = GEN.trade(p);
   GROUND[id] = K.dark ? [{ t: 'The open door', x: sp[2][0], y: sp[2][1], hotIf: () => !S.seen['s_' + id], fn: gsite }] : [
@@ -3399,7 +3405,6 @@ for (const p of Object.values(SEC.places)) {
   ];
   const extra = [], pin = o => { const sc = genScene(id), [x, y] = freePin({ ship: sc.ship, spots: [...sc.spots, ...extra] }); extra.push([x, y]); GROUND[id].push({ x, y, ...o }); };
   if (K.core) pin({ t: 'Core store', fn: gcore });
-  if (SHIPYARDS[id]) pin(SHIPYARD);
   if (!K.dark && BTY.isRich(p.world)) pin({ t: BTY.pin(p.world), show: () => BT.canGo(p.world), hotIf: () => !S.seen['bt_' + p.world], fn: () => { S.seen['bt_' + p.world] = 1; BT.outing(id, p.world); } }); // out into the land; its goods are sold at the market
   ARRIVE[id] = garrive;
   PLACE_INFO[id] = { mood: () => K.dark ? '<span class="bad">No signal</span>' : K.core ? 'Watched' : 'Open', get about() { return p.about; }, get rows() { const tr = GEN.trade(p); return K.dark ? [['Silent', 'For weeks']] : [['Sells', Object.keys(tr).filter(g => tr[g].buy).map(g => `${GOOD.mini(g)}${gName(g)} ${+(tr[g].buy / RimSize.of(g)).toFixed(1)} cr/m³`).join('<br>')], ['Buys', Object.keys(tr).filter(g => tr[g].sell).map(g => `${GOOD.mini(g)}${gName(g)} ${+(townPays(id, g) / RimSize.of(g)).toFixed(1)} cr/m³`).join('<br>')], ['Fuel', K.core ? '11 cr/m³ at the Core store, 16 at the market' : `${K.fuel ? 9 : 16} cr/m³`]]; } };
@@ -3854,7 +3859,7 @@ Object.assign(ICON, PROD.icons); SOLVE.addSource(() => PROD.source());
 ICON.pot = GALLEY.icon; SOLVE.addSource(() => GALLEY.source());
 Object.assign(EVENTS, NEEDS.events);
 SOLVE.addSource(() => ARC.source());
-YARD = window.RimYard({ bonds: () => BONDS, hush: fn => HUSH.by(fn), fleet: () => FLEET, mates: () => MATES, cook: () => GALLEY ? GALLEY.chef() : '', hired, hiredName, sexOf, danger: () => DANGER, get S() { return S; }, inv: () => INV, CREW, PLACES, WORLDS, SEC, GRADE, card, outcome, alert, travel, news, msg, note, money, mood, fuel, part, good, hours, day, hh, cap, chance, check, roll, sk, snd, sec, row, A, markNew, moodWord, learn, knows, cargoT, sysOf, worldOf, hopH, jumpDays, inBelt, refresh,
+YARD = window.RimYard({ yards: n => SHOPS ? SHOPS.yards(n) : [], bonds: () => BONDS, hush: fn => HUSH.by(fn), fleet: () => FLEET, mates: () => MATES, cook: () => GALLEY ? GALLEY.chef() : '', hired, hiredName, sexOf, danger: () => DANGER, get S() { return S; }, inv: () => INV, CREW, PLACES, WORLDS, SEC, GRADE, card, outcome, alert, travel, news, msg, note, money, mood, fuel, part, good, hours, day, hh, cap, chance, check, roll, sk, snd, sec, row, A, markNew, moodWord, learn, knows, cargoT, sysOf, worldOf, hopH, jumpDays, inBelt, refresh,
   towns: townsHere, dark: id => !!PLACES[id].stl || !!(SEC.places[id] && GK(id).dark), biome: id => { const p = SEC.places[id]; return p ? CW.is(id) && p.biome || SEC.worlds[p.world].biome : ''; }, corePost: id => !!(SEC.places[id] && GK(id).core), yard: id => SEC.places[id] ? !!GK(id).crate : ['ferrow', 'orrin', 'ringhold', 'glasslight', 'haddon', 'ashby'].includes(id),
   firstOf: y => Object.keys(WORLDS).find(w => sysOf(w) === y), feed: (d, w) => NEEDS.feed(d, w), stock: (k, t) => GALLEY.stock(k, t), life: () => LIFE, board: () => BOARD, clear: () => { ledger = []; }, idle: () => !cardOpen && !mapLevel && !bigLog && !asideHere().length && $('#intro').style.display === 'none' });
 Object.assign(ICON, YARD.icons); SOLVE.addSource(() => YARD.source()); EVENTS.yard = () => YARD.moment();
@@ -3929,8 +3934,9 @@ if (CONTACTS.TALK) CONTACTS.TALK.extra.push(() => FLEET.brief());
 HERD = window.RimHerd(Object.assign(Object.create(SECTOR), { A, sec, row, SEC, market: () => MARKET, galley: () => GALLEY, bt: () => BT, settle: () => typeof SETTLE !== 'undefined' ? SETTLE : null, shops: () => typeof SHOPS !== 'undefined' ? SHOPS : null, day, worldOf, shut: () => { ledger = []; closeCard(); refresh(); }, away: w => daysTo(w), beasts: g => g(),
   worldName: w => w === 'reach' ? "Calder's Reach" : (WORLDS[w] || {}).name || '' }));
 Object.assign(ICON, HERD.icons); CONTACTS.WORDS.extra.push(id => HERD.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => HERD.brief(id)); FAC.MORE.push((id, head, back) => HERD.sideOpts(id, head, back)); SECTOR.herd = () => HERD;
-SHOPS = window.RimShops(Object.assign(Object.create(SECTOR), { A, sec, board: () => BOARD, quarters: () => QUARTERS, galley: () => GALLEY, mini: k => GOOD.mini(k), cargoT, fade: fadeTo, clear: () => { ledger = []; }, vary: (k, l) => VOYAGE.vary(k, l),
-  hoof: k => Object.keys(BTY.GOODS).some(x => BTY.GOODS[x][1] === 'hoof' && String(k).endsWith(x)), giant: w => ['calder', 'marrow', 'wick', 'sallow'].includes(sysOf(w)) || SEC.systems.some(y => y.id === sysOf(w) && y.bodies.some(b => b.kind === 'giant')) })); // mechanics who build parts into the ship out of what is in the hold
+SHOPS = window.RimShops(Object.assign(Object.create(SECTOR), { A, sec, board: () => BOARD, quarters: () => QUARTERS, galley: () => GALLEY, mini: k => GOOD.mini(k), cargoT, fleet: () => FLEET, inv: () => INV, yard: () => YARD, holds: () => HOLDS, worn: () => Object.keys(PARTS).filter(k => S.parts[k] < 70).sort((x, y) => S.parts[x] - S.parts[y]).slice(0, 3).map(k => `${PARTS[k].short.toLowerCase()} ${S.parts[k]}%`).join(', '), leave: leaveShop, inShop: fn => { shopBack = { fn, place: S.place }; }, cratePrice, yardExtra, fade: fadeTo, clear: () => { ledger = []; }, vary: (k, l) => VOYAGE.vary(k, l),
+  hoof: k => Object.keys(BTY.GOODS).some(x => BTY.GOODS[x][1] === 'hoof' && String(k).endsWith(x)), giant: w => ['calder', 'marrow', 'wick', 'sallow'].includes(sysOf(w)) || SEC.systems.some(y => y.id === sysOf(w) && y.bodies.some(b => b.kind === 'giant')) })); // the shipyards, and the mechanics who build parts into the ship out of what is in the hold
+Object.assign(ICON, SHOPS.icons);
 if (CONTACTS.TALK) CONTACTS.TALK.extra.push(() => SHOPS.brief());
 // The signs that every town has: goods to hand over, the next stop of a job, the doctor, and somebody to bring home.
 const commonPins = k => [{ t: 'Hand over', x: 700, y: 1010, show: () => !!CONTACTS.ready(k), hotIf: () => true, fn: () => CONTACTS.handOver(k) }, { get t() { return BOARD.label(k); }, board: 1, x: 996, y: 1010, show: () => !!BOARD.here(k), hotIf: () => true, fn: () => BOARD.run(k) },

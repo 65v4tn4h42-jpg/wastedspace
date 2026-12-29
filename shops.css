@@ -15,3 +15,12 @@
 .card:not(.holo)>.shd .shch{display:flex;gap:4px 16px;align-items:center;margin:4px 0 8px}.card:not(.holo)>.shd .shch>*{margin:0}.card:not(.holo)>.shd .shch>.sline{flex:1;min-width:0}.card:not(.holo)>.shd .shfact{flex:0 0 auto;max-width:62%}
 .card:not(.holo)>.shd .shmat{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:6px}.card:not(.holo)>.shd .shmat p{margin:0;padding:6px 10px}
 .pk .card.card>.shd .shch,.pk .card.card>.shd .shmat{display:block}.pk .card.card>.shd .shmat p{margin:0 0 6px}
+/* The Shipyard (shops-yard.js): rows like the market's, the days under the price, and what a part is made of in small tiles, green when we have it */
+.card.yd:not(.holo):has(.stabs){width:620px}.yd h3.shop small{display:block;margin:2px 0 0}
+.yd .opt .cost{text-align:right;line-height:1.25}.yd .opt .cost small{display:block;font-size:14px;opacity:.7}
+.yd .opt .face{flex:none}.yonly{display:block;color:#ffcf7a}
+.ymat{display:inline-flex;align-items:center;gap:5px;margin:4px 12px 0 0;white-space:nowrap;color:#ffbe86}.ymat .gki{width:19px;height:19px;margin:0;vertical-align:0}.ymat .gki>*{width:100%;height:100%}
+.ymat.ok{color:#8ef59a}.ymat.ok::after{content:'\2713'}
+.pk .ymat{white-space:normal}
+.pk .yd .stabs{gap:4px 14px}.pk .yd .stabs button{font-size:15px}
+.pk .yd .shfact{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}

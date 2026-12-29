@@ -5,7 +5,7 @@
 
     // She slept in Hemming's bunks when she was nine
     aziz: {
-      n: 'Salome Aziz', f: 'Salome', he: 'she', p: 'g1p4t0', shop: 'Aziz, beds and sails', look: 'f braid tan black', what: 'makes hammocks and sails out of memory cloth',
+      n: 'Salome Aziz', f: 'Salome', he: 'she', p: 'g1p4t0', shop: 'Aziz, beds and sails', look: 'f braid tan black', what: 'makes hammocks, and sails that catch sunlight',
       hi: `"Don't touch that," says the woman at the table. "It remembers." She pushes her hand into a piece of cloth and takes it out again, and a minute later the cloth does the same thing by itself. "Memory cloth," she says. "You show it once how to fold, and it never forgets. <em>I'm Salome Aziz. I make hammocks out of it, and sails.</em>"`,
       back: [`Three hammocks are rolling themselves up on the wall. "They're early," says Salome. "It's cloudy, so they think that it's morning."`, `"Hold this," says Salome, and gives you one end of a sail. It takes ten minutes. "Thank you. What do you need?"`, `Salome's shop is full of small tables that aren't there when nobody's using them. "Mind the table," she says. There isn't one. Then there is.`],
       make: {
@@ -19,7 +19,7 @@
     },
 
     tripp: {
-      n: 'Cornelius Tripp', f: 'Tripp', he: 'he', p: 'g1p2t0', shop: 'Tripp Engines', look: 'm short glasses pale brown', what: 'owns the biggest engine shop in three systems', x: 1.2, d: .8, own: ['heat'], secret: 1,
+      n: 'Cornelius Tripp', f: 'Tripp', he: 'he', p: 'g1p2t0', shop: 'Tripp Engines', look: 'm short glasses pale brown', what: 'builds burners that save fuel, and steam rooms', x: 1.2, d: .8, own: ['heat'], secret: 1,
       hi: `Everybody in the workshop has a name badge, and there's a plant by the door. "Cornelius Tripp," says a man in a very clean shirt. "Welcome to Tripp Engines. It used to be Arroyo's. <em>I don't build anything myself, of course. I've got people for that.</em>"`,
       back: [`"Welcome back to Tripp Engines," says Tripp. He's reading it off a card.`, `"You're our second customer this week," says Tripp. "That's up a hundred per cent."`, `Tripp isn't in. One of the mechanics looks round, and then he puts his feet up on the bench. "What can we do for you?" he says.`],
       make: {
@@ -33,7 +33,7 @@
     },
 
     vogt: {
-      n: 'Hedda Vogt', f: 'Hedda', he: 'she', p: 'g2p1t0', shop: 'Vogt, clockmaker', look: 'f old crop glasses pale grey', what: 'makes clocks for ships',
+      n: 'Hedda Vogt', f: 'Hedda', he: 'she', p: 'g2p1t0', shop: 'Vogt, clockmaker', look: 'f old crop glasses pale grey', what: 'makes ship\'s clocks, which save fuel',
       hi: `There are about two hundred clocks in the room, and they all agree. "Hedda Vogt," says the woman at the bench. She doesn't look up. "I make clocks for ships. A ship that knows exactly what time it is knows exactly where it is. <em>It takes a month. If you ask me to do it faster, it takes longer.</em>"`,
       back: [`"You're four minutes early," says Hedda. You didn't say when you were coming.`, `Hedda holds up one finger. You wait. All two hundred clocks strike at the same time, and then she puts the finger down. "Yes?" she says.`, `"Close the door," says Hedda. "You're letting the weather in, and they can feel it."`],
       make: { clock: { days: 30, q: `"Your nav array guesses," says Hedda. "It's good at it, but it guesses. My clocks don't lose one second in ten years. So the pilot knows exactly how far you've come, and you don't burn fuel on the wrong road. It even works when the nav array is broken.`, ok: `She carries it aboard herself, in both arms, and she won't let anybody help. When it starts, she listens to it for an hour. <em>"Good," she says, and she goes home. That's all she says.</em>` } },
@@ -47,7 +47,7 @@
     },
 
     berg: {
-      n: 'Bronwen Berg', f: 'Bronwen', he: 'she', p: 'g3p1t1', shop: 'The growing shed', look: 'f long tan brown', what: 'grows rooms',
+      n: 'Bronwen Berg', f: 'Bronwen', he: 'she', p: 'g3p1t1', shop: 'The growing shed', look: 'f long tan brown', what: 'grows cabins out of living brick',
       hi: `There isn't a nail in the whole shed. The walls are alive, and there are small leaves in the corners. "Don't lean on that," says a woman with a watering can. "It's still soft. I'm Bronwen Berg. <em>I don't build rooms. I grow them.</em>"`,
       back: [`The shed is bigger than last time. "I went away for a weekend," says Bronwen.`, `Bronwen is talking to a wall. She holds up her hand so that you'll wait until she's finished.`, `"Wipe your feet," says Bronwen. "It gets into everything, and then you've got a chair where you didn't want one."`],
       make: { rootroom: { q: `"Rootbrick," says Bronwen. "You put it where the wall should be, and you give it water, and it does the rest. I'd grow you a cabin in the hold, with two beds. After about forty days there'll be another room behind it, with two more. Nobody asks it to do that. I'd need something soft for the beds.`, ok: `It's a bit damp in there, and it smells like a garden after rain. Bronwen pats the wall. <em>"Give it a cup of water now and then," she says. "And if a door turns up, leave it for a day or two before you open it."</em>` } },
@@ -55,7 +55,7 @@
     },
 
     finn: {
-      n: 'Finn', f: 'Finn', he: 'he', p: 'g3p6t1', shop: 'The long shed', look: 'm young cap stubble tan brown', what: 'hangs things under ships, and doesn\'t give receipts', own: ['seal'], x: .75, secret: 1, nofind: 1,
+      n: 'Finn', f: 'Finn', he: 'he', p: 'g3p6t1', shop: 'The long shed', look: 'm young cap stubble tan brown', what: 'builds extra cargo space onto the outside of ships', own: ['seal'], x: .75, secret: 1, nofind: 1,
       hi: `The shed is very long, and there's only one lamp in it. "Finn," says the man by the door, and he shakes your hand. "Who told you that we do cargo pods? They shouldn't have. <em>It takes three days, and there's no receipt. Don't park too near the road.</em>"`,
       back: [`"Teddy," says the man by the door, and he shakes your hand. It's the same man. "Have we met?"`, `"Jem," says the man by the door. <em>He's grown a moustache since last time. It isn't quite straight.</em>`, `"I'm Flynn," says the man. "Finn was my brother." He thinks about it. "Is my brother. He's fine. He just isn't here."`],
       more: `"What else?" he says. He keeps looking at the road.`,
@@ -75,7 +75,7 @@
 
     // She was the engineer of the Fair Enough
     carrow: {
-      n: 'Bets Carrow', f: 'Bets', he: 'she', p: 'g4p3t0', shop: 'Carrow, pipes and drains', look: 'f old crop pale grey', what: 'fixes drains, and builds baths into ships', knows: 'hauler', own: ['seal'],
+      n: 'Bets Carrow', f: 'Bets', he: 'she', p: 'g4p3t0', shop: 'Carrow, pipes and drains', look: 'f old crop pale grey', what: 'builds hot baths and coolant pumps', knows: 'hauler', own: ['seal'],
       hi: h => `There's a pair of boots sticking out of a drain. "If it's about the smell," says somebody down there, "I know." Then a woman climbs out, with a very big wrench. "Bets Carrow," she says. ${h.hull() === 'hauler' ? `She looks past you, at your ship. "I know that one. I had eleven years in one of those. There's a hot pipe behind your washroom that nobody ever uses." <em>"I could put a bath on the end of it," says Bets.</em>` : `<em>"I do drains, mostly. But I've put baths into ships, and they're still talking about it."</em>`}`,
       back: [`You can only see her boots. "Give me the small one!" shouts Bets. You give her the small one. "The other small one!"`, `"Wash your hands," says Bets. "No, before you touch anything. I've just cleaned it."`, `Bets is eating a pie with the wrench under her arm. "They steal it if I put it down," she says.`],
       make: {
@@ -93,7 +93,7 @@
     },
 
     kessel: {
-      n: 'Torben Kessel', f: 'Torben', he: 'he', p: 'g4p7t0', shop: 'The ward workshop', look: 'm short glasses pale fair', what: 'builds hospital beds for ships', own: ['cold', 'meds'],
+      n: 'Torben Kessel', f: 'Torben', he: 'he', p: 'g4p7t0', shop: 'The ward workshop', look: 'm short glasses pale fair', what: 'builds infirmaries, and beds that keep dying people alive longer', own: ['cold', 'meds'],
       hi: `"Can you take the other end?" says a man in the corridor. It's a bed, and there's somebody in it. You carry it up two floors. "Thank you," he says. "Torben Kessel. I look after everything in this hospital that isn't a person. <em>I build beds for ships, too. There's one that keeps you alive for three days, if you're dying and there's no doctor near.</em>"`,
       back: [`"Not in here," whispers Torben. "They're asleep." He talks to you in the lift.`, `Torben is under a bed with a spanner, and an old man in it is telling him how to do it.`, `"How is everybody?" says Torben. He looks at your hands while you answer.`],
       deal(h, x, go) {
@@ -109,7 +109,7 @@
     },
 
     rune: {
-      n: 'Pavla Rune', f: 'Pavla', he: 'she', p: 'g5p1t0', shop: `Rune's locks`, look: 'f bun scarf pale black', what: 'builds strong rooms, and rooms that nobody finds', secret: 1,
+      n: 'Pavla Rune', f: 'Pavla', he: 'she', p: 'g5p1t0', shop: `Rune's locks`, look: 'f bun scarf pale black', what: 'builds strongrooms, and walls to hide cargo behind', secret: 1,
       gate(h, go, first) {
         if (!first) return false; const how = (x, txt) => () => { if (x !== 1) h.cut(x); h.tell(txt, go); };
         h.say(`"Put your hand near the plant, please," says the woman behind the desk. There's a pot on it with some grey moss. "It's tellmoss. It goes red when somebody lies. I'm Pavla Rune, and I build strong rooms, so I like to know who I'm building them for. <em>Have you ever stolen anything?</em>"`, [
@@ -127,7 +127,7 @@
     },
 
     osterman: {
-      n: 'Anneke Osterman', f: 'Anneke', he: 'she', p: 'g6p1t2', shop: 'Osterman foundry', look: 'f brim scar tan black', what: 'pours foam armor', x: 1.55,
+      n: 'Anneke Osterman', f: 'Anneke', he: 'she', p: 'g6p1t2', shop: 'Osterman foundry', look: 'f brim scar tan black', what: 'builds armor out of metal foam', x: 1.55,
       hi: `It's so hot in the foundry that your eyebrows curl. "You're not from here!" shouts a woman over the noise. "Good! Nobody here knows how to bargain! They just pay! I'm Anneke Osterman! <em>I make foam armor! It's metal with air in it! You can hit it all day!</em>"`,
       back: [`"You again!" shouts Anneke. She's smiling. "Did you bring money, or did you bring excuses?"`, `Anneke turns off the big hammer so that you can hear her. "WHAT DO YOU WANT?" she shouts anyway.`],
       more: `"And what else?" says Anneke. "It'll cost you!"`,
@@ -143,12 +143,12 @@
     },
 
     soames: {
-      n: 'Agneta Soames', f: 'Agneta', he: 'she', p: 'g7p5t3', shop: 'The bath house', look: 'f old bun tan grey', what: 'builds living baths', own: ['water'],
+      n: 'Agneta Soames', f: 'Agneta', he: 'she', p: 'g7p5t3', shop: 'The bath house', look: 'f old bun tan grey', what: 'builds baths with living water that heals injuries', own: ['water'],
       gate(h, go) {
         if (h.did('wet')) return false;
         h.say(`"Shoes off," says the old woman at the door, "and everything else. The water's through there. <em>I don't talk about business with people who are dressed. You can't tell what they're thinking.</em>"`, [
-          { t: 'Get in', sub: '2 h', re: { S: 1, I: 1, T: 1, J: 1 }, fn: () => { h.set('wet'); h.a.hours(2); h.all(4); h.tell(`It's as hot as soup, and it's a bit green. There's a mayor in there, and a man who sells tractors, and they both say good evening. After ten minutes nothing hurts any more. <em>"So," says the old woman, from the other side of the steam. "Agneta Soames. What can I do for you?"</em>`, go); } },
-          { t: 'Stay dressed', sub: 'It costs a bit more that way', fn: () => { h.set('wet'); h.cut(1.15); h.tell(`"As you like," says Agneta Soames, and she gets in without you. You sit on the edge and shout at the steam. <em>Your boots will never be the same again.</em>`, go); } }]); return true;
+          { t: 'Get in', sub: '2 h. She works for less when people do', re: { S: 1, I: 1, T: 1, J: 1 }, fn: () => { h.set('wet'); h.cut(.9); h.a.hours(2); h.all(4); h.tell(`It's as hot as soup, and it's a bit green. There's a mayor in there, and a man who sells tractors, and they both say good evening. After ten minutes nothing hurts any more. <em>"So," says the old woman, from the other side of the steam. "Agneta Soames. What can I do for you?"</em>`, go); } },
+          { t: 'Stay dressed', fn: () => { h.set('wet'); h.tell(`"As you like," says Agneta Soames, and she gets in without you. You sit on the edge and shout at the steam. <em>Your boots will never be the same again.</em>`, go); } }]); return true;
       },
       hi: `"It isn't only water," says Agneta. "There are things living in it. You can't see them. They eat lead, and ash, and soot, and whatever else shouldn't be in a person. <em>I can put a bath like this one into a ship. I've done nine.</em>"`,
       back: [`"The water's nice today," says Agneta. You leave your boots by the door.`, `There's a judge in the bath, and two lawyers. "Don't mind them," says Agneta. "They're nearly finished."`],
@@ -156,7 +156,7 @@
     },
 
     okafor: {
-      n: 'Rufus Okafor', f: 'Rufus', he: 'he', p: 'g8p1t2', shop: 'The corner at Okafor\'s', look: 'm old bald scar brown grey', what: 'builds radio masts, and hears what\'s wrong with a ship',
+      n: 'Rufus Okafor', f: 'Rufus', he: 'he', p: 'g8p1t2', shop: 'The corner at Okafor\'s', look: 'm old bald scar brown grey', what: 'builds radio masts that pick up market prices, and coolant pumps',
       hi: `"You came down on the left foot first," says the old man on the bench. His eyes are closed, and they stay closed. "And there's something loose at the back, about as big as a teapot. I'm Rufus Okafor. I can't see, but I can hear. <em>My son runs the yard. This corner is mine. I build radio masts, and pumps, and I listen to things.</em>"`,
       back: [`"That's a different pair of boots," says Rufus, before you've said anything.`, `Rufus has his ear on an engine. He lifts one hand, and everybody in the yard stops working. After a while he puts it down, and they start again.`, h => `"${h.on('J') ? 'The one who jokes is with you' : 'You\'re one short'}," says Rufus. "I can hear the stairs."`],
       make: {
@@ -173,7 +173,7 @@
     },
 
     quist: {
-      n: 'Birgit Quist', f: 'Birgit', he: 'she', p: 'g8p5t2', shop: 'Quist, honest parts', look: 'f young short glasses pale red', what: 'sells batteries, and tells you what\'s wrong with them', own: ['power'], x: .7, knows: 'ox',
+      n: 'Birgit Quist', f: 'Birgit', he: 'she', p: 'g8p5t2', shop: 'Quist, honest parts', look: 'f young short glasses pale red', what: 'builds battery banks, for when the reactor fails', own: ['power'], x: .7, knows: 'ox',
       hi: `There's a price on everything in the shop, and under every price there's something else. SMELLS A BIT. LASTS ABOUT FOUR YEARS. MY UNCLE MADE THIS ONE. <em>"I'm Birgit Quist," says the woman at the counter. "I don't bargain, and I don't lie. It saves a lot of time."</em>`,
       back: [`"You look tired," says Birgit. It isn't meant to be rude. "What do you need?"`, `There's a new sign over the door. WE'RE OUT OF THE GOOD ONES.`, `"The last thing that I sold you wasn't my best," says Birgit. "I've been thinking about it."`],
       make: { batt: { q: `"It's a bank of cold wire," says Birgit. "If your reactor breaks, it gives you power for two and a half days. It hums, and it's heavier than you'd like, and in ten years you'll have to buy another one.`, ok: `"It's in," says Birgit. "There's a scratch on the back. You wouldn't have seen it, so I'm telling you." <em>It works exactly as well as she said it would.</em>` },
@@ -182,7 +182,7 @@
     },
 
     tanner: {
-      n: 'Jem Tanner', f: 'Jem', he: 'he', p: 'g9p1t1', shop: 'Tanner\'s quarry', look: 'm curly stubble tan fair', what: 'cuts floors out of a stone that weighs nothing',
+      n: 'Jem Tanner', f: 'Jem', he: 'he', p: 'g9p1t1', shop: 'Tanner\'s quarry', look: 'm curly stubble tan fair', what: 'builds floors that weigh almost nothing',
       hi: `There's a stone in your way, so you pick it up to move it, and you nearly throw it over your shoulder. It weighs nothing at all. "Everybody does that," says a man with a chisel. "It's featherstone. I'm Jem Tanner. <em>We cut it thin and make decks out of it. It would save you a lot of fuel.</em>"`,
       back: [`"Hold this," says Jem, and gives you a rock as big as a cow. You hold it. It's still strange.`, `Two men are carrying a staircase past, with one hand each. "Mind your heads," says Jem.`, `Jem is asleep on a pile of dust. The dust is asleep on him, too.`],
       make: { lightfloor: { q: `"All your decks are steel," says Jem. "You've been carrying them about since the day that she was built. I'd take them out and put stone in, and you'd burn a tenth less. She has to stay here for it. I need something to glue it with, and tools, because it eats tools.`, ok: `The last one that goes in is the one that you cut. It's a bit crooked, and it's right in front of the galley, so everybody sees it. <em>You can hear the difference when you walk. She sounds younger.</em>` } },
@@ -191,7 +191,7 @@
     },
 
     webb: {
-      n: 'Florian Webb', f: 'Florian', he: 'he', p: 'g9p3t0', shop: 'Webb, glazier', look: 'm curly glasses pale brown', what: 'builds glass rooms for the tops of ships',
+      n: 'Florian Webb', f: 'Florian', he: 'he', p: 'g9p3t0', shop: 'Webb, glazier', look: 'm curly glasses pale brown', what: 'builds glass domes and cabin windows',
       hi: `"Come in, come in," says somebody under the table. "I'm not hiding. I've dropped a screw." He comes out backwards. "Florian Webb. I make glass rooms for the tops of ships. People say that they're wonderful. <em>I've never been in one. I don't like to be higher up than a chair.</em>"`,
       back: [`Florian is washing a window. He's only doing the bottom half. "My sister does the top," he says.`, `"Is it windy?" says Florian. You haven't noticed any wind. "It's windy," he says, and he sits down on the floor.`],
       make: {
@@ -209,7 +209,7 @@
     },
 
     aker: {
-      n: 'Tove Aker', f: 'Tove', he: 'she', p: 'g10p4t1', shop: 'Salt Point works committee', pin: 'The works committee', look: 'f short scarf tan fair', what: 'speaks for a camp that builds small reactors', own: ['power'],
+      n: 'Tove Aker', f: 'Tove', he: 'she', p: 'g10p4t1', shop: 'Salt Point works committee', pin: 'The works committee', look: 'f short scarf tan fair', what: 'builds small second reactors with the others in her camp', own: ['power'],
       hi: `"We'd have to vote on it," says a woman with a clipboard. You haven't asked for anything yet. "We vote on everything here. I'm Tove Aker. <em>This camp builds small reactors, out of helium dust. There are nine of them in the whole sector, and they're all ours. But nobody gets one unless the camp wants them to have it.</em>"`,
       back: [`"You can sit down," says Tove. "We voted on the chairs last week."`, `There's a meeting. You wait at the back. It's about a goat, and it takes an hour. <em>The goat can stay.</em>`],
       make: { furnace: { when: h => h.did('yes'), q: `"It's about as big as a stove," says Tove. "It stands next to your reactor and helps a bit, so you burn less. And if the big one ever breaks, you can live on the small one for twelve days.`, ok: `Eleven people carry it aboard. They've painted a number on it, and the number is 10. <em>Everybody in the camp wants to see it start, so it takes an hour to get them all off the ship again.</em>` } },
@@ -222,7 +222,7 @@
     },
 
     lally: {
-      n: 'Cosmo Lally', f: 'Cosmo', he: 'he', p: 'g11p2t1', shop: 'Lally\'s beetle house', look: 'm old long glasses pale fair', what: 'keeps beetles that make a lacquer that doesn\'t burn',
+      n: 'Cosmo Lally', f: 'Cosmo', he: 'he', p: 'g11p2t1', shop: 'Lally\'s beetle house', look: 'm old long glasses pale fair', what: 'paints ships with a lacquer that doesn\'t burn',
       hi: h => `There are beetles in every jar, on every shelf, right up to the roof. "Cosmo Lally," says the man with the spoon. "They make the lacquer. I just say thank you. <em>You put on three coats, and after that a ship doesn't burn. You can land her in any weather.</em>"${beetles(h) ? '' : ` Then he holds a jar up to his ear. "They've stopped for the moment," he says. "They'll start again in about ${wait1(h)} days."`}`,
       back: [h => beetles(h) ? `"They're singing today," says Cosmo. It sounds like somebody frying an egg.` : `"Shh," says Cosmo. "They're resting. I'd say another ${wait1(h)} days."`, h => beetles(h) ? `Cosmo is scraping a jar with a very small spoon. "Nearly a litre," he says. "They're happy."` : `Cosmo is reading to the beetles. "They like stories," he says. "It'll be about ${wait1(h)} days."`],
       make: { lacquer: { when: h => beetles(h), q: `"It burns on," says Cosmo. "That's how you know that it's right. You paint it, you light it, and what's left doesn't burn any more. She has to stay here for it. I'd need rags to put it on with, and something to scrape the old paint off.`, ok: `Cosmo sets fire to your ship. It takes about ten seconds, and it's very pretty. <em>When it goes out, she's as black and shiny as a beetle.</em>` } },
@@ -231,7 +231,7 @@
     },
 
     calloway: {
-      n: 'Lettie Calloway', f: 'Lettie', he: 'she', p: 'g0p6t0', shop: 'The wiring garden', look: 'f short brim tan brown', what: 'grows wires that mend themselves',
+      n: 'Lettie Calloway', f: 'Lettie', he: 'she', p: 'g0p6t0', shop: 'The wiring garden', look: 'f short brim tan brown', what: 'grows living wires that repair themselves',
       hi: `Somebody has planted cables in rows, in the mud, and they've got leaves on them. "Lettie Calloway," says a woman with a wheelbarrow. "It's called splicevine. It carries power. If you cut it, it's grown back by the morning. <em>I'd like to put some in your ship. I think that it'd be happy there.</em>"`,
       back: [`Lettie is singing to a row of cables. She isn't embarrassed about it. "It works," she says.`, `"Mind the red ones," says Lettie. "They're live." You step over the red ones.`, `Half of Lucky Camp has no light today. "They wanted tulips," says Lettie. "So I moved the wires."`],
       make: { vine: { q: `"All the wires in your ship are slowly dying," says Lettie. "It's true. It just takes them years. I'd plant this next to your reactor, and in ten days it'll have found its own way to everything. Wherever it touches the ship, it looks after her a bit. It needs water, and something bright.`, ok: `On the third day there's a small leaf on the bridge. "It likes it up there," says Lettie. She's very happy about that. <em>"Turn it to the light once a week. And if you have salad, eat it somewhere else."</em>` } },
@@ -239,7 +239,7 @@
     },
 
     gray: {
-      n: 'Wilhelmina Gray', f: 'Wilhelmina', he: 'she', p: 'g3p5t0', shop: 'The jar room', look: 'f old scarf pale grey', what: 'grows seaweed that makes air',
+      n: 'Wilhelmina Gray', f: 'Wilhelmina', he: 'she', p: 'g3p5t0', shop: 'The jar room', look: 'f old scarf pale grey', what: 'builds lockers of seaweed that make air when a ship leaks',
       hi: `The room is full of tall jars. There's seaweed in every one of them, moving a little, and there's a brass label with a name on it. "That's my husband," says the woman with the cloth. "And those two are his brothers. I'm Wilhelmina Gray. <em>Lung kelp makes air. If you had a row of these, you'd have twice as long when the ship's leaking.</em>"`,
       back: [`"Good morning," says Wilhelmina, first to you and then to the jars.`, `Wilhelmina is polishing the labels. She does it every Friday, and she tells them the news while she's doing it.`],
       deal(h, x, go) {
@@ -253,7 +253,7 @@
     },
 
     shaw: {
-      n: 'Linnet Shaw', f: 'Linnet', he: 'she', p: 'g2p7t0', shop: 'The felt room', look: 'f hood pale black', what: 'lines ships with felt that eats noise',
+      n: 'Linnet Shaw', f: 'Linnet', he: 'she', p: 'g2p7t0', shop: 'The felt room', look: 'f hood pale black', what: 'lines ships with felt, so they\'re quiet inside',
       hi: `"Shh," says the woman at the door. "Not so loud," she whispers. "It's the felt. It eats every sound. After a few years in here you can hear a boot from half a mile away. I'm Linnet Shaw. <em>I line cabins with it, so that people can sleep.</em>"`,
       back: [`Linnet puts a finger on her lips, and then she waves you in.`, `"You've got a new squeak," whispers Linnet. "Left boot."`, `You say good morning. In here it sounds like somebody else said it, in another room.`],
       more: `"What else?" whispers Linnet.`,

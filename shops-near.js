@@ -14,7 +14,7 @@
     /* ============================================================ Calder's Reach */
     // John's own example: he was part of a crew that built two more bunks into this same model, for some settlers
     hemming: {
-      n: 'Josiah Hemming', f: 'Hemming', he: 'he', p: 'ferrow', shop: `Hemming's shed`, look: 'm old bald beard tan grey', what: 'builds bunks and tables', knows: 'hauler',
+      n: 'Josiah Hemming', f: 'Hemming', he: 'he', p: 'ferrow', shop: `Hemming's shed`, look: 'm old bald beard tan grey', what: 'builds extra bunks and long tables', knows: 'hauler',
       hi: h => h.hull() === 'hauler' ? `"Is that your ship?" The old man in the doorway has been looking at her since you landed. "I'm Josiah Hemming. I was mate on one of those for nineteen years. The same model, and nearly the same colour. She was called the Fair Enough. <em>I build bunks and tables now, mostly. Come in.</em>"`
         : `"I'm Josiah Hemming," says the old man in the doorway. "I was mate on a hauler called the Fair Enough, for nineteen years. Yours isn't a model that I know, but I've got a tape measure. <em>I build bunks and tables, mostly. Come in.</em>"`,
       back: [`Hemming is planing a board, and he doesn't stop. "Put the kettle on," he says. "What do you need?"`, `"How's she flying?" says Hemming. He means the ship. Then he asks how you are, too.`, `"I had a man in here yesterday who wanted a bunk for his dog," says Hemming. "It's a good bunk. What can I do for you?"`],
@@ -24,13 +24,14 @@
         table: { q: `"On the Fair Enough we ate standing up for two years," says Hemming, "because nobody could agree on where to sit. Then I built a table. It goes right across the galley, and everybody gets a place.`,
           ok: `Hemming has carved a number under every place, so that nobody fights. <em>There's one more place than you have people.</em> "Somebody always turns up," he says.` },
       },
+      news: h => h.did('party') && !h.did('ate') && h.since('party') >= 16 && 'They\'re all here. Come and eat',
       gate(h, go) { // they have all come
         if (!h.did('party') || h.did('ate') || h.since('party') < 16) return false; h.set('ate');
         h.say(`The door of the shed is open, and you can hear them from the landing pad. There are four people round one of Hemming's tables, and there are empty chairs for all of you. <em>"That's the ship I told you about," says Hemming.</em>`, [{ t: 'Sit down and eat', re: { S: 1, I: 1, J: 1, T: 1 }, fn: () => { h.all(8); h.good(1);
           h.tell(`They all talk at the same time. Bets says that the bunks were her idea. Salome has brought a screw that she's kept since she was nine, and Hemming knows which hole it came out of. Sorley doesn't say much, but he keeps filling your glass. <em>Late in the evening all four of them walk round your ship with a lamp, and argue about what she needs.</em>`, () => present(h)); } }]); return true;
       },
       talk: h => [
-        h.ask('fair', 'Ask about the Fair Enough', `"There were four of us," says Hemming. "Sorley Reeve was the captain, I was the mate, and Bets Carrow looked after the pipes. Our cook died a while ago. Bets fixes drains now, at Low Bluff on Jackdaw. If you ever want a bath on that ship, ask her. <em>Sorley took the Fair Enough into the Selvage, and then the war came, and the Selvage was cut off. I don't know if he's alive.</em>"`, { fn: () => { h.know('carrow'); h.know('sorley'); } }),
+        h.ask('fair', 'Ask about the Fair Enough', `"There were four of us," says Hemming. "Sorley Reeve was the captain, I was the mate, and Bets Carrow looked after the pipes. Our cook died a while ago. Bets fixes drains now, at Low Bluff on Jackdaw. If you ever want a bath on that ship, ask her. <em>Sorley was on his way to the Selvage with the Fair Enough on the night that the war ended, and that night they shut the lane. I don't know if he's alive.</em>"`, { fn: () => { h.know('carrow'); h.know('sorley'); } }),
         h.ask('family', 'Ask what happened to the family', `"They got there," says Hemming. "They were called Aziz. The smallest one had the top bunk. Salome. She was nine, and she wanted to know what every single screw was for. <em>Somebody told me that she's got a workshop of her own now, at Widow's Bluff.</em>"`, { if: h.did('fair'), fn: () => h.know('aziz') }),
         h.ask('bets', 'Tell him that you\'ve met Bets', `"Has she still got that big wrench?" says Hemming. She has. "That's my wrench," he says. He's smiling. "What did she say about me?" <em>You tell him some of it.</em>`, { if: h.did('fair') && h.met('carrow'), fn: () => h.good(1) }),
         h.ask('sorley', 'Tell him that you\'ve met Sorley', `Hemming sits down. "He's alive," he says. "And the ship?" You tell him that she doesn't fly any more, but that Sorley lives in her, and that there are flowers in the engines. <em>Hemming goes outside for a minute. He says it's the dust.</em>`, { if: h.did('fair') && h.met('sorley'), fn: () => h.good(1) }),
@@ -44,7 +45,7 @@
 
     /* ============================================================ Brannock */
     quayle: {
-      n: 'Dorrie Quayle', f: 'Dorrie', he: 'she', p: 'orrin', shop: 'The mill kitchen', look: 'f bun brown pale', what: 'builds ovens and kitchen tables', pays: '20 m³ of grain',
+      n: 'Dorrie Quayle', f: 'Dorrie', he: 'she', p: 'orrin', shop: 'The mill kitchen', look: 'f bun brown pale', what: 'builds bread ovens, long tables and hen houses', pays: '20 m³ of grain',
       hi: `"Sit down," says Dorrie Quayle. "You look like people who eat out of tins." There's bread on the table before you've told her your name. <em>"I build ovens, and tables to put the bread on. I don't want money for it. I've got a mill, and nobody brings me enough grain."</em>`,
       back: [`"Have you eaten?" says Dorrie. You have, but there's soup anyway.`, `Dorrie is up a ladder, with a trowel. "I'll be down in a minute," she says. "Cut yourselves some bread."`, `"You look better than last time," says Dorrie. "Somebody's feeding you. What do you want built?"`],
       make: {
@@ -65,11 +66,12 @@
     },
 
     pratt: {
-      n: 'Eunice Pratt', f: 'Eunice Pratt', he: 'she', p: 'ashby', shop: 'Fleet Refit, counter 4', pin: 'Fleet Refit', look: 'f old glasses bun pale grey', what: 'fits standard Core parts', own: ['clear', 'meds', 'metal'], x: h => h.a.fallen() && h.a.fallen().down() ? .75 : 1.5, d: .5, nofind: 1, secret: 1,
+      n: 'Eunice Pratt', f: 'Eunice Pratt', he: 'she', p: 'ashby', shop: 'Fleet Refit, counter 4', pin: 'Fleet Refit', look: 'f old glasses bun pale grey', what: 'fits pilot\'s chairs, fire doors and infirmaries from the Core', own: ['clear', 'meds', 'metal'], x: h => h.a.fallen() && h.a.fallen().down() ? .75 : 1.5, d: .5, nofind: 1, secret: 1,
       hi: h => h.a.fallen() && h.a.fallen().down() ? `"Good morning," says the woman at counter 4. All the other counters are empty, and most of the lamps have been taken. The sign says EUNICE PRATT. "Fleet Refit. Yes, we're open. The Core has gone, I know. Everybody tells me. <em>But nobody has told me to stop, and there's a whole warehouse of parts behind me. It's half price.</em>"`
         : `"Good morning," says the woman at counter 4. The sign in front of her says EUNICE PRATT, and under that it says PLEASE HAVE YOUR PAPERS READY. "Fleet Refit. We fit standard parts to any ship. You don't need to bring anything, and it's finished on the day that I say. <em>It isn't cheap.</em>"`,
       back: [`"Number 61," says Eunice Pratt. You're the only person in the room, but you hold up your number. "Thank you. How can I help you today?"`, `"Papers," says Eunice Pratt. She reads both sides, and then she puts them back in the right order. "You had them upside down. What would you like fitted?"`, `"Good morning," says Eunice Pratt. "Or good afternoon. They've put the clock too high for me to see."`],
       more: `"Do you have any other questions?" says Eunice Pratt. "Your number is still good for ten minutes."`,
+      bar: h => !(h.a.fallen() && h.a.fallen().down()) && /Flagged|Forged|Wanted/.test(h.S.shipDesig || '') && !h.did('lunch') ? 'Not for a ship that\'s flagged by the Core. Talk to her first' : '', // why nobody can order today, for the shop
       gate(h, go) {
         const down = h.a.fallen() && h.a.fallen().down(), bad = /Flagged|Forged|Wanted/.test(h.S.shipDesig || ''); if (down) return false; h.a.hours(1);
         if (!bad || h.did('lunch')) { if (h.did('q')) return false; h.set('q'); h.say(`There's a machine by the door that gives you a number. Yours is 61. The sign on the wall says 58. <em>There are eleven chairs, and they're all the kind that makes you sit up straight.</em>`, [{ t: 'Sit down and wait', sub: '1 h', fn: go }, { t: 'Leave', fn: h.hub }], { who: undefined, html: `<h3 class="shop">Fleet Refit<small>Please take a number</small></h3>` }); return true; }
@@ -85,7 +87,7 @@
     },
 
     pellerin: {
-      n: 'Mathilde Pellerin', f: 'Mathilde', he: 'she', p: 'lantern', shop: `Pellerin's sail loft`, look: 'f old scarf pale grey', what: 'sews hammocks and sails',
+      n: 'Mathilde Pellerin', f: 'Mathilde', he: 'she', p: 'lantern', shop: `Pellerin's sail loft`, look: 'f old scarf pale grey', what: 'makes hammocks, so that more people can sleep aboard',
       hi: `An old woman is sewing by the window. The sail on her knees fills the whole room. "Mathilde Pellerin," she says. "Don't step on that, it's wet. <em>I do sails, and I do hammocks. I can hear everybody who comes up the stairs, so I know that there are three of you, and that one of you has a bad knee.</em>"`,
       back: [`"It's you," says Mathilde, before you've opened the door. "Mind the sail."`, `Mathilde has a needle between her teeth. She points at a chair with her foot.`, `"The fog's coming in," says Mathilde. "Stay until it's gone, or stay until it's thick. Which do you need?"`],
       make: {
@@ -106,7 +108,7 @@
     },
 
     falk: {
-      n: 'Hobart Falk', f: 'Hobart', he: 'he', p: 'greyhaven', shop: 'Falk and Daughter, undertakers', pin: 'Falk and Daughter', look: 'm old glasses pale grey', what: 'builds small, quiet rooms',
+      n: 'Hobart Falk', f: 'Hobart', he: 'he', p: 'ashby', shop: 'Falk and Daughter, undertakers', pin: 'Falk and Daughter', look: 'm old glasses pale grey', what: 'builds small cabins under the roof, and walls that keep noise out',
       hi: `It's very quiet inside, and there are flowers. "Good afternoon," says the man, softly. "I'm Hobart Falk. I'm so sorry." You tell him that nobody has died. "Oh, good," he says. <em>"We do ships as well. It was my daughter's idea. It's the same wood, and there's more work in it now that the war's over."</em>`,
       back: [`"Good afternoon," says Hobart. "Is everybody well?" He waits until you've said yes.`, `Hobart is polishing a brass handle. "My daughter's out measuring," he says. He doesn't say what.`, `There's a family in the front room, so Hobart talks to you in the yard, between the planks. "Take your time," he says.`],
       make: {
@@ -124,7 +126,7 @@
 
     /* ============================================================ Pell */
     cobb: {
-      n: 'Abner and Caleb Cobb', f: 'Abner', he: 'they', p: 'haddon', shop: 'Cobb and Cobb', look: 'm beard brim tan brown', what: 'build fuel tanks',
+      n: 'Abner and Caleb Cobb', f: 'Abner', he: 'they', p: 'wreckers', shop: 'Cobb and Cobb', look: 'm beard brim tan brown', what: 'build extra fuel tanks onto ships',
       hi: `There's a white line down the middle of the workshop. It goes over the floor, the bench and the stove. "I'm Abner," says the man on the left. "That's my brother Caleb. We don't talk." <em>"I do the tanks that go on the sides of a ship. He does the ones that go underneath. You can have one or the other. I won't put mine on a ship that's got his."</em> "Tell him that it's the same for me," says the man on the right.`,
       back: [h => h.did('peace') ? `Abner and Caleb are holding the same pipe, one at each end. "Good morning," they say, both at once.` : `"Good morning," says Abner. "Good morning," says Caleb. Neither of them heard the other one.`, h => h.did('peace') ? `"He's made tea," says Caleb. "It's terrible. Have some."` : `Caleb is sweeping his half of the floor. He stops exactly at the line.`],
       more: h => h.did('peace') ? `"Anything else?" says Abner. "He does the ones underneath," he says, and he points at Caleb.` : `"Anything else?" says Abner. "Not from him, I mean."`,
@@ -143,7 +145,7 @@
     },
 
     dahl: {
-      n: 'Renske Dahl', f: 'Renske', he: 'she', p: 'wreckers', shop: `Dahl's end of the wreck`, look: 'f short goggles tan brown', what: 'takes good things out of the wreck', own: ['power', 'metal'],
+      n: 'Renske Dahl', f: 'Renske', he: 'she', p: 'wreckers', shop: `Dahl's end of the wreck`, look: 'f short goggles tan brown', what: 'builds batteries and strongrooms out of an old wreck', own: ['power', 'metal'],
       hi: `Somebody is singing inside the wreck, and then a battery as big as a cow comes out of a hole on a rope. A woman comes out after it. "Renske Dahl," she says. <em>"Everything that you need is in there already. Somebody just has to go in and get it."</em>`,
       back: [`Renske is sitting on a missile, eating her lunch. "It's empty," she says. "I think."`, `"Good, you've brought people," says Renske. "What are we looking for?"`, `There's a rope going into the wreck, and somebody pulls on it twice. "That's my cousin," says Renske. "He's fine. What do you need?"`],
       end: (h, x) => `<em>It's too heavy for one person, though. If somebody comes in with me, you'll have it tomorrow."</em>`, bring: '',
@@ -153,7 +155,7 @@
       },
       deal(h, x, go) {
         const what = x.k === 'batt' ? 'deck nine' : 'the paymaster\'s office', row = (i, label, base, skill, win, lose) => h.on(i) && h.S.party.includes(i) && h.try1(`${h.nm(i)} goes in with her`, h.test(i, label, base, 9, skill), r => { h.md({ [i]: 5 }); go({ x: .8, days: 1, say: win }); }, r => { const hurt = h.a.danger().hit(i, 'Fell in the wreck at Wreckers\' Rest'); go({ x: .8, days: 2, say: lose + (hurt ? ` <em>${h.nm(i)} is hurt.</em>` : '') }); }, { sub: 'If it fails, they get hurt. 20% off' });
-        h.say(`It's dark in the wreck, and the floor is where the wall used to be. <em>"It's a long way down to ${what}," says Renske, and she puts a rope round her waist. "Who's coming?"</em>`, [
+        h.say(`Renske has to take it out of the wreck first. It's dark in there, and the floor is where the wall used to be. <em>"It's a long way down to ${what}," says Renske, and she puts a rope round her waist. "Who's coming?"</em>`, [
           row('T', 'carry it out of the wreck', 42, 'Mechanics', `They're gone for four hours. Then Tobiah comes out backwards, with grease up to his ears, and he's telling her how the guns worked.`, `They're gone for six hours. A ladder broke, and it was the ladder that Tobiah was on.`),
           row('J', 'carry it out of the wreck', 40, 'Grit', `They're gone for three hours. "It's easy," says Jory when they come out. His hands are shaking a bit.`, `They're gone for six hours. Jory went first, and the floor wasn't there.`),
           row('S', 'carry it out of the wreck', 38, 'Nerve', `They're gone for four hours. Sol doesn't say anything when he comes out. <em>He's found his old ship's number on a locker door, and he's brought it with him.</em>`, `They're gone for six hours. Something fell, and Sol was under it.`),
@@ -163,7 +165,7 @@
     },
 
     marchetti: {
-      n: 'Odo Marchetti', f: 'Odo', he: 'he', p: 'glasslight', shop: `Marchetti's pile`, look: 'm bald tache tan black', what: 'sells everything by weight, and his daughter builds searchlights',
+      n: 'Odo Marchetti', f: 'Odo', he: 'he', p: 'wreckers', shop: `Marchetti's pile`, look: 'm bald tache tan black', what: 'sells scrap, and his daughter builds searchlights',
       hi: `The pile is higher than the houses, and there's a man on top of it with a pair of scales. "Odo Marchetti!" he shouts. "Everything is four credits a kilo! It doesn't matter what it is!" <em>Then he climbs down. "My daughter builds the lamps," he says. "Those cost a bit more."</em>`,
       back: [`"The pile's grown," says Odo. He's proud of it. "Somebody brought me a bus."`, `Odo is weighing a piano. "Don't lean on it," he says. "You'll make it dearer."`, `You can't see Odo, but you can hear him inside the pile. "Look round!" he shouts. "I'll be out in a minute! I think."`],
       make: { beam: { q: `"She built the first one because I'd lost my ring in the wreck," says Odo. "It lights up a whole ship from one end to the other. She found the ring, two safes, and a man who'd been lost since Tuesday.`, ok: `Odo's daughter turns it on, and the shadow of the pile jumps right across the valley. All over town people shout at her to turn it off. <em>She does, but not at once.</em>` } },
@@ -174,12 +176,13 @@
     },
 
     petrak: {
-      n: 'Danuta Petrak', f: 'Danuta', he: 'she', p: 'rookstack', shop: `The strikers' workshop`, look: 'f short scarf pale brown', what: 'builds pumps with eight other people who are on strike',
+      n: 'Danuta Petrak', f: 'Danuta', he: 'she', p: 'rookstack', shop: `The strikers' workshop`, look: 'f short scarf pale brown', what: 'builds coolant pumps, and burners that save fuel',
       hi: `There are nine people round one bench, with a pot of soup at the end of it. "Danuta Petrak," says one of them. "We built pumps for the refinery, until it stopped paying for them. Now we build them for anybody. <em>What you pay goes into the pot. It's been a long strike.</em>"`,
       back: [`"Sit anywhere," says Danuta. "Not there. That one's broken."`, `There are only seven people round the bench today. "Two of them have got the flu," says Danuta. "What do you need?"`, `"You came back," says Danuta. "Most people buy one and then they get nervous about it."`],
+      bar: h => h.did('sold') ? 'They won\'t sell you anything. Talk to them first' : '',
       gate(h, go) { if (!h.did('sold')) return false; h.say(`The door is shut. Somebody has written NOT FOR YOU on it, in chalk. <em>You can smell the soup.</em>`, [{ t: 'Put 400 cr under the door', icon: 'coin', cost: '400 cr', dis: h.S.credits < 400, re: { I: 1, S: 1, T: 1 }, fn: () => { h.money(-400); delete h.f['petrak:sold']; h.good(1); h.md({ I: 4, S: 3, T: 3 }); h.tell(`Nothing happens for a while. Then the door opens a little. "It's cold out there," says Danuta. "You'd better come in." <em>Nobody talks about it.</em>`, go); } }, { t: 'Leave', fn: h.hub }], { who: undefined, html: `<h3 class="shop">The strikers' workshop</h3>` }); return true; },
       deal(h, x, go) {
-        if (h.did('man')) return go(); h.set('man'); h.say(`A man in a clean coat is waiting for you outside. "You don't want to buy from those people," he says. "They can't promise you anything. <em>The refinery will give you 400 credits if you take your ship somewhere else.</em>"`, [
+        if (h.did('man')) return go(); h.set('man'); h.say(`A man in a clean coat is waiting for you outside. "The people in that workshop are on strike," he says. "You don't want to buy from them. <em>The refinery will give you 400 credits if you take your ship somewhere else.</em>"`, [
           { t: 'Go back in, and pay them', re: { I: 1, S: 1, T: 1 }, fn: () => { h.good(1); h.md({ I: 3, S: 3, T: 3 }); go({ x: .85, say: `"We saw that, from the window," says Danuta. She takes something off the price, and somebody puts a bowl of soup in front of you.` }); } },
           { t: 'Take the money', icon: 'coin', cost: '+400 cr', re: { I: -1, S: -1, T: -1, J: 1 }, fn: () => { h.set('sold'); h.money(400); h.good(-1); h.md({ I: -5, S: -4, T: -4, J: 2 }); h.tell(`He counts it into your hand, one note at a time, and he makes sure that they can see it from the window. <em>Somebody closes the shutters.</em>`, h.hub, { who: ['C'], name: 'You' }); } }], h.person('m short brim tache pale brown', 'A man from the refinery'));
       },
@@ -192,18 +195,19 @@
 
     /* ============================================================ the rest of Calder */
     blum: {
-      n: 'Oskar Blum', f: 'Blum', he: 'he', p: 'deep', shop: 'The gun tunnel', look: 'm crop scar pale grey', what: 'builds doors that people can\'t get through', pays: 'medicine', if: S => !!S.seen.keshTrust,
+      n: 'Oskar Blum', f: 'Blum', he: 'he', p: 'deep', shop: 'The gun tunnel', look: 'm crop scar pale grey', what: 'builds fire doors, and traps for people who board your ship', pays: 'medicine', if: S => !!S.seen.keshTrust,
       hi: `The man in the tunnel has two fingers missing, and he's making something out of a Core hatch. "They boarded us four times in the war," he says. "Three times we fought them in the corridor. <em>The fourth time I'd built one of these, and nobody got hurt. I'm Oskar Blum. I don't want your money. There's nothing to buy here. But we've run out of medicine.</em>"`,
       back: [`"Shut the door," says Blum. He listens to it close. "Good. What do you need?"`, `Blum is oiling a hinge. "Forty people live behind this," he says. "I do it every morning."`, `"You're still in one piece," says Blum. "That's good. Sit down, it's warm over here."`],
       make: {
         trap: { free: 1, need: [['metal', 1.5], ['meds', 1]], q: `"Whoever comes in through your airlock thinks that he's inside," says Blum. "Then the second door doesn't open, and the first one is shut already. After that you can talk to him through the wall. People get very polite.`, ok: `Blum goes in himself, and you shut both doors. It's quiet for a minute. "It works," he says, through the wall. "You can let me out now." <em>Jory waits a bit longer than he has to.</em>` },
         doors: { free: 1, need: [['metal', 1], ['meds', .5]], q: `"Fire kills more ships than guns do," says Blum. "I've got four doors out of the frigate, out on the ice. They shut by themselves when it gets hot, and then the fire has to wait.`, ok: `Blum lights a rag and holds it up to the first door. It shuts so hard that the ice falls off the ceiling. <em>"That's how it should sound," he says.</em>` },
       },
-      talk: h => [h.ask('hand', 'Ask about his hand', `"That was the cold," says Blum. "I took my glove off to fix a hinge. <em>Everybody here thinks that it was the Core, and they've been very nice about it for eleven years, so please don't tell them.</em>"`)],
+      talk: h => [h.ask('hand', 'Ask about his hand', `"That was the cold," says Blum. "I took my glove off to fix a hinge. <em>Everybody here thinks that it was the Core, and they've been very nice about it for six years, so please don't tell them.</em>"`)],
     },
 
     blackwood: {
-      n: 'Merrily Blackwood', f: 'Merrily', he: 'she', p: 'kelp', shop: `Blackwood's pens`, look: 'f braid brown black', what: 'builds pens and ponds for animals',
+      n: 'Merrily Blackwood', f: 'Merrily', he: 'she', p: 'kelp', shop: `Blackwood's pens`, look: 'f braid brown black', what: 'builds animal stalls, duck ponds and hen houses',
+      bar: h => h.S.cargo.quick > 0 ? 'Not while there\'s quickiron aboard' : '',
       gate(h, go, first) {
         const q = h.S.cargo.quick > 0; if (!q) { if (!first) return false; h.say(`A calf with long wet legs comes out from between the pens. It walks up your ramp as if it lived there, and it has a look round the hold. <em>Then it lies down on somebody's blankets.</em>`, [{ t: 'Go and find out whose calf it is', re: { I: 1, T: 1 }, fn: go }], { who: undefined, html: `<h3 class="shop">Blackwood's pens</h3>` }); return true; }
         h.say(`The calf comes up the ramp, and it stops. All four of its legs are shaking. "Button?" says a woman with wet boots. She looks at you. "She's only ever done that once before, and the next day there was glitter in the harbour. <em>What have you got in there?</em>"`, [
@@ -223,7 +227,7 @@
     },
 
     cray: {
-      n: 'Ludo Cray', f: 'Ludo', he: 'he', p: 'weep', shop: 'The dipping shed', look: 'm cap stubble tan brown', what: 'covers whole ships in kessit resin',
+      n: 'Ludo Cray', f: 'Ludo', he: 'he', p: 'weep', shop: 'The dipping shed', look: 'm cap stubble tan brown', what: 'covers ships in a resin that the glitter can\'t eat',
       hi: `The man at the door is yellow up to his elbows, and he doesn't offer you his hand. "You'd never get it off again," he says. "Ludo Cray. I dip ships. <em>The whole ship goes in kessit, right up to the windows. After that the glitter leaves it alone.</em>"`,
       back: [`"Don't touch anything," says Ludo. It's good advice. You're already stuck to the door.`, `Ludo is trying to eat a sandwich without using his hands. "Go on," he says. "I'm listening."`],
       make: { kessitcoat: { q: `"It goes on in three coats," says Ludo, "and all the small holes get stopped up with rags, so I need something soft. She has to stay here for it. She'll smell for a few weeks. You stop noticing after the first one, but other people don't.`, ok: `She comes out of the shed the colour of honey, and she drips. "Don't touch her until tomorrow," says Ludo. <em>Everything aboard smells of pine trees and old fish.</em>` } },
@@ -232,7 +236,7 @@
     },
 
     tess: {
-      n: 'Big Tess and Little Tess', f: 'Big Tess', he: 'they', p: 'nine', shop: 'Tess and Tess', look: 'f young goggles tan brown', what: 'build fuel scoops',
+      n: 'Big Tess and Little Tess', f: 'Big Tess', he: 'they', p: 'nine', shop: 'Tess and Tess', look: 'f young goggles tan brown', what: 'build fuel scoops, which collect free fuel from gas giants',
       hi: `"I'm Big Tess," says a very small woman. "That's Little Tess." Little Tess has to bend down to get through the door. "There was another Tess here before me, and she was even smaller, so I got to be Big Tess. <em>We build fuel scoops. Look out of the window. All of that is fuel, and nobody owns it.</em>"`,
       back: [`"Is it still on?" says Big Tess. "Did it fall off?" says Little Tess.`, `They're both hanging out of the window on a rope. "Come in!" says Big Tess. "We're only looking at something!"`],
       more: `"What else?" says Big Tess.`,
@@ -244,7 +248,7 @@
     },
 
     moll: {
-      n: 'Zhenya Moll', f: 'Zhenya', he: 'she', p: 'ringhold', shop: `Moll's winches`, look: 'f crop scar pale fair', what: 'builds winches, and ploughs for the front of a ship',
+      n: 'Zhenya Moll', f: 'Zhenya', he: 'she', p: 'ringhold', shop: `Moll's winches`, look: 'f crop scar pale fair', what: 'builds winches for wrecks, and ploughs that push rocks away',
       hi: `Before you can say anything, the woman behind the door has hooked a cable to your belt. "Zhenya Moll," she says. "Don't worry. It's only so that you don't float away." She presses a button, and you're pulled right across the room to her bench. <em>"That's one of my winches," she says. "Do you want one?"</em>`,
       back: [`You hold on to the door this time. It doesn't help. "Hello again," says Zhenya, when you get to the bench.`, `Zhenya is on the ceiling. "You're the wrong way up," she says. "Come in."`],
       make: {

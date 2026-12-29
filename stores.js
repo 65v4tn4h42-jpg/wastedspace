@@ -63,10 +63,10 @@
       const eat = !o.quiet && N.sells(id);
       if (eat) T.food.push(...N.foodOpts({ core: !!o.core, basic: !!o.core || !hasCore(id), x, back: again }));
       if (o.fuel) buy('ship', 'Fuel', `10 m³ · you have ${Math.round(S().fuel)} of ${TANK}`, o.fuel, 'fuel', () => a.fuel(10), 'The tanks are filled.', a.inv().full());
-      if (o.crate) buy('ship', 'Spare parts crate', `You have ${S().crates} · ${a.partsLeft()}`, o.crate, 'crate', () => { S().crates++; a.note('+1 crate', 'p'); a.markNew('SHIP'); }, 'You get one crate of mixed spares.', !a.partsFit(1));
-      if (o.svc !== false && eat) T.ship.push(...N.service(x, again));
-      if (o.fits) T.ship.push(...a.inv().fits(again), ...a.yard().fits(again), ...a.bays(again, 'yard')); else if (o.svc !== false && eat) T.ship.push(...a.bays(again, 'any'));
-      if (!o.core && a.shops && a.shops()) T.ship.push(...a.shops().rows(again)); // small fittings, and who builds bigger things (shops.js)
+      const Y = a.shops && a.shops(), yard = !o.core && Y && Y.yardAt(id); // with a Shipyard in town, parts, repairs and upgrades are sold there (shops-yard.js)
+      if (o.crate && !yard) buy('ship', 'Spare parts crate', `You have ${S().crates} · ${a.partsLeft()}`, o.crate, 'crate', () => { S().crates++; a.note('+1 crate', 'p'); a.markNew('SHIP'); }, 'You get one crate of mixed spares.', !a.partsFit(1));
+      if (o.svc !== false && eat && !yard) T.ship.push(...N.service(x, again));
+      if (o.fits && !yard) T.ship.push(...a.inv().fits(again, 1)); // scrap, and refills. Whatever is built into the ship is only sold in a Shipyard
       if (o.decoy) buy('under', 'Decoy beacon', 'Looks like a ship on radar, so you can get away', o.decoy, undefined, () => { S().gear.decoy++; a.note('+1 decoy', 'p'); }, 'You get a decoy beacon, wrapped in newspaper.', false, undefined, 'decoy');
       if (o.spoof) buy('under', 'Transponder spoofer', S().gear.spoof ? 'Already fitted' : 'Pass a patrol check as someone else', o.spoof, undefined, () => { S().gear.spoof = 1; a.note('Spoofer fitted', 'p'); }, 'They fit it round the back. Cash only.', !!S().gear.spoof, undefined, 'spoof');
       if (o.decoy || o.spoof || o.arms) T.under.push(...a.bays(again, 'under'));
@@ -86,7 +86,8 @@
       opts.push({ t: o.core ? 'Leave the Core store' : 'Leave the market', fn: a.leave });
       const line = f ? f.txt : d ? (d.ok ? `You haggled: 15% off food, fuel and parts until ${a.hh(d.t + HOURS)} on day ${a.day(d.t + HOURS)}.` : '') : '';
       const el = a.card({ close: true, opts, html: head(o.core ? 'Core store' : 'Market', o.name && !o.core ? o.name : '') +
-        (tabs.length > 1 ? `<div class="stabs" role="tablist">${tabs.map(k => `<button role="tab" data-tab="${k}" aria-selected="${k === on}">${TABS[k]}</button>`).join('')}</div>` : '') +
+        (tabs.length > 1 ? `<div class="stabs" role="tablist">${tabs.map(k => `<button role="tab" data-tab="${k}" aria-selected="${k === on}">${k === 'ship' && yard && T.ship.every(e => e.t === 'Fuel') ? 'Fuel' : TABS[k]}</button>`).join('')}</div>` : '') +
+        (on === 'ship' && !o.core && !yard && Y ? `<p class="sline">Ship parts and upgrades are sold in shipyards. ${Y.nearest()}</p>` : '') +
         (on === 'food' ? N.foodHead() : on === 'sell' ? `<p class="sline">Free in the hold: ${N.free()} of ${a.cap()}${held ? `<br>${held}` : ''}</p>` : on === 'goods' ? `${o.q ? `<p class="q">${o.q}</p>` : ''}<p class="sline">Free in the hold: ${N.free()}</p>` : on === 'beasts' ? `<p class="q">${a.herd().shelfQ(id)}</p><p class="sline">Free in the hold: ${N.free()}</p>` : '') + (line && on !== 'beasts' && on !== 'goods' && on !== 'sell' && on !== 'desk' && on !== 'under' ? `<p class="sline">${line}</p>` : '') });
       el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { last[key] = b.dataset.tab; again(); });
       return el;

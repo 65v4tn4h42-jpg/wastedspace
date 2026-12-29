@@ -7,7 +7,7 @@
     /* ============================================================ the Selvage */
     // The captain of the Fair Enough. He still lives in her
     sorley: {
-      n: 'Sorley Reeve', f: 'Sorley', he: 'he', p: 'g20p2t0', shop: 'The Fair Enough', look: 'm old long beard pale grey', what: 'builds family cabins, in the ship that he lives in', knows: 'hauler',
+      n: 'Sorley Reeve', f: 'Sorley', he: 'he', p: 'g20p2t0', shop: 'The Fair Enough', look: 'm old long beard pale grey', what: 'builds family cabins and warm floors', knows: 'hauler',
       hi: h => h.hull() === 'hauler' ? `There's a hauler at the end of the yard, with flowers growing out of her engines and a washing line across her nose. An old man is sitting on the ramp. He looks at your ship, and he stands up. <em>"I thought that I was seeing double," he says. "This is the Fair Enough. I'm Sorley Reeve. She hasn't flown since the night the lane closed, but I sweep her every day."</em>`
         : `There's an old hauler at the end of the yard, with flowers growing out of her engines and a washing line across her nose. An old man is sitting on the ramp. "This is the Fair Enough," he says. "I'm Sorley Reeve. She hasn't flown since the night the lane closed. <em>So I've built rooms in her. I build them for other people, too.</em>"`,
       back: [`"Come in, come in," says Sorley. You have to go round the washing.`, `Sorley is watering the engines. "The left one gets more sun," he says.`, `There are two small girls on the ramp, eating bread. "They live next door," says Sorley. "They come here when it's loud."`],
@@ -23,7 +23,7 @@
     },
 
     reed: {
-      n: 'Dunstan Reed', f: 'Dunstan', he: 'he', p: 'g22p0t0', shop: 'Reed, slow steel', look: 'm crop tache dark grey', what: 'makes ribs out of a steel that bends itself back',
+      n: 'Dunstan Reed', f: 'Dunstan', he: 'he', p: 'g22p0t0', shop: 'Reed, slow steel', look: 'm crop tache dark grey', what: 'builds steel ribs that bend back after a hit',
       hi: `"Bend it," says the man, and he gives you a steel bar. You bend it over your knee, and it surprises you both. "Good. Now come back tomorrow." You come back tomorrow, and it's straight. <em>"Slow steel," he says. "I'm Dunstan Reed. I could put ribs of it into your ship. If something hits her, she'll be right again by the morning."</em>`,
       back: [`"How's your knee?" says Dunstan. He asks everybody that.`, `There's a row of bent things on Dunstan's wall. Every one has a date on it. "That's how long they took," he says.`],
       make: { ribs: { q: `"I take her skin off," says Dunstan, "and I put forty ribs in, and I put her skin back on. She has to stay here for more than two weeks, and she'll look terrible until the last day. After that, small holes close by themselves. The steel's mine, but I need something to seal her with.`, ok: `Dunstan takes a big hammer and puts a dent in your ship, as deep as a soup plate. Everybody is quite upset about it. <em>In the morning it's gone, and Dunstan is sitting on your ramp with a cup of tea.</em>` } },
@@ -34,7 +34,7 @@
     },
 
     school: {
-      n: 'Class Four', f: 'Fern', he: 'they', p: 'g22p1t0', shop: 'The woodwork room', look: 'f young braid pale red', what: 'build tree houses', pays: 'not money', secret: 1, nofind: 1,
+      n: 'Class Four', f: 'Fern', he: 'they', p: 'g22p1t0', shop: 'The woodwork room', look: 'f young braid pale red', what: 'build tree houses and hen houses in their woodwork class', pays: 'not money', secret: 1, nofind: 1,
       hi: `"Are you here about a tree house?" says a girl with a saw. She's about eleven. "I'm Fern. That's Otto, and that's Little Sam, and he isn't allowed to touch the saw. We're Class Four. <em>We've built eleven tree houses. Only one of them fell down, and nobody was in it.</em>"`,
       back: [`"You came back," says Fern. She sounds as if she'd bet on it. Otto gives her something out of his pocket.`, `Little Sam is holding the saw. Everybody is standing very still. "Give it to Otto," says Fern.`, `They're all wearing paper hats. "It's Otto's birthday," says Fern. "He's ten now, so he's in charge of the glue."`],
       more: `"What else do you want?" says Fern. "We've got until supper."`, busy: `"It isn't ready!" shout all three of them. <em>There's a blanket over it, and it's a lot bigger than the drawing.</em>`, done: `It's ready. Please come and get it. Otto wants to say that he checked everything twice. Sam says hello. From Class Four`,
@@ -55,7 +55,7 @@
     },
 
     loom: {
-      n: 'Barnabas Loom', f: 'Barnabas', he: 'he', p: 'g24p2t0', shop: 'Loom', look: 'm hood long brown black', what: 'covers ships in a bark that nobody notices', own: ['dark'], pays: 'a true story', secret: 1,
+      n: 'Barnabas Loom', f: 'Barnabas', he: 'he', p: 'g24p2t0', shop: 'Loom', look: 'm hood long brown black', what: 'covers ships in a bark that hides them from the Core', own: ['dark'], pays: 'a true story', secret: 1,
       hi: `You can't find the shop. You walk past it three times, and then somebody takes hold of your sleeve and pulls you in. "Barnabas Loom," he says. "It's the bark. Your eyes slide off it, and so does radar. <em>I can put a coat of it on your ship. People will still see you. They just won't remember it.</em>"`,
       back: [`This time you only walk past it once. "You're getting better," says Barnabas.`, `"You were here yesterday," says Barnabas. You weren't. <em>"Then somebody was here who looked like you," he says. He'll have to count the spoons.</em>`],
       make: { felt: { free: 1, q: `"Ghost bark," says Barnabas. "It goes all over the outside. If you turn your ID off, the Core has nothing to look at. She has to stay here for nine days. I've got the bark, but I need something to stick it on with. And I don't take money. I'd only have to hide it.`, ok: `"There," says Barnabas. "What do you think?" You look for a while. <em>"She's behind you," he says.</em>` } },
@@ -70,20 +70,20 @@
     },
 
     pomeroy: {
-      n: 'Dizzy Pomeroy', f: 'Dizzy', he: 'she', p: 'g25p1t0', shop: 'Pomeroy\'s organs', look: 'f curly brim dark red', what: 'builds organs and small stages',
+      n: 'Dizzy Pomeroy', f: 'Dizzy', he: 'she', p: 'g25p1t0', shop: 'Pomeroy\'s organs', look: 'f curly brim dark red', what: 'builds small stages with an organ',
       hi: `"Everybody wins!" shouts the woman next to the big wheel. Then she sees that it's only you, and she lowers her voice. "Not really," she says. "I'm Dizzy Pomeroy. I build organs, and stages, and things that light up. <em>I've got a box organ that would go in your galley. The wheel decides what it costs. That's how we do it here.</em>"`,
       back: [`"Everybody wins!" shouts Dizzy. "Oh, it's you. Hello."`, `One of the organs is playing by itself. "It's sulking," says Dizzy. "Don't look at it."`],
       make: { music: { q: `"It folds out of the wall," says Dizzy. "There's a small stage, some lights, and an organ that knows eleven tunes. You'd be surprised who can sing. I need a bit of wood, and something bright for the lamps.`, ok: `The first tune is a waltz. Somebody taps their foot, and then somebody moves the table. <em>By midnight everybody has sung something, and some of them should do it again.</em>` } },
       deal(h, x, go) {
         const WHEEL = [[0, `It stops on a picture of a star. "Oh no," says Dizzy. Then she remembers to shout. "The star! It's FREE!" <em>Four hundred people cheer, and somebody kisses you.</em>`], [.5, `It stops on HALF. "Half!" shouts Dizzy. <em>The people behind you clap politely.</em>`], [.5, `It clicks past DOUBLE, very slowly, and it stops on HALF. <em>You notice that you've been holding your breath.</em>`], [1, `It stops on THE USUAL. "The usual!" shouts Dizzy. <em>Nobody cheers for that one.</em>`], [1, `It stops on THE USUAL, AND A GOLDFISH. <em>So you pay the usual price, and she gives you a goldfish in a bag.</em>`, 'fish'], [1.4, `It stops on A BIT MORE. "Somebody has to," says Dizzy. She does look sorry. <em>She gives you a toffee apple.</em>`]];
-        h.say(`There are six pictures on the wheel, and you can't quite see what they are. <em>"Spin it," says Dizzy, "or pay what it says on the card, like a bank."</em>`, [
+        h.say(`Dizzy has a big wheel with six pictures on it, and you can't quite see what they are. <em>"Spin it, and you pay whatever it says," says Dizzy. "Or pay the usual price, like a bank."</em>`, [
           { t: 'Spin it', sub: 'Anything from nothing at all to a bit more', re: { J: 1, S: -1 }, fn: () => { const w = h.pick(WHEEL); h.a.hours(1); h.md({ J: 2 }); if (w[2]) { h.all(2); h.a.travel('Won a goldfish at the Fair'); h.later(6, 'Your own log', `Somebody has given the goldfish a name, and nobody will admit it. It's called Admiral.`); } const c = Math.min(h.S.credits, Math.round(x.c * w[0] / 10) * 10); go({ c, say: w[1] }); } },
-          { t: 'Pay what it says on the card', icon: 'coin', cost: `${x.c} cr`, dis: h.S.credits < x.c, fn: () => go() }, { t: 'Back', fn: x.no }]);
+          { t: 'Pay the usual price', icon: 'coin', cost: `${x.c} cr`, dis: h.S.credits < x.c, fn: () => go() }, { t: 'Back', fn: x.no }]);
       },
     },
 
     circle: {
-      n: 'The Tuesday circle', f: 'Mrs. Bowen', he: 'they', p: 'g26p1t0', shop: 'The Tuesday circle', look: 'f old bun glasses pale grey', what: 'knit quilts for ships',
+      n: 'The Tuesday circle', f: 'Mrs. Bowen', he: 'they', p: 'g26p1t0', shop: 'The Tuesday circle', look: 'f old bun glasses pale grey', what: 'sew quilts and curtains for cabins',
       hi: `Six old women are sitting round a stove, and they're all knitting, and none of them is looking at what she's doing. They're all looking at you. "Sit down, dear, you're letting the cold in," says the one nearest to the door. "We're the Tuesday circle. I'm Mrs. Bowen. <em>It isn't always Tuesday. We make quilts for people who sleep a long way from home.</em>"`,
       back: [`"You've lost weight," says Mrs. Bowen. All six of them look. All six of them agree.`, `There are only five of them today. "Olwen's got a cold," says Mrs. Bowen. "We've sent her a blanket." They've sent her nine.`, `"Is anybody married yet?" says Mrs. Bowen. It's the first thing they ask you every time.`],
       make: { quilts: { q: `"A thick curtain for every bed," says Mrs. Bowen, "and a quilt with a pattern of its own. Then everybody's got a room, nearly. Nobody can be angry under a good quilt. We've tried. We'd need plenty of wool, or something else that's soft.`, ok: (h, w) => w.warm ? `They're grey, all of them, and very thick, and very warm. <em>"You said just warm," says Mrs. Bowen.</em>` : `${[h.on('S') && 'Sol\'s has stars on it, and one of them is missing', h.on('I') && 'Ines\'s has the small blue flowers that grow on Aurel', h.on('J') && 'Jory\'s has a dog on it, and nobody told them about the dog', h.on('T') && 'Tobiah\'s has wheels, and they really fit into each other'].filter(Boolean).map(s => s + '.').join(' ')} <em>Yours has a road on it, and it goes all the way round and comes back.</em>` } },
@@ -98,7 +98,7 @@
 
     /* ============================================================ the Windfall Sector */
     flynn: {
-      n: 'Zadie Flynn', f: 'Zadie', he: 'she', p: 'g32p1t0', shop: 'Flynn, race mechanic', look: 'f crop goggles dark black', what: 'makes ships faster', own: ['slick'], x: 1.1, knows: ['quicksilver', 'piper'],
+      n: 'Zadie Flynn', f: 'Zadie', he: 'she', p: 'g32p1t0', shop: 'Flynn, race mechanic', look: 'f crop goggles dark black', what: 'makes ships faster, with racing nozzles and a slick coat', own: ['slick'], x: 1.1, knows: ['quicksilver', 'piper'],
       hi: `There's an engine in pieces all over the floor, and by the time you've said hello, it's back in one piece. "Nine minutes," says the woman with the stopwatch. "Not good. I'm Zadie Flynn. I build for the Cup. <em>I can make your ship faster. I can't make your pilot faster, but nobody ever asks me about that.</em>"`,
       back: [`"You're early," says Zadie, and she writes down the time.`, `Zadie is asleep under a ship, with the stopwatch in her hand. It's still running. "What?" she says. "Two hours and four minutes. What do you want?"`],
       make: {
@@ -114,7 +114,7 @@
     },
 
     nico: {
-      n: 'Nico Teague', f: 'Nico', he: 'he', p: 'g32p2t0', shop: 'Teague\'s sail shed', look: 'm young curly tan black', what: 'makes sun sails, and has never seen one open', own: ['sail'],
+      n: 'Nico Teague', f: 'Nico', he: 'he', p: 'g32p2t0', shop: 'Teague\'s sail shed', look: 'm young curly tan black', what: 'makes sails that catch sunlight and save fuel', own: ['sail'],
       hi: `"Mum's out on the water," says a boy with a needle as long as his arm. He's about seventeen. "I'm Nico Teague. I do the sails. <em>I've made two hundred and six of them, and they all go up there, and I've never seen one open.</em>"`,
       back: [h => h.did('up') ? `"It was orange," says Nico, before he says hello. "I keep telling people. They don't believe me."` : `Nico is lying on his back in the yard with a telescope. "I think that's one of mine," he says.`, `"Two hundred and nine," says Nico. He's got a plaster on every finger.`],
       make: { sail: { q: `"It's made of sail weed," says Nico. "It's lighter than your shirt, and it's as big as a street. You burn a bit less with it. And if your engine stops, you put it up, and the sun takes you home. I only need some rope.`, ok: h => h.did('up') ? `It opens the way that he said it would. This time he isn't there to see it, so you take a picture for him. <em>It's mostly orange.</em>` : `It opens the way that he said it would. <em>You all go to the window, and nobody says anything for a while. Somebody should tell him about it.</em>` } },
@@ -128,7 +128,7 @@
     },
 
     birdwell: {
-      n: 'Fenella Birdwell', f: 'Fenella', he: 'she', p: 'g31p1t0', shop: 'Birdwell, stage carpenter', look: 'f long scarf pale fair', what: 'builds passenger cabins, and rooms that look like other rooms', knows: 'josephine',
+      n: 'Fenella Birdwell', f: 'Fenella', he: 'she', p: 'g31p1t0', shop: 'Birdwell, stage carpenter', look: 'f long scarf pale fair', what: 'builds cabins for paying passengers', knows: 'josephine',
       hi: `You walk into a library and take a book off the shelf, and you can't, because it's painted on. So is the shelf. "Thank you!" says somebody behind it, and a woman comes out through the fireplace. "Fenella Birdwell. I'm the carpenter. <em>I build cabins for ships, too. They have to be real, unfortunately. People lean on things.</em>"`,
       back: [`Today it's a street in the rain. "Mind the puddle," says Fenella. The puddle's real.`, `"Which door?" shouts Fenella. There are six of them. You open four before you find her.`],
       make: {
@@ -141,7 +141,7 @@
     },
 
     garside: {
-      n: 'Flo Garside', f: 'Flo', he: 'she', p: 'g31p2t1', shop: 'The union workshop', look: 'f brim scarf tan brown', what: 'builds with window stone, and lets you say what it costs', own: ['clear'],
+      n: 'Flo Garside', f: 'Flo', he: 'she', p: 'g31p2t1', shop: 'The union workshop', look: 'f brim scarf tan brown', what: 'builds glass domes and windows, and lets you name the price', own: ['clear'],
       hi: `"What does it cost?" you ask. "What's it worth to you?" says the woman with the trowel. "I'm Flo Garside. This is the union's workshop. Up in the Heights they tell us what our stone costs, so down here the customer decides. <em>Nobody has paid us too little yet. They look at us, and then they can't.</em>"`,
       back: [`"Did the last one work?" says Flo. She really wants to know.`, `There's a shift change. Two hundred people walk past, and you have to say good evening to all of them.`],
       make: {
@@ -155,7 +155,7 @@
     },
 
     vandermeer: {
-      n: 'Baz Vandermeer', f: 'Baz', he: 'he', p: 'g35p2t0', shop: 'Vandermeer, lead', look: 'm brim tache pale fair', what: 'puts lead keels into ships', own: ['frame'],
+      n: 'Baz Vandermeer', f: 'Baz', he: 'he', p: 'g35p2t0', shop: 'Vandermeer, lead', look: 'm brim tache pale fair', what: 'builds lead keels that stop a ship from rolling', own: ['frame'],
       hi: `"Heads or tails?" says a man in a green hat, and he throws a coin. It's tails. "Again?" It's tails. It's always tails. "It's side lead," he says. "It always knows which way is down. Baz Vandermeer. My sister runs the wheel. <em>I put a long bar of this stuff under a ship's floor, and after that she never rolls again.</em>"`,
       back: [`"Heads or tails?" says Baz. You say tails. He puts the coin away. "You're no fun," he says.`, `Baz is standing on one leg, on a barrel, with a book on his head. "Lead in the shoes," he says.`],
       make: { keel: { q: `"She'll weigh a bit more," says Baz, "but nothing slides about any more. The cups stay on the table, the cargo stays in the straps, and nobody gets sick. She'd have to stay here for six days, because I have to take the whole floor up.`, ok: `Baz puts a glass of water on the galley table, full to the top, and he tells your pilot to fly like an idiot. <em>When you land again, he drinks it.</em>` } },
@@ -166,7 +166,7 @@
     },
 
     oldroyd: {
-      n: 'Casimir Oldroyd', f: 'Casimir', he: 'he', p: 'g33p2t0', shop: 'Oldroyd, portraits', look: 'm long beard scarf pale brown', what: 'paints ships so that they look like other ships', secret: 1, knows: 'magpie',
+      n: 'Casimir Oldroyd', f: 'Casimir', he: 'he', p: 'g33p2t0', shop: 'Oldroyd, portraits', look: 'm long beard scarf pale brown', what: 'paints ships so that they look like another ship', secret: 1, knows: 'magpie',
       hi: `There's a cow in the yard. You walk round it, and from the other side it's a wheelbarrow. "It's all in the paint," says a man with a very long brush. "Casimir Oldroyd. Portraits. <em>I'll paint your ship, and it'll be a very good picture of somebody else's.</em>"`,
       back: [`"I nearly didn't recognize you," says Casimir. "That's a joke. I always recognize people. It's the ears."`, `Casimir is painting a door on a wall. "It's for my landlord," he says.`],
       make: { mock: { q: `"It takes five days," says Casimir, "and she has to stand still for it. When I've finished, a Core captain can look straight at her with your picture in his hand, and he'll fly on. Seven out of ten of them will. The other three have been to art school.`, ok: (h, w) => ({ hospital: `She's white, with a big red cross on each side, and there's a tired nurse painted in one of the windows. <em>${h.on('I') ? 'Ines says' : 'Everybody agrees'} that if somebody asks for help now, you have to stop.</em>`, cheese: `There's a cheese on each side of her, as tall as a house. It's got holes in it, and there's a mouse in one of the holes. <em>You can almost smell it. Nobody has ever arrested a cheese boat.</em>`, core: `She's grey, with a number and an eagle on her, and she looks as if she's about to ask for your papers. <em>People on the landing pad stand up straight when they see you, and then they see who gets out.</em>` })[w.like] || `Your own ship is gone, and there's another one in her place. <em>It takes you a moment to find the door.</em>` } },
@@ -177,7 +177,7 @@
 
     /* ============================================================ the Core Sector */
     duffield: {
-      n: 'Birger Duffield', f: 'Birger', he: 'he', p: 'g44p1t0', shop: 'The lounge on hill nine', look: 'm beard cap pale grey', what: 'saved the inside of a passenger liner', x: .85,
+      n: 'Birger Duffield', f: 'Birger', he: 'he', p: 'g44p1t0', shop: 'The lounge on hill nine', look: 'm beard cap pale grey', what: 'builds lounges out of an old passenger liner', x: .85,
       hi: `You come round a hill of chairs, and there's a room with no house round it. It's got velvet seats, brass lamps and a carpet. A man is sitting in it, reading yesterday's newspaper. "Birger Duffield," he says. "This was the first class lounge of the Duchess of Proxima. They scrapped her on a Tuesday. <em>I couldn't let them burn it. There's enough left over for one more ship.</em>"`,
       back: [`"Sit down," says Birger. "Not that one. That one's for looking at."`, `It's raining, and Birger is holding an umbrella over a lamp.`, `"Queenie wants to put a boiler here," says Birger. He looks at the carpet. "I've told her that the Duchess was here first."`],
       make: { lounge: { q: `"Eight seats, four lamps, and the good half of the carpet," says Birger. "I need something soft to mend the seats with, and some tools. People sit up straighter in it. They're nicer to each other. I don't know why, but I've watched them do it.`, ok: `You all spend the evening in it, with the lamps on. Somebody finds glasses, and none of them match. <em>Birger stands in the door for a while. "She'd have liked it here," he says. He means the ship.</em>` } },
@@ -185,7 +185,7 @@
     },
 
     abbey: {
-      n: 'Desmond Abbey', f: 'Desmond', he: 'he', p: 'g41p0t0', shop: 'Number 3,112', look: 'm glasses cap tan brown', what: 'makes things that fold, and can\'t leave his place in line', own: ['wood'],
+      n: 'Desmond Abbey', f: 'Desmond', he: 'he', p: 'g41p0t0', shop: 'Number 3,112', look: 'm glasses cap tan brown', what: 'builds small workshops that fold into a corner of the hold', own: ['wood'],
       hi: `"I can talk, but I can't move," says a man in the line. "I'm number 3,112. I've been here for nine years, so I've learned to make things that fold. This is a desk. This is a bed. This is a kitchen." Every one of them is about as big as a book. <em>"Desmond Abbey. I could fold you a whole workshop. But somebody would have to keep my place."</em>`,
       back: [`"I've moved up two," says Desmond. "Since last year." He's very pleased.`, `Desmond is cooking on something that was a hat a minute ago. "Do you want an egg?" he says.`, `"Is it raining at the back?" says Desmond. It is. "I remember the back," he says.`],
       make: { bench: { q: `"A bench, a vice, and a wall of tools," says Desmond. "When you shut it, it's as thick as a door. When it's open, you can build nearly anything in it, and you'll always have the right spanner, so your ship gets a bit better every day. I'd need the machine tools for it.`, ok: h => `Desmond opens it, and it goes on opening for quite a long time. ${h.on('T') ? 'Tobiah doesn\'t say anything. He puts his hand on the vice, and he leaves it there. <em>He doesn\'t come to supper.</em>' : '<em>There\'s a hook for everything, and everything is on its hook.</em>'}` } },

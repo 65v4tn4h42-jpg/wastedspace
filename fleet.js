@@ -268,15 +268,17 @@ window.RimFleet = a => {
 
   /* ------------------------------------------------------------------ the shipyard */
   const here = () => S().phase === 'planet' && YARDS[S().place] ? S().place : '', berthed = p => kept().filter(k => own()[k].at === p);
-  function yardCard() {
-    const p = here(); if (!p) return; const y = YARDS[p], k = y.sells && !has(y.sells) ? y.sells : '', mine = berthed(p), back = yardCard, f = st(), new1 = !(f.met || {})[p]; (f.met = f.met || {})[p] = 1; if (k) (f.seen[k] = f.seen[k] || {}).at = 1;
-    const h = head(p, { q: new1 ? y.hi : k ? `"She's still here," says ${y.n}. "Do you want another look?"` : `"What can we do for you?" says ${y.n}.` });
-    a.card({ ...h, close: true, opts: [
+  // These are the "Ships" in a Shipyard (shops-yard.js). Some yards have a ship of their own to sell, and all of them can order a big transporter
+  const forSale = p => YARDS[p] && YARDS[p].sells && !has(YARDS[p].sells) ? YARDS[p].sells : '';
+  const says = p => { const k = forSale(p), f = st(); if (YARDS[p]) (f.met = f.met || {})[p] = 1; if (k) (f.seen[k] = f.seen[k] || {}).at = 1; return k ? YARDS[p].hi : ''; }; // what the seller tells about her
+  const yardCard = () => a.shops && a.shops() && a.shops().yard('ships');
+  function rows(back) {
+    const p = S().phase === 'planet' ? S().place : ''; if (!p) return []; const k = forSale(p);
+    return [
       ...(k ? [{ t: SHIPS[k].n, sub: `${SHIPS[k].kind} · ${M3(sizeOf(k))} m³ · ${SHIPS[k].good[0].toLowerCase()}`, icon: 'ship2', cost: `${price(k)} cr`, dis: false, fn: () => sale(k, back) }] : []),
-      ...mine.map(x => ({ t: cap(SHIPS[x].the), sub: own()[x].work ? `Working with ${CAPTS[own()[x].work.c].n}` : 'Yours. Waiting here', icon: 'ship2', fn: () => berth(x, back) })),
+      ...berthed(p).map(x => ({ t: cap(SHIPS[x].the), sub: own()[x].work ? `Working with ${CAPTS[own()[x].work.c].n}` : 'Yours. Waiting here', icon: 'ship2', fn: () => berth(x, back) })),
       ...(window.RimHauls ? RimHauls.rows(p, back) : []), // the big transporters, see haul.js
-      { t: 'Bulk freight', sub: CAP >= BIG ? 'For big ships' : `Only for ships that hold ${M3(BIG)} m³ or more`, icon: 'crate', dis: CAP < BIG, fn: () => bulk(back) },
-      ...(a.shops && a.shops() ? a.shops().rows(back) : []), { t: 'Leave', fn: a.hub }] });
+      { t: 'Bulk freight', sub: CAP >= BIG ? 'For big ships' : `Only for ships that hold ${M3(BIG)} m³ or more`, icon: 'crate', dis: CAP < BIG, fn: () => bulk(back) }];
   }
   function berth(k, back) {
     const o = own()[k], w = o.work, no = w ? '' : stay(k), v = worth(k), s = SHIPS[k];
@@ -293,9 +295,9 @@ window.RimFleet = a => {
     if (SHIPS[k]) { const p = sellerOf(k), o = own()[k], s = SHIPS[k];
       return a.sec(s.n) + `${photo(k)}<p>${s.does}</p>${marks(k)}${facts(k)}` + (k === me() ? '<p class="mute">You\'re flying her now.</p>' : o ? a.row(o.work ? 'Working with' : 'Waiting at', o.work ? CAPTS[o.work.c].n : whereIs(o.at)) + (o.work ? a.row('Work', ROUTES[o.work.r].n) + a.row('Earned', `${cr(o.work.sum || 0)} cr`) + a.row('Home yard', whereIs(o.at)) : '') : p ? a.row('Price', `${cr(price(k))} cr`) + a.row('At', whereIs(p)) : '<p class="mute">Sold.</p>') + `<p>${a.A('see:fl:' + k, 'See her in 3D ▸')}</p><p>${a.A('fleet:', 'All ships ▸')}</p>`; }
     const l = Object.keys(SHIPS).filter(x => !has(x) && sellerOf(x)), K = kept();
-    return a.sec('Our ship') + row(me(), `${SHIPS[me()].kind} · ${M3(CAP)} m³ · ${MYSHIP.bunks} bunks`) + `<p>${a.A('fitted:', 'What we\'ve built into her, and who builds more ▸')}</p>` + (K.length ? a.sec('Other ships we own') + K.map(x => row(x, own()[x].work ? `${ROUTES[own()[x].work.r].n}, with ${CAPTS[own()[x].work.c].n}` : whereIs(own()[x].at), own()[x].work ? `${cr(own()[x].work.sum || 0)} cr` : '')).join('') : '') +
+    return a.sec('Our ship') + row(me(), `${SHIPS[me()].kind} · ${M3(CAP)} m³ · ${MYSHIP.bunks} bunks`) + `<p>${a.A('fitted:', 'What we\'ve built into her, and where the shipyards are ▸')}</p>` + (K.length ? a.sec('Other ships we own') + K.map(x => row(x, own()[x].work ? `${ROUTES[own()[x].work.r].n}, with ${CAPTS[own()[x].work.c].n}` : whereIs(own()[x].at), own()[x].work ? `${cr(own()[x].work.sum || 0)} cr` : '')).join('') : '') +
       (waiting() ? `<p>${a.A('fl_call:', `${CAPTS[own()[waiting().k].work.c].n} is waiting for an answer ▸`)}</p>` : '') +
-      (window.RimHauls ? RimHauls.html() : '') + a.sec('Ships for sale') + l.map(x => row(x, `${SHIPS[x].kind} · ${M3(sizeOf(x))} m³<br>${whereIs(sellerOf(x))}`, `${cr(price(x))} cr`)).join('') + '<p class="mute">Go to the shipyard in that town to look round one. You can trade in your ship, or keep it and let it earn money.</p>';
+      (window.RimHauls ? RimHauls.html() : '') + a.sec('Ships for sale') + l.map(x => row(x, `${SHIPS[x].kind} · ${M3(sizeOf(x))} m³<br>${whereIs(sellerOf(x))}`, `${cr(price(x))} cr`)).join('') + '<p class="mute">Go to the Shipyard in that town to look round one. You can trade in your ship, or keep it and let it earn money.</p>';
   }
   function click(type) { if (type === 'fl_call') { const e = waiting(); if (!e) return; if (S().dark) return a.alert('The ID is off, so nobody can hear us', 3000); event(e); } }
   function see(k) { a.card({ close: true, ship: { gads: ['fl_look', ...RimShip.rooms(k).filter((r, i, l) => r !== 'fl_cabins' || !l.includes('fl_ring')), ...(a.shops && a.shops() ? a.shops().gads(k) : [])], hull: k, say: SHIPS[k].kind }, html: `<h3 class="shop">${SHIPS[k].n}</h3><p class="q">${SHIPS[k].does}</p>`, opts: [] }); }
@@ -305,6 +307,6 @@ window.RimFleet = a => {
     if (!MYSHIP.fares || S().dark) return; const n = Math.max(0, MYSHIP.bunks - a.needs().residents().length); if (!n) return; const c = Math.round(n * (jump ? 110 : 35) * (1 + (MYSHIP.adds ? MYSHIP.adds.fare : 0))); S().credits += c; a.travel(`${n} passenger${n > 1 ? 's' : ''} got off, and paid ${cr(c)} cr in fares`); }
   function daily() { const s = S(), d = Math.floor(s.t / D), f = st(); tick(); if (f.day === undefined || f.day > d) f.day = d; const k = Math.min(5, d - f.day); if (k < 1) return; f.day = d; if (MYSHIP.comfort) for (const i of ['S', 'I', 'J', 'T']) if (s.crew[i] && !s.crew[i].gone && s.crew[i].c < 80) s.crew[i].c = Math.max(5, Math.min(80, s.crew[i].c + k * MYSHIP.comfort)); }
   const brief = () => { const k = me(), l = kept(); return k === 'hauler' && !l.length ? '' : `The captain ${k === 'hauler' ? 'flies an old hauler' : `now flies ${SHIPS[k].the}, a ${SHIPS[k].kind.toLowerCase()}`}${l.length ? ` and also owns ${l.map(x => SHIPS[x].the).join(' and ')}` : ''}.`; };
-  return { where: k => own()[k].work ? `${cap(low(ROUTES[own()[k].work.r].n))}, with ${CAPTS[own()[k].work.c].n}` : whereIs(own()[k].at), SHIPS, YARDS, CAPTS, ROUTES, EVS, st, me, own, kept, worth, price, stay, swap, sale, tour, buy, yardCard, berth, bulk, bulkList, event, moment, waiting, detail, click, see, arrived, daily, tick, brief, pic, pay,
+  return { where: k => own()[k].work ? `${cap(low(ROUTES[own()[k].work.r].n))}, with ${CAPTS[own()[k].work.c].n}` : whereIs(own()[k].at), SHIPS, YARDS, CAPTS, ROUTES, EVS, st, me, own, kept, worth, price, stay, swap, sale, tour, buy, yardCard, rows, says, berth, bulk, bulkList, event, moment, waiting, detail, click, see, arrived, daily, tick, brief, pic, pay,
     news: () => !!here() && !!YARDS[here()].sells && !has(YARDS[here()].sells) && !((S().fleet || {}).met || {})[here()], keep: () => MYSHIP.keep, count: () => 1 + kept().length, earning: () => atWork().length };
 };

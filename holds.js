@@ -19,7 +19,7 @@ const HOLD_LIST = [
 const KIT = { crate: .1, scrap: .05, relay: .05, timer: .02, chip: .01, glass: .03, tank: .1, pump: .05, plate: .1, battery: .05, decoy: .1, star: .2 }, PARTS_CAP = 1.2;
 const HOLDS_KIT = s => { const g = s.gear || {}, c = s.inv && s.inv.scrap || {}; let t = (s.crates || 0) * KIT.crate + (g.decoy || 0) * KIT.decoy + (g.star || 0) * KIT.star; for (const p in c) t += Math.max(0, c[p] || 0) * (KIT[p] || KIT.scrap); return Math.round(t * 1000) / 1000; };
 // Work that makes one of the six holds bigger, for good. add: units of 10 m³. cr: price. h: hours it takes. self: how many of our own spares Tobiah
-// needs to build it himself. any: every shop with a mechanic does it, the rest need a yard. black: only sold under the counter. after: needs that one first.
+// needs to build it himself. any: a small job (nothing asks for that now, because all of it is done in a Shipyard, see shops-yard.js). black: only sold under the counter. after: needs that one first.
 const HOLD_WORK = {
   racks:  { to: 'side', add: .8, cr: 350, h: 8, self: 2, any: 1, n: 'Overhead racks', d: 'Steel racks above the side lockers, all along the gangway.', ok: 'You have to duck a little on the way to the bridge now. Jory hits his head twice on the first day.' },
   chill:  { to: 'cold', add: .6, cr: 450, h: 10, self: 2, any: 1, n: 'Bigger cold store', d: 'They take out a wall and a cupboard, and put in a second cooler.', ok: 'It hums a bit louder than the old one. There\'s room to walk in and close the door.' },
@@ -138,6 +138,7 @@ window.RimHolds = api => {
     const l = sold(where); if (!l.length) return [];
     return [{ t: where === 'under' ? 'Bigger hiding places' : 'Bigger cargo holds', sub: where === 'under' ? 'Inspectors won\'t know about it' : `Now ${m3(CAP)} · ${l.map(k => low(W[k].n)).slice(0, 2).join(', ')}${l.length > 2 ? ' and more' : ''}`, icon: 'crate', fn: () => shop(back, where) }];
   }
+  const rows = (back, where) => sold(where).map(k => ({ t: W[k].n, sub: `<b class="mk up">+${m3(W[k].add)}</b> in the ${low(H[W[k].to].n)}`, icon: 'crate', cost: `${W[k].cr} cr <small>${span(W[k].h)}</small>`, fn: () => item(k, back) })); // for a Shipyard (shops-yard.js)
   function shop(back, where) {
     const l = sold(where); if (!l.length) return back();
     api.card({ close: true, html: `<h3 class="shop">${where === 'under' ? 'Hiding places' : 'Cargo holds'}<small>${m3(CAP)} in all</small></h3>`, opts: [...l.map(k => ({ t: `${W[k].n}, +${m3(W[k].add)}`, sub: `${size(k)} · ${span(W[k].h)}`, icon: 'crate', cost: `${W[k].cr} cr`, fn: () => item(k, () => shop(back, where)) })), { t: 'Back', fn: back }] });
@@ -156,7 +157,7 @@ window.RimHolds = api => {
   // The lines on the left screen: what can still be done to one hold, or to all of them, and where.
   function plans(id) {
     const l = KEYS.filter(k => !built(k) && (!id || W[k].to === id)); if (!l.length) return '';
-    return api.sec(id ? 'Make it bigger' : 'Make the holds bigger') + l.map(k => { const w = W[k], x = why(k); return `<p>${w.n}, +${m3(w.add)} <b class="upc">${w.cr} cr</b><br><span class="mute">${id ? '' : H[w.to].n + '. '}${w.after && !built(w.after) ? `Needs ${low(W[w.after].n)} first. ` : ''}${w.black ? 'Sold under the counter.' : w.any ? 'Most markets and every yard.' : 'At a yard.'}</span>${w.self && open(k) ? `<br>${x ? `<span class="mute">Tobiah can build it from ${w.self} spares. ${x}.</span>` : api.A('build:' + k, `Tobiah builds it from ${w.self} spares ▸`)}` : ''}</p>`; }).join('');
+    return api.sec(id ? 'Make it bigger' : 'Make the holds bigger') + l.map(k => { const w = W[k], x = why(k); return `<p>${w.n}, +${m3(w.add)} <b class="upc">${w.cr} cr</b><br><span class="mute">${id ? '' : H[w.to].n + '. '}${w.after && !built(w.after) ? `Needs ${low(W[w.after].n)} first. ` : ''}${w.black ? 'Sold under the counter.' : 'At a shipyard.'}</span>${w.self && open(k) ? `<br>${x ? `<span class="mute">Tobiah can build it from ${w.self} spares. ${x}.</span>` : api.A('build:' + k, `Tobiah builds it from ${w.self} spares ▸`)}` : ''}</p>`; }).join('');
   }
-  return { kit, over, kitFits, kitLine, WORK: W, built, fits, item, build, plans, LIST: HOLD_LIST, H, lots, sync, view, peek, where, move, room, restow, hot, risk, search, inside, used, free };
+  return { kit, over, kitFits, kitLine, WORK: W, built, fits, rows, item, build, plans, LIST: HOLD_LIST, H, lots, sync, view, peek, where, move, room, restow, hot, risk, search, inside, used, free };
 };
