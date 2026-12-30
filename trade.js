@@ -161,7 +161,7 @@
     }
     // the last row of a market: what people here are saying
     function ask(back) {
-      const id = S().place, s = st(), was = s.asked[id]; return { t: 'Ask around', sub: was && S().t - was < D ? 'You asked today' : 'What people here have heard about prices', icon: 'talk', dis: !!was && S().t - was < D, fn: () => {
+      const id = S().place, s = st(), was = s.asked[id]; return { t: 'Ask around', sub: was && S().t - was < D ? 'You asked today' : 'What people here have heard about prices', icon: 'talk', kind: 'talk', dis: !!was && S().t - was < D, fn: () => {
         s.asked[id] = S().t; a.hours(1); const w = a.worldOf(id), d = e => a.away(e.w), l = coming().filter(e => !s.heard[e.n]).sort((x, y) => d(x) - d(y) || x.start - y.start), e = l[0], old = now().filter(e => knowsOf(e.w) && force(e) > .3 && e.end - S().t > (d(e) + 1) * D).sort((x, y) => d(x) - d(y))[G.hash(id + a.day(S().t)) % 2];
         const gp = gapNear(id).sort((x, y) => d(x) - d(y))[0]; if (gp && !(e && d(e) <= 6 && G.hash(id + a.day(S().t)) % 3 === 0)) { learn(gp); a.travel(`Heard: ${gapTxt(gp)}`); return a.outcome({ txt: `"Don't tell everybody," says the stallholder, "but ${gp.why}. <em>${gapTxt(gp)}.</em>"`, then: back }); }
         if (e && d(e) <= 6) { hear(e); a.travel(`Heard: ${soon(e)} (${name(e.w)})`); return a.outcome({ txt: `"It isn't on the news yet," says a woman at the next stall, "but ${early(e)}. <em>${soon(e)}.</em>"`, then: back }); }

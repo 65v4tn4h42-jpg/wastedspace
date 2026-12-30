@@ -25,3 +25,31 @@ body:not(.pk) .mkr .mkb em{display:flex;flex-direction:row-reverse;align-items:b
 .kfr{display:flex;gap:12px;align-items:flex-start;padding:8px 10px;border-radius:8px;min-width:0}.kfr.on{background:rgba(255,207,122,.12)}
 .kfr .gki,.kfr .gki svg{width:30px;height:30px;flex:none}.kfr>div{display:grid;gap:2px;min-width:0;font-size:19px;line-height:1.3}.kfr b{color:#ffe6b8}.kfr small{font-size:17px;color:rgba(255,236,205,.72)}
 .pk .kf{grid-template-columns:1fr}
+
+/* What a button does, by color and sign (kindOf in game.js). Gold: costs money. Green: brings money. Blue: takes somebody on. Light blue: work on the ship. Dashed: something is missing. Quiet: only talk. Red: ends something.
+   Yellow-green, with the contraband sign, is only for illicit goods, everywhere in the game. */
+:root{--hot:205,242,58}
+.hoti{color:rgb(var(--hot))}.hotw{color:rgb(var(--hot))}
+.card:not(.holo) .opt.opt[class*=k-]{--k:255,207,122;border-left-color:rgb(var(--k))!important}
+.card:not(.holo) .opt.k-buy{--k:255,207,122}.card:not(.holo) .opt.k-sell.k-sell{--k:142,245,154}.card:not(.holo) .opt.k-hire.k-hire{--k:120,184,255}.card:not(.holo) .opt.k-build.k-build{--k:127,230,240}.card:not(.holo) .opt.k-lack.k-lack{--k:255,176,120}.card:not(.holo) .opt.k-talk.k-talk{--k:243,227,200}.card:not(.holo) .opt.k-end.k-end{--k:255,138,106}.card:not(.holo) .opt.k-work.k-work{--k:142,245,154}.card:not(.holo) .opt.k-idle.k-idle{--k:243,227,200}
+.card:not(.holo) .opt:is(.k-sell,.k-hire,.k-build,.k-end,.k-work){background:linear-gradient(90deg,rgba(var(--k),.1),rgba(var(--k),.025) 60%)!important}
+.card:not(.holo) .opt[class*=k-]:not([disabled]):hover{background:rgba(var(--k),.15)!important;border-color:rgb(var(--k))!important}
+.card:not(.holo) .opt:is(.k-buy,.k-sell,.k-hire,.k-build,.k-lack) .cost{flex:none;box-sizing:border-box;padding:6px 9px;border-radius:5px;text-align:center;line-height:1.2;color:rgb(var(--k));background:rgba(var(--k),.12);border:1px solid rgba(var(--k),.5)}
+.card:not(.holo) .opt.k-lack .cost{border-style:dashed;background:none;opacity:.85}
+.card:not(.holo) .opt .cost .mk.up{color:inherit;font-weight:inherit}.card:not(.holo) .opt[class*=k-] .cost small{display:block;font-size:.78em;opacity:.8;color:#fff3dc}
+.ksg{width:1.05em;height:1.05em;margin-right:7px;vertical-align:-.14em;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.pk .opt .ksg{display:none}.pk .opt.k-hire .ksg,.pk .opt.k-lack .ksg{display:inline}
+.card:not(.holo) .opt[data-poor] .cost{color:#ff9f86;border-color:rgba(255,138,106,.5);background:none}
+.card:not(.holo) .opt[class*=k-][disabled]{opacity:.55}
+.card:not(.holo) .opt.k-talk{background:none!important;border-style:dashed!important;border-left-style:solid!important}
+.card:not(.holo) .opt.k-end .lb{color:#ffb39c}
+/* illicit goods */
+.card:not(.holo) .opt.k-hot.k-hot{--k:var(--hot);border-color:rgba(var(--hot),.4)!important;border-left-color:rgb(var(--hot))!important;background:repeating-linear-gradient(115deg,rgba(var(--hot),.05) 0 10px,transparent 10px 20px),linear-gradient(90deg,rgba(var(--hot),.12),rgba(var(--hot),.03) 70%)!important}
+.opt .lb>.hoti,.mkt1 .hoti{width:20px;height:20px;margin-right:8px;vertical-align:-3px}.mkt1.k-hot,.mkt1.k-hot small,.opt.k-hot .lb{color:rgb(var(--hot))!important}.opt.k-hot .lb small{color:rgba(240,240,205,.72)!important}.optw:has(.k-hot)>.volc{border-color:rgba(var(--hot),.35)}
+.card .stabs button.k-hot,.card .stabs button.k-hot[aria-selected=true]{color:rgb(var(--hot))}.card .stabs button.k-hot:not([aria-selected=true]){opacity:.8}.card .stabs button.k-hot[aria-selected=true]{border-bottom-color:rgb(var(--hot))}
+/* the signs on the tabs, and headings between rows */
+.tsg{flex:none;width:1.02em;height:1.02em;margin-right:.42em;vertical-align:-.15em;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.roomy .stabs button{padding-left:13px;padding-right:13px}
+.roomy .stabs:has(button:nth-child(9)) button{padding-left:8px;padding-right:8px;font-size:19px}
+.card:not(.holo) .opt.k-hire.k-hire[disabled]{opacity:.7}.card:not(.holo) .opt.k-hire[disabled] .cost{background:none;border-style:dashed}
+.ohd{display:flex;gap:16px;align-items:baseline;margin:14px 0 4px;font-weight:400;font-size:17px;color:#ffe6b8}.ohd span{font-size:.88em;color:#ffb078}.roomy .rbody>.ohd{margin:8px 0 -2px;font-size:20px}

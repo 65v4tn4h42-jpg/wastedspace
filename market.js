@@ -86,7 +86,7 @@
     const notes = k => a.notes ? a.notes(bare(k)) : '';
     // In a sandbox game a very small place can only spend what it has (sandbox.js), so the list says how much that is
     const has = (x, k) => { const n = a.purse ? a.purse(x.id, k) : Infinity; return n < 1e9 ? `<p class="mkp">They can spend ${n.toLocaleString('en-US')} cr today</p>` : ''; };
-    const title = (k, name) => `<h3 class="shop mkt1">${mini(k)}<span>${name[0].toUpperCase() + name.slice(1)}<small>${(KIND[kind(k)] || { n: 'Goods' }).n}</small></span></h3>`;
+    const title = (k, name) => `<h3 class="shop mkt1${a.hot && a.hot(k) ? ' k-hot' : ''}">${mini(k)}<span>${a.hot ? a.hot(k) : ''}${name[0].toUpperCase() + name.slice(1)}<small>${(KIND[kind(k)] || { n: 'Goods' }).n}</small></span></h3>`;
     const what = k => (ECO.HOW[bare(k)] ? `<p class="q">${ECO.HOW[bare(k)]}</p>` : '') + (a.found ? a.found(k) : '');
     const loadTxt = k => SZ.of(k) < 10 ? `A load is only ${SZ.t(k)}. ` : '';
     // A card with a price list has two halves: the good and its buttons, and the prices beside them, so that all of it is on the screen at once.

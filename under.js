@@ -253,9 +253,9 @@
     // the rows for the "Under the counter" tab of a market (stores.js)
     function shelf(id, again) {
       const M = a.market(), rows = []; if (!PL[id] || !open(id)) return rows;
-      if (!quiet()) for (const k in where()) if (where()[k] === id) { st().know[k] = 1; const p = price(k); rows.push({ t: up(T[k].n), sub: `${T[k].s}. There's only one`, icon: 'eye', cost: `${p.toLocaleString('en-US')} cr`, fn: () => thingCard(k, again) }); }
-      for (const [g, n] of stock(id)) rows.push({ t: up(LIST[g][0]), sub: `${n ? `${root.RimSize.t(g, n)} left` : 'Sold out'}${hot(g) ? '. Forbidden' : ''}${S().hold[g] ? `. You hold ${root.RimSize.t(g, S().hold[g])}` : ''}${M.buyLine('g-' + g, ask(id, g))}`, vol: { t: 1, g }, icon: M.icon(g), cost: `${ask(id, g).toLocaleString('en-US')} cr`, dis: !n, fn: () => goodCard(g, id, again) });
-      if (rows.length && slots(id) > 1) rows.push({ t: 'Ask what else is going round', sub: 'Things that exist only once', icon: 'badge', fn: () => rumor(id, again) });
+      if (!quiet()) for (const k in where()) if (where()[k] === id) { st().know[k] = 1; const p = price(k); rows.push({ t: up(T[k].n), sub: `${T[k].s}. There's only one`, icon: 'eye', hot: 0, cost: `${p.toLocaleString('en-US')} cr`, fn: () => thingCard(k, again) }); }
+      for (const [g, n] of stock(id)) rows.push({ t: up(LIST[g][0]), sub: `${n ? `${root.RimSize.t(g, n)} left` : 'Sold out'}${hot(g) ? '. <span class="hotw">Forbidden</span>' : ''}${S().hold[g] ? `. You hold ${root.RimSize.t(g, S().hold[g])}` : ''}${M.buyLine('g-' + g, ask(id, g))}`, vol: { t: 1, g }, icon: M.icon(g), hot: hot(g) ? 1 : 0, cost: `${ask(id, g).toLocaleString('en-US')} cr`, dis: !n, fn: () => goodCard(g, id, again) });
+      if (rows.length && slots(id) > 1) rows.push({ t: 'Ask what else is going round', sub: 'Things that exist only once', icon: 'talk', kind: 'talk', hot: 0, fn: () => rumor(id, again) });
       return rows;
     }
     function rumor(id, again) {

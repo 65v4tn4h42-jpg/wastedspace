@@ -44,7 +44,7 @@ const M3 = t => +(t * 10).toFixed(1);
 
 window.RimHolds = api => {
   const S = () => api.S, r3 = n => Math.round(n * 1000) / 1000, H = Object.fromEntries(HOLD_LIST.map(h => [h.id, h])), EPS = .0005;
-  const HOT = { serum: ['Unlicensed serum', 20], arms: ['Core rifles', 15], quick: ['Quickiron', 12] }, WEIGHTLESS = { pearl: 1 };
+  const HOT = window.RimHot = { serum: ['Unlicensed serum', 20], arms: ['Core rifles', 15], quick: ['Quickiron', 12] }, WEIGHTLESS = { pearl: 1 };
   holdWork = () => S() && S().bays || {}; partsMore = () => S() && S().bins || 0;
   const SZ = window.RimSize, kit = () => S() ? HOLDS_KIT(S()) : 0, over = () => r3(Math.max(0, kit() - H.parts.cap)), kitFits = n => { const t = kit() + n - H.parts.cap; return t <= EPS || api.cargoT() - over() + t <= CAP + EPS; };
   const kitLine = () => { const f = r3(H.parts.cap - kit()); return f > EPS ? `the parts hold has ${M3(f)} m³ free` : over() > EPS || !kitFits(KIT.crate) ? kitFits(KIT.crate) ? 'the parts hold is full, so it goes with the cargo' : 'no room for it' : 'the parts hold is full, so it goes with the cargo'; };
