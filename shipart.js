@@ -66,7 +66,7 @@ window.RimShipPic = (() => {
     e = { f, r, yaw, box: q, x: (q[0] + q[2]) / 2, y: q[3], w: q[2] - q[0], h: q[3] - q[1] }; spots.set(id, e); while (spots.size > 12) spots.delete(spots.keys().next().value); return e;
   }
   // A small settlement of the captain's: the ship lands somewhere else on the same ground (g.at), or it has a picture of its own (g.other), and then the light is the one of its land
-  const small = g => { const e = g.other && C.own(g.other, g.flip); if (e) return e; const r = C.own(g.plate, g.flip); if (!r) return r; const s = g.ship, z = g.other ? r.f * 20.5 / s.w : r.h * r.f / Math.max(40, s.y - r.cy); return { ...r, z, x: (s.x - 848) * z / r.f, h: g.other ? Math.max(1.2, (s.y - r.cy) * z / r.f) : r.h }; };
+  const small = g => { const e = g.other && C.own(g.other, g.flip); if (e) { const z = e.h * e.f / Math.max(40, g.ship.y - e.cy); return { ...e, z, x: (g.ship.x - 848) * z / e.f }; } const r = C.own(g.plate, g.flip); if (!r) return r; const s = g.ship, z = g.other ? r.f * 20.5 / s.w : r.h * r.f / Math.max(40, s.y - r.cy); return { ...r, z, x: (s.x - 848) * z / r.f, h: g.other ? Math.max(1.2, (s.y - r.cy) * z / r.f) : r.h }; };
   const record = (kind, g) => g.hall ? C.hall(g.hall) : g.plate ? g.at ? small(g) : C.own(g.plate, g.flip) : C.of(kind) || C.loose({ ...g.ship, hz: g.hz || Math.max(200, g.ship.y - g.ship.w * .62), s: [.62, .42, -.6], c: [3.6, 3, 2.3], sky: ['kloppenheim_07', [.5, .5, .5]], e: .3, g: [.12, .1, .08] });
   const kept = new Map(); let slow = 0; // the last towns, as they were painted. slow: how long a picture took here
   const drop = p => { for (const k of ['ship', 'shade']) if (p[k]) p[k].destroy(true); if (p.raft) drop(p.raft); };

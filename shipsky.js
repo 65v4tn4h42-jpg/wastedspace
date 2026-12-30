@@ -23,7 +23,7 @@ window.RimSkies = {
   table_mountain_1: { m: 2.188, u: 0.6372, e: 12.8, s: [4.173, 3.72, 2.405], d: 'Jys1Jys1KSw2Ky44LS85LTA5LzI7MTQ8MzU9NTc/NzlANzlANzlANjhANTc/NDY+MzY+NDY/MzU+MTQ9LTA7KS04KCw3Jis2Jio2Jys2KCw3Ki03Ki44Ky44Ky44KCw2JCg1Iyg1JCk1JCg1Jio2KCw4Ky46MDM9MzY/NThANjhBNzlBODpCNjhBNDdANjlCNjlCNjlDPkBIQ0VLPT9HOTxFMzZBLTE9Ki46KCw4KS04KS04KSw4Jio2Jys3JSo2ICY2HyU1Iyg3Jis5JSo5JCo4KC07LjI/LzM/LDA8KC05Ky87LzM+LzM/LTE+MDRBNThFOz9KREdQSkxUVFZaUlNYRklROj1IMTVCKzA9Jis5Iic2Iyg2Jis5Jyw6Jis5HyY4ISg6Jiw9Ki8/KzBAKS4+KS4+LDE/KzA+Ki89Ky89LjM/MjVBMTVCLDFBJi0/Jy9COT5OYWJmbGxtXF5kbm5tYWJmUVNbODxLLTNDJSs9HiY4HSU2ICY3ISc4HyY4LDJEMjhJOD1MQURQQURPP0JMPUBLPEBLMTZFLTNDMjZENzxIREhQTE9WQkZSO0FRPkRVRUtcTFNieHl6gYGAYGRtYWRrR01cOkFTNDpNKDBEISo+Hic7Hyc7Iio9JS1AMztQMzxSOUFVQkhXSk1XTVBXSk1USkxTRkhQQkVNRkhPRkhQR0tUTlFZWVtgYGJoZGdvZ2t0ZGp3foGIen6HcHV/V15wQkxkOkRdNT5WKTROIy9JIi1FIixFJC9ILTZNOkVeQkthS1NjUVVfTU9USkxRSEtRRUdOP0NNPkRQQUdRRkpSTU9UW1xda2pneXdziIeDlJSSfYONi5GbycnEbniJVGJ7Sll0P05rOEZkMUBfLj1bLTpYLDpYLjxaM0FdUV9vWGRvXGRqWWBjVV5mU1xlUlxkUFpkTlpnR1ZpRVNlRlFfSFFcV11jXmZsbXN1hYmEhIyOkJmZp6+r//zgyMWumZyUgYiHXWx6VGN0TFxvSFhsRlZpRlZqSFltSlxv' },
   wasteland_clouds: { m: 11.897, u: 0.6001, e: 7.6, s: [0.479, 0.242, 0.032], d: 'LDxIKzxIKztHKTpHKDlGKDhGJzhGKDhGJzhGJzhGKDlGKTpHKztILT1JKzxIKjtIKjpHKjtHKjtHKzxILT1JLD1JLDxJLT1JLT1JLT1JKzxIKjpHKjpHKjpHKztIKztHKDlIJTdGJDZFIjVFITRFITREITREITREIjREIjVFIzZFJTdGKDpIKjxKKzxKLD5LLD5LLT9ML0BNMUFNMkJONENOM0NOMkJNL0BMMEBLMUBLLj5KLT5KLT5KLDxJKzxJJzpKJjlKIzdJIjdJIzdJIzhJJDhKJDhJJDhJJDhJJTlJJzpKKDtLKj1NLkFPMEJQMkRSN0hUPUxWQk9YQE5WP01VPktUPkxUOkhRN0ZQMkJNLj9MLT5LKjxKKjxKKDpKKz9QKj9QKT9RJj1QJT1QJj5RKD9RKT9RKT5QKT5PKD1PKT5OLEBQL0NSM0ZURFJbQVFcR1ZgUl5kUFtgQ09WRVBXRVFXRFBWQk5VQExUQE1VPEpTM0NQKz5NKj5NKz9PNEhXL0ZXLUVXLEVYMklbMEdaNkpZL0ZXL0VWKEBUJz9TKEBSKkFTLkVWNEpaRFZhSltlV2ZtbHZ3U11fQ01SQ05TRlBVTVZaTFVZTlhcSFNYRFBXPkxVOEhUM0VTMUVUQFNePFJfOVBgOlJiOFJkNVBjN09gMkxeMkpcLUdaLkZZMUhYMEhZNU1dO1NiSFxnWGdta3d3f4aBiI2Dam5oTFNSSE9RSlJUSFFUT1hbU1xfUFpfS1ZbSFRbP05YO01ZRFVdSVpiTV1kTV5mV2RoTF9nQlpnQFhlPFRiO1JgPlNeQFVfPlRgRFpjT2JpXm1wcXt4mZyNs7CTu7WUpqSMgoNyaGpfWVxWWF1aT1dXTlZWTVdZRlJWQE9WR1ZcR1VcRU9RRE5RSVBQTFBOUlRPU1ZRT1hXUFZVUFZUT1VTT1RTUldUUldTVVpVX2Jad3RiiIJopphw37t2/815rZ5zgHphcW5aZmRWXl9VV1tUVlpUT1ZTSlJSRlBQRlBRRVBR' },
 };
-// The towns. How each rendered town picture was taken, read from the render scripts (art-source/blender: views.py, worlds.py, town5.py; the captain's own towns red0 to slate3: settle/setlooks.py) by art-source/shippaint/towns.py and sets.py. The order is in read() in shipscene.js.
+// The towns. How each rendered town picture was taken, read from the render scripts (art-source/blender: views.py, worlds.py, town5.py; the captain's own towns red0 to slate3: settle/setlooks.py; the farmland farm-red1 to farm-slate3: art-source/farms) by art-source/shippaint/towns/towns.py, sets.py and farmset.py. The order is in read() in shipscene.js.
 window.RimTownSkies = ["belfast_sunset", "evening_road_01", "farm_field", "industrial_sunset", "industrial_sunset_02", "kloofendal_misty_morning", "kloofendal_overcast", "kloppenheim_06", "kloppenheim_07", "overcast_soil", "quarry_04", "qwantani_dusk_1", "qwantani_dusk_2", "qwantani_moonrise", "qwantani_sunset", "snow_field", "sunflowers", "table_mountain_1", "wasteland_clouds"];
 window.RimTownLight = {
 g7p5t3:[18.75,1602,400.8,27.15,78,.695,.277,-.664,3,2.1,1.44,7,.353,.396,.473,.3,.128,.146,.204,.00063,.209,.215,.303,1],
@@ -184,7 +184,25 @@ dune3:[27.88,1790,380.5,27,92,.889,.454,-.057,5.2,4.58,3.43,2,.563,.64,.691,.15,
 slate0:[35.18,1790,353.3,-9,98,.61,.422,-.671,3.4,2.86,2.31,6,.42,.46,.525,.3,.138,.148,.17,.00111,.184,.196,.25,0],
 slate1:[35.18,1790,353.3,-9,98,.61,.422,-.671,3.6,3.02,2.38,6,.475,.529,.551,.3,.149,.169,.176,.00111,.183,.202,.201,0],
 slate2:[35.18,1790,353.3,-9,98,.61,.422,-.671,4,3.44,2.64,8,.475,.529,.572,.3,.178,.199,.209,.00091,.083,.099,.079,0],
-slate3:[35.18,1790,353.3,-9,98,.61,.422,-.671,4.6,4.05,3.13,7,.558,.632,.657,.3,.195,.226,.222,.00083,.115,.174,.082,0]
+slate3:[35.18,1790,353.3,-9,98,.61,.422,-.671,4.6,4.05,3.13,7,.558,.632,.657,.3,.195,.226,.222,.00083,.115,.174,.082,0],
+'farm-red1':[50,1790,304.2,55.26,154.12,.796,.438,-.418,5.2,4.06,2.81,1,.48,.422,.365,.3,.269,.176,.119,.00056,.3,.178,.099,0],
+'farm-red2':[50,1790,304.2,55.26,154.12,.796,.438,-.418,5,4.1,3,7,.51,.51,.499,.3,.269,.225,.175,.00052,.244,.209,.138,0],
+'farm-red3':[50,1790,304.2,55.26,154.12,.796,.438,-.418,5,4.4,3.4,2,.558,.608,.651,.3,.269,.262,.219,.00044,.196,.263,.101,0],
+'farm-ice1':[50,1790,304.2,55.26,154.12,.823,.37,-.432,3.4,2.79,2.18,10,.43,.475,.53,.3,.221,.218,.251,.00041,.404,.486,.632,0],
+'farm-ice2':[50,1790,304.2,55.26,154.12,.823,.37,-.432,3.9,3.28,2.5,7,.486,.535,.572,.3,.245,.249,.253,.00044,.197,.24,.236,0],
+'farm-ice3':[50,1790,304.2,55.26,154.12,.823,.37,-.432,4.4,3.87,2.99,2,.546,.62,.67,.3,.257,.267,.243,.00044,.079,.132,.058,0],
+'farm-moon1':[50,1790,304.2,55.26,154.12,.803,.422,-.422,6,5.4,4.68,12,.058,.083,.152,.5,.057,.076,.113,.00048,.22,.211,.211,0],
+'farm-moon2':[50,1790,304.2,55.26,154.12,.803,.422,-.422,5.4,4.86,4,8,.248,.336,.472,.3,.186,.213,.243,.00048,.158,.163,.118,0],
+'farm-moon3':[50,1790,304.2,55.26,154.12,.803,.422,-.422,5,4.5,3.6,8,.533,.62,.682,.3,.257,.273,.261,.00044,.03,.039,.024,0],
+'farm-ash1':[50,1790,304.2,55.26,154.12,.81,.405,-.425,4,2.4,1.36,9,.5,.38,.3,.42,.196,.106,.06,.00077,.142,.092,.053,0],
+'farm-ash2':[50,1790,304.2,55.26,154.12,.81,.405,-.425,4.2,3.19,2.18,6,.56,.515,.459,.42,.221,.189,.138,.00077,.163,.16,.102,0],
+'farm-ash3':[50,1790,304.2,55.26,154.12,.81,.405,-.425,4.6,3.96,2.85,5,.639,.694,.666,.42,.245,.261,.199,.00077,.137,.208,.079,0],
+'farm-dune1':[50,1790,304.2,55.26,154.12,.789,.454,-.414,5.4,4.43,2.97,8,.52,.468,.364,.15,.318,.249,.162,.00052,.352,.233,.101,0],
+'farm-dune2':[50,1790,304.2,55.26,154.12,.789,.454,-.414,5.2,4.37,3.12,7,.508,.54,.551,.15,.293,.268,.208,.00048,.28,.251,.15,0],
+'farm-dune3':[50,1790,304.2,55.26,154.12,.789,.454,-.414,5.2,4.58,3.43,2,.563,.64,.691,.15,.28,.279,.243,.00041,.15,.201,.083,0],
+'farm-slate1':[50,1790,304.2,55.26,154.12,.803,.422,-.422,3.6,3.02,2.38,6,.475,.529,.551,.3,.193,.207,.209,.00069,.194,.216,.223,0],
+'farm-slate2':[50,1790,304.2,55.26,154.12,.803,.422,-.422,4,3.44,2.64,8,.475,.529,.572,.3,.234,.243,.235,.00056,.119,.135,.087,0],
+'farm-slate3':[50,1790,304.2,55.26,154.12,.803,.422,-.422,4.6,4.05,3.13,7,.558,.632,.657,.3,.257,.273,.243,.00052,.095,.158,.062,0]
 };
 // The halls of the settler ships (art-source/blender/strand/strand.py, by halls.py). c: camera and landing place, l: lamps, d: the hall around the ship as a map of 16 by 8.
 window.RimHallLight = {
