@@ -3129,7 +3129,8 @@ const planetFolk = w => { const r = ((w === 'reach' ? PLANET_ROWS : (WORLDS[w] |
 // How many people live here, and on the whole planet
 function folkLine(id) {
   const w = worldOf(id), W1 = WORLDS[w] || {}, n = String((PLACES[id] || {}).pop || ''), no = noFolk, ship = STRAND && STRAND.is(id), all = planetFolk(w);
-  if (no(n) && no(all)) return ''; return `<small class="ppl">${RimSettleView.ico('people')}<span>${no(n) ? 'Nobody lives here' : `<b>${n}</b> ${ship ? 'aboard' : SETTLE && SETTLE.is(id) && SETTLE.op(SETTLE.wof(id)) ? 'here' : 'in town'}`}${no(all) || ship ? '' : ` · <b>${all}</b> ${w === 'g40p2' ? 'left on' : 'on'} ${w === 'reach' ? "Calder's Reach" : W1.name}`}</span></small>`; // Earth: everybody left, and four small towns are all that there is (EARTH in core.js)
+  const one = (ic, v, t) => `<span class="ppl" title="${t}">${ic}<b>${v}</b></span>`; if (no(n) && no(all)) return '';
+  return (no(n) ? '' : one(RimSettleView.ico('people'), n, ship ? 'People aboard' : 'People in this town')) + (no(all) || ship || all === n ? '' : one(ADR.icon.planet, all, `People ${w === 'g40p2' ? 'left on' : 'on'} ${w === 'reach' ? "Calder's Reach" : W1.name}`)); // Earth: everybody left, and four small towns are all that there is (EARTH in core.js)
 }
 // Every sign in a town has room for itself. Whoever adds one says only where it should be; here it is measured, and one that covers another moves to the nearest free spot.
 // A sign that is clear of everything never moves. Of two that touch, the one added later gives way.
@@ -3153,7 +3154,9 @@ function apart() {
 document.fonts && document.fonts.ready.then(() => { if (S && inTown()) apart(); });
 function renderScene() {
   const p = PLACES[S.place];
-  $('#sPlate').innerHTML = `${ADR.head(S.place)}<small class="adl">${ADR.of(S.place, { up: 1, loud: 1 })}</small><small>${coreDate(S.t)} · ${hh(S.t)} · ${p.short}</small>${folkLine(S.place)}<small class="pn"><span>You have <b class="cash">${money$(creds())}</b></span><span title="Cargo space used">${ICO.cargo}Cargo <b class="load ${loadCls()}">${loadNow()}</b></span><span>${NEED_ICO.food}Food <i class="fd">${foodNow()}</i></span></small>`;
+  // The header: the day by itself on the left, then the place, then what you have as signs with numbers (map.css). John, 2026-12-30: "make the current day more prominent", "pretty up that header"
+  const [yr, dy] = coreDate(S.t).split(' Day '), num = (c, t, ic, v) => `<span class="${c}" title="${t}">${ic}${v}</span>`;
+  $('#sPlate').innerHTML = `<div class="plday"><i>Day</i><b>${dy}</b><i>${yr} · ${hh(S.t)}</i></div><div class="plin"><div class="plnm">${ADR.head(S.place)}<em>${p.short}</em></div><div class="adl">${ADR.of(S.place, { up: 1, loud: 1 })}</div><div class="plnum">${num('', 'Your credits', '', `<b class="cash">${money$(creds())}</b>`)}${num('', 'Cargo space used', ICO.cargo, `<b class="load ${loadCls()}">${loadNow()}</b>`)}${num('', 'Food aboard', NEED_ICO.food, `<i class="fd">${foodNow()}</i>`)}${folkLine(S.place)}</div></div>`;
   $('#party').innerHTML = S.party.map(id => `<button data-c="${id}" aria-label="${id === 'C' ? CREW.C.name : crewName(id)}">${face(id)}</button>`).join('') + INV.chip();
   $('#party').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { if (canLeave()) crewCard(b.dataset.c); });
   $('#sTools').innerHTML = (S.job.stage === 3 ? '<button class="tool amb" id="sSerum">Serum crate: decide</button>' : '') +
@@ -3173,6 +3176,7 @@ function renderScene() {
   $('#places').classList.toggle('many', others.length > 3);
   $('#places').innerHTML = (others.length ? `<p class="plead">${isGen(wd) ? 'Fly to' : 'Shuttle to'} · 1 h</p>` : '') + others.map(k => `<button class="place" data-p="${k}"><span class="ic">${ICON[PLACES[k].icon]}</span><span>${PLACES[k].name}</span></button>`).join('');
   $('#places').querySelectorAll('[data-p]').forEach(b => b.onclick = () => { if (canLeave() && !owed()) { shopBack = null; hop(b.dataset.p); } });
+  const pl = $('#sPlate'), tl = $('#sTools'); tl.style.maxWidth = RimPocket.on || !pl.offsetWidth ? '' : W - (parseFloat(getComputedStyle(tl).right) || 34) - pl.offsetLeft - pl.offsetWidth - 20 + 'px'; // too many buttons beside a wide header go into a second row
   apart(); RimPocket.spots();
 }
 

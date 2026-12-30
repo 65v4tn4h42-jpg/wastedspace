@@ -53,7 +53,6 @@ body:not(.pk) .mapPanel:not(.small,.hint){bottom:auto;max-height:calc(100% - 130
 .mapPanel .facts{font-size:17px!important}.mapPanel p{font-size:17px}.mapPanel .badge{font-size:17px}
 .mapPanel .go.ghost.rec{min-height:48px;font-size:19px}
 #spots,#sTools,#places,.pk #pkSpots button{font-family:'Share Tech Mono',monospace}
-#sPlate{border-radius:5px}#sPlate .pn{margin-top:7px}
 #sTools .tool{min-height:50px;border-radius:5px;font:400 19px 'Share Tech Mono',monospace;text-transform:uppercase;letter-spacing:.04em;color:#ffe6b8;border:1px solid rgba(255,198,90,.45);background:linear-gradient(180deg,rgba(255,198,90,.13),rgba(255,198,90,.05)),rgba(18,11,3,.84);text-shadow:0 0 8px rgba(255,180,80,.45);box-shadow:inset 0 0 14px rgba(0,0,0,.5)}
 #sTools #sLift{font-size:20px;border-color:rgba(255,198,90,.8);background:linear-gradient(180deg,rgba(255,198,90,.3),rgba(255,198,90,.16)),rgba(18,11,3,.85);color:#ffe2a8;box-shadow:0 0 16px rgba(255,170,70,.18)}
 #places .place{min-height:52px;padding:5px 16px 5px 8px;border-radius:3px;font-size:19px;color:#ffe6b8;background:rgba(18,11,3,.84);border:1px solid rgba(255,207,122,.3);border-left:3px solid rgba(255,207,122,.6)}#places .place .ic{width:40px;height:40px;border-radius:4px;background:rgba(255,198,90,.1)}
@@ -99,3 +98,21 @@ body:not(.pk) .mapPanel:not(.small,.hint){bottom:auto;max-height:calc(100% - 130
 .pin>span:has(.pp){display:grid;grid-template-columns:auto 1fr;justify-content:start;align-items:center;gap:0 12px}.pin.lft>span:has(.pp){justify-content:end}.pin>span>small:not(.pp){grid-row:2;grid-column:1/-1}
 .pin .pp,#pkPins .pp{display:flex;align-items:center;gap:5px;font-size:17px;color:#ffd88a}.pp .sti{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .pk .pin>span>.pp.pp{display:none}#pkPins button:has(.pp)>span{flex:1;display:grid;grid-template-columns:1fr auto;align-items:center}#pkPins button:has(.pp) small:not(.pp){grid-row:2;grid-column:1/-1}#pkPins .pp{font-size:16px}
+
+/* The header of a town: the day, the place, and what you have. Same glass and corners as the buttons beside it. */
+#sPlate{top:28px;display:flex;align-items:stretch;padding:0;border-radius:5px;overflow:hidden;font:400 19px/1.25 'Share Tech Mono',monospace;color:#f4e6cb;border:1px solid rgba(255,198,90,.4);background:linear-gradient(180deg,rgba(255,198,90,.08),rgba(255,198,90,.02)),rgba(16,10,4,.86);box-shadow:inset 0 0 18px rgba(0,0,0,.45),0 6px 22px rgba(0,0,0,.28)}
+body:not(.pk) #sTools{flex-wrap:wrap;justify-content:flex-end}body:not(.pk) #sTools .wtool{order:9;max-width:100%}
+#sPlate :is(b,i,em,span,div){text-shadow:none}#sPlate :is(i,em){font-style:normal}#sPlate :is(.plday,.plnum) b{font-weight:400}#sPlate .plnum :is(.cash,.load,.fd b,.ppl b){font-weight:400}
+#sPlate .plday{flex:none;display:grid;align-content:center;justify-items:center;min-width:118px;padding:8px 16px 10px;background:linear-gradient(180deg,rgba(255,198,90,.26),rgba(255,198,90,.1));border-right:1px solid rgba(255,198,90,.4)}
+#sPlate .plday i{font-size:17px;line-height:1.2;color:rgba(255,226,168,.85);white-space:nowrap}#sPlate .plday i:first-child{text-transform:uppercase;letter-spacing:.22em;margin-right:-.22em}
+#sPlate .plday b{font-size:54px;line-height:1;color:#ffe2a0;letter-spacing:-.02em;text-shadow:0 0 18px rgba(255,180,80,.45)!important}
+#sPlate .plin{min-width:0;padding:10px 22px 11px 20px}
+#sPlate .plnm{display:flex;align-items:center;gap:16px;font-size:29px;line-height:1.15;color:#fff4dc;white-space:nowrap}#sPlate .plnm em{padding-top:6px;font-size:17px;color:rgba(255,226,176,.7)}
+#sPlate .adl{margin:3px 0 0;font-size:17px;color:rgba(255,236,205,.85)}
+#sPlate .plnum{display:flex;flex-wrap:wrap;align-items:center;gap:2px 24px;margin-top:9px;padding-top:8px;border-top:1px solid rgba(255,207,122,.2);font-size:21px;white-space:nowrap}
+#sPlate .plnum>span{display:inline-flex;align-items:center;gap:8px}#sPlate .plnum svg:not(.adi){width:19px;height:19px;margin:0;opacity:.8;flex:none}#sPlate .plnum svg.adi{width:23px;height:19px}#sPlate .plnum b{color:#ffeecb}#sPlate .plnum .ppl b{color:rgba(255,236,205,.8)}#sPlate .plnum svg.cur.cur{width:auto;height:.8em;margin-right:5px}
+#sPlate .plnum b.full,#sPlate .plnum .fd b.r{color:#ff9a6a}#sPlate .plnum .fd b.a{color:#ffc65a}
+.pk #sPlate{overflow:visible;box-shadow:none;border:0;background:none}
+.pk #sPlate .plday{min-width:74px;padding:5px 9px 6px;border:1px solid rgba(255,198,90,.35);border-radius:5px;align-self:center}.pk #sPlate .plday b{font-size:32px}.pk #sPlate .plday i{font-size:14px}
+.pk #sPlate .plin{padding:0 0 0 12px;flex:1}.pk #sPlate .plnm{font-size:21px;gap:0 10px;flex-wrap:wrap;white-space:normal}.pk #sPlate .plnm em{font-size:15px;padding-top:3px}.pk #sPlate .adl{font-size:14px;margin:1px 0 0}
+.pk #sPlate .plnum{gap:1px 11px;margin-top:5px;padding-top:5px;font-size:15px}.pk #sPlate .plnum>span{gap:5px}.pk #sPlate .plnum svg:not(.adi){width:15px;height:15px}.pk #sPlate .plnum svg.adi{width:18px;height:15px}
