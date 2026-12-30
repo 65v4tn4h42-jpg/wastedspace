@@ -8,10 +8,10 @@
 (function (root) {
   const W = 1696, H = 1168, DIR = 'art/settle/', ART = () => root.RimSettleArt || {}, rnd = (a, b) => a + Math.random() * (b - a), still = () => root.matchMedia && root.matchMedia('(prefers-reduced-motion:reduce)').matches;
   // A town has more than one picture. '' is the main street. b is the other side of town: the same ground the other way round, with sixteen more buildings (settle-big.js), RimSettleArt.redb and so on. c is out in the country (eco.js), with a sheet of its own: RimSettleArt.redc and so on. mir: is it shown the other way round?
-  let flipOf = () => 0, sideOf = () => ''; const sd = n => sideOf(String(n).replace(/\d$/, '')) || '', mir = (w, s) => s === 'c' ? false : s === 'b' ? !flipOf(w) : !!flipOf(w), flip = (w, x, s) => mir(w, s) ? W - x : x;
+  let flipOf = () => 0, sideOf = () => ''; const sd = n => sideOf(String(n).replace(/\d$/, '')) || '', mir = (w, s) => s === 'c' || s === 'd' ? false : s === 'b' ? !flipOf(w) : !!flipOf(w), flip = (w, x, s) => mir(w, s) ? W - x : x;
   const NOKIT = { p: {}, s: {}, smoke: {}, steam: {}, ship: { x: 1200, y: 960, w: 370 }, m: [], tint: [] };
   // Ice has two sets of buildings: with snow on the roofs, and without.
-  const setOf = (land, stage, s = '') => (land === 'ice' && stage < 2 && ART()['ice1' + s] ? 'ice1' : (ART()[land] || {}).as || land) + s, // as: a land that has its own ground pictures and the buildings of another land
+  const setOf = (land, stage, s = '') => s === 'd' ? 'farm' : (land === 'ice' && stage < 2 && ART()['ice1' + s] ? 'ice1' : (ART()[land] || {}).as || land) + s, // as: a land that has its own ground pictures and the buildings of another land
     kit = (land, stage, s = '') => ART()[setOf(land, stage, s)] || !s && ART()[land] || NOKIT;
 
   /* ================================================================ small signs */
@@ -28,7 +28,7 @@
   const ico = k => `<svg class="sti" viewBox="0 0 24 24" aria-hidden="true"><path d="${D[k] || D.flag}"/></svg>`;
 
   /* ================================================================ what can be tapped, and where */
-  const LOW = 1092, BIG = { office: [774, LOW], talk: [1000, LOW], guest: [848, 1012], sidea: [1040, LOW], sideb: [1040, LOW], sidec: [1310, LOW], towns: [1560, LOW], first: [848, 700] };
+  const LOW = 1092, BIG = { office: [774, LOW], talk: [1000, LOW], guest: [848, 1012], sidea: [1040, LOW], sideb: [1040, LOW], sidec: [1310, LOW], sided: [1560, LOW], towns: [1560, LOW], first: [848, 700] };
   function spot(land, w, k, l = 1, stage = 0, e = sd(k)) {
     if (BIG[k]) return BIG[k]; const q = kit(land, stage, e), p = q.s[k + l] || q.s[k + '1'] || q.s[k + '3']; return p ? [flip(w, p[0], e), p[1] - 8] : [848, 700];
   }
@@ -93,19 +93,19 @@
     el.querySelectorAll('canvas.stbig').forEach(async c => {
       const [land, w, n, stage, pct] = JSON.parse(c.dataset.b), e = sd(n), q = kit(land, stage, e), r = q.p[n], b = (q.b || {})[n] || [0, r[3]], s = q.s[n], A = c.width / c.height, bh = b[1] - b[0], cw = Math.min(W, Math.max(270, bh * 1.55 * A, ((q.bw || {})[n] || 0) * 1.3)), ch = cw / A, cx = Math.max(0, Math.min(W - cw, s[0] - cw / 2)), cy = Math.max(0, Math.min(H - ch, r[5] + b[0] + bh / 2 - ch * .53)), z = c.width / cw;
       try {
-        const [g, sh] = await Promise.all([load(plate(land, stage)), load(DIR + setOf(land, stage, e) + '.webp')]), t = c.getContext('2d'), o = lit(sh, r, (q.tint || [])[stage]), x = (r[4] - cx) * z, y = (r[5] - cy) * z; t.imageSmoothingQuality = 'high'; if (mir(w, e)) { t.translate(c.width, 0); t.scale(-1, 1); }
+        const [g, sh] = await Promise.all([load(plate(land, stage, e)), load(DIR + setOf(land, stage, e) + '.webp')]), t = c.getContext('2d'), o = lit(sh, r, (q.tint || [])[stage]), x = (r[4] - cx) * z, y = (r[5] - cy) * z; t.imageSmoothingQuality = 'high'; if (mir(w, e)) { t.translate(c.width, 0); t.scale(-1, 1); }
         t.drawImage(g, cx, cy, cw, ch, 0, 0, c.width, c.height); if (pct < 1) { t.globalAlpha = .25; t.drawImage(o, x, y, r[2] * z, r[3] * z); t.globalAlpha = 1; const f = Math.round(b[1] - bh * Math.max(.12, pct)); t.drawImage(o, 0, f, r[2], r[3] - f, x, y + f * z, r[2] * z, (r[3] - f) * z); } else t.drawImage(o, x, y, r[2] * z, r[3] * z);
       } catch (e) { c.remove(); }
     });
   }
 
   /* ================================================================ the whole town */
-  const plate = (land, stage) => `${DIR}${land}${stage}.jpg`, scene = (land, w, stage, e = '') => { const q = kit(land, stage), s = q.ship; return { ship: { x: flip(w, s.x), y: e ? -3000 : s.y, w: s.w, m: (q.m || [])[stage] || (q.m || [])[0] || [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0] }, spots: [], flip: mir(w, e) }; };
+  const plate = (land, stage, s) => s === 'd' && root.RimFarmView ? root.RimFarmView.plate(land, stage) : `${DIR}${land}${stage}.jpg`, scene = (land, w, stage, e = '') => { const q = kit(land, stage), s = q.ship; return { ship: { x: flip(w, s.x), y: e ? -3000 : s.y, w: s.w, m: (q.m || [])[stage] || (q.m || [])[0] || [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0] }, spots: [], flip: mir(w, e) }; };
   let last = null; const keyOf = q => JSON.stringify([q.land, q.stage, q.side || '', q.parts]);
   // q: land, stage, parts [{ n: name in the kit, pct: how much of it stands (1: all of it), a: how clearly it can be seen (plants that have only just come up), hurt }]
   async function picture(app, q) {
     const P = root.PIXI, key = keyOf(q); if (last && last.key === key && last.rt.baseTexture) return last.rt;
-    const k = kit(q.land, q.stage, q.side), sheet = q.parts.length && Object.keys(k.p).length ? DIR + setOf(q.land, q.stage, q.side) + '.webp' : '', [ground, at] = await Promise.all([P.Assets.load(plate(q.land, q.stage)), sheet ? P.Assets.load(sheet) : null]);
+    const k = kit(q.land, q.stage, q.side), sheet = q.parts.length && Object.keys(k.p).length ? DIR + setOf(q.land, q.stage, q.side) + '.webp' : '', [ground, at] = await Promise.all([P.Assets.load(plate(q.land, q.stage, q.side)), sheet ? P.Assets.load(sheet) : null]);
     const box = new P.Container(), top = new P.Container(); box.addChild(new P.Sprite(ground), top); const t = (k.tint || [])[q.stage]; let f = null;
     if (t && t.some(v => Math.abs(v - 1) > .015)) { f = new P.ColorMatrixFilter(); f.matrix = [t[0], 0, 0, 0, 0, 0, t[1], 0, 0, 0, 0, 0, t[2], 0, 0, 0, 0, 0, 1, 0]; }
     if (at) for (const o of q.parts.map(o => ({ ...o, p: k.p[o.n] })).filter(o => o.p).sort((a, b) => b.p[6] - a.p[6])) {

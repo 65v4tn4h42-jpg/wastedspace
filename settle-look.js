@@ -25,8 +25,8 @@
     }
     const COL = n => n >= 60 ? '#7fe6f0' : n >= 35 ? '#ffc65a' : '#ff6a4a', bubble = (id, s) => { const far = s.c === 'way', n = far ? s.p * 100 : FO().gl(id); return `<span class="stfc${far ? ' far' : ''}" style="--sc:${COL(far ? 99 : n)};--sp:${Math.round(n)}">${face(id)}${s.i ? badge(s.i, s.c) : ''}</span>`; };
     const line = s => `<i class="stst sk-${s.c}">${s.t}${s.p == null ? '' : `<u><u style="width:${w1(s.p)}"></u></u>`}</i>`;
-    const cell = (w, k, id, o = {}) => { const s = o.s || state(w, id, k), sk = o.sk || k; return `<button class="stpost sk-${s.c}" ${o.at || (k ? `data-p="${k}"` : `data-q="${id}"`)}>${bubble(id, s)}<b>${k ? o.job || JOB(k) : nm(id)}</b>${k ? chipG(grade(id, sk), s.i === 'ill' || s.c === 'way') : ''}${k ? `<small>${nm(id)}</small>` : ''}${line(s)}${o.more || ''}</button>`; };
-    const empty = (w, k, o = {}) => `<button class="stpost no" ${o.at || `data-p="${k}"`}><span class="stq">${ic(o.ico || (k === 'lead' ? 'flag' : k))}</span><b>${o.job || JOB(k)}</b>${o.sub ? `<small>${o.sub}</small>` : ''}${o.more || ''}</button>`;
+    const cell = (w, k, id, o = {}) => { const s = o.s || state(w, id, k), sk = o.sk || k; return `<button class="stpost sk-${s.c}" ${o.at || (k ? `data-p="${k}"` : `data-q="${id}"`)}>${bubble(id, s)}<b>${k ? o.job || JOB(k, w) : nm(id)}</b>${k ? chipG(grade(id, sk), s.i === 'ill' || s.c === 'way') : ''}${k ? `<small>${nm(id)}</small>` : ''}${line(s)}${o.more || ''}</button>`; };
+    const empty = (w, k, o = {}) => `<button class="stpost no" ${o.at || `data-p="${k}"`}><span class="stq">${ic(o.ico || (k === 'lead' ? 'flag' : k))}</span><b>${o.job || JOB(k, w)}</b>${o.sub ? `<small>${o.sub}</small>` : ''}${o.more || ''}</button>`;
     // Every place in the town: whoever is in charge of a building (i -1), and the places in its team (settle-great.js)
     const GR = () => X.GR(), seats = w => posts(w).flatMap(k => [{ k, i: -1, id: at(w).post[k] || '' }, ...Array.from({ length: GR().places(w, k) }, (q, i) => ({ k, i, id: GR().mate(w, k, i) }))]);
     // The rest of a building's people, as small faces under whoever is in charge
