@@ -15,7 +15,7 @@
     /* ================================================================ people */
     // How somebody is right now: c the color, i the sign on their face, t in words, p how far along (on the way, or getting better)
     function state(w, id, k) {
-      const o = out(id) || {}, t = S().t, s = FO().sick(id), tag = FO().tag(id), h = k && (at(w).ill || {})[k];
+      const o = out(id) || {}, t = S().t, s = FO().sick(id), tag = FO().tag(id), h = k && !(o.i >= 0) && (at(w).ill || {})[k];
       if (o.t > t) return { c: 'way', i: 'line', t: `On the way, ${left(o.t)} d`, p: pct(o.on || o.t - 3 * D, o.t) };
       if (s) return { c: 'bad', i: 'ill', t: `${up1(tag)}, ${left(s.t)} d`, p: pct(s.t0, s.t) }; if (h > t) return { c: 'bad', i: 'ill', t: `Hurt, ${left(h)} d` };
       if (/^wants to/.test(tag)) return { c: 'bad', i: 'leave', t: up1(tag) }; if (tag === 'wants more money') return { c: 'warn', i: 'coin', t: up1(tag) };
@@ -25,19 +25,23 @@
     }
     const COL = n => n >= 60 ? '#7fe6f0' : n >= 35 ? '#ffc65a' : '#ff6a4a', bubble = (id, s) => { const far = s.c === 'way', n = far ? s.p * 100 : FO().gl(id); return `<span class="stfc${far ? ' far' : ''}" style="--sc:${COL(far ? 99 : n)};--sp:${Math.round(n)}">${face(id)}${s.i ? badge(s.i, s.c) : ''}</span>`; };
     const line = s => `<i class="stst sk-${s.c}">${s.t}${s.p == null ? '' : `<u><u style="width:${w1(s.p)}"></u></u>`}</i>`;
-    const cell = (w, k, id, o = {}) => { const s = o.s || state(w, id, k), sk = o.sk || k; return `<button class="stpost sk-${s.c}" ${o.at || (k ? `data-p="${k}"` : `data-q="${id}"`)}>${bubble(id, s)}<b>${k ? o.job || JOB(k) : nm(id)}</b>${k ? chipG(grade(id, sk), s.i === 'ill' || s.c === 'way') : ''}${k ? `<small>${nm(id)}</small>` : ''}${line(s)}</button>`; };
-    const empty = (w, k, o = {}) => `<button class="stpost no" ${o.at || `data-p="${k}"`}><span class="stq">${ic(o.ico || (k === 'lead' ? 'flag' : k))}</span><b>${o.job || JOB(k)}</b></button>`;
-    // Every place in the town as one piece of a bar, and how many there are of each
+    const cell = (w, k, id, o = {}) => { const s = o.s || state(w, id, k), sk = o.sk || k; return `<button class="stpost sk-${s.c}" ${o.at || (k ? `data-p="${k}"` : `data-q="${id}"`)}>${bubble(id, s)}<b>${k ? o.job || JOB(k) : nm(id)}</b>${k ? chipG(grade(id, sk), s.i === 'ill' || s.c === 'way') : ''}${k ? `<small>${nm(id)}</small>` : ''}${line(s)}${o.more || ''}</button>`; };
+    const empty = (w, k, o = {}) => `<button class="stpost no" ${o.at || `data-p="${k}"`}><span class="stq">${ic(o.ico || (k === 'lead' ? 'flag' : k))}</span><b>${o.job || JOB(k)}</b>${o.sub ? `<small>${o.sub}</small>` : ''}${o.more || ''}</button>`;
+    // Every place in the town: whoever is in charge of a building (i -1), and the places in its team (settle-great.js)
+    const GR = () => X.GR(), seats = w => posts(w).flatMap(k => [{ k, i: -1, id: at(w).post[k] || '' }, ...Array.from({ length: GR().places(w, k) }, (q, i) => ({ k, i, id: GR().mate(w, k, i) }))]);
+    // The rest of a building's people, as small faces under whoever is in charge
+    const mini = (w, k) => { const n = GR().places(w, k), b = GR().bots(w); return n ? `<span class="stmini">${Array.from({ length: n }, (q, i) => GR().mate(w, k, i)).map(id => id ? `<span class="sk-${state(w, id, k).c}">${face(id)}</span>` : `<i class="${b ? 'bot' : ''}"></i>`).join('')}</span>` : ''; };
+    // Every place as one piece of a bar, and how many there are of each
     function tally(w, l) {
-      l = l || posts(w).map(k => { const id = at(w).post[k]; return id ? state(w, id, k).c : 'no'; }); const n = (...c) => l.filter(q => c.includes(q)).length, ORD = ['ok', 'way', 'warn', 'bad', 'no'], many = l.length > 44;
+      l = l || seats(w).map(({ k, id }) => id ? state(w, id, k).c : 'no'); const n = (...c) => l.filter(q => c.includes(q)).length, ORD = ['ok', 'way', 'warn', 'bad', 'no'], many = l.length > 44;
       const T = [['ok', n('ok'), 'at work', 'person'], ['way', n('way'), 'on the way', 'line'], [n('bad') ? 'bad' : 'warn', n('warn', 'bad'), n('warn', 'bad') === 1 ? 'needs you' : 'need you', 'warn'], ['no', n('no'), 'open', '']];
       return { n, need: n('warn', 'bad'), open: n('no'), html: `<span class="stseg">${ORD.map(c => many ? n(c) ? `<i class="sk-${c}" style="flex:${n(c)}"></i>` : '' : `<i class="sk-${c}"></i>`.repeat(n(c))).join('')}</span><span class="stleg">${T.filter(q => q[1]).map(([c, m, t, i]) => `<span class="sk-${c}">${i ? ic(i) : '<i class="stdash"></i>'}<b>${m}</b> ${t}</span>`).join('')}</span>` };
     }
     // The same with everybody's face, for the first page
-    function strip(w) { const x = at(w), l = posts(w).filter(k => x.post[k]), more = l.length - 14; return `<button class="sttally" data-t="people">${l.length ? `<span class="stfaces">${l.slice(0, more > 1 ? 13 : 14).map(k => bubble(x.post[k], state(w, x.post[k], k))).join('')}${more > 1 ? `<span class="stmore">+${more + 1}</span>` : ''}</span>` : ''}${tally(w).html}</button>`; }
+    function strip(w) { const ORD = { bad: 0, warn: 1, way: 2 }, l = seats(w).filter(q => q.id).map(q => ({ ...q, s: state(w, q.id, q.k) })).sort((p, q) => (ORD[p.s.c] ?? 3) - (ORD[q.s.c] ?? 3)), more = l.length - 13; return `<button class="sttally" data-t="people">${l.length ? `<span class="stfaces">${l.slice(0, more > 1 ? 12 : 14).map(q => bubble(q.id, q.s)).join('')}${more > 1 ? `<span class="stmore">+${more + 1}</span>` : ''}</span>` : ''}${tally(w).html}</button>`; }
     function peopleTab(w) {
-      const x = at(w), P1 = posts(w), on = P1.filter(k => x.post[k]), no = P1.filter(k => !x.post[k]), rest = X.people(w).filter(id => !Object.values(x.post).includes(id)), s0 = SETT[lv(w, 'school')];
-      return `<div class="sttally">${tally(w).html}</div>${on.length ? `<div class="stposts">${on.map(k => cell(w, k, x.post[k])).join('')}</div>` : ''}${rest.length ? `<p class="sthead">They live here too</p><div class="stposts">${rest.map(id => cell(w, '', id)).join('')}</div>` : ''}${no.length ? `<p class="sthead"><b>Open jobs</b> Settlers do them for now, at grade ${chipG(s0)}. The better somebody is at a job, the more the town gets out of it.</p><div class="stposts free">${no.map(k => empty(w, k)).join('')}</div>` : ''}`;
+      const x = at(w), P1 = posts(w), on = P1.filter(k => x.post[k]), no = P1.filter(k => !x.post[k]), rest = X.people(w).filter(id => !out(id).k), s0 = SETT[lv(w, 'school')];
+      return `<div class="sttally">${tally(w).html}</div>${on.length ? `<div class="stposts">${on.map(k => cell(w, k, x.post[k], { more: mini(w, k) })).join('')}</div>` : ''}${rest.length ? `<p class="sthead">They live here too</p><div class="stposts">${rest.map(id => cell(w, '', id)).join('')}</div>` : ''}${no.length ? `<p class="sthead"><b>Open jobs</b> Settlers do them for now, at grade ${chipG(s0)}. The better somebody is at a job, the more the town gets out of it.</p><div class="stposts free">${no.map(k => empty(w, k, { more: mini(w, k) })).join('')}</div>` : ''}`;
     }
 
     /* ================================================================ what's being built */
@@ -53,7 +57,11 @@
     const work = (w, j, bare) => `<${bare ? 'div' : 'button'} class="stjob sk-go${bare ? ' bare' : ''}" data-b="${j.k}">${bare ? '' : V.thumb(land(w), j.k, j.l, stage(w), 0, 1)}<span><b>${up1(nameOf(w, j.k, j.l))}</b><em>${w1(pct(j.t0, j.t1))}</em><i class="stbar run"><i style="width:${w1(Math.max(.02, pct(j.t0, j.t1)))}"></i></i><small>${ic('build')}${X.days(left(j.t1))} left<u>${up1(dayT(j.t1))}</u></small></span></${bare ? 'div' : 'button'}>`;
     const study = (w, r) => `<div class="stjob sk-way"><span class="stth stno">${ic('lab')}</span><span><b>${X.PLANS[r.k][0]}</b><em>${w1(pct(r.t0, r.t1))}</em><i class="stbar run"><i style="width:${w1(Math.max(.02, pct(r.t0, r.t1)))}"></i></i><small>${ic('lab')}${X.days(left(r.t1))} left<u>${up1(dayT(r.t1))}</u></small></span></div>`;
     const spare = (w, tap) => { const n = X.slots(w) - jobs(w).length; return n > 0 ? `<${tap ? 'button data-t="build"' : 'div'} class="stjob free"><span class="stq">${ic('plus')}</span><span><b>${n > 1 ? `Room to build ${n} things` : 'Room to build one more thing'}</b><small>${jobs(w).length ? 'At the same time' : 'Nothing is being built'}</small></span></${tap ? 'button' : 'div'}>` : ''; };
-    const works = (w, tap) => { const x = at(w); return `<div class="stjobs">${jobs(w).map(j => work(w, j)).join('')}${x.res ? study(w, x.res) : ''}${spare(w, tap)}</div>`; };
+    // On the first page (tap) only what's ready first, when there's a lot. The page "Build" has it all.
+    const works = (w, tap) => {
+      const x = at(w), l = [...jobs(w).map(j => [j.t1, () => work(w, j)]), ...GR().fits(w).map(f => [f.t1, () => GR().barF(w, f)]), ...(x.res ? [[x.res.t1, () => study(w, x.res)]] : [])].sort((p, q) => p[0] - q[0]), n = tap && l.length > 4 ? 3 : l.length, r = l.length - n;
+      return `<div class="stjobs">${l.slice(0, n).map(q => q[1]()).join('')}${r ? `<button data-t="build" class="stjob free"><span class="stq">${ic('build')}</span><span><b>${r} more things are being built</b><small>The last one is ready in ${X.days(left(l[l.length - 1][0]))}</small></span></button>` : spare(w, tap)}</div>`;
+    };
 
     /* ================================================================ the town in bars */
     const fact = (i, k, v, p, c, o = {}) => `<${o.b ? 'button' : 'div'} class="stmr sk-${c} ${o.up ? 'up' : ''}" ${o.b || ''}>${ic(i)}<b>${k}</b><em>${v}</em>${p == null ? '' : `<span class="stmb${o.two ? ' two' : ''}"><i style="width:${w1(cl(p, 0, 1))}"></i>${o.u ? `<u style="left:${o.u}%"></u>` : ''}</span>`}</${o.b ? 'button' : 'div'}>`;
@@ -70,6 +78,6 @@
     // The same people on the building's page, with their faces
     const asking = l => l && l.length ? `<div class="stwants"><span class="stfaces">${l.slice(0, 5).map(id => face(id)).join('')}</span><span>${X.and([...l.slice(0, l.length > 4 ? 3 : 4).map(nm), ...(l.length > 4 ? [`${l.length - 3} more`] : [])])} would move here if there was one</span></div>` : '';
     const tabN = (n, c) => n ? `<i class="stct sk-${c}">${n}</i>` : '';
-    return { ic, badge, chipG, state, bubble, line, cell, empty, tally, strip, peopleTab, sizes, tile, work, works, study, fact, facts, signC, money, whoLine, asking, tabN, left, pct };
+    return { ic, badge, chipG, state, bubble, line, seats, mini, cell, empty, tally, strip, peopleTab, sizes, tile, work, works, study, fact, facts, signC, money, whoLine, asking, tabN, left, pct };
   };
 })(window);

@@ -57,7 +57,7 @@
   root.RimHerd = function (a) {
     const S = () => a.S, G = root.RimGen, BTY = root.RimBounty, ECO = root.RimEco, vol = u => `${M3(u)} m³`, gn = g => a.gName(g), Gn = g => cap(gn(g));
     const st = () => { const s = S(), h = s.herd || (s.herd = {}); h.at = h.at || {}; h.towns = h.towns || {}; h.known = h.known || {}; h.said = h.said || {}; if (h.day === undefined) h.day = Math.floor(s.t / D); return h; };
-    const sett = () => { const x = a.settle && a.settle(); return x && x.signs ? x : null; }, isSett = p => /s[012]$/.test(p) && !!sett(), kOf = p => isSett(p) ? sett().wof ? sett().wof(p) : p.slice(0, -2) : wOf(p), wOf = p => /s[012]$/.test(p) ? p.slice(0, -2) : a.PLACES[p] ? a.worldOf(p) : '';
+    const sett = () => { const x = a.settle && a.settle(); return x && x.signs ? x : null; }, isSett = p => /s\d$/.test(p) && !!sett(), kOf = p => isSett(p) ? sett().wof ? sett().wof(p) : p.slice(0, -2) : wOf(p), wOf = p => /s\d$/.test(p) ? p.slice(0, -2) : a.PLACES[p] ? a.worldOf(p) : '';
     const nameOf = p => p === 'ship' ? 'The ship' : (a.PLACES[p] || {}).name || '', world = p => p === 'ship' ? '' : a.worldName(wOf(p)), one = k => B[k].one, some = (k, n) => { const h = B[k].per * n; return !B[k].per ? '' : h < 1.500 ? `one ${one(k)}` : h < 12 ? `${Math.round(h)} of them` : `about ${h < 100 ? Math.round(h / 5) * 5 : h < 1000 ? r10(h) : (Math.round(h / 100) * 100).toLocaleString('en-US')}`; };
     const pic = (k, c = '') => `<span class="hp ${c}">${ART.pic(k)}</span>`, liveHeld = (m = 1) => Object.keys(S().hold).filter(k => B[k] && S().hold[k] >= m), drop = (g, n) => { const s = S(); if (g === 'quick' || g === 'kessit') s.cargo[g] = Math.max(0, r3((s.cargo[g] || 0) - n)); else { s.hold[g] = r3(s.hold[g] - n); if (s.hold[g] < .001) delete s.hold[g]; } }, has = g => g === 'quick' || g === 'kessit' ? S().cargo[g] || 0 : S().hold[g] || 0;
     const take = (g, n) => { S().hold[g] = r3((S().hold[g] || 0) + n); a.note(`+${vol(n)} ${gn(g)}`, 'p'); };
@@ -138,7 +138,7 @@
     }
     function daily() {
       const s = S(); if (!s || s.phase === 'ended') return; const h = st(), d = Math.floor(s.t / D); if (h.day > d) h.day = d; const k = Math.min(120, d - h.day); if (k < 1) return;
-      for (let i = k - 1; i >= 0; i--) { for (const p of places()) if (!/s[012]$/.test(p)) day1(p, (d - i) * D); if ((d - i) % 7 === 0) wages(d - i); }
+      for (let i = k - 1; i >= 0; i--) { for (const p of places()) if (!/s\d$/.test(p)) day1(p, (d - i) * D); if ((d - i) % 7 === 0) wages(d - i); }
       h.day = d; fresh(Math.min(3, k)); news();
     }
     // Once a week the keepers send what they got for whatever had waited too long
@@ -347,7 +347,7 @@
 
     /* ------------------------------------------------------------ signs in the town */
     function pins(p) {
-      if (!p || /s[012]$/.test(p)) return []; const o = [], k = wish(p), h = host(p), l = herds(p), mine = liveHeld(.1);
+      if (!p || /s\d$/.test(p)) return []; const o = [], k = wish(p), h = host(p), l = herds(p), mine = liveHeld(.1);
       if (l.length) o.push({ t: 'Your animals', hotIf: () => ready(p).length > 0 || l.some(([, x]) => x.sick), fn: () => yard(p, a.hub) }); else if (mine.length && (!h.no || canGive(p))) o.push({ t: 'A home for your animals', hotIf: () => !h.no, fn: () => yard(p, a.hub) });
       if (k) o.push({ t: has(k) >= 1 ? `Give them the ${gn(k)}` : `They'd like some ${gn(k)}`, hotIf: () => has(k) >= 1, fn: () => wishCard(p, k) }); return o;
     }
@@ -476,7 +476,7 @@
     }
     // What our animals bring to the last battle, as lines with a name. Settlements count their own
     function help() {
-      const o = []; for (const p of places()) { if (p === 'ship' || /s[012]$/.test(p)) continue; const n = used(p); if (n < 2) continue; const l = herds(p).map(([k]) => gn(k)); o.push({ k: 'food', n: cl(Math.round(n / 3), 1, 3), t: `Your ${both(l.slice(0, 2))} at ${nameOf(p)}`, who: host(p).who || '', world: wOf(p) }); }
+      const o = []; for (const p of places()) { if (p === 'ship' || /s\d$/.test(p)) continue; const n = used(p); if (n < 2) continue; const l = herds(p).map(([k]) => gn(k)); o.push({ k: 'food', n: cl(Math.round(n / 3), 1, 3), t: `Your ${both(l.slice(0, 2))} at ${nameOf(p)}`, who: host(p).who || '', world: wOf(p) }); }
       for (const p in st().towns) { const l = Object.keys(owns(p)).filter(k => B[k] && S().t - owns(p)[k].t > 20 * D); if (l.length && a.PLACES[p]) o.push({ k: 'food', n: 1, t: `Food from ${nameOf(p)}, from the ${gn(l[0])} that you brought there`, who: whoAt(p), world: wOf(p) }); } return o;
     }
 

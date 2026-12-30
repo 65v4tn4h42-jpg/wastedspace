@@ -7,8 +7,8 @@
 // settle-art.js (RimSettleArt) says where everything is in the pictures. It's written by art-source/blender/src/compS.py, never by hand.
 (function (root) {
   const W = 1696, H = 1168, DIR = 'art/settle/', ART = () => root.RimSettleArt || {}, rnd = (a, b) => a + Math.random() * (b - a), still = () => root.matchMedia && root.matchMedia('(prefers-reduced-motion:reduce)').matches;
-  // A town has more than one picture. '' is the main street. c is out in the country (eco.js), with a sheet of its own: RimSettleArt.redc and so on. mir: is it shown the other way round?
-  let flipOf = () => 0, sideOf = () => ''; const sd = n => sideOf(String(n).replace(/\d$/, '')) || '', mir = (w, s) => s === 'c' ? false : !!flipOf(w), flip = (w, x, s) => mir(w, s) ? W - x : x;
+  // A town has more than one picture. '' is the main street. b is the other side of town: the same ground the other way round, with sixteen more buildings (settle-big.js), RimSettleArt.redb and so on. c is out in the country (eco.js), with a sheet of its own: RimSettleArt.redc and so on. mir: is it shown the other way round?
+  let flipOf = () => 0, sideOf = () => ''; const sd = n => sideOf(String(n).replace(/\d$/, '')) || '', mir = (w, s) => s === 'c' ? false : s === 'b' ? !flipOf(w) : !!flipOf(w), flip = (w, x, s) => mir(w, s) ? W - x : x;
   const NOKIT = { p: {}, s: {}, smoke: {}, steam: {}, ship: { x: 1200, y: 960, w: 370 }, m: [], tint: [] };
   // Ice has two sets of buildings: with snow on the roofs, and without.
   const setOf = (land, stage, s = '') => (land === 'ice' && stage < 2 && ART()['ice1' + s] ? 'ice1' : (ART()[land] || {}).as || land) + s, // as: a land that has its own ground pictures and the buildings of another land
@@ -23,11 +23,12 @@
     coin: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 6.500v11M15 9h-4.500a1.500 1.500 0 0 0 0 3h3a1.500 1.500 0 0 1 0 3H9', crate: 'M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9', person: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4.500 21c0-4.500 3.500-6.500 7.500-6.500s7.500 2 7.500 6.500',
     line: 'M2 8h11l8 4-8 4H2l3-4zM8 8V5h4l2 3M8 16v3h4l2-3',
     inn: 'M5 9h11v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM16 11h2a2.500 2.500 0 0 1 0 6h-2M8 6c0-1.500 1-1.500 1-3M12 6c0-1.500 1-1.500 1-3', barn: 'M3 20V11l3-5 6-3 6 3 3 5v9zM8 20v-7h8v7M8 13l8 7M16 13l-8 7', talk: 'M4 5h16v11h-9l-5 4v-4H4z', office: 'M3 20h18M5 20V10M19 20V10M9.500 20V10M14.500 20V10M3 10l9-6 9 6z', eye: 'M2 12s4-6.500 10-6.500S22 12 22 12s-4 6.500-10 6.500S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6', orbit: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M4.500 16.500c-2 2-2.500 3.500-1.800 4.200 1.500 1.500 7.300-1.900 12.400-7 5-5 8.200-10.700 6.700-12.200-.7-.7-2.300-.1-4.300 1.500' };
+  Object.assign(D, (root.RimSettleBig || {}).ICON, { side: 'M4 20V9l5-4 5 4v11M14 20V6l6 3v11M2 20h20M8 20v-4h2v4' });
   D.country = 'M2 19l6-9 4 5 3-4 7 8zM17 8a2.500 2.500 0 1 0 .1 0';
   const ico = k => `<svg class="sti" viewBox="0 0 24 24" aria-hidden="true"><path d="${D[k] || D.flag}"/></svg>`;
 
   /* ================================================================ what can be tapped, and where */
-  const LOW = 1092, BIG = { office: [774, LOW], talk: [1000, LOW], guest: [848, 1012], sidea: [1040, LOW], sidec: [1040, LOW], first: [848, 700] };
+  const LOW = 1092, BIG = { office: [774, LOW], talk: [1000, LOW], guest: [848, 1012], sidea: [1040, LOW], sideb: [1040, LOW], sidec: [1310, LOW], first: [848, 700] };
   function spot(land, w, k, l = 1, stage = 0, e = sd(k)) {
     if (BIG[k]) return BIG[k]; const q = kit(land, stage, e), p = q.s[k + l] || q.s[k + '1'] || q.s[k + '3']; return p ? [flip(w, p[0], e), p[1] - 8] : [848, 700];
   }
@@ -39,7 +40,7 @@
     return [[Math.max(150, Math.min(W - 150, x + (x > W / 2 ? -1 : 1) * (q.ship.w * .5 + 130))), y + 24], find && p('x_' + find) || p('works1') || [420, 560], p('homes1') || [848, 660]];
   }
   // Where a sign points to: the middle of the roof. A mast or a tower is so high that the sign hangs beside it.
-  function roof(land, w, k, l = 1, stage = 0, e = sd(k)) { const [x, y] = spot(land, w, k, l, stage, e), b = BIG[k] ? null : box(land, w, k, l, stage, e); return [x, b ? Math.max(b.y + 6, y - 90, 118) : y]; }
+  function roof(land, w, k, l = 1, stage = 0, e = sd(k)) { const [x, y] = spot(land, w, k, l, stage, e), b = BIG[k] ? null : box(land, w, k, l, stage, e); if (b && k === 'lift' && l > 1) return [spot(land, w, k, 1, stage, e)[0], b.y + b.h - (l > 2 ? 246 : 204)]; return [x, b ? Math.max(b.y + 6, y - 90, 118) : y]; } // the sky lift goes up to the top of the picture: its sign points to the platform
   // The signs. On phones they are numbers, and the names stand in the list beside the picture (pocket.js).
   const phone = () => !!(root.RimPocket && root.RimPocket.on); let ctx = null; const SZ = new Map(), bare = t => String(t).replace(/<[^>]*>/g, '').replace(/&\w+;/g, '&'), tw = (t, px) => { ctx = ctx || document.createElement('canvas').getContext('2d'); ctx.font = `${px}px "Share Tech Mono",monospace`; return ctx.measureText(bare(t)).width; };
   function apart0(l, min = 84) {
@@ -73,10 +74,10 @@
   }
 
   /* ================================================================ one building as a small picture */
-  const COLS = 8, KEYS = ['homes', 'green', 'works', 'store', 'yard', 'clinic', 'lab', 'school', 'watch', 'radio', 'inn', 'barn', 'air', 'water', 'warm', 'soil'];
+  const COLS = 8, KEYS = ['homes', 'green', 'works', 'store', 'yard', 'clinic', 'lab', 'school', 'watch', 'radio', 'inn', 'barn', 'air', 'water', 'warm', 'soil'], KEYSB = ['block', 'power', 'forge', 'port', 'dig', 'bank', 'hall', 'bath', 'pond', 'fort', 'star', 'court', 'park', 'robo', 'lift', 'own'];
   function thumb(land, k, l, stage, ghost, small) {
     const e = sd(k); if (e && !kit(land, stage, e).p[k + l]) return `<span class="stth stno ${small ? 'sm' : ''}">${ico(k)}</span>`; // no picture of it: its sign
-    const L = e ? kit(land, stage, e).keys || Object.keys(root.RimSettleMore || {}) : KEYS, ROWS = Math.ceil(L.length * 3 / COLS), i = L.indexOf(k) * 3 + l - 1, c = i % COLS, r = Math.floor(i / COLS);
+    const L = e === 'b' ? KEYSB : e ? kit(land, stage, e).keys || Object.keys(root.RimSettleMore || {}) : KEYS, ROWS = Math.ceil(L.length * 3 / COLS), i = L.indexOf(k) * 3 + l - 1, c = i % COLS, r = Math.floor(i / COLS);
     return `<span class="stth ${ghost ? 'gh' : ''} ${small ? 'sm' : ''}" style="background-image:url(${DIR}${setOf(land, stage, e)}-t.webp);background-size:${COLS * 100}% ${ROWS * 100}%;background-position:${(c / (COLS - 1) * 100).toFixed(3)}% ${(r / Math.max(1, ROWS - 1) * 100).toFixed(3)}%"></span>`;
   }
 
@@ -145,5 +146,5 @@
   }
 
   const ready = land => !!ART()[land]; // a land without pictures can't be settled yet
-  root.RimSettleView = { ready, icons: { crew: ico('people'), eye: ico('eye'), flag: ico('flag'), orbit: ico('orbit'), talk: ico('talk') }, ico, pin, spot, roof, spots, box, apart, thumb, has, big, paint, plate, scene, picture, smoke, globe, isGlobe, globeTex, url: art => urls[art] || '', kit, KEYS, mirror: mir, icon: (k, d) => { if (d) D[k] = d; }, set flip(f) { flipOf = f; }, set side(f) { sideOf = f; } };
+  root.RimSettleView = { ready, icons: { crew: ico('people'), eye: ico('eye'), flag: ico('flag'), orbit: ico('orbit'), talk: ico('talk'), home: ico('homes'), drop: ico('water'), strong: ico('fort'), post: ico('flag'), people: ico('people') }, ico, pin, spot, roof, spots, box, apart, thumb, has, big, paint, plate, scene, picture, smoke, globe, isGlobe, globeTex, url: art => urls[art] || '', kit, KEYS, mirror: mir, icon: (k, d) => { if (d) D[k] = d; }, set flip(f) { flipOf = f; }, set side(f) { sideOf = f; } };
 })(window);

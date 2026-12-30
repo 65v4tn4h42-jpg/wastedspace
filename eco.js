@@ -245,7 +245,7 @@
   /* ================================================================ the rules */
   root.RimBiomePlay = ST => {
     const X = ST && ST.X, a = X && X.a; if (!a) return null; // a: what game.js gives to settle.js
-    const { D, H, cl, and, days, nn, SZ, low, up1, pick, mine, near, here, wo, hurt, off, lv, who1, nm, fn, feel, land, on, at, W, BODY, EXT, R, sides, fallen } = X, S = () => a.S, V = X.V, g = (w, k) => X.g(w, k), GD = root.RimGen.GOODS;
+    const { D, H, cl, and, days, nn, SZ, low, up1, pick, mine, near, here, wo, hurt, off, lv, who1, nm, fn, feel, land, on, at, W, BODY, EXT, R, sides, fallen } = X, S = () => a.S, V = X.V, g = (w, k) => X.GR ? X.GR().tg(w, k) : X.g(w, k), GD = root.RimGen.GOODS;
     const st = () => { const s = S(), e = s.eco = s.eco || {}; for (const k of ['p', 't', 'f']) e[k] = e[k] || {}; return e; }, has = () => !!(S() && S().eco), look = p => has() && S().eco.p[wo(p)] || null;
     const P = p => { const o = st().p, r = o[wo(p)] = o[wo(p)] || {}; r.ch = r.ch || 0; r.food = r.food || { p: 0, n: 0, c: 0 }; for (const k of ['seen', 'use']) r[k] = r[k] || {}; r.trip = r.trip || []; return r; }, T = w => st().t[w] = st().t[w] || {};
     const r1 = n => +n.toFixed(1), pace = () => S().ahead ? .4 : 1, gn = k => a.gName(k), vol = (k, n) => root.RimSize ? root.RimSize.t(k, n) : `${r1(n * 10)} m³`, wk = n => n < .095 ? 'a little' : `${r1(n)}`, picL = w => { const k = BODY[wo(w)] ? land(w) : ''; return KINDS[k] ? k : 'red'; }, landK = w => !BODY[wo(w)] || ST.wild(wo(w)) ? 'wild' : picL(w), hash = t => H(t, 1e9) / 1e9, plur = t => /s$/.test(t) && !/glass$/.test(t);

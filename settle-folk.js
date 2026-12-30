@@ -11,7 +11,8 @@
   root.RimTownFolk = (a, X) => {
     const { S, D, at, on, lv, who1, nm, fn, pick, cl, low, H, st, out, people, grade, near, here, mask, bad, hurt, nameOf, mine1, off, FOUR, isHand, isCook, isPod, aboard, R, L, MT, quit, lose, feel, EXT, dream, close, JOB } = X, PL = a.PLACES, T = () => X.FOLKS;
     const sick = id => { const o = out(id); return o && o.sick && o.sick.t > S().t ? o.sick : null; }, gl = id => { const o = out(id) || {}; return o.gl === undefined ? 74 : o.gl; }, low1 = id => gl(id) < 27, add = (id, n) => { const o = out(id); if (o) o.gl = +cl(gl(id) + n, 0, 100).toFixed(1); };
-    const care = w => { const id = who1(w, 'clinic'); return hurt(w, 'clinic') ? 0 : lv(w, 'clinic') + (id && !sick(id) ? .5 * (grade(id, 'clinic') - 1) : 0); }; // 0 without anybody who could help, up to 5
+    const care = w => { const id = who1(w, 'clinic'); return (hurt(w, 'clinic') ? 0 : lv(w, 'clinic') + (id && !sick(id) ? .5 * (grade(id, 'clinic') - 1) : 0)) + X.GR().healX(w); }; // 0 without anybody who could help, up to 5. More with a bathhouse and what's been added to the clinic
+    const GR = X.GR, jobN = id => GR().jobN(id), skill = id => GR().skill(id); // what somebody does there (settle-great.js): in charge of a building, or in its team
     const from = (w, not) => { const id = [who1(w, 'clinic'), who1(w, 'lead')].find(q => q && q !== not && !sick(q)); return id ? nm(id) : at(w).n; };
     const RISK = [.45, .24, .12, .06, .03, .02], odds = (w, s) => RISK[cl(Math.round(care(w)), 0, 5)] * (s.help ? .25 : 1), here1 = w => people(w).filter(id => out(id).in), rare = (k, d, t) => { const f = st().f; if (t - (f[k] || -1e9) < d * D) return false; f[k] = t; return true; };
     // What two people think of each other aboard goes with them: see ties in bonds.js.
@@ -21,37 +22,37 @@
     // Somebody is ill or hurt for d days. bad1: they could die of it. at0: from which hour.
     function fall(w, id, n, d, bad1, quiet, t0 = at(w).last) {
       const o = out(id), x = at(w); if (!o) return; o.sick = { t: t0 + d * D, t0, n, bad: bad1 && !FOUR.includes(id) && fine(id) ? 1 : 0 }; if (quiet || o.sick.t <= S().t) return;
-      if (o.sick.bad) a.msg(from(w, id), T().BAD({ id, n, w, doc: lv(w, 'clinic') > 0, day: a.dayOf(o.sick.t) }), { warn: 1 }); else if (mine1().length < 3) a.travel(`${nm(id)} is ill in ${x.n}: ${n}`);
+      if (o.sick.bad) a.msg(from(w, id), T().BAD({ id, n, w, doc: lv(w, 'clinic') > 0, day: a.dayOf(o.sick.t) }), { warn: 1 }); else if (mine1().length < 3 && here1(w).length < 10) a.travel(`${nm(id)} is ill in ${x.n}: ${n}`); // with more people it's only on the page
     }
     function over(w, id) {
-      const o = out(id), s = o.sick, x = at(w); if (s.bad && s.help !== 2 && Math.random() < odds(w, s)) { const n = nm(id), k = o.k; a.msg(from(w, id), T().DIED({ id, w, n: s.n }), { warn: 1 }); shock(w, 16, `how ${fn(id)} died`, id); lose(id, w); x.mood = cl(x.mood - 8, 0, 100); if (k) a.travel(`${x.n} needs somebody new: ${low(JOB(k))}`); a.markNew('WORLD'); return true; }
+      const o = out(id), s = o.sick, x = at(w); if (s.bad && s.help !== 2 && Math.random() < odds(w, s)) { const n = nm(id), k = jobN(id); a.msg(from(w, id), T().DIED({ id, w, n: s.n }), { warn: 1 }); shock(w, 16, `how ${fn(id)} died`, id); lose(id, w); x.mood = cl(x.mood - 8, 0, 100); if (k) a.travel(`${x.n} needs somebody new: ${low(k)}`); a.markNew('WORLD'); return true; }
       delete o.sick; if (s.bad) a.travel(`${nm(id)} is well again`); return false;
     }
     // Something terrible has happened. Some people can take it, and some think of nothing else for weeks.
     function shock(w, n, what, not) { for (const id of here1(w)) if (id !== not) { const g = grit(id); add(id, -n * [2, 1.8, 1.4, 1, .6, .35][g]); if (g < 4) out(id).shk = { t: S().t, w: what }; } }
     /* ---------------------------------------------------------------- do they like it there? */
     function parts(w, id) { // [the reason, how much]
-      const x = at(w), o = out(id), g = o.k ? grade(id, o.k) : 0, since = (S().t - Math.max(o.talk || 0, o.t)) / D, l = here1(w).filter(q => q !== id), n = l.length * 2 + (l.some(q => tie(id, q) >= 40) ? 7 : 0);
-      return [['mood', (x.mood - 50) * .6], ['job', !o.k ? -24 : dream(id, o.k) ? 16 : g > 3 ? 8 : g < 2 ? -9 : 0], ['friends', Math.min(12, n)], ['row', rowOf(w, id) ? -17 : 0], ['food', x.hungry ? -22 : 0], ['alone', since > 80 ? -18 : since > 40 ? -8 : 0], ['mask', mask(w) ? -5 : 0], ['pay', o.raise && S().t - o.raise < 90 * D ? 10 : 0], ['shock', o.shk && S().t - o.shk.t < 25 * D ? -12 : 0]];
+      const x = at(w), o = out(id), sk = skill(id), g = o.k ? grade(id, sk) : 0, since = (S().t - Math.max(o.talk || 0, o.t)) / D, l = here1(w).filter(q => q !== id), n = l.length * 2 + (l.some(q => tie(id, q) >= 40) ? 7 : 0);
+      return [['mood', (x.mood - 50) * .6], ['job', !o.k ? -24 : dream(id, sk) || dream(id, o.k) ? 16 : g > 3 ? 8 : g < 2 ? -9 : 0], ['friends', Math.min(12, n)], ['row', rowOf(w, id) ? -17 : 0], ['food', x.hungry ? -22 : 0], ['alone', l.length > 9 ? since > 120 ? -8 : 0 : since > 80 ? -18 : since > 40 ? -8 : 0], ['mask', mask(w) ? -5 : 0], ['pay', o.raise && S().t - o.raise < 90 * D ? 10 : 0], ['shock', o.shk && S().t - o.shk.t < 25 * D ? -12 : 0]];
     }
     const goal = (w, id) => cl(48 + parts(w, id).reduce((n, q) => n + q[1], 0), 0, 100), worst = (w, id) => parts(w, id).sort((p, q) => p[1] - q[1])[0][0], calm = o => { delete o.want; delete o.why; };
     const say1 = (w, id, why) => { const o = out(id), r = rowOf(w, id); return T().SAY[why === 'row' && !r || why === 'shock' && !o.shk ? 'mood' : why] ? T().SAY[why === 'row' && !r || why === 'shock' && !o.shk ? 'mood' : why]({ id, q: r ? fn(foe(r, id)) : '', k: o.k, w: (o.shk || {}).w }) : T().SAY.mood({}); };
     const why1 = (w, id, why) => { const o = out(id), r = rowOf(w, id); return (T().WHY[why === 'row' && !r || why === 'shock' && !o.shk ? 'mood' : why] || T().WHY.mood)({ q: r ? fn(foe(r, id)) : '', k: o.k, w: (o.shk || {}).w }); };
     function leave(w, id) {
-      const o = out(id), x = at(w), n = nm(id), k = o.k, q = R(id), home = o.from && PL[o.from] && !X.is(o.from) ? o.from : 'saltmere', angry = gl(id) < 12 && !close(id) && S().credits > 600 && Math.random() < .4; quit(id);
+      const o = out(id), x = at(w), n = nm(id), k = jobN(id), q = R(id), home = o.from && PL[o.from] && !X.is(o.from) ? o.from : 'saltmere', angry = gl(id) < 12 && !close(id) && S().credits > 600 && Math.random() < .4; quit(id);
       if (isHand(id)) { const m = MT().st(); m.at[id] = home; delete (m.rest || {})[id]; } if (q) { q.place = home; q.notes = q.notes.filter(t => !t.startsWith('Lives in ')); q.notes.push(`Left ${x.n} on day ${a.dayOf(S().t)}`); if (q.att > -2) q.att = Math.max(-2, q.att - 1); }
-      if (angry) { const c = 150 + Math.round(Math.random() * 25) * 10; S().credits -= c; a.msg(x.n, T().TOOK({ id, c })); x.mood = cl(x.mood - 3, 0, 100); } else a.travel(`${n} has gone home${PL[home] && !isPod(id) ? ` to ${PL[home].name}` : ''}`); if (k) a.travel(`${x.n} needs somebody new: ${low(JOB(k))}`); a.markNew('WORLD');
+      if (angry) { const c = 150 + Math.round(Math.random() * 25) * 10; S().credits -= c; a.msg(x.n, T().TOOK({ id, c })); x.mood = cl(x.mood - 3, 0, 100); } else a.travel(`${n} has gone home${PL[home] && !isPod(id) ? ` to ${PL[home].name}` : ''}`); if (k) a.travel(`${x.n} needs somebody new: ${low(k)}`); a.markNew('WORLD');
     }
-    const pay = id => 150 + 50 * cl(grade(id, (out(id) || {}).k || 'homes'), 1, 5) + H(id + 'pay', 5) * 20;
+    const pay = id => 150 + 50 * cl(grade(id, skill(id) || 'homes'), 1, 5) + H(id + 'pay', 5) * 20;
     // One day in the life of everybody the captain brought there.
     function day(w) {
       const x = at(w), t = x.last, now = S().t - t < 10 * D; row(w, t); for (const id of here1(w)) {
         const o = out(id); if (!o || o.t > t) continue; if (o.sick) { if (t >= o.sick.t && over(w, id)) continue; } else if (t - o.t > 6 * D) {
-          const hard = ['works', 'yard', 'homes', 'line', 'watch'].includes(o.k), p = .0045 * (1.6 - .26 * care(w)) * (x.mood < 35 ? 1.5 : 1) * (bad(w, 'dust') ? 1.5 : 1) * (mask(w) ? 1.2 : 1) * (hard ? 1.3 : 1); if (Math.random() < p) { const b = Math.random() < .24 && !FOUR.includes(id) && fine(id) && rare('ill', 12, t), l = T().ILL[b ? hard && Math.random() < .5 ? 'crash' : 'bad' : hard && Math.random() < .5 ? 'hurt' : 'mild']; fall(w, id, pick(l), Math.max(3, Math.round((b ? 13 : 6) + Math.random() * 5 - care(w))), b); } }
+          const hard = ['works', 'yard', 'homes', 'line', 'watch'].includes(skill(id)), p = .0045 * (1.6 - .26 * care(w)) * (x.mood < 35 ? 1.5 : 1) * (bad(w, 'dust') ? 1.5 : 1) * (mask(w) ? 1.2 : 1) * (hard ? 1.3 : 1); if (Math.random() < p) { const b = Math.random() < .24 && !FOUR.includes(id) && fine(id) && rare('ill', 12, t), l = T().ILL[b ? hard && Math.random() < .5 ? 'crash' : 'bad' : hard && Math.random() < .5 ? 'hurt' : 'mild']; fall(w, id, pick(l), Math.max(3, Math.round((b ? 13 : 6) + Math.random() * 5 - care(w))), b); } }
         const g1 = goal(w, id), v = gl(id); o.gl = +cl(v + cl(g1 - v, -1.6, 1.6), 0, 100).toFixed(1); if (o.want && o.gl >= 36) calm(o);
-        if (!o.want && o.gl < 24) { o.want = t; o.why = worst(w, id); if (now) a.msg(nm(id), T().HOME(say1(w, id, o.why), FOUR.includes(id))); }
+        if (!o.want && o.gl < 24 && (here1(w).length < 7 || rare('home', 6, t))) { o.want = t; o.why = worst(w, id); if (now) a.msg(nm(id), T().HOME(say1(w, id, o.why), FOUR.includes(id))); }
         // Somebody who's good at it, in a town that earns well, asks for more. One at a time, and never twice in ten weeks.
-        if (!o.ask && !o.want && !FOUR.includes(id) && fine(id) && o.k && t - Math.max(o.raise || 0, o.asked || 0, o.t) > 70 * D && grade(id, o.k) > 3 && x.tot > 1500 && Math.random() < .02 && rare('pay', 15, t)) { o.ask = { t, c: pay(id) }; if (now) a.msg(nm(id), T().ASKPAY(id, o.ask.c, w)); }
+        if (!o.ask && !o.want && !FOUR.includes(id) && fine(id) && o.k && t - Math.max(o.raise || 0, o.asked || 0, o.t) > 70 * D && grade(id, skill(id)) > 3 && x.tot > 1500 && Math.random() < .02 && rare('pay', 15, t)) { o.ask = { t, c: pay(id) }; if (now) a.msg(nm(id), T().ASKPAY(id, o.ask.c, w)); }
         if (o.ask && t - o.ask.t > 21 * D) { delete o.ask; o.asked = t; add(id, -14); a.travel(`${nm(id)} never got an answer about the money`); }
         if (o.want && t - o.want > 21 * D && !FOUR.includes(id)) leave(w, id);
       }
