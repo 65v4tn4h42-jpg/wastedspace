@@ -195,6 +195,7 @@
     cell: { n: 'Something alive', c: '#6dffb0', p: 'M16 5c7 0 11 5 11 11s-4 11-11 11S5 22 5 16 9 5 16 5zM13 13a3 3 0 1 0 .1 0M20 19v.1M12 21v.1', go: 1, t: 'There\'s a green line in a crack in the rock, and it wasn\'t there last week. We didn\'t bring it here.' },
     high: { n: 'The highest mountain', c: '#e8f4ff', p: 'M3 27L13 8l5 9 3-5 8 15z', go: 1, t: 'It\'s higher than anything on Earth. You could see a very long way from up there.' },
   };
+  const PITN = { phos: 'Phosphorus pit', sulf: 'Sulfur pit', coal: 'Carbon pit', gas: 'Gas well', rare: 'Xenon well' }; // its sign in the country, when it's the only one
   // Which places a land has, besides the ones that every planet has
   const HAS = { red: ['coal', 'ice', 'loam'], dune: ['loam', 'sulf', 'gas'], moon: ['ice', 'rare', 'coal'], ash: ['sulf', 'heat', 'gas'], slate: ['coal', 'ice', 'heat'], ice: ['gas', 'heat', 'rare'], wild: ['loam', 'heat', 'coal'] };
   const NAMES = [['Long', 'Broken', 'Cold', 'Quiet', 'Lost', 'Dry', 'Two Mile', 'Crooked', 'High', 'Low', 'Old', 'Windy', 'Black', 'White', 'Red', 'Empty', 'Double', 'Last', 'Little', 'Far', 'Round', 'Split', 'Blind', 'Slow'], ['Valley', 'Hill', 'Basin', 'Shelf', 'Ridge', 'Hollow', 'Field', 'Step', 'Bank', 'Crossing', 'Gap', 'Flats', 'Bend', 'Head', 'Point', 'Saddle', 'Spring', 'Teeth', 'Wall', 'Bowl', 'Corner', 'Shoulder']];
@@ -466,7 +467,7 @@
       day: w => { const l = allOf(w), b = B4[w] || {}, x = at(w).goods; for (const k in l) { const n = Math.min(Math.max(cap(w, k), b[k] || 0), (b[k] || 0) + l[k] / 7 * stays(w, k)); if (n > (x[k] || 0)) x[k] = +n.toFixed(3); } const p = wo(w); if (main(p, 'seed') === w) dayLife(p, w); if (main(p, 'chart') === w) dayChart(p, w); },
       use: (w, k, again) => { NOW = again; return hurt(w, k) || !USE1[k] ? [] : USE1[k](w, again); }, page: (w, k) => PAGE[k] && L(w, k) ? PAGE[k](w) : '', office: (w, again) => has() && (look(w) || L(w, 'chart')) ? [eye3(w, again)] : [], site: w => flats(w),
       parts: w => { const p = wo(w), e = life(p), o = []; if (e && main(p, 'seed') === w) for (let i = 1; i <= Math.min(5, e.step + 1); i++) { const f = i <= e.step ? 1 : cl((e.v - (i > 1 ? TH[i - 2] : 0)) / (TH[i - 1] - (i > 1 ? TH[i - 2] : 0)), 0, 1); if (f > .3) o.push({ n: e.k + i, grow: 1, pct: i <= e.step ? 1 : +(f * .7).toFixed(2), ...(i === e.step ? { t: stepN(e), icon: 'ecplant', c: LIFE[e.k].c, fn: () => lifeCard(w, a.hub) } : {}) }); }
-        if (pitTown(p) === w && openPits(p).length) o.push({ n: 'pit1', t: 'Pit', icon: 'ecpit', fn: () => view(p, a.hub, openPits(p)[0].id) }); if (main(p, 'chart') === w && P(p).trip.length) o.push({ n: 'camp1' }); return o; },
+        const l1 = pitTown(p) === w ? openPits(p) : [], x1 = l1[0]; if (x1) o.push({ n: 'pit1', t: l1.length > 1 ? `${l1.length} pits` : PITN[x1.k] || up1(gn(goodOfPit(x1))) + (plur(gn(goodOfPit(x1))) ? '' : ' pit'), c: l1.length > 1 ? '' : SITE[x1.k].c, icon: 'ecpit', fn: () => view(p, a.hub, x1.id) }); if (main(p, 'chart') === w && P(p).trip.length) o.push({ n: 'camp1' }); return o; },
       help: w => { const e = life(w), l = []; if (e && e.step > 3 && main(w, 'seed') === w) l.push({ k: 'sci', n: e.step - 3, t: `What they learned from ${stepW(e)}` }); return l; },
     };
     if (!EXT.some(e => e.id === 'eco')) EXT.push(ECO);
