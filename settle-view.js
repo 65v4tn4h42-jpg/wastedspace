@@ -140,7 +140,8 @@
   }
 
   /* ================================================================ the whole town */
-  const plate = (land, stage, s) => (SIDE(s) && SIDE(s).plate || (() => 0))(land, stage) || `${DIR}${land}${stage}.jpg`, scene = (land, w, stage, e = '') => { const q = kit(land, stage), o = SIDE(e), s = o && one(o.ship, land, stage) || q.ship, m = o && o.m || q.m || []; return { ship: { x: flip(w, s.x, e), y: s.y, w: s.w, m: m[stage] || m[0] || [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0] }, spots: [], flip: mir(w, e) }; };
+  // plate: which picture of the ground: shipscene.js knows the camera and the light of each one. at: the ship lands where the small settlement says. other: that settlement has its own picture
+  const plate = (land, stage, s) => (SIDE(s) && SIDE(s).plate || (() => 0))(land, stage) || `${DIR}${land}${stage}.jpg`, scene = (land, w, stage, e = '') => { const q = kit(land, stage), o = SIDE(e), s = o && one(o.ship, land, stage) || q.ship, p = o && o.plate && o.plate(land, stage); return { ship: { x: flip(w, s.x, e), y: s.y, w: s.w }, plate: land + stage, at: o ? 1 : 0, other: p ? String(p).split('/').pop().replace(/\.\w+$/, '') : '', spots: [], flip: mir(w, e) }; };
   let last = null; const keyOf = q => JSON.stringify([q.land, q.stage, q.side || '', q.parts]);
   // Which sheet a part of the picture comes from, and how it was moved. A picture of another file (side) has only one sheet.
   const from1 = (q, o) => { const s = q.side && SIDE(q.side) ? q.side : o.s || sd(o.n), k = kit(q.land, q.stage, s); return { s, k, m: q.side ? null : o.mv || (o.at ? moved(q.land, kd(o.n), o.at) : null) }; };

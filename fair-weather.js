@@ -22,7 +22,7 @@
   };
   const isFace = id => /^fw_/.test(id) && !!NPC[String(id).slice(3)];
   const face = (id, o = {}) => { const [n, look] = NPC[id.slice(3)], R = root.RimPortrait; return `<div class="face npc pic ${o.sm ? 'sm' : ''}" style="--p:100;background-image:url(${R ? (R.odd || R.uri)('fw_' + id.slice(3), look) : ''});background-size:142%;background-position:50% 34%" title="${n}"></div>`; };
-  const HALL = 'fair-hall.jpg', YARD = 'fair-yard.jpg', VIEW = { ship: { x: 594, y: 686, w: 547, m: [.3289, .4807, .0556, 0, .041, .1644, .7134, .059, 0, .0441, .1664, .5209, .2644, 0, .042, 0, 0, 0, 1, 0] }, spots: [[842, 742], [700, 820], [1050, 1000]] };
+  const HALL = 'fair-hall.jpg', YARD = 'fair-yard.jpg', VIEW = { hall: 'fair', ship: { x: 594, y: 686, w: 547, m: [.3289, .4807, .0556, 0, .041, .1644, .7134, .059, 0, .0441, .1664, .5209, .2644, 0, .042, 0, 0, 0, 1, 0] }, spots: [[842, 742], [700, 820], [1050, 1000]] };
 
   root.RimFairWeather = function (a, FS) {
     const S = () => a.S, D = 24, PL = a.PLACES, SHIP = 'fw', DECK = 'fws0', DOCK = 'fwy', JOB = 'fw', DJOB = 'fwyard', NEWS = 'Rim news relay', BAND = 'Open band', REACH = 'reach', VAN = 'g11p5', LONG = 'g11p1t2', FULL = 40;

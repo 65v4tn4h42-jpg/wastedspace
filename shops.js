@@ -71,14 +71,16 @@
     if (base) put(base); for (const k in fit) if (PARTS[k]) put(fxOf(k, fit[k], t));
     o.burn *= 1 + o.kg * .015; return o;
   }
+  // Cabins that are cargo space now (S.bays.swap, sold by holds.js): { bunks, m3 }, or null. How big they are: SWAP in shiproom.js
+  const swapN = id => { const s = game(), b = s && (id === flying() ? s.bays : s.fleet && s.fleet.own && s.fleet.own[id] && s.fleet.own[id].bays); return b && b.swap && b.swap.n || 0; }, gone1 = id => { const n = root.RimRoom ? swapN(id) : 0; return n ? root.RimRoom.SWAP.gives(id, n) : null; };
   function compose(id, fit, t) { // a ship as it is with everything that was built into it
     if (id === flying()) { const c = crewMade(); if (Object.keys(c).length) fit = { ...c, ...(fit || {}) }; }
-    const b = SHIPS[id], o = Object.create(b), x = o.adds = fit && Object.keys(fit).length || b.fx ? total(fit || {}, t, b.fx) : NONE; o.id = id; if (x === NONE) return o;
-    o.bunks = b.bunks + x.bunks; o.tank = b.tank + Math.round(x.tank); o.hold = { ...b.hold }; for (const h in x.hold) o.hold[h] = Math.max(0, +((b.hold[h] || 0) + x.hold[h]).toFixed(2));
+    const b = SHIPS[id], gone = gone1(id), o = Object.create(b), x = o.adds = fit && Object.keys(fit).length || b.fx ? total(fit || {}, t, b.fx) : NONE; o.id = id; if (x === NONE && !gone) return o;
+    o.bunks = b.bunks + x.bunks - (gone ? gone.bunks : 0); o.tank = b.tank + Math.round(x.tank); o.hold = { ...b.hold, ...(gone ? { cab: gone.m3 / 10 } : {}) }; for (const h in x.hold) o.hold[h] = Math.max(0, +((b.hold[h] || 0) + x.hold[h]).toFixed(2));
     for (const k of ['fast', 'burn', 'hurt']) o[k] = +(b[k] * x[k]).toFixed(4); o.comfort = +((b.comfort || 0) + cl(x.mood * .5, -.3, 1.5)).toFixed(3); return o;
   }
   const box = {}; // the last answer for each hull, good until something is built or another game is opened
-  function refit(id) { const b = SHIPS[id] ? id : 'hauler', s = game(), w = s && s.shop || null, key = `${w ? w.rev || 0 : -1} ${b === flying() ? s && s.inv && s.inv.rev || 0 : ''}`, c = box[b]; return c && c.w === w && c.key === key ? c.o : (box[b] = { w, key, o: compose(b, w && w.fit && w.fit[b], s ? s.t : 0) }).o; }
+  function refit(id) { const b = SHIPS[id] ? id : 'hauler', s = game(), w = s && s.shop || null, key = `${w ? w.rev || 0 : -1} ${b === flying() ? s && s.inv && s.inv.rev || 0 : ''} ${swapN(b)}`, c = box[b]; return c && c.w === w && c.key === key ? c.o : (box[b] = { w, key, o: compose(b, w && w.fit && w.fit[b], s ? s.t : 0) }).o; }
   const flying = () => { const s = game(); return s && s.fleet && SHIPS[s.fleet.on] ? s.fleet.on : 'hauler'; }, builtIn = id => { const s = game(); return s && s.shop && s.shop.fit && s.shop.fit[id || flying()] || {}; };
   // What somebody aboard has built from scrap (builds.js) counts like a part, as 'i_' and its key, in whatever ship we fly
   const own1 = { v: null, n: -1, o: {} }, crewMade = () => { const s = game(), v = s && s.inv, n = v && v.rev || 0; if (!v || !v.built) return {}; if (own1.v !== v || own1.n !== n) { own1.v = v; own1.n = n; own1.o = {}; for (const k in v.built) if (v.built[k].b && PARTS['i_' + k]) own1.o['i_' + k] = { t: v.built[k].t, g: [], ...(v.built[k].flaw ? { half: 1 } : {}) }; } return own1.o; };
@@ -87,6 +89,9 @@
   root.RimMark = m => (best1(m) || { v: 0 }).v;
   // The new bunks, for the 3D ship (shops-view.js) and for who sleeps where (quarters.js)
   const CAB = { settler: ['Over the loading door'], hammocks: ['Hammocks by the loading door'], foldbed: ['Folding bunk by the loading door'], attic: ['Attic cabin'], treehouse: ['The tree house'], family: ['Family cabin, left', 'Family cabin, right'], shift: ['Shift beds'], shelves: ['Settler shelves, bottom', 'Settler shelves, middle', 'Settler shelves, top'], rootroom: ['Grown cabin', 'Grown cabin, the new room'], i_airbed: ['Air bed in the hold'] };
+  refit.fx = (k, r, t) => fxOf(k, r, t); // what one part does, for shipform.js: a tank of 60 m³ is drawn bigger than one of 30
+  // The parts that make one of the holds of the ship we fly bigger or smaller, for its 3D picture: [{ k: 'sp_pod', n: 'Belly pod', u: 2.5 }], u in units of 10 m³
+  refit.holds = h => { const s = game(), f = { ...crewMade(), ...builtIn() }, b = SHIPS[flying()].fx, o = []; for (const k in f) if (PARTS[k]) { const u = +((fxOf(k, f[k], s.t).hold || {})[h] || 0).toFixed(2); if (Math.abs(u) >= .05) o.push({ k: 'sp_' + k, n: PARTS[k].n, u }); } if (b && b.hold && b.hold[h]) o.push({ k: 'sp_', n: SHIPS[flying()].n, u: b.hold[h] }); return o; };
   refit.beds = id => { const f = id && id !== flying() ? builtIn(id) : { ...builtIn(id), ...crewMade() }, s = game(); return Object.keys(CAB).filter(k => f[k]).map(k => [k, Math.round(fxOf(k, f[k], s.t).bunks || 0)]).filter(x => x[1]); };
   refit.cabins = (id, first) => { const out = []; let n = first; for (const [k, m] of refit.beds(id)) { const per = CAB[k].length > 1 ? 2 : m; for (let i = 0; i < m; i += per) out.push([CAB[k][Math.floor(i / per)] || CAB[k][0], Array.from({ length: Math.min(per, m - i) }, () => n++), k]); } return out; }; // [name, beds, part]
 
@@ -313,7 +318,7 @@
     }
     // A room of its own, so somebody has to be chosen.
     function bed(k, then) {
-      const c = PARTS[k].pick && a.quarters() && refit.cabins(me(), refit(me()).bunks - refit(me()).adds.bunks).find(x => x[2] === k); if (!c) return then(); const l = a.quarters().rooms().filter(r => !r.guest).slice(0, 7), crew = r => (/^crew:([SIJT])$/.exec(r.key) || [])[1];
+      const c = PARTS[k].pick && a.quarters() && refit.cabins(me(), SHIPS[me()].bunks).find(x => x[2] === k); if (!c) return then(); const l = a.quarters().rooms().filter(r => !r.guest).slice(0, 7), crew = r => (/^crew:([SIJT])$/.exec(r.key) || [])[1];
       const give = r => { const b = S().berths.at, i = crew(r); for (const x in b) if (c[1].includes(b[x])) delete b[x]; b[r.key] = c[1][0]; if (i) { a.mood(i, 8); for (const j of IDS) if (j !== i && on(j)) a.mood(j, -1); } a.redraw();
         a.outcome({ who: [i || 'C'], name: r.n, txt: r.n === 'You' ? 'You carry your own things up the ladder. It\'s the quietest place on the ship. <em>For the first few nights you can\'t sleep, because you can\'t hear anybody.</em>' : `"Me?" says ${r.n}. "Really?" <em>It takes four trips to carry everything up the ladder, and nobody else is allowed to help.</em>`, then }); };
       a.card({ html: `<h3 class="shop">${PARTS[k].n}<small>Who gets it?</small></h3>`, q: 'Everybody is standing under the ladder, looking up. Nobody says anything, but they\'re all looking at you.', opts: [...l.map(r => ({ t: r.n, sub: r.n === 'You' ? 'You\'re the captain' : `Now: ${low(r.where)}`, re: crew(r) ? { [crew(r)]: 1 } : null, fn: () => give(r) })), ...(l.length > 2 ? [{ t: 'Let them draw matches', sub: 'Whoever gets the short one moves in', fn: () => give(pick(l.filter(x => x.n !== 'You'))) }] : [])] });

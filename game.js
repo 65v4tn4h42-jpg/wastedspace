@@ -215,6 +215,7 @@ function newState() {
   };
 }
 let S;
+RimForm.game = () => S; // shipform.js: what is fitted to each ship is in the saved game
 const CAPT = window.RimCaptain({ get S() { return S; }, CREW }); // who the captain is, see captain.js
 let SAVES = null; // the autosave, named saves and backups, see save.js
 let HOLDVIEW = null; // a hold in 3D, see holdview.js
@@ -438,7 +439,7 @@ function fitSave(s) {
 let app, L = {}, tex = {};
 let SETTLE = null, BIOME = null; // settle.js: planets that the captain has settled
 const ownThere = w => SETTLE && SETTLE.guests ? SETTLE.guests(w) : []; // the captain's own towns on a planet where other people live (settle-lines.js)
-const byShip = p => isGen(worldOf(p)) || !!(SETTLE && SETTLE.is(p)); // the ship itself lands there. In the old towns of Calder it's the shuttle
+const byShip = p => !RimForm.orbit(MYSHIP.id) && (isGen(worldOf(p)) || !!(SETTLE && SETTLE.is(p))); // the ship itself lands there. In the old towns of Calder it's the shuttle, and a ship that's too big to land (orbit on its model, shipform.js) always stays up
 const ownTag = k => SETTLE && SETTLE.is(k) ? '<span class="st own">Yours</span>' : S.good[k] ? `<span class="st">${standing(k)}</span>` : '', ownBtn = k => SETTLE && SETTLE.is(k) && SETTLE.own(k) ? `<button class="go ghost" data-office="${SETTLE.wof(k)}">${SETTLE.op(SETTLE.wof(k)) ? 'Manage it' : 'Town office'}</button>` : '';
 let STRAND = null; // strand.js: settler ships that never arrived
 let FSHIP = null; // factoryship.js: the factory ship that takes the air of planets
@@ -542,7 +543,7 @@ async function initPixi() {
     const s = glow(rnd(100, 1600), rnd(200, 1150), 0xffd2a0, rnd(.02, .045), 0);
     s.vx = rnd(.05, .25); s.vy = rnd(-.25, -.05); s.ph = rnd(0, 6); s.base = rnd(.1, .35); L.dust.push(s);
   }
-  L.sceneBase = new PIXI.Container(); L.scene.addChild(L.sceneBase); L.sceneSprite = new PIXI.Sprite(); L.shipC = new PIXI.Container(); L.sceneBase.addChild(L.sceneSprite, L.shipC);
+  L.sceneBase = new PIXI.Container(); L.scene.addChild(L.sceneBase); L.sceneSprite = new PIXI.Sprite(); L.shipC = new PIXI.Container(); L.smokeC = new PIXI.Container(); L.sceneBase.addChild(L.sceneSprite, L.smokeC, L.shipC); // the ship stands in front of the houses, so their smoke goes up behind it
   L.sceneFx = new PIXI.Container(); L.scene.addChild(L.sceneFx); L.scene.visible = false;
   L.map = new PIXI.Container(); L.map.visible = false; app.stage.addChildAt(L.map, 2);
 
@@ -801,11 +802,10 @@ function paintStyle(g, P, R, hz, lights, lit) {
   }
 }
 /* ------------------------------------------------ the ship, in every scene */
-// John's ship, cut from his own painting (art/ship-hover.png). It is never redrawn or generated.
-// Each scene only sets where it stands and a colour matrix that fits its light to that painting.
-const STANDIN = {"saltmere": {"x": 1010, "y": 850, "w": 430, "m": [0.5079, 0.4836, 0.0488, 0, 0.0302, 0.1369, 0.8074, 0.0465, 0, 0.0198, 0.142, 0.4777, 0.4079, 0, 0.0164, 0, 0, 0, 1, 0]}, "ferrow": {"x": 860, "y": 1040, "w": 560, "m": [0.5085, 0.1622, 0.0164, 0, 0.0129, 0.0467, 0.6034, 0.0159, 0, 0.0086, 0.0425, 0.1431, 0.4204, 0, 0.0043, 0, 0, 0, 1, 0]}, "flats": {"x": 1230, "y": 930, "w": 600, "m": [0.4042, 0.3849, 0.0389, 0, 0.05, 0.1255, 0.74, 0.0426, 0, 0.05, 0.1467, 0.4936, 0.4215, 0, 0.05, 0, 0, 0, 1, 0]}, "kettle": {"x": 1210, "y": 1030, "w": 520, "m": [0.2326, 0.2215, 0.0224, 0, 0.0138, 0.0759, 0.4479, 0.0258, 0, 0.0147, 0.0838, 0.2821, 0.2408, 0, 0.0173, 0, 0, 0, 1, 0]}, "wreckers": {"x": 1130, "y": 1010, "w": 600, "m": [0.4273, 0.4069, 0.0411, 0, 0.025, 0.1249, 0.7364, 0.0424, 0, 0.0224, 0.1212, 0.4077, 0.3481, 0, 0.0198, 0, 0, 0, 1, 0]}, "glasslight": {"x": 1080, "y": 1050, "w": 560, "m": [0.4239, 0.3319, 0.0335, 0, 0.0198, 0.1004, 0.6687, 0.0341, 0, 0.0173, 0.0944, 0.3176, 0.3433, 0, 0.0121, 0, 0, 0, 1, 0]}, "rookstack": {"x": 1190, "y": 1020, "w": 560, "m": [0.5211, 0.3218, 0.0325, 0, 0.0216, 0.0875, 0.6834, 0.0297, 0, 0.0147, 0.0888, 0.2986, 0.4248, 0, 0.0129, 0, 0, 0, 1, 0]}, "haddon": {"x": 1010, "y": 1050, "w": 540, "m": [0.5055, 0.4047, 0.0409, 0, 0.0302, 0.1238, 0.8126, 0.042, 0, 0.0224, 0.1183, 0.3978, 0.4188, 0, 0.0138, 0, 0, 0, 1, 0]}, "weep": {"x": 1130, "y": 1050, "w": 520, "m": [0.3607, 0.3261, 0.0329, 0, 0.0164, 0.0981, 0.597, 0.0333, 0, 0.0147, 0.0931, 0.3132, 0.285, 0, 0.0112, 0, 0, 0, 1, 0]}};
+// The ship stands in every town as big as it really is, painted from its 3D model with everything that is built on it (shipart.js, shipscene.js). A scene only says where the landing place is.
+// The towns that were rendered have their camera and their light in shipsky.js. STANDIN: a landing place in the nine paintings, for a town that has no picture of its own. w: how wide 20.5 meters are there, hz: how high the eye is
+const STANDIN = { saltmere: { x: 1010, y: 850, w: 430, hz: 530 }, ferrow: { x: 860, y: 1040, w: 560, hz: 640 }, flats: { x: 1230, y: 930, w: 600, hz: 745 }, kettle: { x: 1210, y: 1030, w: 520, hz: 760 }, wreckers: { x: 1130, y: 1010, w: 600, hz: 757 }, glasslight: { x: 1080, y: 1050, w: 560, hz: 866 }, rookstack: { x: 1190, y: 1020, w: 560, hz: 490 }, haddon: { x: 1010, y: 1050, w: 540, hz: 620 }, weep: { x: 1130, y: 1050, w: 520, hz: 400 } };
 const GRADE_M = { warm: [1.07, 1, .9], red: [1.12, .94, .86], cold: [.88, .97, 1.12], sea: [.9, 1.02, 1.06], green: [.93, 1.06, .88], gold: [1.08, 1.03, .86], ember: [1.14, .92, .8], grey: [.98, .98, 1], violet: [1, .9, 1.14] };
-const NOZZLE = [[38, 248], [745, 264], [318, 322], [583, 322]].map(([x, y]) => [x / 820, y / 336]); // thrusters on the cutout, as parts of its size. The other ships have theirs in fleet.js
 const SPOTS = { saltmere: [[256, 470], [560, 800], [1219, 520]], ferrow: [[230, 460], [180, 760], [1500, 560]], flats: [[380, 640], [560, 900], [760, 520]], kettle: [[0, 0], [0, 0], [570, 780]],
   wreckers: [[220, 660], [560, 790], [1270, 470]], glasslight: [[190, 480], [560, 900], [1050, 400]], rookstack: [[270, 830], [620, 900], [1470, 560]], haddon: [[830, 610], [440, 900], [1230, 560]], weep: [[1380, 540], [620, 1000], [420, 560]] };
 function genScene(id) {
@@ -814,52 +814,42 @@ function genScene(id) {
   const p = SEC.places[id], own = GEN_ART.towns[id];
   if (own) return { ship: own.ship, spots: own.spots };
   const s = STANDIN[p.scene], fx = x => p.flip ? W - x : x;
-  return { ship: { ...s, x: fx(s.x) }, spots: SPOTS[p.scene].map(([x, y]) => [clamp(fx(x), 150, W - 150), y]), flip: p.flip, grade: GRADE_M[GEN.BIOMES[p.biome].grade] };
+  return { ship: { ...s, x: fx(s.x) }, hz: s.hz, spots: SPOTS[p.scene].map(([x, y]) => [clamp(fx(x), 150, W - 150), y]), flip: p.flip, grade: GRADE_M[GEN.BIOMES[p.biome].grade] };
 }
 for (const p of Object.values(SEC.places)) ART[p.id] = GEN_ART.towns[p.id] ? `art/gen/town-${p.id}.jpg` : ART[p.scene];
 for (const w of window.RimAcres ? RimAcres.wild : []) if (GEN_ART.towns[w + 's0']) ART[w + 's0'] = `art/gen/town-${w}s0.jpg`; // the empty planets of Far Acres
 for (const k in GEN_ART.story || {}) ART[k] = `art/gen/story-${k}.jpg`;
-const shipTex = {}; let lastGen = null;
+let lastGen = null;
 async function dressScene(kind) {
   const sp = L.sceneSprite, p = SEC.places[kind], g = p || SETTLE && SETTLE.is(kind) || STRAND && STRAND.is(kind) ? genScene(kind) : null;
   sp.scale.x = g && g.flip ? -1 : 1; sp.x = g && g.flip ? W : 0;
   if (g && g.grade) { const f = new PIXI.ColorMatrixFilter(), [r, gg, b] = g.grade; f.matrix = [r, 0, 0, 0, 0, 0, gg, 0, 0, 0, 0, 0, b, 0, 0, 0, 0, 0, 1, 0]; L.sceneBase.filters = [f]; L.sceneBase.filterArea = new PIXI.Rectangle(0, 0, W, H); } else L.sceneBase.filters = null;
-  L.shipC.removeChildren().forEach(c => c.destroy({ children: true })); L.ship = null;
+  // A ship that already stands here doesn't land again. When something was built on, the new picture comes up over the old one
+  const n = L.shipN = (L.shipN || 0) + 1, was = L.ship && L.ship.kind === kind && L.ship.all && L.ship.t >= 1 && !L.ship.up ? L.ship : null; L.shipC.removeChildren().forEach(c => { if (!was || c !== was.all) c.destroy({ children: true }); }); if (was) L.shipC.addChild(was.all); else L.ship = null;
   if (lastGen && lastGen !== ART[kind] && /art\/gen\//.test(lastGen)) PIXI.Assets.unload(lastGen);
   lastGen = ART[kind];
-  if (!g) return;
-  const me = MYSHIP, art = me.art, url = shipPic(me.id, 1), tx = shipTex[url] = shipTex[url] || await (/^data:/.test(url) ? new Promise(ok => { const i = new Image(); i.onload = i.onerror = () => ok(PIXI.Texture.from(i)); i.src = url; }) : PIXI.Assets.load(url)); if (S.place !== kind || L.ship || MYSHIP.id !== me.id) return;
-  const { y, m } = g.ship, w = Math.min(g.ship.w * (art ? art.big : 1), 1150), x = clamp(g.ship.x, w / 2 + 20, W - w / 2 - 20), k = w / 820, hgt = w * tx.height / tx.width;
-  const shadow = new PIXI.Sprite(tex.glow); shadow.anchor.set(.5); shadow.tint = 0x000000; shadow.position.set(x, y + 4); L.shipC.addChild(shadow);
-  const body = new PIXI.Container(), s = new PIXI.Sprite(tx); s.anchor.set(.5, 1); const f = new PIXI.ColorMatrixFilter(); f.matrix = shipLight(m, art); s.filters = [f]; s.scale.set(w / tx.width); body.addChild(s);
-  const jets = (art ? art.feet : NOZZLE).map(([nx, ny]) => { const j = glow((nx - .5) * w, (ny - 1) * hgt + 4, 0xffb060, .5, 0, body); j.anchor.set(.5, .35); return j; });
-  L.shipC.addChild(body);
-  const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  L.ship = { x, y, w, k, hgt, body, shadow, jets, t: still ? 1 : 0, up: 0, puffs: [] };
-  shipTick(0); if (inTown()) { shipPin(); RimPocket.spots(); }
+  if (!g || RimForm.orbit(MYSHIP.id)) return;
+  const id = MYSHIP.id, q = await RimShipPic.land({ PIXI, kind, g, hull: id, box: L.shipC, glow, W, still: matchMedia('(prefers-reduced-motion:reduce)').matches, res: app.renderer.resolution, was });
+  if (S.place !== kind || L.shipN !== n || MYSHIP.id !== id) { if (q && q.all && L.ship !== q) q.all.destroy({ children: true }); return; }
+  L.ship = q; if (q && inTown()) { shipPin(); RimPocket.spots(); }
 }
 function shipTick(dt) {
-  const q = L.ship; if (!q) return;
-  if (q.up) q.up = Math.min(1, q.up + dt / 60 / 1.2); else q.t = Math.min(1, q.t + dt / 60 / 3.4);
-  const e = 1 - (1 - q.t) ** 3, high = (1 - e) * 430 + q.up ** 2 * 520, idle = q.t >= 1 && !q.up;
-  q.body.position.set(q.x + (1 - e) * 60, q.y - high + (idle ? Math.sin(T * 1.1) * 1.6 : 0)); q.body.rotation = (1 - e) * -.05;
-  q.shadow.scale.set(q.w / 128 * (1.05 + high / 700), q.w / 128 * .17); q.shadow.alpha = clamp(.8 - high / 380, 0, .8);
-  const pow = idle ? .5 : 1;
-  for (const j of q.jets) { j.alpha = pow * (.75 + .25 * Math.sin(T * 31 + j.x)); j.scale.set(q.k * (.55 + pow * .2), q.k * (.7 + pow * 1.1 + .1 * Math.sin(T * 23 + j.x))); }
-  if (dt && high < 170 && Math.random() < (idle ? .05 : .9)) { const s = glow(q.x + rnd(-.42, .42) * q.w, q.y + rnd(-6, 10), 0xc8b098, q.k * rnd(.5, 1.1), 0, L.shipC); s.blendMode = PIXI.BLEND_MODES.NORMAL; s.vx = (s.x - q.x) / q.w * rnd(2, 6) * pow; s.life = 1; s.a0 = idle ? .1 : .3; q.puffs.push(s); }
-  q.puffs = q.puffs.filter(s => { s.life -= dt / 60 / 1.7; s.x += s.vx * dt; s.y -= .25 * dt; s.scale.set(s.scale.x * (1 + .012 * dt)); s.alpha = s.a0 * Math.sin(Math.max(0, s.life) * 3.14); if (s.life <= 0) { s.destroy(); return false; } return true; });
+  const q = L.ship; if (!q) return; q.tick(dt);
+  if ((q.look = (q.look || 0) + dt) > 40) { q.look = 0; if (q.all && q.t >= 1 && !q.up && q.born >= 1 && S.place === q.kind && RimForm.of(RimForm.now(MYSHIP.id), { down: 1 }).key !== q.key && q.tried !== S.t) { q.tried = S.t; dressScene(S.place); } } // something was fitted while it stands here
 }
+// Where the ship is in this town, so that signs keep clear of it
+const shipSpot = () => { const g = genScene(S.place); return RimShipPic.where(S.place, g, MYSHIP.id) || g.ship; };
 const sceneCache = {};
 async function showScene(kind) {
   if (!app || !L.map) return; const turn = L.sceneN = (L.sceneN || 0) + 1;
-  L.sceneTick = null; L.sceneFx.removeChildren().forEach(c => c.destroy());
+  L.sceneTick = null; for (const b of [L.sceneFx, L.smokeC]) b.removeChildren().forEach(c => c.destroy());
   const town = SETTLE && SETTLE.drawn(kind);
   if (town) L.sceneSprite.texture = await SETTLE.picture(app, kind);
   else if (STRAND && STRAND.is(kind)) { const t = await STRAND.picture(kind); if (turn !== L.sceneN) return; L.sceneSprite.texture = t; }
   else if (ART[kind]) L.sceneSprite.texture = await PIXI.Assets.load(ART[kind]);
   else { if (!sceneCache[kind]) sceneCache[kind] = paintScene(kind); L.sceneSprite.texture = PIXI.Texture.from(sceneCache[kind].canvas); }
   await dressScene(kind);
-  const lights = ART[kind] || town ? [] : sceneCache[kind].lights, puff = town ? SETTLE.smoke(kind, glow, L.sceneFx) : null;
+  const lights = ART[kind] || town ? [] : sceneCache[kind].lights, puff = town ? SETTLE.smoke(kind, glow, L.smokeC) : null;
   const gl = lights.map(([x, y, r, tint]) => Object.assign(glow(x, y, tint || 0xffb050, .25 * r, .6, L.sceneFx), { ph: rnd(0, 6), blinky: tint === 0xff2a1a || tint === 0xff3020 }));
   const motes = [];
   if (kind === 'kettle') for (let i = 0; i < 90; i++) { const s = glow(rnd(520, 640), rnd(150, 420), 0xdfeaff, rnd(.02, .05), 0, L.sceneFx); s.vx = rnd(-.15, .15); s.vy = rnd(-.6, -.2); s.base = rnd(.4, .9); s.ph = rnd(0, 6); s.glit = 1; motes.push(s); }
@@ -1361,7 +1351,7 @@ function renderHold() {
     for (const x of h.in.flatMap(HOLDVIEW ? HOLDVIEW.parts : x => [x])) { const hh = (B - T - 6) * x.t / full, on = lot && x.k === lot; s += `<polygon points="${box(a + .006, b - .006, y - hh, y)}" fill="${holdCol(x)}" fill-opacity="${lot && !on ? .3 : .9}"/>`; if (x.hot) s += `<polygon points="${box(a + .006, b - .006, y - hh, y)}" fill="url(#hotp)"/>`; y -= hh; if (hh > 3) s += `<polyline points="${pt(a + .006, y)} ${pt(b - .006, y)}" stroke="#04181c" stroke-width="1.500"/>`; }
     svg += `<g class="${h.id === sel ? 'sel' : ''} ${h.hid ? 'hid' : ''}"><polygon class="well" points="${box(a, b, T, B)}"/>${s}${[.25, .5, .75].map(q => `<polyline class="tick" points="${pt(b - .02, B - (B - T) * q)} ${pt(b, B - (B - T) * q)}"/>`).join('')}</g>`;
     const at = (y, t, k = '') => `<span class="${k}" style="left:${(GX(c, y + 8) - 40).toFixed(1)}px;top:${y}px">${t}</span>`;
-    html += `<button class="hb1 ${h.id === sel ? 'sel' : ''} ${h.hid ? 'hid' : ''} ${over ? 'over' : pc >= 100 ? 'full' : ''}" data-go="bay:${h.id}" title="${h.n}" aria-label="${h.n}${h.hid ? ', hidden' : ''}: ${M3(h.used)} of ${M3(h.cap)} cubic meters, ${pc}% full, ${M3(h.free)} left">${at(25, h.s, 'hn')}${at(134, `<b>${whole(h.used)}</b>/${M3(h.cap)}`, V.some(x => x.cap >= 10) ? 'sm' : '')}${at(155, pc + '%', 'hp')}${at(176, over ? 'over' : `${Math.max(0, M3(h.cap) - whole(h.used))}${HOLDS.LIST.some(x => x.cap >= 10) ? '' : ' left'}`, 'hl')}<i style="clip-path:polygon(${[[i / n, 26], [(i + 1) / n, 26], [(i + 1) / n, 200], [i / n, 200]].map(([u, y]) => `${GX(u, y).toFixed(0)}px ${y}px`).join(',')})"></i></button>`;
+    html += `<button class="hb1 ${h.id === sel ? 'sel' : ''} ${h.hid ? 'hid' : ''} ${over ? 'over' : pc >= 100 ? 'full' : ''}" data-go="bay:${h.id}" title="${h.n}" aria-label="${h.n}${h.hid ? ', hidden' : ''}: ${M3(h.used)} of ${M3(h.cap)} cubic meters, ${pc}% full, ${M3(h.free)} left">${at(25, h.s, n > 7 ? 'hn sm' : 'hn')}${at(134, `<b>${whole(h.used)}</b>/${M3(h.cap)}`, n > 7 || V.some(x => x.cap >= 10) ? 'sm' : '')}${at(155, pc + '%', 'hp')}${at(176, over ? 'over' : `${Math.max(0, M3(h.cap) - whole(h.used))}${n > 7 || HOLDS.LIST.some(x => x.cap >= 10) ? '' : ' left'}`, 'hl')}<i style="clip-path:polygon(${[[i / n, 26], [(i + 1) / n, 26], [(i + 1) / n, 200], [i / n, 200]].map(([u, y]) => `${GX(u, y).toFixed(0)}px ${y}px`).join(',')})"></i></button>`;
   });
   el.innerHTML = `<button class="hcap" data-go="bay:all" title="Everything aboard" style="left:${GX(0, 12) + 4}px;width:${GX(1, 12) - GX(0, 12) - 8}px"><span>${ICO.cargo}Cargo</span><span><b>${M3(all)}</b>/${M3(CAP)} m³</span></button><svg class="bars" viewBox="0 0 454 204" aria-hidden="true"><defs><pattern id="hotp" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="7" fill="#04181c" fill-opacity=".62"/></pattern></defs>${svg}</svg>${html}`;
 }
@@ -1830,7 +1820,7 @@ function drawMap() {
   const here = p => isSys(mapLevel) && p.id === S.world && mapLevel === sysOf(S.world);
   $('#mapPins').innerHTML = (isSys(mapLevel) ? `<button class="pin sun ${mapSel === 'sun' ? 'sel' : ''}" data-p="sun" style="left:${SYS.cx + 70}px;top:${SYS.cy}px"><i></i><span>${M.star[0]}<small>${M.star[1]}</small></span></button>` : '') +
     M.pins.map(p => `<button class="pin ${p.red ? 'red' : ''} ${p.go || p.world ? 'gp' : ''} ${mapSel === p.id ? 'sel' : ''} ${p.left ? 'lft' : ''} ${isSys(mapLevel) && !p.world ? SETTLE && SETTLE.free(p.id) ? 'can' : 'dim' : ''}" data-p="${p.id}" style="${p.hit ? `--hit:${Math.round(p.hit)}px;` : ''}${p.left ? `right:${W - p.x + (p.ox || 34)}px` : `left:${p.x + (p.ox || (isSec(mapLevel) ? 34 : 0))}px`};top:${p.y}px"><i${isSys(mapLevel) && FAC.mark(p.id) ? ` style="background:${FAC.mark(p.id).col};box-shadow:0 0 14px ${FAC.mark(p.id).col}" title="${FAC.mark(p.id).n}"` : ''}></i><span>${p.t}${here(p) ? ' ◂' : ''}<small>${pinFolk(p) ? String(pinSub(p)).replace(/ · [\d,]+ (people|person)$/, '') : pinSub(p)}</small>${pinFolk(p)}</span></button>`).join('') +
-    (ship ? `<div class="ship" style="left:${ship[0]}px;top:${ship[1]}px" title="Your ship"><img src="${MYSHIP.id === 'hauler' ? 'art/ship-mini.png' : shipPic(MYSHIP.id)}" alt=""></div>` : '');
+    (ship ? `<div class="ship" style="left:${ship[0]}px;top:${ship[1]}px" title="Your ship">${RimShipPic.img(MYSHIP.id, { view: 'map' })}</div>` : '');
   if (mapLevel === 'planet') {
     const W2 = WORLDS[mapWorld];
     const pins = [...(mapWorld === 'reach' ? [['saltmere', 400, 520], ['ferrow', 560, 650], ['kettle', 300, 760]].filter(x => reachTowns().includes(x[0])).concat(S.job.stage === 2 ? [['flats', 260, 470]] : []) : W2.towns.map(k => [k, ...W2.pins[k]])), ...ownThere(mapWorld).map(k => [k, ...SETTLE.pinAt(k)])];
@@ -2053,7 +2043,7 @@ function card(o) {
   if (!glass) el.style.setProperty('--b', el.style.bottom); // tidy.css: no card is taller than the room above this
   // The ship in 3D: for any option that uses an add-on (gad), or when the card asks for it (ship: { gads, scene })
   const gads = (o.opts || []).filter(p => p.gad).sort((a, b) => !!a.dis - !!b.dis).map(p => p.gad), mark = k => el.querySelectorAll('.opt[data-gad]').forEach(b => b.classList.toggle('gadnow', b.dataset.gad === k && gads.length > 1));
-  const fig = (o.ship || gads.length) && window.RimShip ? RimShip.fig({ hull: o.ship && o.ship.hull, bunks: (SHIPS[o.ship && o.ship.hull] || MYSHIP).bunks, say: o.ship && o.ship.say, gads: o.ship && o.ship.gads || gads, scene: o.ship && o.ship.scene || SHIP_SCENE[o.prob && o.prob.k], names: o.ship && o.ship.names, beds: o.ship && o.ship.names && QUARTERS && o.ship.names.map(n => (QUARTERS.rooms().find(r => r.n === n) || { bed: -1 }).bed), hot: o.ship && o.ship.hot, rooms: o.ship && o.ship.rooms, hall: o.ship && o.ship.hall, hood: INV.has('hood'), ...(o.ship && String(o.ship.gads) === 'cabins' ? { rooms: QUARTERS.rooms(), now: o.ship.now, at: o.ship.at, onbed: o.ship.onbed, guest: NEEDS.GUEST } : {}) }, mark) : null;
+  const fig = (o.ship || gads.length) && window.RimShip ? RimShip.fig({ hull: o.ship && o.ship.hull, bunks: (SHIPS[o.ship && o.ship.hull] || MYSHIP).bunks, say: o.ship && o.ship.say, gads: o.ship && o.ship.gads || gads, scene: o.ship && o.ship.scene || SHIP_SCENE[o.prob && o.prob.k], names: o.ship && o.ship.names, beds: o.ship && o.ship.names && QUARTERS && o.ship.names.map(n => (QUARTERS.rooms().find(r => r.n === n) || { bed: -1 }).bed), hot: o.ship && o.ship.hot, rooms: o.ship && o.ship.rooms, hall: o.ship && o.ship.hall, swap: o.ship && o.ship.swap, hood: INV.has('hood'), ...(o.ship && String(o.ship.gads) === 'cabins' ? { rooms: QUARTERS.rooms(), now: o.ship.now, at: o.ship.at, onbed: o.ship.onbed, guest: NEEDS.GUEST } : {}) }, mark) : null;
   inCard = !o.raw;
   const who = o.who ? `<div class="who">${o.who.map(w => typeof w === 'string' ? face(w) : face(w.id, w)).join('')}<div class="nm"><b>${o.name || ''}</b>${o.sub || ''}</div></div>` : '';
   el.innerHTML = money$(`${o.must ? '' : `<button class="x ${o.close ? '' : 'fold'}" aria-label="Close">×</button>`}${purse(o)}${who}${o.html || ''}${o.q ? `<p class="q">${o.q}</p>` : ''}${ADR.said(o.q || (String(o.html || '').match(/<p class="q">[\s\S]*?<\/p>/g) || []).join(' '), (o.html || '') + (o.job ? BOARD.offer(o.job) : '') + (/class="adr/.test(o.sub || '') ? `</svg>${o.name}<` : '') + (o.opts || []).map(p => (p.t || '') + (p.sub || '')).join(' '))}${o.job ? BOARD.offer(o.job) : ''}${o.needs ? `<div class="jo">${BOARD.sources(o.needs, 1)}</div>` : ''}${volRow(o.vol)}` +
@@ -2178,7 +2168,7 @@ function refresh() {
   CONTACTS.tick(); BOARD.tick();
   if (sandy()) { LIFE.daily(); BT.daily(); NEEDS.daily(); QUARTERS.tick(); MATES.daily(); if (RECRUIT) RECRUIT.daily(); JUMP.daily(); VOYAGE.daily(); SOLVE.daily(); TRADE.daily(); TRUST.daily(); YARD.tick(); FLEET.daily(); HAUL.tick(); HAUL.daily(); HERD.daily(); if (TERRA) TERRA.tick(); SHOPS.daily(); if (UNDER) UNDER.daily(); SETTLE.daily(); if (FSHIP) FSHIP.daily(); SAND.daily(); WATCH.daily(); }
   else { LIFE.daily(); ARC.daily(); BT.daily(); NEEDS.daily(); QUARTERS.tick(); MATES.daily(); if (RECRUIT) RECRUIT.daily(); PODS.daily(); SELV.daily(); WINF.daily(); SOLAR.daily(); ACRES.daily(); MIDW.daily(); if (UNDER) UNDER.daily(); KINDS.daily(); WEAVE.daily(); BEYOND.daily(); SPHERE.daily(); FALL.daily(); LATER.daily(); RETURN.daily(); EXPO.daily(); LAW.daily(); FAC.daily(); JUMP.daily(); VOYAGE.daily(); SOLVE.daily(); if (!FALL.down()) PROD.daily(); TRADE.daily(); TRUST.daily(); YARD.tick(); FLEET.daily(); if (HAUL) { HAUL.tick(); HAUL.daily(); } HERD.daily(); if (TERRA) TERRA.tick(); SHOPS.daily(); if (SETTLE) SETTLE.daily(); if (STRAND) STRAND.daily(); if (FSHIP) FSHIP.daily(); }
-  renderHelm();
+  renderHelm(); RimShipPic.again(); // a part was built on: ship pictures on the page show it
   if (!sandy()) { if (!FALL.unheard()) BLOOD.daily(); LAB.daily(); } BONDS.daily(); OLDCREW.daily(); DANGER.tick(); if (S.fire || S.stranded) alert(S.fire ? DANGER.trouble().replace('Fire in the', 'Fire ·') : `${DANGER.trouble()} · stranded`, 0);
   else if (/Fire ·|· stranded/.test($('#banner .al').textContent)) $('#banner').classList.remove('on');
   $('#banner').classList.toggle('red', S.fire || S.stranded);
@@ -3100,13 +3090,13 @@ Object.assign(PLACE_INFO, {
 
 // crew.js says who and what else is here. This finds each of them a clear spot on the painting.
 function lifePins(spots) {
-  const sc = byShip(S.place) ? genScene(S.place) : { ship: { x: -2000, y: -2000 }, spots: [] }, all = [...sc.spots, ...(GROUND[S.place] || []).map(s => [s.x, s.y])];
+  const sc = byShip(S.place) ? { ...genScene(S.place), ship: shipSpot() } : { ship: { x: -2000, y: -2000 }, spots: [] }, all = [...sc.spots, ...(GROUND[S.place] || []).map(s => [s.x, s.y])];
   return (sandy() ? [...SAND.pins(S.place), ...(UNDER ? UNDER.pins(S.place) : []), ...GALLEY.pins(S.place), ...MATES.pins(S.place), ...JUMP.pins(S.place), ...HERD.pins(S.place), ...SHOPS.pins(S.place), ...FSHIP.pins(S.place), ...SETTLE.dreams.pins(S.place)] : [...LIFE.pins(S.place), ...(UNDER ? UNDER.pins(S.place) : []), ...ARC.pins(S.place), ...GALLEY.pins(S.place), ...MATES.pins(S.place), ...PODS.pins(S.place), ...SELV.pins(S.place), ...WINF.pins(S.place), ...SOLAR.pins(S.place), ...ACRES.pins(S.place), ...MIDW.pins(S.place), ...KINDS.pins(S.place), ...WEAVE.pins(S.place), ...BEYOND.pins(S.place), ...SPHERE.pins(S.place), ...FALL.pins(S.place), ...RETURN.pins(S.place), ...EXPO.pins(S.place), ...LAW.pins(S.place), ...FAC.pins(S.place), ...LAB.pins(S.place), ...JUMP.pins(S.place), ...TRUST.pins(S.place), ...HERD.pins(S.place), ...SHOPS.pins(S.place), ...(FSHIP ? FSHIP.pins(S.place) : []), ...(SETTLE ? SETTLE.dreams.pins(S.place) : []), ...(STRAND ? STRAND.pins(S.place) : [])]).filter(p => !(SETTLE && SETTLE.lives(p.t, S.place))).map(p => { const [x, y] = freePin({ ship: sc.ship, spots: all }); all.push([x, y]); return { ...p, x, y }; });
 }
 // solve.js: a pin for whatever is wrong in this town
 function solvePins(spots) {
   const p = SOLVE.pins(S.place); if (!p.length) return p;
-  const sc = byShip(S.place) ? genScene(S.place) : { ship: { x: -2000, y: -2000 }, spots: [] };
+  const sc = byShip(S.place) ? { ...genScene(S.place), ship: shipSpot() } : { ship: { x: -2000, y: -2000 }, spots: [] };
   const [x, y] = freePin({ ship: sc.ship, spots: [...sc.spots, ...(GROUND[S.place] || []).filter(s => s.t !== 'Hand over' && !s.board).map(s => [s.x, s.y]), ...spots.map(s => [s.x, s.y])] });
   return p.map(q => ({ ...q, x, y }));
 }
@@ -3172,7 +3162,7 @@ function renderScene() {
   const spots = (GROUND[S.place] || []).filter(s => (!s.show || s.show()) && (!sandy() || SAND.keepPin(s, S.place)) && !EXPO.away(s.t) && !(SETTLE && SETTLE.away(s.t, S.place))); spots.push(...lifePins(spots)); spots.push(...solvePins(spots));
   for (const a of asideHere()) { // what you put aside waits under its own pin, or a new one
     const p = spots.find(s => s.t === a.src); if (p) { Object.assign(spots[spots.indexOf(p)] = { x: p.x, y: p.y, t: p.t, cls: p.cls, html: p.html }, { hotIf: () => true, fn: () => bringBack(a) }); continue; }
-    const [x, y] = freePin({ ship: byShip(S.place) ? genScene(S.place).ship : { x: -2000, y: -2000 }, spots: spots.map(s => [s.x, s.y]) }); spots.unshift({ t: a.t, x, y, hotIf: () => true, fn: () => bringBack(a) });
+    const [x, y] = freePin({ ship: byShip(S.place) ? shipSpot() : { x: -2000, y: -2000 }, spots: spots.map(s => [s.x, s.y]) }); spots.unshift({ t: a.t, x, y, hotIf: () => true, fn: () => bringBack(a) });
   }
   $('#spots').innerHTML = spots.map((s, i) => `<button class="spot ${s.cls || ''} ${s.hotIf && s.hotIf() ? 'hot2' : ''}" data-s="${i}" style="left:${s.x}px;top:${s.y}px">${s.html || `<i></i>${s.t}`}</button>`).join('');
   $('#spots').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { if (canLeave()) { if (onPad) { padScene(); if (cardOpen) return refresh(); } const s = spots[+b.dataset.s]; ledger = []; scene(s.t, s.fn); refresh(); } });
@@ -3384,7 +3374,7 @@ Object.assign(ICON, BTY.icons);
 const BT = BTY.play({ herd: () => HERD, kinds: () => KINDS, get S() { return S; }, CREW, PARTS, card, outcome, search, market: () => MARKET, money, mood, fuel, part, good, note, travel, news, alert, addCond, hours, day, sk, chance, cargoT, deep, reach, sync: () => { ledger = []; } });
 // a fourth pin, clear of the other pins, the ship and the Deliver pin
 function freePin(sc) {
-  const s = sc.ship, w = s.w || 400, keep = [[560, 1000], ...sc.spots], hit = (x, y) => (x + 230 > s.x - w * .46 && x - 20 < s.x + w * .46 && s.y - w * .41 < y + 22 && y - 22 < s.y + 12) || keep.some(([a, b]) => Math.abs(a - x) < 260 && Math.abs(b - y) < 66);
+  const s = sc.ship, w = s.w || 400, keep = [[560, 1000], ...sc.spots], hit = (x, y) => (x + 230 > s.x - w * .46 && x - 20 < s.x + w * .46 && s.y - (s.h || w * .41) < y + 22 && y - 22 < s.y + 12) || keep.some(([a, b]) => Math.abs(a - x) < 260 && Math.abs(b - y) < 66);
   let best = null;
   for (let y = 560; y <= 900; y += 20) for (let x = 170; x <= 1400; x += 40) { if (hit(x, y)) continue; const d = Math.min(...sc.spots.map(([a, b]) => Math.hypot(a - x, (b - y) * 1.6))), v = Math.abs(d - 340) + Math.abs(y - 760) * .5; if (!best || v < best[0]) best = [v, x, y]; }
   return best ? [best[1], best[2]] : [170, 560];
@@ -3847,7 +3837,7 @@ function endRun() {
   refresh();
 }
 function newRun() { SAVES.keep('backup', 'Before a new run'); S = newState(); if (SAND) SAND.enter(); if (SETTLE) SETTLE.enter(S); if (STRAND) STRAND.enter(S); if (FSHIP) FSHIP.enter(S); CAPT.wear(); aside = []; shopBack = null; closeCard(); if (bigLog) toggleBig(); setView('bridge'); $('#banner').classList.remove('on'); refresh(); showIntro(); }
-// Opening shot: John's hauler lifting off, then you take the helm.
+// Opening shot: the hauler comes down in the red desert, then you take the helm. The film is made from the 3D model (art-source/shippaint/desert).
 function showIntro() {
   if (S.seen.intro) return;
   const el = $('#intro'), v = el.querySelector('video');
@@ -3955,7 +3945,7 @@ HOLDVIEW = window.RimHoldView.play({ kit: () => belongings().slice(0, 3).flatMap
   course: w => { const c = courseState(w); return !c[0] && INV.helps(w) ? [true, ''] : c; }, flagged: () => /Flagged|Forged|Wanted/.test(S.shipDesig), use: k => /^g-/.test(k) && BT.effect(k.slice(2)) && (BTY.GOODS[k.slice(2)][1] !== 'hoof' || !!(BTY.GOODS[k.slice(2)][4] || {}).pet), click: () => snd.click(),
   dist: x => x.w === S.world ? 'this planet' : x.d < 1 ? 'this star' : `${x.d} day${x.d > 1 ? 's' : ''} away`, sum: (n, v) => { let s = 0; for (let i = 0; i < n - .001; i++) s += v * Math.min(1, n - i) * Math.max(.6, 1 - .04 * i); return Math.round(s / 5) * 5 || Math.round(s); }, // buyers() already counts what a town has bought lately
   meters: () => renderHold(), shown: () => { if (!RimPocket.on) return; const d = $('#deck'); if (d.dataset.pane !== 'SHIP') $('#pkNav [data-nav=SHIP]').click(); $('#hold').scrollIntoView({ block: 'center' }); } }); // on a phone the six meters stay in sight under it
-HOLDS = window.RimHolds({ hot: g => UNDER && UNDER.hot(g), get S() { return S; }, cargoT, roll, card, outcome, money, note, hours, mood, travel, markNew, sec, A, hand: i => !LIFE || LIFE.aboard(i), placeName: () => PLACES[S.place].name, shut: () => { closeCard(); refresh(); } });
+HOLDS = window.RimHolds({ hot: g => UNDER && UNDER.hot(g), get S() { return S; }, cargoT, roll, card, outcome, money, note, hours, mood, travel, markNew, sec, A, hand: i => !LIFE || LIFE.aboard(i), people: () => NEEDS ? NEEDS.residents().length : 0, placeName: () => PLACES[S.place].name, shut: () => { closeCard(); refresh(); } });
 BR = window.RimBridge({ bonds: () => BONDS, vary: (k, l) => VOYAGE.vary(k, l), print: PRINT, illegal: () => !!YARD && YARD.illegal(), holds: () => HOLDS, get S() { return S; }, CREW, PARTS, card, outcome, closeCard, refresh, alert, travel, markNew, snd, roll, sec, row, A, day, hh, stamp, onPlanet, inBelt, canLeave, partCard, name: crewName, cardOpen: () => cardOpen, view: () => onPlanet() ? 'scene' : mapLevel ? 'map' : 'bridge', breach: breachCard,
   contacts: () => CONTACTSOK(), life: () => LIFE, aboard: i => LIFEOK() ? LIFE.aboard(i) : true, armed: () => INV.armed(), hood: () => INV.has('hood'), banned: () => PROD.risk(), hear: k => ({ jory: evJory, pump: evPump })[k](),
   where: () => S.flight ? `Bound for ${S.flight.leg === 'out' ? 'open space' : WORLDS[S.flight.to || 'reach'].name}` : S.phase === 'space' ? 'Inbound to Calder' : S.world ? WORLDS[S.world].name : 'Open space',
@@ -4125,7 +4115,7 @@ WATCH = window.RimWatch(Object.assign(Object.create(SECTOR), { SEC, GEN, CREW, P
   days: (x, y) => sysOf(x) === sysOf(y) ? 0 : tripDays(x, y), hopH, warp: () => MYSHIP.fast * (YARD ? YARD.warp() : 1) }));
 SECTOR.watch = () => WATCH;
 STAY = window.RimStay(Object.assign(Object.create(SECTOR), { CREW, face, day, alert, refresh, inBelt, close: closeCard, tidy: () => { if (bigLog) toggleBig(); closeFeed(); S.detail = null; }, clear: () => { ledger = []; }, open: () => !!cardOpen && cardOpen.isConnected, icon: k => ICON[k] || '', click: () => snd.click(), danger: () => DANGER, contacts: () => CONTACTS, yard: () => YARD, fleet: () => FLEET, board: () => BOARD, war: () => WAR, blood: () => BLOOD, sexOf,
-  worldName: w => w === 'reach' ? "Calder's Reach" : (WORLDS[w] || {}).name || '', towns: () => (WORLDS[S.world] || {}).towns || [], off: id => !!YARD && YARD.off(id), heals: p => !!(SEC.places[p] && GK(p).heal), event: k => EVENTS[k](), short: t => HUSH.short(t), galley: () => GALLEY, has: k => !!ICON[k], shipPic, pad: () => !!onPad, at: () => ADR.of(onPlanet() ? S.place : S.world, { loud: 1 }) })); // the one way to wait: a day, a week, or until something is ready
+  worldName: w => w === 'reach' ? "Calder's Reach" : (WORLDS[w] || {}).name || '', towns: () => (WORLDS[S.world] || {}).towns || [], off: id => !!YARD && YARD.off(id), heals: p => !!(SEC.places[p] && GK(p).heal), event: k => EVENTS[k](), short: t => HUSH.short(t), galley: () => GALLEY, has: k => !!ICON[k], shipImg: RimShipPic.img, pad: () => !!onPad, at: () => ADR.of(onPlanet() ? S.place : S.world, { loud: 1 }) })); // the one way to wait: a day, a week, or until something is ready
 SECTOR.stay = () => STAY; Object.assign(ICON, STAY.icons); STAY.source(() => INV.waits()); INV.icons(ICON);
 
 // Who's looking for work, who recommends them, and what they know (recruit.js)

@@ -16,8 +16,10 @@
     ragbone: [['Front left cabin', [0, 1]], ['Back left cabin', [2, 3]], ['Front right cabin', [4, 5]], ['Back right cabin', [6]]], nightjar: [...four([0, 2], [1, 3], [4], [5]), ['The bunk at the back', [6]]],
     round: [['Outside cabin, right', [0, 1, 2]], ['Inside cabin, right', [3, 4]], ['Inside cabin, left', [5, 6]], ['Outside cabin, left', [7, 8]]], opinion: ones(12), street: Array.from({ length: 11 }, (_, i) => [`${i < 6 ? 'Upstairs' : 'Downstairs'}, cabin ${i < 6 ? i + 1 : i - 5}`, [i * 2, i * 2 + 1]]),
   };
+  root.RimCabins = CABINS; // for shiproom.js: which cabins can become cargo space
   root.RimQuarters = a => {
-    const S = () => a.S, hull = () => CABINS[a.ship()] ? a.ship() : 'hauler', cabins = () => window.RimRefit ? [...CABINS[hull()], ...RimRefit.cabins(hull(), SHIPS[hull()].bunks)] : CABINS[hull()], cabOf = b => cabins().find(c => c[1].includes(b));
+    const S = () => a.S, hull = () => CABINS[a.ship()] ? a.ship() : 'hauler', cargo = () => { const n = window.RimRoom && (((S() || {}).bays || {}).swap || {}).n; return n ? RimRoom.SWAP.cabins(hull(), n) : []; }, // cabins that are cargo space now (holds.js)
+      own = () => { const x = cargo(); return x.length ? CABINS[hull()].filter(c => !x.includes(c)) : CABINS[hull()]; }, cabins = () => window.RimRefit ? [...own(), ...RimRefit.cabins(hull(), SHIPS[hull()].bunks)] : own(), cabOf = b => cabins().find(c => c[1].includes(b));
     // residents() with a name that stays the same: people who came together share a `go`, so they are numbered
     function people() { const n = {}; return a.residents().map((r, i) => { const g = i ? r.go || 'name:' + r.n : 'you'; n[g] = (n[g] || 0) + 1; return { ...r, key: n[g] > 1 ? `${g}#${n[g]}` : g, grp: /^(guest|job):/.test(g) ? g : r.n === 'Bee' ? 'crew:I' : '' }; }); }
     const PAIR = { 'crew:S': 'crew:T', 'crew:T': 'crew:S' }, OWN = ['you', 'crew:I'];

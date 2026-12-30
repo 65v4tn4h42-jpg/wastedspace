@@ -10,6 +10,7 @@
 //     whole   it is a sheet of paper, so nothing is ever cut off it, and its edges stay sharp
 //     pan     1: on a narrow screen, where the sides are cut, it moves slowly across the painting from left to right, so that all of it is seen
 //     back    1: it stands in front of a plain background, which goes on to the edges of the screen instead of ending in black. With whole: nothing is cut off
+//     late    1: the painting is how the film ends, so it stays away while the film gets ready, and only comes up if the film can't play
 //     clock   it is a recording: '04:11:52', the time in its corner at the start
 //     slow    how far to move in on the painting while it is up, 1.2 is a fifth
 //     stay    somebody opened it by hand, so it stays until they tap it away. then(tapped): what comes after it
@@ -29,7 +30,7 @@ window.RimFilm = (() => {
     el.id = 'film'; el.className = `${o.clock ? 'tape' : ''} ${o.back ? 'back' : ''} ${o.slow && !calm() ? 'slow' : ''} ${o.stay ? 'stay' : ''}`; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', o.label);
     el.innerHTML = `${o.back ? '<canvas></canvas>' : ''}<div class="fr"><img src="art/${o.pic}" alt="">${o.clock ? '<b></b>' : ''}</div><button aria-label="Close">×</button>`;
     const fr = el.querySelector('.fr'), img = fr.firstChild, clk = fr.querySelector('b'), at = o.clock && o.clock.split(':').reduce((s, n) => s * 60 + +n, 0);
-    if (v) fr.prepend(v); for (const x of [v, img]) if (x) x.style.objectPosition = `${(o.mid || .5) * 100}% 50%`; if (o.slow) el.style.setProperty('--to', o.slow);
+    const late = !!(v && o.late); if (late) img.classList.add('off'); if (v) fr.prepend(v); for (const x of [v, img]) if (x) x.style.objectPosition = `${(o.mid || .5) * 100}% 50%`; if (o.slow) el.style.setProperty('--to', o.slow);
     let plays = false, last = 0, idle = 0, up = 0, sky = null, pans = false;
     // as wide as the screen, but never flatter than a square: on an upright phone the sides are cut
     const fit = () => { const p = o.clock || o.whole && !o.back ? Math.min(innerWidth, innerHeight) * .03 : 0, W = innerWidth - 2 * p, H = innerHeight - 2 * p; let h = Math.min(H, o.whole ? W / o.ar : Math.max(W / o.ar, Math.min(W, H))), w = Math.min(W, h * o.ar);
@@ -47,7 +48,7 @@ window.RimFilm = (() => {
     const go = () => { if (v && !v.ended) v.play().catch(() => {}); }, back = () => { if (!document.hidden) go(); };
     const step = () => { if (document.hidden) return; up += .25;
       if (clk) { const s = at + (plays ? v.currentTime : v ? 0 : up); clk.textContent = [s / 3600, s / 60 % 60, s % 60].map(n => String(Math.floor(n)).padStart(2, '0')).join(':'); }
-      if (v && !v.ended) { if (v.currentTime !== last) { last = v.currentTime; idle = 0; if (!plays && last > .05) { plays = true; img.classList.add('off'); } } else idle += .25; }
+      if (v && !v.ended) { if (v.currentTime !== last) { last = v.currentTime; idle = 0; if (!plays && last > .05) { plays = true; img.classList.add('off'); } } else { idle += .25; if (late && !plays && idle > 1.5) img.classList.remove('off'); } }
       if (!o.stay && (v ? v.ended ? (idle += .25) > HOLD : idle > (plays ? STUCK : WAIT) : up > (pans ? PAN : STILL))) end(); };
     const tick = setInterval(step, 250);
     el.addEventListener('click', () => { if (performance.now() - t0 > 500) end(true); }); // not the second half of a double tap
