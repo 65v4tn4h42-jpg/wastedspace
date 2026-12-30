@@ -86,7 +86,7 @@
       if (!k || NOBODY.includes(k)) return ''; const t = st(), bad = o.late || o.less; if (isFirm(k)) { t.f[k] = firm(k) + (bad ? .25 : 1); return bad ? '' : ` <em>${pick(DONE)}</em>`; }
       if (bad) { step(k, 1, 'likes you a little more'); return ''; } const was = R(k).att, w = word(k); t.jb[k] = (t.jb[k] || 0) + 1; K.att(k, 2); if (was >= 2) add(k, 2, 1); note(`${first(k)} · ${word(k) === w ? 'trusts you more' : word(k)}`, 'p'); return ` <em>${pick(DONE)}</em>`;
     }
-    const DONE = ['It was on time, and nothing was missing. They\'ll remember that.', 'You did exactly what you said you would. People talk about that here.', 'Everything arrived the way you promised. They\'ll ask for you again.'];
+    const DONE = ['It was on time, and nothing was missing. They\'ll remember that.', 'You did exactly what you said you would. People talk about that here.', 'Everything was the way you promised. They\'ll ask for you again.'];
     const extra = k => !k ? 0 : isFirm(k) ? (n => n >= 6 ? .15 : n >= 3 ? .1 : n >= 1 ? .05 : 0)(firm(k)) : close(k) ? .1 + close(k) * .05 : R(k).att >= 3 ? .1 : R(k).att === 2 ? .05 : 0; // what they add to the pay for a job
     const cheat = k => R(k) && R(k).att >= 2 ? 20 : 65; // how often somebody who lies about pay really does it to you
 

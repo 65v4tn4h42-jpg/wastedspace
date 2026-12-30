@@ -118,7 +118,7 @@
 .pk #deck .card.card .stover{grid-template-columns:1fr;gap:14px}.pk .stgrid{grid-template-columns:repeat(2,1fr)}.pk .stposts{grid-template-columns:1fr}.pk .stposts.free{grid-template-columns:1fr 1fr}.pk .stmr{min-height:44px}.pk .stpost{min-height:60px}.pk .stpost.no{min-height:46px}.pk .stjobs{grid-template-columns:1fr}.pk .stcash p{grid-template-columns:minmax(0,1fr) auto;gap:5px 12px}.pk .stcash p>i{grid-column:1/3;grid-row:2}.pk .stcash p{padding-bottom:10px}.pk .stct{top:-10px;right:-7px}.pk .stname{flex-wrap:wrap}.pk .stname .go{width:100%}.pk .stsigns{gap:10px 12px}
 @media (min-width:640px){.pk.wide .stgrid{grid-template-columns:repeat(3,1fr)}.pk.wide .stposts{grid-template-columns:1fr 1fr}.pk.wide .stposts.free{grid-template-columns:repeat(3,1fr)}}
 @media (prefers-reduced-motion:reduce){.stp>.stl{transition:none}}
-.stani.no .hstrip,.stani.no .sline{display:none}.stani{margin:0 0 10px}.card.stpen{width:620px}
+.stani.no .hstrip,.stani.no .hyard,.stani.no .sline{display:none}.stani{margin:0 0 10px}.card.stpen{width:620px}
 .card.stflat h3.shop+.q,.card.stflat .stm{clear:both}
 .stpage h3.shop small:has(.adr){display:inline-flex;flex-wrap:wrap;align-items:center;gap:0 .9em}
 
