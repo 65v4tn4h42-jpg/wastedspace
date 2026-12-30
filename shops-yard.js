@@ -48,7 +48,7 @@
     const sells = () => (a.fleet && a.fleet() || {}).YARDS || {}, staff = p => Object.keys(WHO).filter(id => H.placeOf(id) === p && H.open(id));
     const ours = p => H.size(p); // a town that the captain founded: settle.js says when its own yard is big enough for all of this
     const at = p => !!p && !!PL[p] && (PL[p].stl ? !!ours(p) : !a.silent(p) && (!!sells()[p] || ALSO.includes(p) || !!H.mineAt(p) || staff(p).length > 0 || !!((S().shop || {}).kept || {})[p] || !!(S().shop && S().shop.work || []).some(w => w.p === p && !w.yard && !w.self))), all = () => Object.keys(PL).filter(at), here = () => S().phase === 'planet' && at(S().place) ? S().place : '';
-    const name = p => NAME[p] || PL[p].name, head = (t, s) => `<h3 class="shop">${t}<small>${s}</small></h3>`;
+    const name = p => { const s = PL[p].stl && a.settle ? a.settle() : null, y = s && s.yard ? s.yard(p) : null; return NAME[p] || (y && y.name !== y.kind ? y.name : PL[p].name); }, head = (t, s) => `<h3 class="shop">${t}<small>${s}</small></h3>`;
 
     // The parts for sale in a town: [{ k, id }]. id: who builds it, or 'yard' for the people of the yard themselves
     function parts(p) {

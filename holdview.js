@@ -161,7 +161,7 @@ window.RimHoldView = (() => {
     }
     function more(l, h) {
       const c = a.manifest().find(x => x.k === l.k) || { n: l.k, buy: [] }, to = a.holds.LIST.map(x => [x, a.holds.room(l.k, x.id)]).filter(([x, n]) => n > .0005 && x.id !== h.id); let o = '';
-      if (l.item) return `<div class="hvd"><p>${l.d}</p><div class="hvg">${l.kind === 'scrap' ? go('rig:bin', 'What the crew could build') : go('bay:items', 'All items')}</div></div>`;
+      if (l.item) return `<div class="hvd"><p>${l.d}</p><div class="hvg">${l.kind === 'scrap' ? go('bay:make', 'What we can build from it') : go('bay:items', 'All items')}</div></div>`;
       if (l.food) { const G = a.galley(), n = Math.ceil(l.left);
         o += row('Quality', `<i class="hvq">${[1, 2, 3, 4, 5].map(q => `<u style="${q <= l.q ? `background:${G.tint(l.food, q)[0]}` : ''}"></u>`).join('')}</i>${G.pill(['', 'E', 'D', 'C', 'B', 'A'][l.q])}`) + row('Keeps', l.left === Infinity ? 'For good' : n <= 0 ? '<span class="warn">Going bad now</span>' : `<span class="${n <= 2 ? 'warn' : ''}">${n} more day${n === 1 ? '' : 's'}</span>`) + `<div class="hvg">${go('need:food', 'Food and cook')}</div>`;
       } else {

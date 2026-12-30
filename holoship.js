@@ -174,7 +174,7 @@ window.RimShip = (() => {
     const gads = [...new Set((o.gads || []).map(k => k === 'up:green' ? 'greenhouse' : k.replace('up:', '')))].filter(k => gadOf(shipOf(o.hull), k)), sc = SCENE[o.scene] || null; if (!gads.length && !sc) return null;
     const el = document.createElement('div'); el.className = 'hship'; el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="hscap" aria-live="off"></div>`; const cv = el.firstChild, cap = el.lastChild, g = cv.getContext('2d');
     const me = NOW = shipOf(o.hull), F = me.fit; let i = 0, since = 0, yaw = 0, tilt = 0, far = 1, sx = 0, sy = 0, held = null, off = [0, 0], own = 0, W0 = 0, H0 = 0, last = 0, first = 1, gone = 0, sized = 0, big = false, zm = 1, pan = [0, 0], two = null; const touch = new Map();
-    o.born = performance.now(); const cur = () => { NOW = me; return gads.length ? gadOf(me, gads[i]) : sc; }; let said = '';
+    let solo = null; o.born = performance.now(); const cur = () => { NOW = me; return solo || (gads.length ? gadOf(me, gads[i]) : sc); }; let said = ''; // solo: one still picture of the thing without the ship, see shot
     const pick = (n, by) => { if (gads.length) i = (n + gads.length) % gads.length; since = performance.now(); off = [0, 0]; zm = 1; pan = [0, 0]; own = by ? since + 6000 : own; const c = cur(); cap.innerHTML = `<b>${c.n}</b>${o.say && gads.length === 1 ? `<span>${o.say}</span>` : c.at || c.cap ? `<span>${c.cap ? said = c.cap(0, o) : c.at}</span>` : ''}${gads.length > 1 && big ? `<nav>${gads.map((q, n) => `<button type="button" data-g="${n}" class="${n === i ? 'on' : ''}">${gadOf(me, q).n.replace(/^The (.)/, (_, c) => c.toUpperCase())}</button>`).join('')}</nav>` : gads.length > 1 ? `<i>${gads.map((_, q) => `<u class="${q === i ? 'on' : ''}"></u>`).join('')}</i>` : ''}`; if (onShow) onShow(gads[i], i); };
     el.show = k => { const n = gads.indexOf(k === 'up:green' ? 'greenhouse' : String(k).replace('up:', '')); if (n >= 0 && n !== i) pick(n, 1); else if (n >= 0) own = performance.now() + 6000; };
     // On the whole screen (bigship.js): two fingers or the wheel zoom, and two fingers move the picture.
@@ -186,8 +186,8 @@ window.RimShip = (() => {
     const corner = document.createElement('button'); corner.type = 'button'; corner.className = 'hsbig'; corner.setAttribute('aria-label', 'See the ship on the whole screen'); corner.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>'; corner.onclick = e => { e.stopPropagation(); if (el.onbig) el.onbig(); };
 
     function draw(now) {
-      const c = cur(), HULL = c.alone ? [] : me.hull, RODS = c.alone ? [] : me.rods || [], t = still.matches ? 1.1 : (now - since) / 1000, view = c.view || (sc && sc.view) || [-.6, .2], w = W0, h = H0;
-      const aim = [view[0] + off[0] + (still.matches ? 0 : Math.sin(now / 2600) * .16), view[1] + off[1]]; let dy = (aim[0] - yaw) % 6.2832; if (dy > 3.1416) dy -= 6.2832; if (dy < -3.1416) dy += 6.2832;
+      const c = cur(), HULL = c.alone ? [] : me.hull, RODS = c.alone ? [] : me.rods || [], t = solo ? solo.t : still.matches ? 1.1 : (now - since) / 1000, view = c.view || (sc && sc.view) || [-.6, .2], w = W0, h = H0;
+      const aim = [view[0] + off[0] + (solo || still.matches ? 0 : Math.sin(now / 2600) * .16), view[1] + off[1]]; let dy = (aim[0] - yaw) % 6.2832; if (dy > 3.1416) dy -= 6.2832; if (dy < -3.1416) dy += 6.2832;
       const k = first ? 1 : held ? .5 : .11, wide = Math.max(c.zoom ? c.zoom(t, o, c, w / h) : c.far || .98, sc && sc.far || 0) * (c.alone ? 1 : me.far || 1); yaw += dy * k; tilt += (aim[1] - tilt) * k; far += (wide - far) * k;
       const cy = Math.cos(yaw), syy = Math.sin(yaw), cp = Math.cos(tilt), sp = Math.sin(tilt), D = 24, sc1 = Math.min(w / 11.6, h / 7.4) / far * zm;
       const rot = ([x, y, z]) => { const a = x * cy + z * syy, b = -x * syy + z * cy; return [a, y * cp - b * sp, y * sp + b * cp]; };
@@ -245,7 +245,22 @@ window.RimShip = (() => {
       pins = o.rooms.map((r, n) => { const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.innerHTML = `<i class="bunk ${r.guest ? 'gst' : ''}">${r.face || o.guest || ''}</i><span>${r.n}</span>`; b.onclick = e => { e.stopPropagation(); if (o.onbed) o.onbed(n); else el.bed(n); }; box1.append(b); return b; });
       el.bed = n => { o.at = n; own = performance.now() + 6000; pins.forEach((b, q) => { b.className = `hspin${q === n ? ' on' : (o.rooms[n].mates || []).includes(q) ? ' mate' : ''}${o.rooms[q].out ? ' gone' : ''}`; }); }; el.bed(o.rooms.indexOf(roomAt(o)));
     }
-    pick(0); requestAnimationFrame(tick); return el;
+    // A picture of the thing by itself, as big as it fits into w x h. Gives back a data address.
+    el.shot = (w, h, k = 2) => {
+      const c = cur(), t = c.still || 1.1, no = q => q.k !== 'floor' && q.k !== 'wall', view = c.view || [-.6, .25], cy = Math.cos(view[0]), sy1 = Math.sin(view[0]), cp = Math.cos(view[1]), sp = Math.sin(view[1]);
+      let a = 1e9, b = -1e9, u = 1e9, v = -1e9; for (const q of c.parts(t, o)) if (no(q)) for (const [x, y, z] of q.p) { const X = x * cy + z * sy1, Y = y * cp - (z * cy - x * sy1) * sp; a = Math.min(a, X); b = Math.max(b, X); u = Math.min(u, Y); v = Math.max(v, Y); } if (b < a) return '';
+      const X = (a + b) / 2, Y = (u + v) / 2 - .1, far = Math.min(w / 11.6, h / 7.4) * Math.max((b - a) / (w * .9), (v - u) / (h * .9)), n = -Y * sp;
+      solo = { t, alone: 1, raw: 1, mid: 1, view, far, p: [X * cy - n * sy1, Y * cp, X * sy1 + n * cy], col: c.col, parts: (t, o) => c.parts(t, o).filter(no), fx: c.fx };
+      cv.width = w * k; cv.height = h * k; W0 = w; H0 = h; g.setTransform(k, 0, 0, k, 0, 0); first = 1; try { draw(performance.now()); return cv.toDataURL('image/webp', .92); } finally { solo = null; }
+    };
+    pick(0); if (!o.still) requestAnimationFrame(tick); return el;
   }
-  return { fig, G, SCENE, SHIPS, now: () => NOW, rooms: k => Object.keys(shipOf(k).in || {}), solids: { loft, box, turn, both, tag, face, spin, bed, body }, col: { A, R, W, GR }, has: k => !!(k && G[k === 'up:green' ? 'greenhouse' : k.replace('up:', '')]) };
+  // Small still pictures for lists: <i class="hsp ${RimShip.still('gun')}"></i>. Each one is drawn once, a moment after somebody asks for it, and a style sheet puts it in every place that shows it.
+  const SEEN = {}, line = []; let css = null, drawing = 0;
+  function snap(k) { const c = 'hs-' + String(k).replace(/\W/g, '-'); if (!SEEN[c] && G[k]) { SEEN[c] = 1; line.push([k, c]); if (!drawing) { drawing = 1; setTimeout(develop, 0); } } return c; }
+  function develop() {
+    const t0 = performance.now(), was = NOW; let out = ''; while (line.length && performance.now() - t0 < 12) { const [k, c] = line.shift(); try { const u = fig({ gads: [k], hull: 'hauler', still: 1 }).shot(120, 90); if (u) out += `.${c}{background-image:url(${u})}`; } catch (e) { SEEN[c] = e; } } NOW = was;
+    if (out) { if (!css) document.head.append(css = document.createElement('style')); css.append(out); } if (line.length) setTimeout(develop, 24); else drawing = 0;
+  }
+  return { fig, still: snap, SEEN, G, SCENE, SHIPS, now: () => NOW, rooms: k => Object.keys(shipOf(k).in || {}), solids: { loft, box, turn, both, tag, face, spin, bed, body }, col: { A, R, W, GR }, has: k => !!(k && G[k === 'up:green' ? 'greenhouse' : k.replace('up:', '')]) };
 })();

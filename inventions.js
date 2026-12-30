@@ -5,6 +5,8 @@
 // Most ideas need two or three named scrap parts (PARTS, kept in S.inv.scrap). Nobody has the idea until the right
 //   parts are aboard, the maker is good enough (min), and the ship has been through something that calls for it (why).
 //   Scrap comes from searches, wrecks, drifting junk (event `scrap`) and yards. sift(theme) hands it out.
+// The ideas here come from the four, and each belongs to one of them. builds.js has more scrap, and 24 things that anybody aboard can build from it. Nobody proposes those:
+//   they wait on the page Cargo, Build (MK.page), together with these ideas. Both share S.inv: one bench (job), one list of what has been built (built, own ones with b: 1) and the scrap.
 window.RimInv = api => {
   const { card, outcome, mood, fuel, travel, note, alert, markNew, chance, roll, check, sk, snd, CREW, tip, refresh, sec, A } = api;
   const S = () => api.S, D = 24, $ = s => document.querySelector(s);
@@ -21,18 +23,20 @@ window.RimInv = api => {
     plate:   { n: 'Furnace plate', from: 'refinery mine clinic', at: 'refineries, mines and clinics', d: 'It gets red hot and doesn\'t crack.' },
     battery: { n: 'Tractor battery', from: 'farm yard mine den', at: 'farms, yards and mines', d: 'Heavy, ugly, and it still holds a charge.' },
   };
-  function st() {
+  window.RimBuilds.OLD = { ...PARTS }; Object.assign(PARTS, window.RimBuilds.PARTS);  function st() {
     const s = S().inv = S().inv || { felt: {}, shelved: {}, built: {}, on: {}, job: null, next: 0, heat: 0, heatT: 0, tonic: 0, from: S().t };
     // One relay to start with. A save from before scrap also gets the parts for any idea it had put off, so none of them is lost.
     if (!s.scrap) { s.scrap = { relay: 1 }; for (const k in s.shelved) if (!s.built[k] && ITEMS[k]) for (const p of ITEMS[k].parts || []) s.scrap[p] = Math.max(1, s.scrap[p] || 0); }
     // The reserve used to hold spare normal fuel. Owners get it filled with the new fuel, and Tobiah tells them.
     if (!s.dense) { s.dense = 1; s.on.reserve = 0; if (s.built.reserve) { s.res = s.built.reserve.flaw ? 25 : 40; s.resNote = 1; } }
+    // A game from before builds.js finds two pieces behind the shelves, so that there's something to build at once
+    if (!s.v2) { s.v2 = 1; if (S().t - s.from > 3 * D) { s.gift = 1; for (const p of ['motor', 'cable']) s.scrap[p] = (s.scrap[p] || 0) + 1; } }
     return s;
   }
   const has = k => !!st().built[k], good = k => has(k) && !st().built[k].flaw, on = k => has(k) && !!st().on[k];
   const felt = k => { const f = st().felt; f[k] = (f[k] || 0) + 1; };
   const went = k => st().felt[k] || 0, days = () => (S().t - st().from) / D;
-  const cl = (v, a, b) => Math.max(a, Math.min(b, v)), low = s => s[0].toLowerCase() + s.slice(1);
+  const cl = (v, a, b) => Math.max(a, Math.min(b, v)), low = s => /^Core /.test(s) ? s : s[0].toLowerCase() + s.slice(1);
 
   // who: the maker, or the pair. when: 0 never, higher is likelier. cost: parts (scrap), crates, cr. h: hours to build.
   // min: the grade the maker needs (default 2). why: [has it happened yet, what to say if not]. when: how much they want to, once they can.
@@ -131,7 +135,7 @@ window.RimInv = api => {
   const lead = k => ITEMS[k].who[0], names = k => ITEMS[k].who.map(i => CREW[i].name).join(' and ');
   const odds = k => { const it = ITEMS[k], c = lead(k) === 'C' ? 100 : S().crew[lead(k)].c; return chance(40, 10, sk(lead(k), it.skill)) + (c >= 60 ? 8 : c < 40 ? -10 : 0); };
   /* scrap: what is in the bin, who could use it, and what is still missing */
-  const scrap = p => st().scrap[p] || 0, needs = (k, f) => f && ITEMS[k].fparts || ITEMS[k].parts || [], lacks = (k, f) => needs(k, f).filter(p => !scrap(p)), an = p => { const n = low(PARTS[p].n); return n === 'lab glass' ? n : 'a ' + n; };
+  const scrap = p => st().scrap[p] || 0, needs = (k, f) => f && ITEMS[k].fparts || ITEMS[k].parts || [], lacks = (k, f) => needs(k, f).filter(p => !scrap(p)), an = p => { const n = low(PARTS[p].n); return n === 'lab glass' ? n : (/^[aeiou]/.test(n) ? 'an ' : 'a ') + n; };
   const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
   const here = k => ITEMS[k].who.every(i => i === 'C' || S().crew[i].c >= 25 && !(S().life && S().life.out[i]) && !(S().up && S().up.sh && S().up.sh.trip && S().up.sh.trip.who.includes(i)));
   // Why nobody has the idea yet, apart from the parts. '' when nothing stands in the way.
@@ -142,25 +146,25 @@ window.RimInv = api => {
     return it.why && !it.why[0]() ? it.why[1] : '';
   }
   const ripe = k => open1(k) && !lacks(k).length && !wait(k);
-  const useful = p => Object.keys(ITEMS).some(k => !has(k) && !(st().job && st().job.k === k) && needs(k).includes(p));
+  const useful = p => MK.uses(p).length > 0;
   const THEME = { camp: 'mine', post: 'core', ashby: 'core', rookstack: 'core', flats: 'core', seam7: 'core', saltmere: 'mine', kettle: 'mine', weep: 'mine', ferrow: 'yard', orrin: 'yard', wreckers: 'yard', glasslight: 'yard', haddon: 'refinery', nine: 'refinery', millbrook: 'farm', copse: 'farm', tessel: 'market', greyhaven: 'harbour', kelp: 'harbour', lantern: 'den', ringhold: 'ship', deep: 'station', silent: 'station' };
   const theme = () => { const k = api.placeKind ? api.placeKind() : ''; return THEME[k] || k || 'ship'; };
-  // Any part can turn up anywhere, but the place counts, and so does what the crew are short of. The bypass comes first.
+  // Any part can turn up anywhere, but the place counts, and so does what the crew are short of. The bypass comes first. Rare ones have rules of their own (MK.rare).
   function drawPart(th) {
-    const w = Object.keys(PARTS).map(p => { let n = PARTS[p].from.includes(th) ? 3 : 1; if (scrap(p)) n *= scrap(p) > 1 ? .05 : .3; if (!useful(p)) n *= .2; else if (Object.keys(ITEMS).some(k => free(k) && lacks(k).length === 1 && lacks(k)[0] === p && !wait(k))) n *= k1(p) ? 12 : 2.5; return [p, n]; });
+    const w = Object.keys(PARTS).filter(p => !PARTS[p].rare).map(p => { let n = PARTS[p].from.includes(th) ? 3 : 1; if (scrap(p)) n *= scrap(p) > 1 ? .05 : .3; if (!useful(p)) n *= .2; else if (Object.keys(ITEMS).some(k => free(k) && lacks(k).length === 1 && lacks(k)[0] === p && !wait(k))) n *= k1(p) ? 16 : 3; else if (MK.completes(p).length) n *= 2; return [p, n]; });
     let r = Math.random() * w.reduce((a, [, n]) => a + n, 0); for (const [p, n] of w) { r -= n; if (r <= 0) return p; } return w[0][0];
   }
   const k1 = p => free('bypass') && lacks('bypass').includes(p);
   const gain = p => { st().scrap[p] = scrap(p) + 1; note(`+1 ${low(PARTS[p].n)}`, 'p'); markNew('SHIP'); return p; };
   // Somebody has been through a pile of junk. how: 'good', 'bad' (they failed at what they came for) or 'wreck' (a whole ship). Returns a line for the card, or ''.
   function sift(how = 'good', th = theme()) {
-    felt('scrap'); const got = [], m = has('magnet'), first = went('scrap') === 1; let sp = 0;
+    felt('scrap'); const got = [], m = has('magnet'), first = went('scrap') === 1, was = MK.can(); let sp = 0;
     if (first || roll({ good: 70, bad: 20, wreck: 90 }[how])) got.push(gain(drawPart(th)));
-    if (got.length && (how === 'wreck' && roll(35) || good('magnet') && roll(40))) got.push(gain(drawPart(th)));
+    if (got.length && (roll({ good: 20, bad: 0, wreck: 55 }[how]) || good('magnet') && roll(40))) got.push(gain(drawPart(th)));
     if (roll({ good: 35, bad: 0, wreck: 50 }[how] * (m ? 2 : 1))) { sp = 1; S().crates++; note('+1 spare', 'p'); }
-    const rare = window.RimRareFind ? window.RimRareFind(how) : ''; // now and then there's a rare ship part under all of it (shops.js)
-    if (!got.length && !sp) return rare;
-    return `${rare}<br><span class="invdo">In the scrap: <b>${list([...got.map(an), ...(sp ? ['a crate of spares'] : [])])}</b>.</span>`;
+    const q = MK.rare(how, th); if (q) { gain(q); travel(`Found something rare in the scrap: ${an(q)}`); }
+    const rare = (window.RimRareFind ? window.RimRareFind(how) : '') + (q ? `<br><span class="invdo"><b class="yrare">Rare scrap: ${an(q)}.</b> ${PARTS[q].d}</span>` : ''); // now and then there's a rare ship part under all of it (shops.js), or a rare piece of scrap
+    const in1 = got.length || sp ? `In the scrap: <b class="got">${list([...got.map(an), ...(sp ? ['a crate of spares'] : [])])}</b>.` : '', nw = MK.news(was); return rare + (in1 || nw ? `<br><span class="invdo">${in1}${nw}</span>` : '');
   }
   // John, 2026-12-29: a no is a no. shelved[k] is set by a no, and nobody proposes that one again. It stays on the maker's profile (hush.js).
   const no = k => st().shelved[k] !== undefined, open1 = k => !has(k) && !(st().job && st().job.k === k), free = k => open1(k) && !no(k), GAP = 3 * D;
@@ -170,12 +174,12 @@ window.RimInv = api => {
   function pitch(k, o = {}) {
     const it = ITEMS[k], me = lead(k);
     const old = !o.found && !!(st().fnd || {})[k], miss = lacks(k, o.found || old), hrs = it.h - (has('jig') && me === 'T' ? 2 : 0);
-    if (me === 'C') return card({ who: ['C'], name: 'You', sub: 'Late, on the bridge', q: it.q, opts: [{ t: 'Start the book', fn: () => { finish(k, false); outcome({ who: ['C'], name: it.n, txt: it.ok + `<br><em>${it.does}</em>` }); } }] });
+    if (me === 'C') return card({ who: ['C'], name: 'You', sub: 'Late, on the bridge', q: it.q, close: !!o.look, opts: [{ t: 'Start the book', fn: () => { finish(k, false); outcome({ who: ['C'], name: it.n, txt: it.ok + `<br><em>${it.does}</em>` }); } }] });
     const plain = `<br><span class="invdo">What it does: ${it.does}</span>`, back = no(k);
     const cost = [it.crates ? `${it.crates} spare${it.crates > 1 ? 's' : ''}` : '', it.cr ? `${it.cr} cr` : ''].filter(Boolean).join(' + '), busy = st().job;
     const p = odds(k), re = Object.fromEntries(it.who.map(i => [i, 1]));
-    card({ who: it.who, name: names(k), sub: o.found ? 'There\'s something under the dust' : 'Has an idea', q: (o.found ? it.fq : old && it.later || it.q || it.later) + plain, close: back && !o.then, opts: [
-      { t: o.found ? 'Bring it aboard' : 'Build it', sub: busy ? `The bench is taken: ${low(ITEMS[busy.k].n)}` : miss.length ? `Needs ${list(miss.map(an))}` : `${hrs} h. Uses ${list(needs(k, o.found || old).map(p => 'the ' + low(PARTS[p].n)))}`, need: S().phase === 'planet' ? [] : it.who, icon: 'wrench', cost, odds: p, re, gad: k, dis: !!busy || miss.length > 0 || S().crates < (it.crates || 0) || S().credits < (it.cr || 0), fn: () => {
+    card({ who: it.who, name: names(k), sub: o.found ? 'There\'s something under the dust' : 'Has an idea', q: (o.found ? it.fq : old && it.later || it.q || it.later) + plain, close: back && !o.then || !!o.look, opts: [
+      { t: o.found ? 'Bring it aboard' : 'Build it', sub: busy ? `The bench is taken: ${low(MK.thing(busy.k).n)}` : miss.length ? `Needs ${list(miss.map(an))}` : `${hrs} h. Uses ${list(needs(k, o.found || old).map(p => 'the ' + low(PARTS[p].n)))}`, need: S().phase === 'planet' ? [] : it.who, icon: 'wrench', cost, odds: p, re, gad: k, dis: !!busy || miss.length > 0 || S().crates < (it.crates || 0) || S().credits < (it.cr || 0), fn: () => {
         for (const p of needs(k, o.found || old)) st().scrap[p] = scrap(p) - 1;
         S().crates -= it.crates || 0; if (it.crates) note(`−${it.crates} spare${it.crates > 1 ? 's' : ''}`, 'n'); if (it.cr) api.money(-it.cr);
         const c = check([me], p, low(it.skill)); st().job = { k, until: S().t + hrs, ok: c.ok, roll: c.txt }; delete st().shelved[k];
@@ -190,7 +194,7 @@ window.RimInv = api => {
     const j = st().job, it = ITEMS[j.k]; st().job = null; finish(j.k, !j.ok); snd.click(); it.who.forEach(i => mood(i, j.ok ? 6 : 2));
     outcome({ ship: { gads: [j.k] }, who: it.who, name: it.n, sub: names(j.k), roll: j.roll.replace(/failed$/, 'rough'), txt: `${j.ok ? it.ok : it.bad}<br><span class="invdo">${it.does}${j.ok ? '' : ` <b>Flaw: ${low(it.flaw)}.</b>`}</span>`, then });
   }
-  const ready = () => st().job && S().t >= st().job.until;
+  const ready = () => st().job && !st().job.b && S().t >= st().job.until; // the ones from builds.js finish by themselves (MK.tick)
   // A quiet moment. Shows at most one card, and returns true if it did.
   function moment() {
     if (ready()) { reveal(); return true; }
@@ -210,13 +214,13 @@ window.RimInv = api => {
   }
 
   /* ------------------------------------------------------- what they do */
-  const HOT = 100;
+  const HOT = 100, cooled = () => has('cooler') ? good('cooler') ? .7 : .85 : 1; // the engine fan, builds.js
   function cool() { const s = st(); if (S().flight) return; const h = S().t - s.heatT; if (h > 0) { s.heat = cl(s.heat - h * 8, 0, HOT); s.heatT = S().t; } }
   // One flight tick: how many hours of distance it covers, and how much fuel a tick takes against normal.
   function step(f) {
     const s = st(), S1 = S(); let adv = 1, fu = 1; f.kicked = 0;
     if (on('bypass')) {
-      adv = 2; fu = 2.7; s.heat = cl(s.heat + (14 + (100 - S1.parts.coolant) * .2) * (good('bypass') ? 1 : 1.5), 0, HOT);
+      adv = 2; fu = 2.7; s.heat = cl(s.heat + (14 + (100 - S1.parts.coolant) * .2) * (good('bypass') ? 1 : 1.5) * cooled(), 0, HOT);
       for (const k of ['reactor', 'coolant', 'injector']) S1.parts[k] = cl(S1.parts[k] - (S1.seen.plated ? 1 : 2), 0, 100);
       if (s.heat >= HOT) { s.on.bypass = 0; s.heat = 60; f.queue.push('overheat'); } else if (s.heat >= 70) { alert('Engine running hot', 2500); snd.alarm(); }
     } else {
@@ -262,7 +266,7 @@ window.RimInv = api => {
   const cantPress = () => S().flight ? 'Not while we\'re flying' : room() < PRESS ? 'Not enough room in the tank' : S().fuel < PRESS ? `Needs ${PRESS} m³ of fuel` : '';
   function pressFuel() { if (cantPress() || !(S().cargo.quick >= .1)) return; S().cargo.quick = +(S().cargo.quick - .1).toFixed(2); fuel(-PRESS); st().res = resNow() + PRESS; api.hours(3); travel(`Pressed ${PRESS} m³ of reserve fuel`); alert(`Reserve +${PRESS} m³`, 3000); markNew('SHIP'); refresh(); }
   const bottles = () => has('kick') ? st().bottles || 0 : 0, useBottle = () => { st().bottles = Math.max(0, bottles() - 1); };
-  function burnHot(n) { const s = st(); useBottle(); s.heat = cl(s.heat + n * (good('kick') ? 1 : 1.5), 0, HOT); s.heatT = S().t; S().parts.injector = cl(S().parts.injector - (S().seen.plated ? 3 : 6), 0, 100); snd.burn(true); flash(); }
+  function burnHot(n) { const s = st(); useBottle(); s.heat = cl(s.heat + n * (good('kick') ? 1 : 1.5) * cooled(), 0, HOT); s.heatT = S().t; S().parts.injector = cl(S().parts.injector - (S().seen.plated ? 3 : 6), 0, 100); snd.burn(true); flash(); }
   function flash() { // the stars pull out into streaks for a second
     const el = document.createElement('div'), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 908; c.height = 498; el.className = 'kickfx'; g.lineCap = 'round';
     for (let i = 0; i < 560; i++) { const a = Math.random() * 6.283, r = 24 + 500 * Math.sqrt(Math.random()), l = r * (.12 + Math.random() * .4), x = Math.cos(a), y = Math.sin(a), q = g.createLinearGradient(454 + x * r, 259 + y * r, 454 + x * (r + l), 259 + y * (r + l)), k = ['235,240,255', '200,215,255', '255,226,196', '214,190,255'][i % 4];
@@ -282,10 +286,12 @@ window.RimInv = api => {
     if (has('kick') && bottles() < 3) o.push({ t: 'Fill a kick bottle', sub: `${bottles()} of 3 full`, icon: 'fuel', cost: '90 cr', dis: S().credits < 90, fn: () => { api.money(-90); st().bottles = bottles() + 1; note('+1 kick bottle', 'p'); outcome({ txt: 'They fill it very carefully, with the door open.', then }); } });
     return o;
   }
-  // Two pieces of scrap on the yard's table, changed every four days. One of them is usually something the crew could use.
+  // Three pieces of scrap on the yard's table, changed every four days. The row says what each one is good for, and now and then one of them is rare.
   function yardParts(then) {
-    const s = st(), id = S().place || 'yard', T = s.table = s.table || {}; if (!T[id] || S().t - T[id].t > 4 * D) { const a = drawPart(theme()); let b = a; for (let i = 0; i < 9 && b === a; i++) b = drawPart(theme()); T[id] = { t: S().t, l: a === b ? [a] : [a, b] }; }
-    return T[id].l.map(p => ({ tab: 'repair', t: PARTS[p].n, sub: `Scrap, for the crew's inventions${scrap(p) ? `. You have ${scrap(p)}` : ''}`, icon: 'wrench', cost: '170 cr', dis: S().credits < 170, re: { T: 1 }, fn: () => { api.money(-170); T[id].l = T[id].l.filter(q => q !== p); gain(p); const k = Object.keys(ITEMS).find(q => ripe(q) && needs(q).includes(p)); outcome({ txt: `You find it at the bottom of a bin.${k ? ` <em>${names(k)} ${ITEMS[k].who.length > 1 ? 'are' : 'is'} already thinking about what to do with it.</em>` : ''}`, then }); } }));
+    const s = st(), id = S().place || 'yard', T = s.table = s.table || {}, th = theme(); if (!T[id] || S().t - T[id].t > 4 * D) { const l = []; for (let i = 0; i < 40 && l.length < 3; i++) { const p = drawPart(th); if (!l.includes(p)) l.push(p); }
+      const w = roll(15) ? MK.wanted() : [], w1 = w.filter(p => PARTS[p].from.includes(th)), q = (w1.length ? w1 : w)[Math.floor(Math.random() * (w1.length || w.length))]; if (q) l[2] = q; T[id] = { t: S().t, l }; }
+    return T[id].l.map(p => { const R = PARTS[p].rare, c = R ? 620 : 170, k = MK.completes(p), u = MK.uses(p), n = l => list(l.slice(0, 2).map(q => MK.the(MK.thing(q).n))), why = k.length ? `With it, we can build ${n(k)}` : u.length ? `Good for ${n(u)}` : 'We don\'t need one', own = scrap(p) ? `. We have ${scrap(p)}` : '', act = () => { api.money(-c); T[id].l = T[id].l.filter(q => q !== p); const was = MK.can(); gain(p); outcome({ ship: { gads: ['bit_' + p] }, txt: `${say1('yd.bit', ['You find it at the bottom of a bin, and they wipe it clean for you.', 'Two of them carry it to the ship.', '"I wondered who would want that," says the woman at the counter.', 'They\'re happy that it\'s gone. It has been in the way for a year.'])}${ITEMS[k[0]] ? ` <em>${names(k[0])} ${ITEMS[k[0]].who.length > 1 ? 'are' : 'is'} already thinking about what to do with it.</em>` : ''}${MK.news(was)}`, then }); };
+      return { tab: 'repair', t: PARTS[p].n, sub: `${R ? '<span class="yrare">Rare scrap</span>' : 'Scrap. '}${why}${own}`, icon: 'bit_' + p, cost: `${c} cr`, look: { k: 'bit_' + p, act: 'Buy it', q: `${PARTS[p].d} ${why}${own}.`, no: S().credits < c ? 'You don\'t have enough money' : '', back: then }, fn: act }; });
   }
   // Junk drifting near the course. The planned hour comes from plan().
   const say1 = (k, l) => api.vary ? api.vary(k, l) : l[0]; // not the same words every time, see voyage.js
@@ -305,9 +311,9 @@ window.RimInv = api => {
     ['A race boat with no nose', 'It\'s a race boat, and the front is gone. <em>The driver has written SORRY on the side.</em>', 'ship'],
     ['A crashed news drone', 'There\'s a news drone out there with its lens smashed. <em>I think somebody threw something at it.</em>', 'core'],
   ];
-  function plan(at, leg, total) { const s = st(); if (total < 3) return; if (S().t - (s.junk || s.from) > 8 * D || roll(s.junk ? 18 : 60)) at(Math.max(1, Math.min(total - 1, 2 + Math.floor(Math.random() * (total - 2)))), 'scrap'); }
+  function plan(at, leg, total) { const s = st(); if (total < 3) return; if (S().t - (s.junk || s.from) > 8 * D || roll((s.junk ? 18 : 60) * (has('beacon') ? good('beacon') ? 2 : 1.5 : 1))) at(Math.max(1, Math.min(total - 1, 2 + Math.floor(Math.random() * (total - 2)))), 'scrap'); }
   function evScrap() {
-    const s = st(); s.junk = S().t; s.jn = ((s.jn === undefined ? Math.floor(Math.random() * JUNK.length) : s.jn) + 1) % JUNK.length; const [n, q, th] = JUNK[s.jn], a = chance(48, 10, sk('T', 'Mechanics')), b = chance(38, 10, sk('J', 'Grit'));
+    const s = st(); s.junk = S().t; s.jn = ((s.jn === undefined ? Math.floor(Math.random() * JUNK.length) : s.jn) + 1) % JUNK.length; const [n, q, th] = JUNK[s.jn], a = Math.min(95, chance(48, 10, sk('T', 'Mechanics')) + salv()), b = Math.min(95, chance(38, 10, sk('J', 'Grit')) + salv());
     card({ ship: { scene: 'wreck' }, who: ['S'], name: api.name('S'), sub: n, q: `"${q.replace(/<\/?em>/g, '')}"`, opts: [
       { t: 'Tobiah goes over and takes his time', gad: has('magnet') ? 'magnet' : '', sub: has('magnet') ? '3 h · the magnet finds more' : '3 h', need: ['T'], odds: a, re: { T: 1 }, fn: () => { api.hours(3); const c = check(['T'], a, 'salvage'), x = c.ok ? sift('wreck', th) : ''; mood('T', c.ok ? 3 : -2); travel(`Stripped ${low(n)}`); outcome({ who: ['T'], name: api.name('T'), roll: c.txt, txt: c.ok ? (x ? say1('jt', ['"There was some good stuff in there."', '"I had to take half of it apart to get this out."', '"I nearly didn\'t look behind the last panel. I\'m glad I did."', '"Somebody looked after this once. You can tell."']) : say1('jt0', ['"It looked better from outside. There was nothing I could use."', '"Somebody got here before us."'])) + x : say1('jt-', ['Everything he touches is cracked or burned. He comes back with nothing.', 'A door shuts behind him, and it takes him three hours to get out. He comes back with nothing.', 'He finds a nest of rats. They\'re very well, and he isn\'t. He comes back with nothing.']) }); } },
       { t: 'Jory grabs what he can with the clamps', sub: 'Quick, but hard on the clamps', gad: 'claw', need: ['J'], odds: b, re: { J: 1 }, fn: () => { const c = check(['J'], b, 'grab'), x = c.ok ? sift('good', th) : ''; api.part('clamps', c.ok ? -2 : -7); mood('J', c.ok ? 3 : -1); travel(`Grabbed what we could from ${low(n)}`); outcome({ who: ['J'], name: api.name('J'), roll: c.txt, txt: c.ok ? (x ? say1('jj', ['"Got it! I only dropped it twice."', '"One try! Did you see that? Nobody saw that?"', '"I was aiming for the other bit, but this is better."']) : say1('jj0', ['"I got hold of something, but it was only a door."', '"It\'s a chair. Does anybody want a chair?"'])) + x : say1('jj-', ['He gets hold of it, and it swings round and hits us. <em>The clamps are bent.</em>', 'He pulls, and the whole thing comes apart in the clamps. <em>One of them is bent.</em>', 'He grabs our own aerial by mistake. <em>He bends a clamp when he lets go of it.</em>']) }); } },
@@ -334,7 +340,7 @@ window.RimInv = api => {
       st().wakeT = s.t + 2 * D; const r = check(['S'], od, 'false wake'); if (r.ok) { mood('S', 4); travel('Fooled a Core cutter with a false wake'); return outcome({ who: ['S'], name: 'Sol', roll: r.txt, txt: 'The cutter slows, turns, and goes after nothing at all. Sol waves at it.' }); }
       s.shipDesig = 'Flagged for review'; travel('False wake failed. File flagged'); outcome({ who: ['S'], name: 'Sol', roll: r.txt, txt: 'They followed the right one. They write down our number, and they aren\'t happy.' }); } }); }
     if (has('bypass')) { const od = Math.min(95, chance(42, 11, p) - (st().heat > 50 ? 20 : 0)); o.push({ t: 'Flip the bypass and run', gad: 'bypass', sub: 'Twice as fast, but it makes the engine hot', need: ['S'], odds: od, fn: () => {
-      st().heat = cl(st().heat + 45, 0, 95); drive('bypass'); fuel(-6); api.part('reactor', -4); const r = check(['S'], od, 'run'); if (r.ok) { mood('S', 3); mood('T', 3); travel('Outran a Core cutter on the bypass'); return outcome({ who: ['S', 'T'], name: 'Sol and Tobiah', roll: r.txt, txt: 'You\'re pushed back in your seats. The cutter gets smaller and smaller, until you can\'t see it any more. <em>The bypass is still switched on.</em>' }); }
+      st().heat = cl(st().heat + 45 * cooled(), 0, 95); drive('bypass'); fuel(-6); api.part('reactor', -4); const r = check(['S'], od, 'run'); if (r.ok) { mood('S', 3); mood('T', 3); travel('Outran a Core cutter on the bypass'); return outcome({ who: ['S', 'T'], name: 'Sol and Tobiah', roll: r.txt, txt: 'You\'re pushed back in your seats. The cutter gets smaller and smaller, until you can\'t see it any more. <em>The bypass is still switched on.</em>' }); }
       s.shipDesig = 'Flagged for review'; travel('Ran from a Core cutter. File flagged'); outcome({ who: ['S'], name: 'Sol', roll: r.txt, txt: 'We got away, but they read the number on our hull. <em>The bypass is still switched on.</em>' }); } }); }
     return o;
   }
@@ -405,7 +411,7 @@ window.RimInv = api => {
   const airLoss = () => Math.max(1, Math.round((has('green') ? (good('green') ? 3 : 4) : 6) * (window.RimFit ? RimFit('air') : 1))), airGain = () => has('green') ? 10 : 5;
   const heldMul = () => on('hush') ? (good('hush') ? .2 : .55) : 1;
   const skill = (id, k) => id === 'C' && k === 'Read' && has('tells') || id === 'T' && k === 'Mechanics' && good('jig') || id === 'S' && has('scope') && k === (good('scope') ? 'Piloting' : 'Read') ? 1 : 0;
-  const siteOdds = () => (has('mule') ? 10 : 0) + (api.salv ? api.salv() : 0), siteHours = h => good('mule') ? Math.max(1, h - 1) : h;
+  const salv = () => api.salv ? api.salv() : 0, siteOdds = () => Math.max(has('mule') ? 10 : 0, has('walker') ? good('walker') ? 12 : 6 : 0) + salv(), siteHours = h => good('mule') || good('walker') ? Math.max(1, h - 1) : h; // the Mule and the Walker (builds.js) don't add up
   const sawCheck = (who, label) => { if (who[0] === 'C' && /read/.test(label)) felt('read'); };
 
   /* ------------------------------------------------- bridge controls */
@@ -419,7 +425,7 @@ window.RimInv = api => {
   const SPEED = ['bypass', 'coast', 'reserve'];
   function about(k) {
     const s = st(), S1 = S(), f = S1.flight, heat = Math.round(s.heat), warm = heat > 1 ? ` Engine heat is ${heat}% now.` : '';
-    const kh = good('kick') ? 40 : 60, L = {
+    const kh = Math.round((good('kick') ? 40 : 60) * cooled()), L = {
       bypass: () => ({ does: 'Turns off the governor, so the ship flies twice as fast.', cost: `Uses about a third more fuel for the same trip, wears the engine, and heats it up. At 100% heat the engine room catches fire.${warm}` }),
       coast: () => ({ does: `Burns for five hours, then drifts for one. A trip takes about ${good(k) ? 'a fifth' : 'a tenth'} less fuel.`, cost: `Trips take a fifth longer.${tripSay(k)}` }),
       gun: () => ({ does: 'Loads the clamp gun. If scavs attack, Jory can fire it.', cost: has('hood') ? `The hood hides it from inspectors about ${good('hood') ? 9 : 6} times in ten. If they do find it loaded, they fine us and flag the ship.` : 'If the Core boards us while it\'s on, they fine us and flag the ship.' }),
@@ -475,6 +481,7 @@ window.RimInv = api => {
   }
   let fitted = null;
   function render() {
+    MK.tick(); if (st().gift) { st().gift = 0; travel('Found a lift motor and a steel cable behind the shelves in the parts hold'); markNew('SHIP'); }
     lever();
     let el = $('#rigs'); cool();
     if (st().resNote) { st().resNote = 0; setTimeout(() => { api.msg('Tobiah', 'I\'ve changed what we keep in the reserve tank. It\'s fuel pressed with quickiron now, and I\'ve filled it to the top. It burns so slowly that we only do half speed on it, but it lasts four times as long. You switch to it with the Reserve switch when you want it. It doesn\'t mix with the main tank.'); refresh(); }, 1200); }
@@ -494,35 +501,20 @@ window.RimInv = api => {
   /* ---------------------------------------------------- log and cards */
   const BULB = '<svg viewBox="0 0 16 16"><path d="M5.5 11C3.6 9.700 3 8 3 6.500a5 5 0 0 1 10 0C13 8 12.400 9.700 10.500 11zM6 13h4M6.800 15h2.400" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
   const BIN = '<svg viewBox="0 0 16 16"><path d="M2.500 6h11l-1.200 8h-8.600zM5 6l1-3.500 3 1L10.500 2l1 4" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linejoin="round"/></svg>';
-  function rows() { const n = Object.keys(st().built).length, c = Object.values(st().scrap).reduce((a, b) => a + b, 0), idea = Object.keys(ITEMS).some(k => ITEMS[k].parts && ripe(k) && !no(k)) && !st().job; return (c || went('scrap') ? `<div class="irow" title="Named scrap parts. The right ones together give the crew ideas"><span class="ik">${BIN}</span><span class="v">${A('rig:bin', `${c} scrap part${c === 1 ? '' : 's'}`)}${idea ? ' <span class="mute">somebody has an idea</span>' : ''}</span></div>` : '') + (n ? `<div class="irow" title="What the crew have built"><span class="ik">${BULB}</span><span class="v">${A('rig:', `${n} built aboard`)}</span></div>` : ''); }
-  // The scrap bin: what we have, and who is thinking about what.
-  function binDetail(bench) {
-    const s = st(), have = Object.keys(PARTS).filter(scrap), open = Object.keys(ITEMS).filter(k => ITEMS[k].parts && !has(k) && !(s.job && s.job.k === k) && needs(k).some(scrap)), can = open.filter(k => !lacks(k).length && !wait(k)), near = open.filter(k => lacks(k).length && !wait(k)), odd = open.filter(k => !lacks(k).length && wait(k));
-    const ground = S().phase === 'planet';
-    return sec('Scrap parts') + (have.length ? have.map(p => `<p>${PARTS[p].n}${scrap(p) > 1 ? ` × ${scrap(p)}` : ''}. <span class="mute">${PARTS[p].d}</span>${scrap(p) > 1 || !useful(p) ? ` ${A('rework:break-' + p, 'Break up for a spare ▸')}` : ''}</p>`).join('') : '<p class="mute">The bin is empty. Search on the ground, strip wrecks, or ask at a shipyard.</p>') +
-      (can.length ? sec('Somebody has an idea') + can.map(k => `<p>${names(k)}: ${low(ITEMS[k].n)}${s.job ? ' <span class="mute">when the bench is free</span>' : ground ? ' <span class="mute">back on the ship</span>' : ` ${A('rework:hear-' + k, 'Hear it ▸')}`}</p>`).join('') : '') +
-      (near.length ? sec('Still missing something') + near.map(k => `<p>${names(k)}: ${low(ITEMS[k].n)}. <span class="mute">Needs ${list(lacks(k).map(p => `${an(p)}${lacks(k).length < 2 ? ` (${PARTS[p].at})` : ''}`))}.</span></p>`).join('') : '') +
-      (odd.length ? sec('Not yet') + odd.map(k => `<p>${names(k)}, with the ${list(needs(k).map(p => low(PARTS[p].n)))}. <span class="mute">${wait(k)}.</span></p>`).join('') : '') + bench + (Object.keys(s.built).length ? `<p>${A('rig:', 'All built aboard ▸')}</p>` : '');
-  }
-  const making = id => { const j = st().job; return j && ITEMS[j.k].who.includes(id) ? `Building ${low(ITEMS[j.k].n)}` : ''; }; // for the crew list
-  function detail(k) {
-    const j = st().job, it = ITEMS[k], bench = j ? `<p class="mute">On the bench: ${low(ITEMS[j.k].n)}, ${Math.max(0, j.until - S().t)} h left.</p>` : '';
-    if (k === 'bin') return binDetail(bench);
-    if (it && has(k)) return sec(it.n) + `<p class="mute">${lead(k) === 'C' ? 'Yours' : st().built[k].by ? 'Fitted at ' + st().built[k].by : 'Made by ' + names(k)}</p><p>${it.does}</p>` + (k === 'reserve' ? `<p>Holding ${Math.round(resNow())} of ${resMax()} m³. Repair yards sell more.</p>` : k === 'kick' ? `<p>${bottles()} of 3 bottles full.</p>${bottles() < 3 && S().cargo.gas >= 1 ? `<p>${A('rework:fill', 'Fill from brightgas, 10 m³ ▸')}</p>` : ''}` : '') + (window.RimShip && RimShip.has(k) ? `<p>${A('see:' + k, 'See it on the ship ▸')}</p>` : '') + (st().built[k].flaw ? `<p class="warn">Flaw: ${low(it.flaw)}. ${S().crates ? '' : 'A spare would fix it.'}</p>${S().crates ? `<p>${A('rework:' + k, 'Put it right, 1 spare ▸')}</p>` : ''}` : '') + `<p>${A('rig:', 'All built aboard ▸')}</p>`;
-    return sec('Built aboard') + Object.keys(ITEMS).filter(has).map(q => `<p>▸ ${A('rig:' + q, ITEMS[q].n)}${st().built[q].flaw ? ' <span class="warn">flawed</span>' : ''} <span class="mute">${st().built[q].by || names(q)}</span></p>`).join('') + bench + `<p>${A('rig:bin', 'Scrap parts ▸')}</p>`;
-  }
-  const ripeNow = k => ITEMS[k] && !has(k) && !st().job && !lacks(k).length && !wait(k);
-  function rework(k) { if (k === 'fill') return fillGas();
-    if (k.startsWith('hear-')) { k = k.slice(5); if (!api.busy() && ripeNow(k)) pitch(k); return; }
-    if (k.startsWith('break-')) { k = k.slice(6); if (!scrap(k) || api.busy()) return; st().scrap[k]--; S().crates++; snd.click(); markNew('SHIP'); alert(`${PARTS[k].n} broken up · +1 spare`, 2500); refresh(); return; }
-    if (!S().crates || !has(k) || api.busy()) return; const w = lead(k); S().crates--; st().built[k].flaw = 0; mood(w, 3); travel(`${CREW[w].name} reworked the ${low(ITEMS[k].n)}`); alert(`${ITEMS[k].n} · put right`, 3000); refresh(); }
+  function rows() { const n = Object.keys(st().built).length, c = Object.values(st().scrap).reduce((a, b) => a + b, 0), q = MK.count(); return c || n || went('scrap') ? `<div class="irow" title="Scrap parts, and what the crew can build from them"><span class="ik">${BIN}</span><span class="v">${A('bay:make', `${c} scrap part${c === 1 ? '' : 's'}`)} <span class="mute">${[q ? `enough for ${q === 1 ? 'one build' : `${q} builds`}` : '', n ? `${n} built` : ''].filter(Boolean).join(', ')}</span></span></div>` : ''; }
+  const making = id => { const j = st().job; return j && j.b ? MK.making(id) : j && ITEMS[j.k].who.includes(id) ? `Building ${low(ITEMS[j.k].n)}` : ''; }; // for the crew list
+  // What two of the ideas have to say on their card (MK.open)
+  const extra = k => k === 'reserve' ? `<p class="sline">It has ${Math.round(resNow())} of ${resMax()} m³ in it. Shipyards sell more.</p>` : k === 'kick' ? `<p class="sline">${bottles()} of 3 bottles are full.</p>` : k === 'still' ? `<p class="sline">${st().tonic} of 3 bottles are ready.</p>` : '';
+  const extraOpts = k => k === 'kick' && bottles() < 3 && S().cargo.gas >= 1 ? [{ t: 'Fill the bottles from the brightgas', icon: 'fuel', cost: '10 m³', fn: fillGas }] : [];
+  function rework(k) { if (k === 'fill') return fillGas(); if (!S().crates || !has(k) || api.busy()) return; const w = lead(k); S().crates--; st().built[k].flaw = 0; mood(w, 3); travel(`${CREW[w].name} reworked the ${low(ITEMS[k].n)}`); alert(`${ITEMS[k].n} · put right`, 3000); refresh(); }
   // Crew card: what they made, and an idea you turned down but could still take up.
-  function crewTags(id) { return Object.keys(ITEMS).filter(k => has(k) && !st().built[k].by && ITEMS[k].who.includes(id)).map(k => `<span class="tag ok">Built: ${low(ITEMS[k].n)}</span>`).join(''); }
+  function crewTags(id) { return Object.keys(ITEMS).filter(k => has(k) && !st().built[k].by && ITEMS[k].who.includes(id)).map(k => `<span class="tag ok">Built: ${low(ITEMS[k].n)}</span>`).join('') + MK.tags(id); }
   // For their profile (hush.js, HUSH.project): everything of theirs you said no to, and ideas they haven't told you about yet.
-  function projects(id) { return Object.keys(ITEMS).filter(k => ITEMS[k].who.includes(id) && open1(k) && (no(k) || ITEMS[k].parts && ripe(k))).map(k => ({ t: ITEMS[k].n, no: no(k), sub: no(k) ? ITEMS[k].does.split('. ')[0].replace(/\.$/, '') : `A new idea. ${ITEMS[k].does.split('. ')[0].replace(/\.$/, '')}`, go: () => pitch(k) })); }
+  function projects(id) { return Object.keys(ITEMS).filter(k => ITEMS[k].who.includes(id) && open1(k) && (no(k) || ITEMS[k].parts && ripe(k))).map(k => ({ t: ITEMS[k].n, no: no(k), sub: no(k) ? ITEMS[k].does.split('. ')[0].replace(/\.$/, '') : `A new idea. ${ITEMS[k].does.split('. ')[0].replace(/\.$/, '')}`, go: () => pitch(k, { look: 1 }) })); }
   function tonics(id) { const s = st(); return id === 'I' && s.tonic && s.askT === NEVER ? [{ t: 'Open a bottle of the tonic', no: 1, sub: `The whole crew feels better. We have ${s.tonic}`, icon: 'pot', go: pourTonic }] : []; }
-  const chip = () => has('mule') ? '<span class="mule" title="The Mule: faster searches, better odds"><svg viewBox="0 0 40 26"><path d="M3 15l4-8h14l3 5h11l2 6H3z" fill="none" stroke="#ffc65a" stroke-width="2"/><g fill="#1a120c" stroke="#ffc65a" stroke-width="2"><circle cx="9" cy="20" r="4"/><circle cx="20" cy="20" r="4"/><circle cx="31" cy="20" r="4"/></g><circle cx="29" cy="14.500" r="1.200" fill="#ffc65a"/><circle cx="33" cy="14.500" r="1.200" fill="#ffc65a"/></svg></span>' : '';
+  const chip = () => has('walker') && !has('mule') ? '<span class="mule" title="The Walker: faster searches, better odds"><i class="hsp ' + (window.RimShip ? RimShip.still('walker') : '') + '"></i></span>' : has('mule') ? '<span class="mule" title="The Mule: faster searches, better odds"><svg viewBox="0 0 40 26"><path d="M3 15l4-8h14l3 5h11l2 6H3z" fill="none" stroke="#ffc65a" stroke-width="2"/><g fill="#1a120c" stroke="#ffc65a" stroke-width="2"><circle cx="9" cy="20" r="4"/><circle cx="20" cy="20" r="4"/><circle cx="31" cy="20" r="4"/></g><circle cx="29" cy="14.500" r="1.200" fill="#ffc65a"/><circle cx="33" cy="14.500" r="1.200" fill="#ffc65a"/></svg></span>' : '';
 
   const events = { scrap: evScrap, dry, heard, idea: () => moment(), overheat: () => { S().parts.coolant = Math.min(S().parts.coolant, 20); snd.alarm(); travel('Ran the bypass too hot'); api.evFire(); } };
-  return { ITEMS, PARTS, sift, plan, gain, pull: th => an(gain(drawPart(th))), scrap, ripe, st, felt, moment, found, step, ticked, arrived, events, fireOpts, patrolOpts, ambushOpts, lureOpts, airOpts, heldOpts, helps, short, late, has, armed, slips, hidden, caught, airLoss, airGain, heldMul, skill, siteOdds, siteHours, sawCheck, render, rows, making, detail, rework, crewTags, projects: id => [...projects(id), ...tonics(id)], refused: no, chip, pitch, press, reserve, full, pace, hourly, drain, drive, fits, outrun, bottles, useBottle };
+  const MK = window.RimBuilds.make({ api, S, st, ITEMS, PARTS, has, scrap, list, an, ripe, lacks, wait, names, no, pitch, chance, rework, extra, extraOpts }); // builds.js
+  return { MK, OWN: MK.OWN, page: MK.page, make: MK.open, can: MK.count, waits: MK.waits, icons: MK.icons, thing: MK.thing, salv, ITEMS, PARTS, sift, plan, gain, pull: th => an(gain(drawPart(th))), scrap, ripe, st, felt, moment, found, step, ticked, arrived, events, fireOpts, patrolOpts, ambushOpts, lureOpts, airOpts, heldOpts, helps, short, late, has, armed, slips, hidden, caught, airLoss, airGain, heldMul, skill, siteOdds, siteHours, sawCheck, render, rows, making, detail: MK.page, rework, crewTags, projects: id => [...projects(id), ...MK.projects(id), ...tonics(id)], refused: no, chip, pitch, press, reserve, full, pace, hourly, drain, drive, fits, outrun, bottles, useBottle };
 };
