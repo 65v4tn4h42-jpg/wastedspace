@@ -2107,7 +2107,7 @@ let shelf = {}; // how far each shop page was scrolled, so that buying something
 const underPlate = () => { const b = q => { const e = $(q); return e && e.offsetParent ? e.offsetTop + e.offsetHeight : 0; }; return Math.max(b('#sPlate'), b('#sTools')) + 14; };
 function roomy(el) {
   if (!el || !el.matches || !inTown() || RimPocket.on || el.matches('.holo')) return;
-  const n = el.querySelectorAll('.opt').length, tabs = el.querySelector('.stabs,.mkt'), wide = !el.matches('.stpage,.dossier') && (tabs || !!shopBack && n > 1 && !el.querySelector('.who,.shd,.fstat')), t = underPlate();
+  const n = el.querySelectorAll('.opt').length, tabs = el.querySelector('.stabs,.mkt'), wide = !el.matches('.stpage,.dossier') && (tabs || el.matches('.spacious') || !!shopBack && n > 1 && !el.querySelector('.who,.shd,.fstat')), t = underPlate();
   if (el.matches('.dv')) { Object.assign(el.style, { top: t + 'px', maxHeight: H - t - 24 + 'px' }); return; } // somebody's profile (dossier.js)
   if (!wide) { // moves down first, and what still doesn't fit scrolls
     const p = $('#sPlate'), g = $('#sTools'), hit = e => e && el.offsetTop < e.offsetTop + e.offsetHeight + 6 && el.offsetLeft < e.offsetLeft + e.offsetWidth && el.offsetLeft + el.offsetWidth > e.offsetLeft;

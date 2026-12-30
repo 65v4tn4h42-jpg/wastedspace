@@ -36,7 +36,7 @@ body:not(.pk) #feedHolo .fhb.one.d-herd{max-width:none}#feedHolo .herd .hp.big{w
 .hplace .hyard{height:104px;aspect-ratio:auto;border-radius:0;box-shadow:none}#feedHolo .herd>.hyard{max-height:300px;width:calc(100% - 60px)}
 @media (max-height:480px){.hyard{max-height:132px}.hwant{width:62px;height:62px}.hwant .hp{width:48px;height:48px}}
 @media (prefers-reduced-motion:reduce){.hyard canvas{animation:none}}
-/* ground work: small pictures of what can be built, what is being built, and the people who do it (terra.js) */
+/* ground work: small pictures of what can be built and what is being built (terra.js) */
 .wk{display:inline-block;background-image:url(art/yards/animals.webp);background-repeat:no-repeat;vertical-align:middle;flex:none}
 .opt.opt .ic:has(>.wk:not(.md)){width:58px;height:38px}.opt .ic:has(>.wk.md){overflow:visible}.opt .ic .wk.md{margin-left:-5px;margin-right:-5px}
 .dv.dv.dv .opt.opt:has(>.ic>.wk:not(.md)){grid-template-columns:58px minmax(0,1fr) auto auto}
@@ -48,9 +48,22 @@ body:not(.pk) #feedHolo .fhb.one.d-herd{max-width:none}#feedHolo .herd .hp.big{w
 .trow{display:grid;grid-template-columns:58px 1fr;gap:12px;align-items:center;padding:7px 8px;margin:6px 0;background:rgba(255,200,110,.07);border-radius:6px}
 .trow b{font-weight:400;display:block}.trow small{display:block;opacity:.78}.trow .hbar,.tbar{display:block;width:100%;margin-top:5px}
 .tmen{display:inline-flex;gap:10px;align-items:center;margin-right:10px}.tmen span{display:inline-flex;gap:4px;align-items:center}
-.tsg{width:15px;height:15px}.tour{font-style:normal;color:#8fe08a;font-size:.8em;margin-left:6px}.tcrowd{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.tshare{color:#ffd37a}
+.tsg{width:15px;height:15px}
 .roomy .hbuilds{margin:6px 0 4px}.roomy .hbuilds small{font-size:17px}.roomy .trow small{font-size:17px}.roomy.pair .rbody.two{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
-.twr{display:grid;place-items:center;width:58px;height:34px;color:#ffc65a}.twr .tsg{width:26px;height:26px}
+/* ships full of workers (terra.js): the list, one ship on its page, and the small picture on a row of the town office. crew-small.webp has all five, one below the other */
+.cwi{display:block;width:132px;height:85px;background-repeat:no-repeat;background-size:100% 500%}.cwi.md{width:70px;height:45px}
+.cwi-house{background-position:0 25%}.cwi-barn{background-position:0 50%}.cwi-monday{background-position:0 75%}.cwi-bones{background-position:0 100%}
+.opt.opt .ic:has(>.cwi){width:auto;height:auto;overflow:visible;margin:-4px 2px -4px -4px}
+.crews .opt .lb small{margin-top:3px}.crews .tmen{gap:14px;color:#ffd98a}.crews .hv{white-space:nowrap}
+.cwbig{position:relative;z-index:1;width:100%;aspect-ratio:1.9;border-radius:9px;overflow:hidden;background:linear-gradient(#1d2329,#2b2a26);box-shadow:0 2px 10px rgba(0,0,0,.35)}.cwbig:after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);pointer-events:none}.cwbig canvas{display:block;width:100%;height:100%;animation:hyin .3s ease-out}.cwbig.off{display:none}
+.cwf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 4px}.cwf span{display:grid;grid-template-columns:auto 1fr;column-gap:7px;align-items:center;padding:7px 9px;background:rgba(255,220,150,.07);border-radius:6px;color:#ffd98a}.cwf b{font-weight:400;font-size:1.15em;color:#fff3d8;white-space:nowrap}.cwf small{grid-column:1/-1;opacity:.8;line-height:1.2;white-space:nowrap}
+.cwg{margin:8px 0 2px}.cwg p{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;margin:0;padding:5px 9px;border-bottom:1px solid rgba(255,220,150,.12)}.cwg s{opacity:.55}.cwg b{font-weight:400;color:#8fe08a}
+.cwsay{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;margin:10px 0 6px}.cwsay .face{margin:0}.cwsay .sline{margin:0}.cwsay small{display:block;margin-top:3px;opacity:.75}
+.pk #deck .card.crews .opt.opt,.holo.crews .opt.opt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:center}:is(.pk .crews,.holo.crews) .opt .ic{grid-row:1/3}:is(.pk .crews,.holo.crews) .opt .lb:last-child{grid-row:1/3}:is(.pk .crews,.holo.crews) .opt .cost{grid-column:2;justify-self:start;margin:0;color:#fff3d8;position:static;transform:none}:is(.pk .crews,.holo.crews) .opt:has(.cost) .lb{align-self:end}:is(.pk .crews,.holo.crews) .opt:has(.cost) .cost{align-self:start}
+.holo.crews .cwi{width:108px;height:70px}.holo.crews .tmen{gap:10px}.holo.crews .sline{padding-right:76px}
+.pk .cwf{grid-template-columns:1fr 1fr}.pk .terra h3.shop small{display:block;margin:2px 0 0}
+.roomy.crews .rbody{grid-template-columns:repeat(auto-fill,minmax(600px,1fr))}.roomy.crews .rbody .opt.opt{padding:12px 24px 12px 18px;gap:22px}.roomy.crews .cwi{width:216px;height:140px}.roomy.crews .opt .cost{font-size:23px;white-space:nowrap}.roomy.crews .opt .lb{font-size:25px}.roomy.crews .opt .lb small{font-size:19px;margin-top:6px}.roomy.crews .tsg{width:19px;height:19px}
+.roomy.crew1 .cwf{margin:14px 0 0;gap:10px}.roomy.crew1 .cwf span{padding:10px 14px;font-size:21px}.roomy.crew1 .cwf small{font-size:17px}.roomy.crew1 .cwf .tsg{width:20px;height:20px}.roomy.crew1 .cwsay{margin:16px 0 0}.roomy.crew1 .cwsay .sline{font-size:20px}.roomy.crew1 .cwsay small{font-size:17px}.roomy.crew1 .cwg{margin:14px 0 0}.roomy.crew1 .cwg p{font-size:19px}
 .herd .hrow em{white-space:normal}
 .hplace p>small{display:block}
 .wk.wk-pond{width:58.0px;height:16.2px;margin:10.9px 0.0px;background-size:262.8px 200.3px;background-position:-26.9px -121.5px}
