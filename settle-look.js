@@ -20,7 +20,7 @@
       if (s) return { c: 'bad', i: 'ill', t: `${up1(tag)}, ${left(s.t)} d`, p: pct(s.t0, s.t) }; if (h > t) return { c: 'bad', i: 'ill', t: `Hurt, ${left(h)} d` };
       if (/^wants to/.test(tag)) return { c: 'bad', i: 'leave', t: up1(tag) }; if (tag === 'wants more money') return { c: 'warn', i: 'coin', t: up1(tag) };
       if (tag === 'not speaking') { const r = FO().row(w, id) || {}, e = r.a === id ? r.b : r.a; return { c: 'warn', i: 'talk', t: e ? `Not speaking to ${fn(e)}` : 'Not speaking' }; }
-      if (tag) return { c: 'bad', i: 'sad', t: up1(tag) }; if (!k) return { c: 'no', i: '', t: 'No job' }; if (hurt(w, k)) return { c: 'warn', i: 'mend', t: 'Waiting for repairs' };
+      if (tag) return { c: 'bad', i: 'sad', t: up1(tag) }; if (!k) return X.DR().jobT(id) || { c: 'no', i: '', t: 'No job' }; if (hurt(w, k)) return { c: 'warn', i: 'mend', t: 'Waiting for repairs' };
       return { c: 'ok', i: '', t: 'At work' };
     }
     const COL = n => n >= 60 ? '#7fe6f0' : n >= 35 ? '#ffc65a' : '#ff6a4a', bubble = (id, s) => { const far = s.c === 'way', n = far ? s.p * 100 : FO().gl(id); return `<span class="stfc${far ? ' far' : ''}" style="--sc:${COL(far ? 99 : n)};--sp:${Math.round(n)}">${face(id)}${s.i ? badge(s.i, s.c) : ''}</span>`; };
@@ -56,10 +56,10 @@
     }
     const work = (w, j, bare) => `<${bare ? 'div' : 'button'} class="stjob sk-go${bare ? ' bare' : ''}" data-b="${j.k}">${bare ? '' : V.thumb(land(w), j.k, j.l, stage(w), 0, 1)}<span><b>${up1(nameOf(w, j.k, j.l))}</b><em>${w1(pct(j.t0, j.t1))}</em><i class="stbar run"><i style="width:${w1(Math.max(.02, pct(j.t0, j.t1)))}"></i></i><small>${ic('build')}${X.days(left(j.t1))} left<u>${up1(dayT(j.t1))}</u></small></span></${bare ? 'div' : 'button'}>`;
     const study = (w, r) => `<div class="stjob sk-way"><span class="stth stno">${ic('lab')}</span><span><b>${X.PLANS[r.k][0]}</b><em>${w1(pct(r.t0, r.t1))}</em><i class="stbar run"><i style="width:${w1(Math.max(.02, pct(r.t0, r.t1)))}"></i></i><small>${ic('lab')}${X.days(left(r.t1))} left<u>${up1(dayT(r.t1))}</u></small></span></div>`;
-    const spare = (w, tap) => { const n = X.slots(w) - jobs(w).length; return n > 0 ? `<${tap ? 'button data-t="build"' : 'div'} class="stjob free"><span class="stq">${ic('plus')}</span><span><b>${n > 1 ? `Room to build ${n} things` : 'Room to build one more thing'}</b><small>${jobs(w).length ? 'At the same time' : 'Nothing is being built'}</small></span></${tap ? 'button' : 'div'}>` : ''; };
+    const spare = (w, tap) => { const n = X.slots(w) - jobs(w).length; return n > 0 ? `<${tap ? 'button data-t="build"' : 'div'} class="stjob free"><span class="stq">${ic('plus')}</span><span><b>${n > 1 ? `Room to build ${n} things` : 'Room to build one more thing'}</b><small>${jobs(w).length ? 'At the same time' : X.DR().bars(w).length ? 'The builders are free' : 'Nothing is being built'}</small></span></${tap ? 'button' : 'div'}>` : ''; };
     // On the first page (tap) only what's ready first, when there's a lot. The page "Build" has it all.
     const works = (w, tap) => {
-      const x = at(w), l = [...jobs(w).map(j => [j.t1, () => work(w, j)]), ...GR().fits(w).map(f => [f.t1, () => GR().barF(w, f)]), ...(x.res ? [[x.res.t1, () => study(w, x.res)]] : [])].sort((p, q) => p[0] - q[0]), n = tap && l.length > 4 ? 3 : l.length, r = l.length - n;
+      const x = at(w), l = [...jobs(w).map(j => [j.t1, () => work(w, j)]), ...GR().fits(w).map(f => [f.t1, () => GR().barF(w, f)]), ...X.DR().bars(w), ...(x.res ? [[x.res.t1, () => study(w, x.res)]] : [])].sort((p, q) => p[0] - q[0]), n = tap && l.length > 4 ? 3 : l.length, r = l.length - n;
       return `<div class="stjobs">${l.slice(0, n).map(q => q[1]()).join('')}${r ? `<button data-t="build" class="stjob free"><span class="stq">${ic('build')}</span><span><b>${r} more things are being built</b><small>The last one is ready in ${X.days(left(l[l.length - 1][0]))}</small></span></button>` : spare(w, tap)}</div>`;
     };
 
