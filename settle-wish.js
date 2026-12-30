@@ -39,9 +39,9 @@
   root.RimSettleWish = (a, X, Q) => {
     const { S, D, at, on, off, lv, out, people, aboard, dead, nm, fn, up1, low, nn, and, cl, FOUR, isHand, MT, mine, stage, land, hurt, V, H } = X, HP = root.RimHopes || {}, { rec, all } = Q, SET = new Set(LIST), GR = () => X.GR(), LK = () => X.LK, LIVE = ['on', 'build', 'open'];
     const mix = (s, n) => { let h = a.GEN.hash(s); h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; return (h >>> 0) % n; };
-    const mv = id => SET.has(id) && !!HP[id] && HP[id].k !== 'town', ks0 = id => (WITH[id] || KIND[HP[id].k] || HP[id].k).split(' ').filter(k => X.ALL[k.replace('-', '')]), ks = id => ks0(id).map(k => k.replace('-', '')), up = (w, k) => lv(w, k) > 0 || !!X.doing(w, k);
-    // The building comes with the plan, when there are enough people for it and the plan costs about as much
-    const brings = (id, w, k) => !(k in X.M) && ks0(id).includes(k) && at(w).pop >= X.fromOf(k, 1) && !X.tooDry(w, k, 1) && HP[id].cr >= .8 * X.ALL[k].cr[0], choose = (id, w) => ks(id).find(k => up(w, k) || brings(id, w, k)) || '';
+    const mv = id => SET.has(id) && !!HP[id] && HP[id].k !== 'town', ks0 = id => (WITH[id] || KIND[HP[id].k] || HP[id].k).split(' ').filter(k => X.ALL[k.replace('-', '')]), ks = id => ks0(id).map(k => k.replace('-', '')), up = (w, k) => lv(w, k) > 0 || !!X.doing(w, k), full = w => X.left(w) < 1; // a town has sixteen places for buildings
+    // The building comes with the plan, when there's a place for it, there are enough people, and the plan costs about as much
+    const brings = (id, w, k) => !(k in X.M) && (!full(w) || (rec(id) || {}).tw === w) && ks0(id).includes(k) && at(w).pop >= X.fromOf(k, 1) && !X.tooDry(w, k, 1) && HP[id].cr >= .8 * X.ALL[k].cr[0], choose = (id, w) => ks(id).find(k => up(w, k) || brings(id, w, k)) || '';
     const kb = (id, w) => { const r = rec(id); return r && r.tw === w && r.b || choose(id, w) || ks(id)[0]; }; // the building of this town that it belongs to
     // The same plan in one of the captain's towns, where the old words wouldn't be true
     const ALT = {
@@ -61,7 +61,7 @@
     function why(id, w) {
       const x = at(w), n = NEED[id], r = rec(id); if (!mv(id)) return 'It only makes sense where it is'; if (!on(w) || off(w)) return 'Nobody lives there at the moment'; if (r && r.tw === w) return '';
       if (n && !n[0](w)) return n[1]; const m = ROOM[GR().rank(w)]; if (inT(w).length >= m) return `There's no room for another place like this until the town is bigger`;
-      return choose(id, w) ? '' : `Needs ${X.an(X.nameOf(w, ks(id)[0], 1))} first`;
+      return choose(id, w) ? '' : full(w) ? X.FULL : `Needs ${X.an(X.nameOf(w, ks(id)[0], 1))} first`;
     }
     const lives = id => (out(id) || {}).w || '', spots = id => mv(id) ? mine().filter(w => !why(id, w)).sort((p, q) => val(id, q) - val(id, p)) : [], val = (id, w) => (lives(id) === w ? 9 : 0) + (X.here() === w ? 3 : 0) + (up(w, kb(id, w)) ? 0 : 1) + Math.min(3, at(w).pop / 400) + at(w).mood / 100, fit = (id, w) => mv(id) && on(w) && !why(id, w);
 
@@ -132,6 +132,7 @@
     }
     // The signs in the picture of the town: what's being built, what has just opened, and what needs an answer. Everything else stands on the page of its building. grows(): how far it is, when the building itself comes with it
     const signs = w => inT(w).filter(id => { const r = rec(id); return r.st === 'build' || !!r.ev || r.st === 'open' && !r.seen; }).map(id => { const r = rec(id), b = r.st === 'build'; return { k: kb(id, w), t: E(id).n, fn: () => Q.page(id, a.hub, w), o: { face: LK().bubble(id, { c: b ? 'go' : 'ok', i: '', t: '' }), who: nm(id), sub: r.ev ? Q.evT(id) : b ? `Being built, ${LK().left(r.t1)} d` : 'Has just opened', pct: b ? pctP(r) : null, cls: r.ev ? 'sk-warn' : b ? 'run' : '', hot: !!r.ev || !b } }; });
+    const growing = w => inT(w).filter(id => rec(id).st === 'build').map(id => kb(id, w)).filter(k => !lv(w, k) && !X.doing(w, k)); // the buildings that are coming with a plan at the moment
     const grows = (w, k) => { const l = lv(w, k) || X.doing(w, k) ? [] : inT(w).filter(id => rec(id).st === 'build' && kb(id, w) === k); return l.length ? pctP(rec(l[0])) : null; };
     // For stay.js: what is being built, and what help does. See waits() in settle.js
     const waits = w => inT(w).filter(id => rec(id).st === 'build' && !rec(id).ev).map(id => { const r = rec(id); return { id: 'd:' + id, n: E(id).n, t0: r.t0, t1: r.t1, help: 1, by: h => { const n = Math.min(h, Math.max(0, r.t1 - S().t)); r.t1 -= n; if (r.t0 > r.t1 - 1) r.t0 = r.t1 - 1; return n; } }; });
@@ -152,6 +153,6 @@
     // What the town could pay itself: from the money that it builds with
     function purse(w) { const x = at(w); return x && on(w) && !off(w) ? Math.floor(X.selfRun(w) ? x.purse || 0 : (x.fund || {}).cr || 0) : 0; }
     function take(w, n) { const x = at(w); if (X.selfRun(w)) x.purse -= n; else x.fund.cr -= n; }
-    return { LIST, WITH, ks, choose, brings, mv, kb, E, why, fit, spots, inT, fx, words, fits, works, come, seat, open, jobT, runs, bars, row, inB, tab, wire, office, signs, grows, waits, yes, where, purse, take, lives, told, kindT, ROOM };
+    return { LIST, WITH, ks, choose, brings, mv, kb, E, why, fit, spots, inT, fx, words, fits, works, come, seat, open, jobT, runs, bars, row, inB, tab, wire, office, signs, grows, growing, waits, yes, where, purse, take, lives, told, kindT, ROOM };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

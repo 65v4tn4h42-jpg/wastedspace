@@ -6,7 +6,7 @@
 //   planets with valuable elements in the atmosphere."
 //   This file first has the DATA (goods, kinds of life, places to find), and it puts the goods into kinds.js, so it's loaded right after kinds.js and before bounty.js.
 //   RimBiomePlay(api) has the RULES. game.js calls it once, after RimSettle, and keeps it as BIOME.
-//   BUILDINGS  four, out in the country (the third view of a town, settle.js): skim takes gas out of the air, press makes blocks, seed grows life, chart surveys the planet.
+//   BUILDINGS  four terra factories. They stand in the town like every other building, on sheet c of the pictures (settle-view.js): skim takes gas out of the air, press makes blocks, seed grows life, chart surveys the planet.
 //              What they cost and look like is in RimSettleMore below. settle.js builds them, keeps their size and shows their cards. Here is only what they do.
 //   BLOCKS     eleven. made(w) says how many loads a week one town makes: the harvester gives gas (GAS: what is in the sky), pits give what the survey found, the press limits both.
 //   AIR        fourteen planets have something valuable in the air, and only there a harvester and a press (together a "terra factory") earn more than they cost: air(p), airs().
@@ -236,13 +236,13 @@
     cell: { n: 'Something alive', c: '#6dffb0', p: 'M16 5c7 0 11 5 11 11s-4 11-11 11S5 22 5 16 9 5 16 5zM13 13a3 3 0 1 0 .1 0M20 19v.1M12 21v.1', go: 1, t: 'There\'s a green line in a crack in the rock, and it wasn\'t there last week. We didn\'t bring it here.' },
     high: { n: 'The highest mountain', c: '#e8f4ff', p: 'M3 27L13 8l5 9 3-5 8 15z', go: 1, t: 'It\'s higher than anything on Earth. You could see a very long way from up there.' },
   };
-  const PITN = { phos: 'Phosphorus pit', sulf: 'Sulfur pit', coal: 'Carbon pit', gas: 'Gas well', rare: 'Xenon well' }; // its sign in the country, when it's the only one
+  const PITN = { phos: 'Phosphorus pit', sulf: 'Sulfur pit', coal: 'Carbon pit', gas: 'Gas well', rare: 'Xenon well' }; // its sign in the town, when it's the only one
   // Which places a land has, besides the ones that every planet has
   const HAS = { red: ['coal', 'ice', 'loam'], dune: ['loam', 'sulf', 'gas'], moon: ['ice', 'rare', 'coal'], ash: ['sulf', 'heat', 'gas'], slate: ['coal', 'ice', 'heat'], ice: ['gas', 'heat', 'rare'], wild: ['loam', 'heat', 'coal'] };
   const NAMES = [['Long', 'Broken', 'Cold', 'Quiet', 'Lost', 'Dry', 'Two Mile', 'Crooked', 'High', 'Low', 'Old', 'Windy', 'Black', 'White', 'Red', 'Empty', 'Double', 'Last', 'Little', 'Far', 'Round', 'Split', 'Blind', 'Slow'], ['Valley', 'Hill', 'Basin', 'Shelf', 'Ridge', 'Hollow', 'Field', 'Step', 'Bank', 'Crossing', 'Gap', 'Flats', 'Bend', 'Head', 'Point', 'Saddle', 'Spring', 'Teeth', 'Wall', 'Bowl', 'Corner', 'Shoulder']];
 
   /* ================================================================ the four buildings, for settle.js */
-  // side 'c' is the third view of a town. cr, d, need: price, days and goods for each size. min: people that have to live there first. run: credits a week. key: the job of settle.js that is most like this one.
+  // side 'c': their pictures are on sheet c (settle-view.js). cr, d, need: price, days and goods for each size. min: people that have to live there first. run: credits a week. key: the job of settle.js that is most like this one.
   const PL1 = () => root.RimBiome.play, says = (k, l, w) => PL1() ? PL1().doesT(k, l, w) : '', wants = (w, own) => PL1() ? PL1().wants(w, own) : 0; // these need the rules further down
   root.RimSettleMore = Object.assign(root.RimSettleMore || {}, {
     skim: { side: 'c', n: ['Air harvester', 'Harvester towers', 'Great harvesters'], cr: [30000, 90000, 230000], d: [9, 17, 28], need: [{ tools: 3, glass: 1 }, { tools: 6, raingum: .6 }, { tools: 10, heartiron: .8, eeloil: .6 }], min: [120, 300, 700], run: [700, 2200, 5500], cat: 'sky', wish: (w, own) => wants(w, own), job: 'Gas engineer', key: 'air',
@@ -475,7 +475,7 @@
       if (!w || !at(w)) return ''; if (l === lv(w, k) && asleep(w, k)) return 'Nothing at the moment, because the machines stand still. They don\'t cost anything, either.'; const v = air(w), c = ` It costs ${nn((old(w, k) >= l ? RUN0[k] : X.RUN[k])[l])} cr a week to run.`;
       if (k === 'skim') { const m = gases(w, l), r = { ...m }; if (v) delete r[v.k]; return v && v.left > .02 ? `It catches about ${vol(v.k, m[v.k])} of ${low(v.gas)} a week. With a press you could sell that for about ${k100(sale(v.k, m[v.k], w))} cr.${listG(r) ? ` There's some ${listG(r)} as well.` : ''}${c}` : `It catches ${listG(m)}, for blocks that would sell for about ${k100(saleOf(m, w))} cr a week.${c}`; }
       if (k === 'press') return `It keeps up with a harvester of the same size. The yard has room for ${vol(v ? v.k : 'o2block', YARD[l])} of ${v ? `${low(v.gas)} blocks` : 'each kind of block'}.${l > 1 ? ' It gets more out of every pit, too.' : ''}${c}`;
-      if (k === 'seed') return ['', 'It starts life out in the country. The tanks are enough for the first two steps.', 'It grows faster, and it can get as far as the fourth step.', 'It grows faster still, and it can go all the way.'][l] + c;
+      if (k === 'seed') return ['', 'It starts life on the planet. The tanks are enough for the first two steps.', 'It grows faster, and it can get as far as the fourth step.', 'It grows faster still, and it can go all the way.'][l] + c;
       return ['', 'It charts about half of the planet, and finds what\'s in the ground.', 'It charts most of the planet, twice as fast, and two teams can be out at the same time.', 'It charts all of it, and sends probes to other planets.'][l] + c;
     }
     // Two or three rows under the blocks: what they sell for, what the machines cost, and who takes the blocks away
@@ -580,7 +580,7 @@
       help: w => { const e = life(w), l = []; if (e && e.step > 3 && main(w, 'seed') === w) l.push({ k: 'sci', n: e.step - 3, t: `What they learned from ${stepW(e)}` }); return l; },
     };
     if (!EXT.some(e => e.id === 'eco')) EXT.push(ECO);
-    // the plants themselves, tapped in the country
+    // the page of the plants themselves
     function lifeCard(w, back) { const p = wo(w), e = life(p); if (!e) return back(); const again = () => lifeCard(w, back), m = main(p, 'seed') || w; NOW = again; a.card({ close: true, cls: 'eclife', html: `${pic(w, e.k, Math.max(1, e.step), 'big')}${head1(stepN(e), `${LIFE[e.k].n}, on ${W(p)}`)}<p class="q">${e.step ? LIFE[e.k].s[e.step - 1][1] : 'There\'s nothing to see yet. It\'s all in the tanks.'}</p>${PAGE.seed(m)}`, opts: [...USE1.seed(m, again), eye3(p, again), back0(back)] }); }
 
     // "Stay a while" (stay.js) lets days pass until something is ready. This is what can be ready out here: a team, a pit, a freighter, a probe, and the next step of what grows

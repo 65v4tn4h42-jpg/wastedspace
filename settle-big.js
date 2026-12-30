@@ -1,7 +1,7 @@
 // settle-big.js: what else can be built in the captain's towns, who works there, and what can be added to a building. Only lists and texts. The sums are in settle-great.js.
 //   John, 2026-12-29: "add a greater variety of settlement buildings/upgrades/addons/staffing. some may need unique resources." and "Big teams breed big results. A deeply funded rich new
 //   planet can become large strongholds with rich economies."
-//   B     sixteen buildings in three sizes. They stand on the other side of town (side 'b', a second picture). Same fields as the buildings in settle.js, and:
+//   B     sixteen buildings in three sizes. They're on sheet b of the pictures (settle-view.js) and stand in the town like all the others. Same fields as the buildings in settle.js, and:
 //         key  which skill the person in charge needs (a post that grade() in settle.js knows)     min  how many people have to live there before they can start
 //         crew how many people it takes to run it     run  what it costs in a week     wild  how green the land has to be (0 to 3)     cat  where it stands in the list
 //   TEAM  who else works in a building: [what they are called, which skill they need]. As many places as the building has sizes, and one more in a stronghold.
