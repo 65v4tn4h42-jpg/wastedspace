@@ -46,14 +46,14 @@
     const near = () => new Set(levels(base()).map(x => x[0] + x[1]));
     // The page of a level. The pages about a star and a sector are asked for by one of their planets
     function page([k, id], L) {
-      const flat = a.flat(), w = (L.find(x => x[0] === 'planet') || [])[1] || k === 'star' && ((a.MAPS[id].pins || []).find(b => a.WORLDS[b.id]) || {}).id; if (k === 'town') return 'place:' + id; if (k === 'ship') return flat ? '' : 'tp:strand|list'; if (k === 'planet') return flat ? 'planet:' + (id === 'reach' ? '' : id) : 'tp:world|' + id;
+      const flat = a.flat(), w = (L.find(x => x[0] === 'planet') || [])[1] || k === 'star' && ((a.MAPS[id].pins || []).find(b => a.WORLDS[b.id]) || {}).id; if (k === 'town') return 'place:' + id; if (k === 'ship') return flat || (a.WORLDS[id] || {}).fw ? '' : 'tp:strand|list'; if (k === 'planet') return flat ? 'planet:' + (id === 'reach' ? '' : id) : 'tp:world|' + id;
       return flat || !w ? '' : `tp:${k === 'star' ? 'sys' : 'sec'}|${w}`;
     }
     const cut = (L, o) => { const n = o.to ? ORDER.indexOf(o.to) : 9; return L.filter(x => ORDER.indexOf(x[0]) <= n).slice(o.up ? 1 : 0); };
     const of = (id, o = {}) => draw(levels(id), o, near());
     function draw(all, o, N) {
       const L = cut(all, o); if (!L.length) return '';
-      const one = (x, i) => { const [k, q, n] = x, go = o.go && page(x, all); return `<span class="ad ad-${k}${k !== 'town' && N.has(k + q) ? ' here' : ''}" ${go ? `data-go="${go}" role="link" tabindex="0" title="About ${n}"` : `title="${NAME[k]}"`}>${icon[k]}${i ? n : `<b>${n}</b>`}</span>`; };
+      const one = (x, i) => { const [k, q, n] = x, go = o.go && page(x, all); return `<span class="ad ad-${k}${k !== 'town' && N.has(k + q) ? ' here' : ''}" ${go ? `data-go="${go}" role="link" tabindex="0" title="About ${n}"` : `title="${k === 'ship' && (a.WORLDS[q] || {}).fw ? 'Ship' : NAME[k]}"`}>${icon[k]}${i ? n : `<b>${n}</b>`}</span>`; };
       const i = L.findIndex(x => x[0] === 'star'), low = i < 0 ? L : L.slice(0, i), high = i < 0 ? [] : L.slice(i); // the star system and its sector stay together, so that no line starts with a lonely sector
       return `<span class="adr${o.up ? ' up' : ''}${o.loud ? ' loud' : ''}${o.cls ? ' ' + o.cls : ''}">${low.map(one).join('')}${high.length > 1 ? `<span class="ad2">${high.map((x, n) => one(x, low.length + n)).join('')}</span>` : high.map((x, n) => one(x, low.length + n)).join('')}</span>`;
     }

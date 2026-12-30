@@ -13,6 +13,7 @@
 //   tip()    tells eco.js that there may be something valuable in the air there
 //   tanker   a scene for the flight deck (voyage.js)
 // It is in the story and in the sandbox. In the sandbox nobody from the story writes, so the news, the open band and the Watcher do.
+// What comes after the rumors is in fair-weather.js (FW in here): from the day on which the list is read out (S.fship.w), that file answers for all of this.
 // Nothing in here changes a price or a planet. State: S.fship, made when it's first needed, so older saves open. game.js keeps the result as FSHIP.
 (function (root) {
   root.RimFactoryShip = function (a) {
@@ -112,7 +113,9 @@
 
     /* ------------------------------------------------------------------------------------------ once a day */
     // Called on every redraw. Everything in here happens once, and moves the clock on before the next look.
+    const on2 = () => !!FW && !!S().fship && !!S().fship.w;
     function daily() {
+      if (FW && FW.daily()) return;
       const s = S(); if (!s || s.phase === 'ended') return; const p = st();
       if (p.over && (s.t >= p.over && !hereNow() || lost(AT))) goes(); // it doesn't vanish while the captain is looking at it
       if (deaf()) return;
@@ -132,7 +135,7 @@
     const head = (n, t) => `<h3 class="shop">${n}<small>${t}</small></h3>`;
     const film = stay => { if (root.RimFilm) root.RimFilm.show({ name: 'fship', label: 'The factory ship, low over the clouds of a planet. It is lit from one end to the other, and the clouds go up into it in thin white streams.', pic: 'fship.jpg', ar: 2.4, slow: 1.08, pan: 1, stay }); };
     const left = () => ['call', 'watch', 'photo'].filter(k => !f()[k]).length + (f().near ? 0 : 1);
-    function moment() { if (!S().fship || !isOver() || S().phase !== 'orbit' || S().world !== AT || left() < 2 || S().t - (f().at || -99) < 12) return false; look(); return true; }
+    function moment() { const m = FW && FW.moment(); if (m === true || m === false) return m; if (!S().fship || !isOver() || S().phase !== 'orbit' || S().world !== AT || left() < 2 || S().t - (f().at || -99) < 12) return false; look(); return true; }
     function look() {
       const s = S(), p = f(), first = !p.saw, pil = on('S') ? 'S' : 'C', P = pil === 'S' ? a.name('S') : 'You'; if (first) { p.saw = s.t; a.travel(`Saw the factory ship over ${wn(AT, 'Aster')}`); md({ T: 3 }); set({ status: 'It\'s real. It\'s lying over the clouds, not far from Skimmer Nine' }); } p.at = s.t;
       const again = () => { p.at = S().t; if (isOver() && left() > 0) look(); }, o1 = a.chance(45, 10, a.sk('C', 'Read')), o2 = a.chance(42, 10, a.sk(pil, 'Piloting'));
@@ -153,7 +156,7 @@
         { t: h ? `Ask ${nm('hale')} about it` : 'Ask the shift boss about it', fn: () => { if (h && a.meet) a.meet('hale'); p.boss = 1; a.outcome({ ...(h ? { who: [{ id: 'hale' }], name: nm('hale') } : { name: 'The shift boss' }), txt: `"I called them when it came," ${h ? 'she says' : 'says the shift boss'}. "A man said good evening, and he asked if they were in our way. What do you say to that?" She looks at the clouds going up. "It isn't our gas. Nobody ever said that it was. <em>But there are three hundred people here, and it's what we live on."</em>`, then: rail }); } },
         { t: 'Leave', fn: back }] });
     }
-    const pins = place => place === NINE && S().fship && isOver() ? [{ t: 'The line of light', hotIf: () => !f().rail, fn: rail }] : [];
+    const pins = place => on2() ? FW.pins(place) : place === NINE && S().fship && isOver() ? [{ t: 'The line of light', hotIf: () => !f().rail, fn: rail }] : [];
 
     /* ------------------------------------------------------------------------------ people who talk about it */
     // the last row but one of a market, while the task is open: once in each town
@@ -166,7 +169,7 @@
       ['wind', () => got('hale'), () => '"I hope that it comes here," says a girl at the next stall. "I\'ve never seen anything that big." <em>Her mother tells her not to say things like that.</em>'],
     ];
     function ask(back) {
-      if (!S().fship || !job() || deaf()) return null; const id = S().place, p = st(); if (!id || p.asked[id]) return null;
+      if (on2() || !S().fship || !job() || deaf()) return null; const id = S().place, p = st(); if (!id || p.asked[id]) return null;
       return { t: 'Ask about the factory ship', sub: 'What people here say about it. It takes 1 h', icon: 'talk', fn: () => { p.asked[id] = S().t; a.hours(1); const x = TALK.find(x => !p.said[x[0]] && x[1]()); if (x) p.said[x[0]] = 1; soon();
         a.outcome({ txt: x ? x[2]() : 'Nobody here has seen it. <em>But everybody here knows somebody who has.</em>', then: back }); } };
     }
@@ -186,18 +189,18 @@
     };
     const soon = () => { const p = st(), s = S(); if (p.next > s.t + 14 && p.next < s.t + 9 * D) p.next = s.t + 14; }; // whoever asks hears the next thing sooner
     const chat = id => {
-      if (!S() || !S().fship || !R(id)) return []; const p = st().said, l = LINE[id] && !sandy() ? LINE[id]().filter(Boolean).map(x => [...x, () => { p[id + x[0]] = S().t; soon(); whom(); }]) : [], k = a.con && a.con() && a.con().kindOf ? a.con().kindOf(id) : '', x = KIND[k] && (!p['k_' + k] || p['k_' + k] === id) && !LINE[id] ? KIND[k]() : null;
+      if (on2()) return FW.chat(id); if (!S() || !S().fship || !R(id)) return []; const p = st().said, l = LINE[id] && !sandy() ? LINE[id]().filter(Boolean).map(x => [...x, () => { p[id + x[0]] = S().t; soon(); whom(); }]) : [], k = a.con && a.con() && a.con().kindOf ? a.con().kindOf(id) : '', x = KIND[k] && (!p['k_' + k] || p['k_' + k] === id) && !LINE[id] ? KIND[k]() : null;
       return [...l, x && [...x, () => { p['k_' + k] = id; }]].filter(Boolean);
     };
     // for the calls where people can say anything (talk.js): what is known, and that nobody knows more
-    const brief = id => !S() || !S().fship || !got('juniper') || id === 'father' ? '' : `People talk about a factory ship: a very old ship, as long as a town, that takes the air from the sky of empty planets and sells it. ${got('sum') ? 'About two thousand people must live on it. ' : ''}${isOver() ? `Just now it's over ${wn(AT, 'Aster')}, near Skimmer Nine. ` : ''}You only know what people say. You don't know who owns it, and you don't pretend to.`;
+    const brief = id => S() && on2() ? FW.brief(id) : !S() || !S().fship || !got('juniper') || id === 'father' ? '' : `People talk about a factory ship: a very old ship, as long as a town, that takes the air from the sky of empty planets and sells it. ${got('sum') ? 'About two thousand people must live on it. ' : ''}${isOver() ? `Just now it's over ${wn(AT, 'Aster')}, near Skimmer Nine. ` : ''}You only know what people say. You don't know who owns it, and you don't pretend to.`;
 
     /* ------------------------------------------------------------------------ on a flight: a small tanker */
     const V = a.voyage && a.voyage();
     if (V && V.H && !V.SCENE.fstank) {
       const H = V.H, B = 'o2block', u = () => root.RimSize ? root.RimSize.u(B) : 1, give = n => { const k = Math.min(n, Math.floor(a.room() / u() + 1e-6)); if (k < 1) return; S().hold[B] = +((S().hold[B] || 0) + k).toFixed(3); a.note(`+${root.RimSize ? root.RimSize.t(B, k) : k} ${a.gName(B)}`, 'p'); if (a.holds && a.holds()) a.holds().sync(); a.markNew('SHIP'); };
       V.NPC.fstank = ['A small tanker', 'm young curly pale brown'];
-      V.SCENE.fstank = { g: 'shop', radio: 1, due: 1, when: () => !!S().fship && got('chance'), go() { const W = H.N('fstank'), boy = () => { f().boy = 1; if (job()) a.markNew('JOBS'); };
+      V.SCENE.fstank = { g: 'shop', radio: 1, due: 1, when: () => !!S().fship && !on2() && got('chance'), go() { const W = H.N('fstank'), boy = () => { f().boy = 1; if (job()) a.markNew('JOBS'); };
         H.say(W, 'No name on the side, and ice on the tanks', '"Hello," says a young man. "Would you like to buy some air? I\'ve got oxygen, and it\'s half the usual price. It\'s very good. <em>Please don\'t ask me where it\'s from. I\'m not good at lying."</em>', [
           { t: 'Buy two crates of oxygen', sub: `${root.RimSize ? root.RimSize.t(B, 2) : '8 m³'}${a.room() < 2 * u() ? '. There\'s no room in the hold' : ''}`, cr: 180, dis: a.room() < 2 * u(), r: [['The blocks are pale blue, and they smoke in the cold. There\'s always a stamp on a block of air. There\'s none on these. "Thank you," he says. "You\'re the first ones today who haven\'t shouted at me."', { act: () => give(2) }]] },
           { t: 'Ask him where it\'s from', test: ['C', 'get him to talk', 45, 10, 'Read'], win: [['"From home," he says. Then he stops for a moment. "It\'s big. I was born there, and I\'d never been anywhere else until this year. I didn\'t know that you could see the stars from the side." Somebody calls him on another channel. <em>He says goodbye three times, and he flies away very fast.</em>', { act: boy, md: { I: 2 } }]], lose: ['"From the sky," he says. "Where does anybody get air from?" <em>He\'s right, he isn\'t good at it. His ears are red.</em>'] },
@@ -208,8 +211,9 @@
     /* ----------------------------------------------------------------------- the Watcher, in a sandbox game */
     // one line on its page while the ship can be seen, and one for the task. add and go are its own functions (watcher.js)
     function watch(add, go) {
-      if (!S().fship) return; const p = st(); if (isOver() && !p.f.saw) return add('now', 'fship', S().t < p.over - 12 * D ? 61 : 46, 'ship', `The factory ship is over ${wn(AT, 'Aster')}`, 'Nobody has ever seen it up close. It won\'t stay long', '', go(NINE), { pt: 'The factory ship', ps: `It's over ${wn(AT, 'Aster')} now` });
+      if (on2()) return FW.watch(add, go); if (!S().fship) return; const p = st(); if (isOver() && !p.f.saw) return add('now', 'fship', S().t < p.over - 12 * D ? 61 : 46, 'ship', `The factory ship is over ${wn(AT, 'Aster')}`, 'Nobody has ever seen it up close. It won\'t stay long', '', go(NINE), { pt: 'The factory ship', ps: `It's over ${wn(AT, 'Aster')} now` });
     }
-    return { daily, moment, pins, ask, chat, brief, watch, file, st, look, rail, film, isOver, RUMORS, MOVES, got, test: { comes, goes, open, ends } };
+    const FW = root.RimFairWeather && a.sides && a.sides() ? root.RimFairWeather(a, { got }) : null;
+    return { get w() { return FW; }, click: (k, id) => { if (FW) FW.click(k, id); }, enter: s => { if (FW) FW.enter(s); }, daily, moment, pins, ask, chat, brief, watch, file, st, look, rail, film, isOver, RUMORS, MOVES, got, test: { comes, goes, open, ends } };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -32,10 +32,10 @@
 
     /* ================================================================ where we are, and if we can stay */
     const down = () => S().phase === 'planet' && !!S().place, own = () => { const s = SE(), w = down() && s && s.is(S().place) ? s.wof(S().place) : ''; return w && s.on(w) && !(s.bank(w) || {}).off ? w : ''; }; // own: the captain's town that we are in, when there are people in it
-    const market = () => down() && !own() && N().sells(S().place), shore = () => down() ? '' : (a.towns() || []).find(t => N().sells(t)) || ''; // shore: in orbit, the town where they can go for a day
+    const market = () => down() && !own() && (N().sells(S().place) || S().world === 'fw'), shore = () => down() ? '' : (a.towns() || []).find(t => N().sells(t)) || ''; // shore: in orbit, the town where they can go for a day
     function no() { // why not, or ''
       const s = S(); if (!s || s.phase === 'ended') return 'The run is over'; if (s.flight || s.phase === 'space') return 'We\'re on the way somewhere'; if (a.inBelt()) return 'Not in the Driftless'; if (s.fire || s.stranded) return 'Not now';
-      if (!down() && s.phase !== 'orbit') return 'Not now'; return down() && (a.PLACES[s.place] || {}).strand && s.world !== HUB ? 'These people need help first' : '';
+      if (!down() && s.phase !== 'orbit') return 'Not now'; return down() && (a.PLACES[s.place] || {}).strand && s.world !== HUB && s.world !== 'fw' ? 'These people need help first' : '';
     }
     const here = () => down() ? PLN(S().place) : `orbit around ${a.worldName(S().world) || 'the planet'}`;
 
@@ -97,7 +97,7 @@
 
     /* ================================================================ the page */
     let more = 0;
-    const ahead = () => { const s = S(), l = [], W = a.war && a.war(), C = W && W.front && W.front(), F = a.sides && a.sides(), d = F && !(C && C.now) && F.danger(s.world), SA = a.sand && a.sand(), h = SA && SA.on() && SA.hot && SA.hot(s.world); if (d && d.txt) l.push(d.txt.replace(/\.$/, '')); if (h && h.k !== 'cut' && !l.length) l.push(h.txt); return l; }; // what is on its way to this planet
+    const ahead = () => { const s = S(), l = [], W = a.war && a.war(), C = W && W.front && W.front(), F = a.sides && a.sides(), d = F && !(C && C.now) && F.danger(s.world), SA = a.sand && a.sand(), h = SA && SA.on() && SA.hot && SA.hot(s.world); if (d && d.txt) l.push(d.txt.replace(/\.$/, '')); if (h && h.k !== 'cut' && !l.length) l.push(h.txt); { const f = root.RimFair && root.RimFair.coming(s.world); if (f) l.push(f); } return l; }; // what is on its way to this planet
     const MOON = '<svg class="stymoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round" aria-hidden="true"><path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/></svg>', icons = { moon: '<svg viewBox="0 0 32 32" fill="none" stroke="#c9d4ff" stroke-width="2" stroke-linejoin="round"><path d="M26 19A11 11 0 0 1 13 6a11 11 0 1 0 13 13z"/></svg>' };
     const thumb = p => { const V = root.RimSettleView, w = own(); if (p.ship) return `<img class="stth styship" src="${a.shipPic(p.ship)}" alt="">`; if (!V || !p.k) return ''; try { return w && !p.dream ? V.thumb(SE().land(w), p.k, p.l || 1, SE().stage(w), 0, 1) : V.ready('slate') ? V.thumb('slate', { room: 'store' }[p.k] || p.k, p.l || 1, 2) : ''; } catch (e) { return ''; } };
     function page(back) {
@@ -134,6 +134,7 @@
     // Something that opens a card by itself in a moment. The days wait for it, because a long stay goes by quicker than that
     function soon() {
       const s = S(), L = root.RimLast, c = a.war && a.war() && a.war().front && a.war().front(), h = (s.dng || {}).hurt || {}, SA = a.sand && a.sand(); if (SA && SA.on() && s.sand && ((s.sand.wait || []).length || s.sand.wait1)) return 'sand'; if (s.fire || s.stranded || (s.dng || {}).power) return 'ship'; if (a.pad()) return 'pad'; // we've only just landed, and somebody is walking up to the ship
+      { const k = root.RimFair && root.RimFair.due(); if (k) return 'fair' + k; } // the factory ship (fair-weather.js)
       for (const k in h) if (h[k].ask) return 'dying' + k; for (const k in (s.blood || {}).p || {}) if (s.blood.p[k].ask) return 'blood' + k; if (c && c.now && c.w === s.world) return 'war';
       if (L && L.on && L.on() && L.test && L.test.due1) { const k = L.test.due1(); if (['stand', 'eve', 'escape', 'road', 'wake', 'plan', 'call', 'truce'].includes(k)) return k; }
       if (!down()) for (const k of ['sh', 'sh2']) { const x = ((s.up || {})[k] || {}).trip; if (x && (s.t >= x.until || x.ask && s.t >= x.ask)) return 'trip' + k + x.until; } return '';
@@ -241,9 +242,9 @@
       const known = [...built.map(([, b]) => b.n), ...alone].map(n => n.replace(/^the /, '').toLowerCase()), PPL = folk().map(id => up(nm(id))), news0 = [...new Set(r.news)].filter(x => !known.some(k => x.toLowerCase().includes(k)) && !/well again|out of bed|speaking again|get on now/.test(x) && !(PPL.some(k => x.startsWith(k + ' ')) && /^\S+ (is|are|was|were) (ill|hurt|badly hurt|dying|well)\b/.test(x)) && !lost.some(d => x.startsWith(d.n + ' died'))).filter((x, i, l) => !/^Scurvy aboard/.test(x) || !l.some(y => /have scurvy/.test(y))), mineN = Object.values((s.stl || {}).w || {}).filter(x => x.on && !x.off).map(x => x.n), big = x => / cr\b/.test(x) || mineN.some(n => n && x.includes(n)), few = news0.length > 5 ? [...news0.filter(big).slice(-4), ...news0.filter(x => !big(x)).slice(-2)].slice(-5) : news0, news = news0.filter(x => few.includes(x)).map(dot);
       const other = Math.round(s.credits - r.cr0 + r.food + r.wages + r.hol), told = news.some(x => x.includes(nn(Math.abs(other)))), bits = [r.wages ? `${nn(r.wages)} cr in wages` : '', r.food ? `${nn(r.food)} cr for food` : '', r.hol ? `${nn(r.hol)} cr for the day in ${PLN(shore())}` : '', other < -4 && !told ? `${nn(-other)} cr for other things` : ''].filter(Boolean); if (bits.length) line('coin', `We paid ${and(bits)}.`); if (other > 4 && !told) line('coin', `${nn(other)} cr came in.`);
       if (r.mail > 1) news.push(`${up(word(r.mail))} new messages.`); if (news.length) line('talk', news.join('<br>'));
-      const H = Math.max(1, Math.round(h)), T1 = n < .8 ? `${word(H)} hour${H > 1 ? 's' : ''}` : whole === 1 ? 'a day' : `${word(whole)} days`; a.travel(`Stayed ${T1} in ${here()}`); a.clear(); a.refresh();
+      const H = Math.max(1, Math.round(h)), T1 = n < .8 ? `${word(H)} hour${H > 1 ? 's' : ''}` : whole === 1 ? 'a day' : `${word(whole)} days`; a.travel(`Stayed ${T1} ${s.world === 'fw' && root.RimFair ? root.RimFair.spot() : 'in ' + here()}`); a.clear(); a.refresh();
       const P0 = built.length && built[0][1].p, V = root.RimSettleView, q = P0 && P.find(x => x.id === P0.id), pic = P0 && P0.k && town && !P0.dream && V && V.big ? (() => { try { return V.big(SE().land(town), town, P0.k, P0.l || 1, SE().stage(town), q ? cl((s.t - q.t0) / Math.max(1, q.t1 - q.t0), .05, .97) : undefined); } catch (e) { return ''; } })() : '';
-      const el = a.card({ cls: `stay stydone ${pic ? 'stbld' : ''}`, close: true, html: `${pic}<h3 class="shop">${up(T1)} in ${here()}<small>Day ${a.day(s.t)}</small></h3><div class="stylist">${L.join('') || `<p><span class="ic">${a.icon('moon')}</span><span>Nothing much happened. ${crew().length ? 'Everybody' : 'You'} got some rest.</span></p>`}</div><button class="go">Continue</button>` });
+      const el = a.card({ cls: `stay stydone ${pic ? 'stbld' : ''}`, close: true, html: `${pic}<h3 class="shop">${up(T1)} ${s.world === 'fw' && root.RimFair ? root.RimFair.spot() : 'in ' + here()}<small>Day ${a.day(s.t)}</small></h3><div class="stylist">${L.join('') || `<p><span class="ic">${a.icon('moon')}</span><span>Nothing much happened. ${crew().length ? 'Everybody' : 'You'} got some rest.</span></p>`}</div><button class="go">Continue</button>` });
       el.querySelector('.go').addEventListener('click', () => { a.clear(); a.close(); if (r.back) r.back(); a.refresh(); }); if (V && V.paint) V.paint(el); return el;
     }
 

@@ -47,3 +47,7 @@
 .card .fnring,.pk .card .fnring{width:200px;margin:2px auto 6px}.card .fnring>i,.pk .card .fnring>i{width:36px;height:36px;margin:-18px 0 0 -18px}.card .fnleft{margin:4px 0 8px}
 @media (max-height:480px){.card .fnring,.pk .card .fnring{width:150px}.card .fnring>i,.pk .card .fnring>i{width:28px;height:28px;margin:-14px 0 0 -14px}}
 @media (prefers-reduced-motion:reduce){.fnring>img{animation:none}}
+/* the story of the factory ship (fair-weather.js): the bar with his warships, and the ways to stop him */
+.fwb{height:10px;margin:2px 0 8px;border:1px solid rgba(255,198,90,.5);border-radius:5px;overflow:hidden;background:rgba(0,0,0,.35)}.fwb i{display:block;height:100%;background:linear-gradient(90deg,#ffc65a,#ff7a4a)}
+.fww{padding:6px 0 8px;border-top:1px solid rgba(255,255,255,.14)}.fww>b{font-weight:600}.fww.ok>b{color:#8ef59a}.wrl .fww p{border-top:0;padding:2px 0 2px 1.5em}.wrl p.no i{color:#ff8a6a}
+.fwc{margin:6px 0;color:#ffc65a}

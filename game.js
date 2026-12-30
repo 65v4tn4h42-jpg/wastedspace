@@ -102,7 +102,8 @@ const WORLDS = {
 };
 const HOP = { 'brannock|reach': 3, 'hollin|reach': 5, 'brannock|hollin': 6, 'pell|reach': 2, 'brannock|pell': 4, 'hollin|pell': 4, 'ichor|reach': 3, 'ichor|pell': 3, 'brannock|ichor': 4, 'hollin|ichor': 4 };
 const ORBIT_RX = { brannock: 380, reach: 480, pell: 570, aster: 830, ichor: 830, hob: 920, mire: 1010, callow: 1190, hollin: 1280 };
-const hopH = (a, b) => sysOf(a) !== sysOf(b) ? clamp(jumpDays(a, b) + 2, 3, 6) : isGen(a) ? window.RimCore && RimCore.km(a, b) === .4 ? 1 : clamp(Math.round(Math.abs(BODY_OF['x-' + a].rx - BODY_OF['x-' + b].rx) / 150) + 1, 2, 6) : HOP[[a, b].sort().join('|')] || (a === 'aster' && b === 'ichor' || a === 'ichor' && b === 'aster' ? 1 : Math.max(2, Math.round(Math.abs(ORBIT_RX[a] - ORBIT_RX[b]) / 130) + 1));
+const rxOf = w => (BODY_OF['x-' + w] || { rx: ORBIT_RX[w] || 700 }).rx; // a ship that lies over a planet of the Calder system is in BODY_OF, and that planet isn't
+const hopH = (a, b) => sysOf(a) !== sysOf(b) ? clamp(jumpDays(a, b) + 2, 3, 6) : isGen(a) || isGen(b) ? window.RimCore && RimCore.km(a, b) === .4 ? 1 : clamp(Math.round(Math.abs(rxOf(a) - rxOf(b)) / 150) + 1, 2, 6) : HOP[[a, b].sort().join('|')] || (a === 'aster' && b === 'ichor' || a === 'ichor' && b === 'aster' ? 1 : Math.max(2, Math.round(Math.abs(ORBIT_RX[a] - ORBIT_RX[b]) / 130) + 1));
 const worldOf = k => PLACES[k].world || 'reach';
 /* ------------------------------------------------- the generated sector */
 // worldgen.js makes the stars, planets, towns and people from one seed. This merges them into the same
@@ -1118,6 +1119,7 @@ function onLogClick(e) {
   else if (type === 'need' && id === 'crew' && e.target.closest('#needs') && canLeave()) { if (bigLog) toggleBig(); const f = e.target.closest('.bunk:not(.mt):not(.more)'); QUARTERS.open(f ? [...f.parentNode.children].indexOf(f) : undefined); return; }
   else if (/^need_/.test(type)) { NEEDS.click(type); refresh(); return; }
   else if (/^fn_/.test(type)) { if (!canLeave()) return; if (bigLog) toggleBig(); snd.click(); FIN.click(type.slice(3), id); refresh(); return; }
+  else if (/^fw_/.test(type)) { if (!canLeave()) return; if (bigLog) toggleBig(); snd.click(); FSHIP.click(type.slice(3), id); refresh(); return; } // the factory ship: the page of its task has buttons
   else if (/^sr_/.test(type)) { if (type !== 'sr_pay' && !canLeave()) return; if (type !== 'sr_pay' && bigLog) toggleBig(); snd.click(); STRAND.click(type.slice(3), id); if (type === 'sr_pay') { renderLog(); save(); } else refresh(); return; }
   else if (/^(sn|wt)_/.test(type)) { if (!canLeave()) return; if (bigLog) toggleBig(); snd.click(); (type[0] === 's' ? SAND : WATCH).click(type.slice(3), a.dataset.go.slice(type.length + 1)); refresh(); return; } // the sandbox and its Watcher
   else if (/^wr_/.test(type)) { if (!canLeave()) return; if (bigLog) toggleBig(); snd.click(); WAR.click(type.slice(3), id); refresh(); return; }
@@ -1856,8 +1858,8 @@ function drawMap() {
     const [ok, lab] = courseState(sel.id), W2 = WORLDS[sel.id];
     panel.className = 'mapPanel small';
     panel.innerHTML = `<h3>${ADR.head(sel.id)}</h3><p class="sub">${W2.sub}</p><p>${W2.about || 'Rim world, terraform half done. Saltmere, Ferrow Crossing and Kettle Rock.'}</p>${W2.strand ? STRAND.chip(sel.id) : FAC.chip(sel.id, 1)}
-      <div class="mbtns"><button class="go" data-zoom>${W2.strand ? 'Go aboard' : 'Towns'} ▸</button><button class="go ${ok ? '' : 'ghost'}" data-course ${ok ? '' : 'disabled'}>${lab}</button></div>`;
-    panel.querySelector('[data-zoom]').onclick = () => mapGo('planet', sel.x, sel.y, false, sel.id);
+      <div class="mbtns">${W2.fw && !W2.towns.length ? '' : `<button class="go" data-zoom>${W2.strand ? 'Go aboard' : 'Towns'} ▸</button>`}<button class="go ${ok ? '' : 'ghost'}" data-course ${ok ? '' : 'disabled'}>${lab}</button></div>`;
+    { const z = panel.querySelector('[data-zoom]'); if (z) z.onclick = () => mapGo('planet', sel.x, sel.y, false, sel.id); }
     panel.querySelector('[data-course]').onclick = () => setCourse(sel.id);
     return;
   }
@@ -1917,10 +1919,10 @@ function worldPanel(w) {
     </div>`;
   }).join('');
   const [ok, lab] = courseState(w);
-  return `<h3>${ADR.head(w)}</h3>${ADR.line(w, { go: 0 })}<p class="sub">${W2.sub}</p>${W2.stl && SETTLE ? SETTLE.signs1(w) : `<p class="facts">${chips}</p>`}${W2.strand ? '' : FAC.on() ? FAC.chip(w, 1) : EXPO.flag(w) ? `<p class="free">${EXPO.flag(w)}</p>` : ''}${council(w)}${BT.row(w)}
+  return `<h3>${ADR.head(w)}</h3>${ADR.line(w, { go: 0 })}<p class="sub">${W2.sub}</p>${W2.stl && SETTLE ? SETTLE.signs1(w) : `<p class="facts">${chips}</p>`}${W2.strand ? W2.fw ? STRAND.chip(w) : '' : FAC.on() ? FAC.chip(w, 1) : EXPO.flag(w) ? `<p class="free">${EXPO.flag(w)}</p>` : ''}${council(w)}${BT.row(w)}
     ${W2.covert && S.seen['cov_' + w] ? `<p class="covert">◈ ${W2.covert}</p>` : ''}
     ${conds ? `<ul class="conds">${conds}</ul>` : ''}${S.world !== w && !mapTown ? `<p style="margin:12px 0"><button class="go" data-course ${ok ? '' : 'disabled'}>${lab}</button></p>` : ''}
-    <p class="sub" style="margin:14px 0 0">${W2.strand ? 'Go aboard' : W2.stl && SETTLE ? SETTLE.head(w) : W2.towns.length > 1 ? 'Settlements' : 'One settlement'}</p>${tiles}
+    <p class="sub" style="margin:14px 0 0">${W2.strand ? W2.fw && !W2.towns.length ? '' : 'Go aboard' : W2.stl && SETTLE ? SETTLE.head(w) : W2.towns.length > 1 ? 'Settlements' : 'One settlement'}</p>${tiles}
     ${W2.strand ? '' : `<p style="margin-top:14px">${stayBtn(w)}<button class="go ghost rec" data-log>Full record in the log</button></p>`}`;
 }
 
@@ -2494,7 +2496,7 @@ function descend(dest, pick) {
   aboard = null; S.party = ['C', ...pick]; S.place = dest; S.phase = 'planet'; hours(2); fuel(-2);
   if (S.seen.promiseJ && !S.seen.promiseChecked) { S.seen.promiseChecked = 1; if (!pick.includes('J')) mood('J', -15); }
   if (pick.includes('J') && !S.seen.jDown) { S.seen.jDown = 1; mood('J', 6); }
-  travel(STRAND && STRAND.is(dest) ? PLACES[dest].name === 'Alongside' ? 'Tied up at Alongside' : `Went aboard the ${PLACES[dest].name}` : `${isGen(worldOf(dest)) ? 'Set the ship down at' : 'Shuttle down to'} ${PLACES[dest].name}${pick.length ? ` with ${pick.map(crewName).join(' and ')}` : ''}`); BONDS.landed(dest, S.party); if (sandy()) SAND.landed(dest); else { LIFE.landed(dest, S.party.filter(i => CREW[i])); EXPO.landed(dest); FAC.landed(dest); }
+  travel(PLACES[dest].came ? PLACES[dest].came : STRAND && STRAND.is(dest) ? PLACES[dest].name === 'Alongside' ? 'Tied up at Alongside' : `Went aboard the ${PLACES[dest].name}` : `${isGen(worldOf(dest)) ? 'Set the ship down at' : 'Shuttle down to'} ${PLACES[dest].name}${pick.length ? ` with ${pick.map(crewName).join(' and ')}` : ''}`); BONDS.landed(dest, S.party); if (sandy()) SAND.landed(dest); else { LIFE.landed(dest, S.party.filter(i => CREW[i])); EXPO.landed(dest); FAC.landed(dest); }
   ledger = [];
   fadeTo(async () => { await showScene(dest); setView('scene'); snd.land(settling()); closeCard(); refresh(); touchDown(dest); });
 }
@@ -2511,7 +2513,7 @@ function canLeave() { return !cardOpen || !!cardOpen.querySelector('.x:not(.fold
 function liftOff() {
   shopBack = null; closeCard();
   ledger = []; hours(1); fuel(-2); ledger = [];
-  if (L.ship) L.ship.up = .01; snd.lift(); travel(`${STRAND && STRAND.is(S.place) ? PLACES[S.place].name === 'Alongside' ? 'Left' : 'Left the' : isGen(worldOf(S.place)) ? 'Lifted off from' : 'Shuttle back up from'} ${PLACES[S.place].name}`);
+  if (L.ship) L.ship.up = .01; snd.lift(); travel(PLACES[S.place].left || `${STRAND && STRAND.is(S.place) ? PLACES[S.place].name === 'Alongside' ? 'Left' : 'Left the' : isGen(worldOf(S.place)) ? 'Lifted off from' : 'Shuttle back up from'} ${PLACES[S.place].name}`);
   S.party = ['C']; S.place = null; S.phase = 'orbit'; aboard = null;
   fadeTo(async () => { setView('bridge'); refresh(); if (S.job.end && !S.seen.doneHint) { S.seen.doneHint = 1; alert('Job done · Pick a world on the star map'); } if (sandy()) { if (!cardOpen) HUSH.by(() => FSHIP.moment() || JUMP.moment() || INV.moment() || HERD.moment() || MATES.moment()); } else if (!cardOpen) HUSH.by(() => LAW.moment() || FSHIP.moment() || STRAND && STRAND.moment() || ARC.moment() || LAB.moment() || JUMP.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || SELV.moment() || WINF.moment() || SOLAR.moment() || ACRES.moment() || MIDW.moment() || WEAVE.moment() || BEYOND.moment() || SPHERE.moment() || FALL.moment() || RETURN.moment() || FAC.moment() || EXPO.moment() || HERD.moment() || MATES.moment()); });
 }
@@ -3830,7 +3832,7 @@ function endRun() {
   ] }), so = document.createElement('div'); so.className = 'sofar'; so.style.marginTop = '18px'; so.innerHTML = money$(more); el.append(so); el.style.width = '620px';
   refresh();
 }
-function newRun() { SAVES.keep('backup', 'Before a new run'); S = newState(); if (SAND) SAND.enter(); CAPT.wear(); aside = []; shopBack = null; closeCard(); if (bigLog) toggleBig(); setView('bridge'); $('#banner').classList.remove('on'); refresh(); showIntro(); }
+function newRun() { SAVES.keep('backup', 'Before a new run'); S = newState(); if (SAND) SAND.enter(); if (SETTLE) SETTLE.enter(S); if (STRAND) STRAND.enter(S); if (FSHIP) FSHIP.enter(S); CAPT.wear(); aside = []; shopBack = null; closeCard(); if (bigLog) toggleBig(); setView('bridge'); $('#banner').classList.remove('on'); refresh(); showIntro(); }
 // Opening shot: John's hauler lifting off, then you take the helm.
 function showIntro() {
   if (S.seen.intro) return;
@@ -3916,7 +3918,7 @@ let notice = null;
 // Puts a game on the screen: at the start, or when a save is loaded. False if it breaks.
 function enter(s) {
   try {
-    S = s; if (RECRUIT) RECRUIT.sync(S); if (SAND) SAND.enter(); if (SETTLE) SETTLE.enter(S); if (STRAND) STRAND.enter(S); aboard = null; feedOn = ''; trail = []; if (isPage(S.detail)) S.detail = null; notes = []; CAPT.wear(); aside = []; shopBack = null; if (ARC) ARC.wake(); if (S.phase === 'ended') { S.phase = 'orbit'; S.place = null; S.flight = null; S.score = null; } for (const k of Object.values(s.later || {}).flat()) delete s.seen[k]; delete s.later; // a run doesn't end by flying away any more. Scenes put aside and never finished play again
+    S = s; if (RECRUIT) RECRUIT.sync(S); if (SAND) SAND.enter(); if (SETTLE) SETTLE.enter(S); if (STRAND) STRAND.enter(S); if (FSHIP) FSHIP.enter(S); aboard = null; feedOn = ''; trail = []; if (isPage(S.detail)) S.detail = null; notes = []; CAPT.wear(); aside = []; shopBack = null; if (ARC) ARC.wake(); if (S.phase === 'ended') { S.phase = 'orbit'; S.place = null; S.flight = null; S.score = null; } for (const k of Object.values(s.later || {}).flat()) delete s.seen[k]; delete s.later; // a run doesn't end by flying away any more. Scenes put aside and never finished play again
     tradeCache = null; ledger = []; lastSide = 'JOBS'; if (bigLog) toggleBig(); closeCard(); if (mapLevel) { setView('bridge'); mapLevel = null; $('#mapPanel').innerHTML = ''; $('#mapPins').innerHTML = ''; }
     clearTimeout(alertTimer); $('#banner').classList.remove('on'); snd.level();
     HOLDS.sync();
@@ -4096,7 +4098,7 @@ CONTACTS.WORDS.extra.push(id => SETTLE.chat(id)); if (CONTACTS.TALK) CONTACTS.TA
 // The sandbox: a game without the story (sandbox.js), and the ship's computer that reads everything for the captain (watcher.js)
 const quiet1 = () => !cardOpen && !mapLevel && !bigLog && !asideHere().length && !settling() && $('#intro').style.display === 'none';
 SAND = window.RimSand(Object.assign(Object.create(SECTOR), { SEC, GEN, GROUND, PLACE_INFO, CREW, worldOf, worlds: () => WORLDS, capt: () => CAPT, watch: () => WATCH, day, booming: w => BT.booming(w), armed: () => INV.armed(), common: commonPins, gsite, courseState, setCourse, refresh, idle: quiet1, loud: g => HUSH.loud(g), keep: n => SAVES.keep('safe', n), sysOf, solve: () => SOLVE, dropAll: g => dropGoods('g-' + g, S.hold[g]),
-  blank: () => { S = newState(); SAND.enter(); if (SETTLE) SETTLE.enter(S); if (STRAND) STRAND.enter(S); aside = []; }, // nothing that the first refresh has already written into the new game
+  blank: () => { S = newState(); SAND.enter(); if (SETTLE) SETTLE.enter(S); if (STRAND) STRAND.enter(S); if (FSHIP) FSHIP.enter(S); aside = []; }, // nothing that the first refresh has already written into the new game
   clear: () => { ledger = []; }, dirty: () => { tradeCache = null; selling = null; }, up: () => liftOff(), portrait: id => PORTRAIT.has(id) ? `<img class="fig" src="${facePath(id)}" alt="">` : face(id), closeTop: () => closeFeed(), tripNeed, tripHours }));
 SECTOR.sand = () => SAND; EVENTS.sand = k => SAND.event(k); Object.assign(DANGER.LOST, SAND.LOST); Object.assign(DANGER.ALONE, SAND.ALONE);
 // ware: what a load of a good costs in a town, and how many there are. fuelAt: cr for a m³ of fuel. The same prices as in the markets.
@@ -4114,7 +4116,8 @@ SECTOR.stay = () => STAY; Object.assign(ICON, STAY.icons); STAY.source(() => INV
 
 // Who's looking for work, who recommends them, and what they know (recruit.js)
 RECRUIT = window.RimRecruit.game(Object.assign(Object.create(SECTOR), { CREW, contacts: () => CONTACTS, trade: () => TRADE, inv: () => INV, law: () => LAW, lab: () => LAB, expose: () => EXPO, strand: () => STRAND, settle: () => SETTLE, icons: () => ICON, face, day, snd, travel, hops: (x, y) => sysOf(x) === sysOf(y) ? 0 : jumpDays(x, y), free: () => !cardOpen || !!cardOpen.o && !!cardOpen.o.close }));
-FSHIP = window.RimFactoryShip(Object.assign(Object.create(SECTOR), { later: () => LATER, voyage: () => VOYAGE, meet })); // rumors of the factory ship, and one look at it
+FSHIP = window.RimFactoryShip(Object.assign(Object.create(SECTOR), { later: () => LATER, voyage: () => VOYAGE, meet, SEC, worlds: () => WORLDS, maps: () => MAPS, ground: () => GROUND, arrivals: () => ARRIVE, placeInfo: () => PLACE_INFO, art: () => ART, bodies: () => BODY_OF, common: commonPins, orbit: orbitPos, worldOf, sysOf, landers, roll, courseState, setCourse, close: closeCard, loud: g => HUSH ? HUSH.loud(g) : g(), idle: quiet1, war: () => WAR, kind: g => GOOD.kind(g), price: g => (GEN.GOODS[g] || [])[1] || 0,
+  worldName: w => w === 'reach' ? "Calder's Reach" : (WORLDS[w] || {}).name || '', sysDays: y => y === sysOf(S.world || 'reach') ? 0 : CH.days(sysOf(S.world || 'reach'), y) })); // rumors of the factory ship, and one look at it
 SECTOR.fship = () => FSHIP; CONTACTS.WORDS.extra.push(id => FSHIP.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => FSHIP.brief(id));
 SECTOR.recruit = () => RECRUIT; CONTACTS.WORDS.extra.push(id => RECRUIT.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => RECRUIT.brief(id));
 
