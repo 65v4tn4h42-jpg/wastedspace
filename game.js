@@ -1670,6 +1670,8 @@ const secOf = l => MAPS[l] && MAPS[l].gen ? MAPS[l].sec || 'outer' : 'cluster';
 const isSec = l => l === 'cluster' || l === 'outer' || l === 'selvage' || l === 'windfall' || l === 'core' || l === 'acres' || l === 'middle';
 // where something is, with the same icons on every screen (address.js)
 const ADR = window.ADR = window.RimAddress({ PLACES, WORLDS, MAPS, worldOf, sysOf, secOf, isSec, get S() { return S; }, flat: () => inTown() || !!bigLog });
+// John, 2026-12-30: "add planet population to the star system diagram". It stands beside the name, so the line under it needn't say it again.
+const pinFolk = p => { const n = isSys(mapLevel) && p.world ? planetFolk(p.id) : ''; return n ? `<small class="pp" title="${n} people">${RimSettleView.ico('people')}${n}</small>` : ''; };
 const pinSub = p => p.world && isSys(mapLevel) && mapLevel === sysOf(S.world) && p.id !== S.world && S.phase !== 'space' && !S.flight ? `${hopH(S.world, p.id)} h · ${farT(S.world, p.id)}` : p.go && (p.id === sysOf(S.world) || (p.sec && p.sec === secOf(sysOf(S.world)))) ? (p.sec ? 'You are here' : p.s + ' · you are here') : BIOME && S && BIOME.pinT(p.id) || p.s;
 let mapLevel = null, mapSel = null, mapTown = null, mapPick = [], mapPrev = 'bridge', tweens = [], mapWorld = 'reach';
 function tween(obj, to, ms, done) { tweens.push({ obj, from: Object.fromEntries(Object.keys(to).map(k => [k, k === 'scale' ? obj.scale.x : obj[k]])), to, t0: performance.now(), ms, done }); }
@@ -1822,7 +1824,7 @@ function drawMap() {
   const ship = shipOnMap(mapLevel);
   const here = p => isSys(mapLevel) && p.id === S.world && mapLevel === sysOf(S.world);
   $('#mapPins').innerHTML = (isSys(mapLevel) ? `<button class="pin sun ${mapSel === 'sun' ? 'sel' : ''}" data-p="sun" style="left:${SYS.cx + 70}px;top:${SYS.cy}px"><i></i><span>${M.star[0]}<small>${M.star[1]}</small></span></button>` : '') +
-    M.pins.map(p => `<button class="pin ${p.red ? 'red' : ''} ${p.go || p.world ? 'gp' : ''} ${mapSel === p.id ? 'sel' : ''} ${p.left ? 'lft' : ''} ${isSys(mapLevel) && !p.world ? SETTLE && SETTLE.free(p.id) ? 'can' : 'dim' : ''}" data-p="${p.id}" style="${p.hit ? `--hit:${Math.round(p.hit)}px;` : ''}${p.left ? `right:${W - p.x + (p.ox || 34)}px` : `left:${p.x + (p.ox || (isSec(mapLevel) ? 34 : 0))}px`};top:${p.y}px"><i${isSys(mapLevel) && FAC.mark(p.id) ? ` style="background:${FAC.mark(p.id).col};box-shadow:0 0 14px ${FAC.mark(p.id).col}" title="${FAC.mark(p.id).n}"` : ''}></i><span>${p.t}${here(p) ? ' ◂' : ''}<small>${pinSub(p)}</small></span></button>`).join('') +
+    M.pins.map(p => `<button class="pin ${p.red ? 'red' : ''} ${p.go || p.world ? 'gp' : ''} ${mapSel === p.id ? 'sel' : ''} ${p.left ? 'lft' : ''} ${isSys(mapLevel) && !p.world ? SETTLE && SETTLE.free(p.id) ? 'can' : 'dim' : ''}" data-p="${p.id}" style="${p.hit ? `--hit:${Math.round(p.hit)}px;` : ''}${p.left ? `right:${W - p.x + (p.ox || 34)}px` : `left:${p.x + (p.ox || (isSec(mapLevel) ? 34 : 0))}px`};top:${p.y}px"><i${isSys(mapLevel) && FAC.mark(p.id) ? ` style="background:${FAC.mark(p.id).col};box-shadow:0 0 14px ${FAC.mark(p.id).col}" title="${FAC.mark(p.id).n}"` : ''}></i><span>${p.t}${here(p) ? ' ◂' : ''}<small>${pinFolk(p) ? String(pinSub(p)).replace(/ · [\d,]+ (people|person)$/, '') : pinSub(p)}</small>${pinFolk(p)}</span></button>`).join('') +
     (ship ? `<div class="ship" style="left:${ship[0]}px;top:${ship[1]}px" title="Your ship"><img src="${MYSHIP.id === 'hauler' ? 'art/ship-mini.png' : shipPic(MYSHIP.id)}" alt=""></div>` : '');
   if (mapLevel === 'planet') {
     const W2 = WORLDS[mapWorld];
@@ -3115,9 +3117,12 @@ function shipPin() {
   let best = null; for (const dy of q ? [.5, .34, .66] : [0, 1, 2, 3, 4, 5]) for (const dx of q ? [0, -.12, .12, -.24, .24, -.34, .34] : [0, 1, 2, 3, 4, 5, 6, 7]) { const x = clamp(q ? q.x + dx * q.w : 420 + dx * 120, 90, W - 90), y = q ? q.y - dy * q.hgt : 960 - dy * 60, v = room(x, y) - (q ? Math.abs(dx) * 40 : dy * 6); if (!best || v > best[0]) best = [v, x, y]; }
   const b = document.createElement('button'); b.className = 'spot sship'; b.style.left = best[1] + 'px'; b.style.top = best[2] + 'px'; b.innerHTML = '<i></i>Bridge'; b.title = q ? 'Go aboard. The ship stays here' : 'Look in on the bridge. The ship is in orbit'; b.onclick = goIn; box.append(b); hit.onclick = goIn;
 }
+// How many people live on a planet, as its own page says it. Empty when that isn't known, or nobody does.
+const noFolk = t => !t || /^(None|Nobody)$/.test(t);
+const planetFolk = w => { const r = ((w === 'reach' ? PLANET_ROWS : (WORLDS[w] || {}).rows) || []).find(q => q[0] === 'People'), n = r ? String(r[1]) : ''; return noFolk(n) ? '' : n; };
 // How many people live here, and on the whole planet
 function folkLine(id) {
-  const w = worldOf(id), W1 = WORLDS[w] || {}, r = ((w === 'reach' ? PLANET_ROWS : W1.rows) || []).find(q => q[0] === 'People'), n = String((PLACES[id] || {}).pop || ''), no = t => !t || /^(None|Nobody)$/.test(t), ship = STRAND && STRAND.is(id), all = r ? String(r[1]) : '';
+  const w = worldOf(id), W1 = WORLDS[w] || {}, n = String((PLACES[id] || {}).pop || ''), no = noFolk, ship = STRAND && STRAND.is(id), all = planetFolk(w);
   if (no(n) && no(all)) return ''; return `<small class="ppl">${RimSettleView.ico('people')}<span>${no(n) ? 'Nobody lives here' : `<b>${n}</b> ${ship ? 'aboard' : 'in town'}`}${no(all) || ship ? '' : ` · <b>${all}</b> ${w === 'g40p2' ? 'left on' : 'on'} ${w === 'reach' ? "Calder's Reach" : W1.name}`}</span></small>`; // Earth: everybody left, and four small towns are all that there is (EARTH in core.js)
 }
 // Every sign in a town has room for itself. Whoever adds one says only where it should be; here it is measured, and one that covers another moves to the nearest free spot.
