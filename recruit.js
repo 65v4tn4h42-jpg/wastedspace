@@ -10,7 +10,7 @@
 //   Jobs in a town are places: the one in charge of a building, or one of up to four people beside them (settle-great.js). For a whole town at once, friends recommend up to six people, every five days (townOpts).
 //   Made-up people have ids like loc12abc. The save keeps their parts (S.ppl.gen), and the texts are put together again each time that a game is opened (sync).
 // FOR OTHER FILES  root.RimRecruit.hands() town() hopes() signs() own() sheets() grit() solo() lines() free(): what each file needs from people.js, before there's a game.
-//   root.RimRecruits, once there's a game (ask if it exists): ok(id) may show up yet · sync(S) · meet(id, back) the card of somebody who wants work · open() ids that are recommended now · by(id) "Nell recommends them"
+//   root.RimRecruits, once there's a game (ask if it exists): ok(id) may show up yet · sync(S) · meet(id, back) the card of somebody who wants work · open() ids that are recommended now · by(id) "Nell recommends her"
 //   word(id) what the friend says · joined(id) call it when somebody starts work: gives a text for the card · left(id, bad) · here(town) signs · row() and click for Contacts · looking(id), town(id) who isn't in the long list
 //   forTown(w) opts(w, job, again) for a job page · townOpts(w, show) for the page of all the people of a town: a row, or nothing when no place is empty · home(id) grew up in that town · ask(id, near) the question on a call · make({ job, trade, home }) somebody new · notice() · daily()
 // State: S.ppl = { rec { id: { by, t, done } }, had { id: when nobody took them, so they aren't recommended again for 90 days }, kn { id: when it was used }, late { id: since when it waits, one or two of them are used a day }, glad: when a friend last said so, wait { id: t }, gen { id: parts }, town { w: { next, t, l: [{ id, k building, i place, job }] } }, ask { what: t }, folk, next, day, n }
@@ -77,10 +77,11 @@
       const least = Math.min(n, o.job || o.trade ? 2 : 1); for (let i = 0; out.length < least && i < 4; i++) { const k = make(o); if (k) out.push(recommend(fr[(out.length + i) % fr.length], k)); } return out;
     }
 
-    // The same for all the empty places of a town: one person for each kind of work, whoever is in charge first. A friend recommends two people at most
+    // The same for all the empty places of a town: one person for each kind of work, whoever is in charge first. A friend recommends two people at most.
+    // Gives [{ q the place, c { id, g grade, need }, y 1 }], which is what the card "People who would come" takes (fillCard in settle-great.js)
     function askFor(w, n = 6) {
-      const fr = mix(trusted()), out = [], done = [], max = Math.min(n, fr.length * 2); for (const q of mix(vacant(w)).sort((x, y) => (x.i < 0 ? 0 : 1) - (y.i < 0 ? 0 : 1))) {
-        if (out.length >= max) break; if (done.includes(sameAs(q.job))) continue; const by = fr[out.length % fr.length], k = choose(by, { job: q.job }, out) || make({ job: q.job }); if (!k) continue; done.push(sameAs(q.job)); out.push(recommend(fr.includes(src(k)) ? src(k) : by, k)); } return out;
+      const fr = mix(trusted()), out = [], sel = [], done = [], max = Math.min(n, fr.length * 2); for (const q of mix(vacant(w)).sort((x, y) => (x.i < 0 ? 0 : 1) - (y.i < 0 ? 0 : 1))) {
+        if (out.length >= max) break; if (done.includes(sameAs(q.job))) continue; const by = fr[out.length % fr.length], k = choose(by, { job: q.job }, out) || make({ job: q.job }); if (!k) continue; done.push(sameAs(q.job)); out.push(recommend(fr.includes(src(k)) ? src(k) : by, k)); sel.push({ q, c: { id: k, g: gradeIn(k, q.job), need: '' }, y: 1 }); } sel.say = 'Your friends recommend these people for the empty places.'; return sel;
     }
 
     /* ------------------------------------------------- what somebody knows, used once */
@@ -173,7 +174,7 @@
       const h = H()[k], m = MT(), e = info(k), sk = Object.keys(h.sk).filter(x => m.grade(k, x)).map(x => [m.TRADE[x] ? m.TRADE[x][0] : m.CRAFT[x][0], m.grade(k, x)]), t = towns().length, b = !t ? [] : Object.keys({ ...(e && e.best || {}), ...((SE() && SE().story.PEOPLE[k] || {}).best || {}) }).map(j => [JN(j), gradeIn(k, j)]).filter(x => x[1] > 1).sort((x, y) => y[1] - x[1]).slice(0, 3);
       return `${chips(sk, b.length ? 'On the ship' : '')}${b.length ? chips(b, 'In a town') : ''}${home(k) ? '' : `<p class="roll">${m.gain(k)}</p>`}${e && e.kn && !st().kn[k] && !words(k) ? `<p class="roll">Knows ${fill(e.kn[1])}</p>` : ''}`;
     }
-    const byLine = k => { const r = st().rec[k]; return r && !r.done && r.by !== board ? `${bfull(r.by)} recommends them` : home(k) ? 'Lives here already' : ''; }, line = k => byLine(k) || (st().rec[k] && !st().rec[k].done ? 'Answered your notice' : `In ${(PL[MT().spot(k)] || {}).name || 'another town'}`);
+    const byLine = k => { const r = st().rec[k]; return r && !r.done && r.by !== board ? `${bfull(r.by)} recommends ${him(k)}` : home(k) ? 'Lives here already' : ''; }, line = k => byLine(k) || (st().rec[k] && !st().rec[k].done ? 'Answered your notice' : `In ${(PL[MT().spot(k)] || {}).name || 'another town'}`);
     const words = k => { const r = st().rec[k], e = info(k); return !r || r.done || r.by === board || !e || !e.rec ? '' : e.rec; }, word = k => { const t = words(k); return t && !met(k) ? `<p class="sline">${bfull(st().rec[k].by)}: "${t}"</p>` : ''; };
     // The friend's card first: who they are, in the friend's words. Without back it belongs to a call: then the card has its own way back
     function friend(k, back) {
@@ -191,7 +192,7 @@
 
     /* ------------------------------------------------- the list */
     const seenL = () => { const f = new Set(freeNow()); return [...f].filter(k => !st().wait[k] && free1(k, f) && !(st().rec[k] && !st().rec[k].done)); }, cool = (k, d) => Math.max(0, (st().ask[k] === undefined ? -999 : st().ask[k]) + d * D - S().t), when = h => h < 30 ? 'tomorrow' : `in ${Math.ceil(h / D)} days`;
-    const askOpt = (o, again, key, d) => { const f = trusted(), c = cool(key, d), n3 = mix(f).slice(0, 2).map(bn); return { t: 'Ask the people you trust', icon: 'talk', sub: quiet() ? quiet() : !f.length ? 'Nobody knows you well enough yet. Talk to people, and do good work for them' : c ? `You asked them on day ${day(st().ask[key])}. Ask again ${when(c)}` : f.length > 3 ? `${n3.join(', ')} and ${f.length - 2} more` : and(f.map(bn)), dis: !f.length || c > 0 || !!quiet(), fn: () => { st().ask[key] = S().t; const l = o.town ? askFor(o.town) : askAll(o), by = [...new Set(l.map(k => bfull(st().rec[k].by)))]; a.travel(!l.length ? 'Nobody knew anybody who\'s looking for work' : l.length > 3 ? `${by.length > 3 ? `${by.slice(0, 2).join(', ')} and ${NW[by.length - 2]} others` : and(by)} recommended ${NW[l.length]} people for ${townName2(o.town)}` : `${and(by)} recommended ${and(l.map(full))}`); again(l); } }; };
+    const askOpt = (o, again, key, d) => { const f = trusted(), c = cool(key, d), n3 = mix(f).slice(0, 2).map(bn); return { t: 'Ask the people you trust', icon: 'talk', sub: quiet() ? quiet() : !f.length ? 'Nobody knows you well enough yet. Talk to people, and do good work for them' : c ? `You asked them on day ${day(st().ask[key])}. Ask again ${when(c)}` : f.length > 3 ? `${n3.join(', ')} and ${f.length - 2} more` : and(f.map(bn)), dis: !f.length || c > 0 || !!quiet(), fn: () => { st().ask[key] = S().t; const sel = o.town ? askFor(o.town) : null, l = sel ? sel.map(e => e.c.id) : askAll(o), by = [...new Set(l.map(k => bfull(st().rec[k].by)))]; a.travel(!l.length ? 'Nobody knew anybody who\'s looking for work' : l.length > 3 ? `${by.length > 3 ? `${by.slice(0, 2).join(', ')} and ${NW[by.length - 2]} others` : and(by)} recommended ${NW[l.length]} people for ${townName2(o.town)}` : `${and(by)} recommended ${and(l.map(full))}`); again(sel || l); } }; };
     const noticeOpt = again => { const h = MT().st(); return { t: 'Put up a notice', icon: 'crate', sub: h.word ? 'It\'s up. An answer takes about a day' : 'In every port. An answer takes about a day', cost: h.word ? '' : '30 cr', dis: !!h.word || S().credits < 30 || !!quiet(), fn: () => { a.money(-30); h.word = S().t + 20; a.travel('Put up a notice for crew'); again(); } }; };
     function list(back = () => {}, from = 0) {
       const p = st(), w = Object.keys(p.wait).filter(k => H()[k]), l = [...w, ...openL().filter(k => !w.includes(k)), ...seenL().filter(k => !w.includes(k))], pg = l.slice(from, from + 7), again = () => list(back, from); p.look = S().t; pg.forEach(k => MT().person(k));
@@ -229,7 +230,7 @@
     /* ------------------------------------------------- the job page of a town */
     const forTown = w => [...openL(), ...Object.keys(st().gen).filter(k => home(k) === w && H()[k] && !MT().is(k) && !lives(k))];
     const opts = (w, job, again) => [askOpt({ job, n: 3 }, again, 'job:' + job, 3), ...(trusted().length ? [] : [noticeOpt(again)])];
-    // The page with everybody who works in a town. show: what comes when they have answered, for example the card with all the people who would come
+    // The page with everybody who works in a town. show(sel): what comes when they have answered, the card with the people whom they recommend
     const townOpts = (w, show, again = show) => vacant(w).length ? [askOpt({ town: w }, show, 'fill:' + w, 5), ...(trusted().length ? [] : [noticeOpt(again)])] : [];
 
     /* ------------------------------------------------- the days go by */
