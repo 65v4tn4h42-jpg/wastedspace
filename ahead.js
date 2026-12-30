@@ -1,5 +1,6 @@
 // ahead.js: "Jump ahead to the late game". It makes a copy of the running game and moves it, so that the late game can be looked at without weeks of play.
 //   go()     to the day on which the Core falls. Everything after that (factions.js, war.js, final.js) is played.
+//   ship()   to the factory ship (fair-weather.js). The Core fell two weeks ago, the planets have chosen sides, and the list is read out on the same day.
 //   last()   to the last chapter (final.js). The sides have formed, there has been a war, and the captain has made peace. All of that is written straight into the copy.
 // The player's own game is saved under its own name first. If it can't be saved, nothing happens. The copy has S.ahead set, and in it the late game goes faster: see
 // pace() in factions.js.
@@ -15,6 +16,7 @@
         { t: 'Jump ahead', sub: 'You play the copy from now on', fn: last }, { t: 'Back', fn: () => {} }] });
       a.card({ who: [], name: 'Jump ahead', sub: 'To the late game', q: `This makes a copy of your game, and moves the copy ahead. You get 60,000 credits, some friends and a small town of your own in it, so that you can try everything. ${SAFE}`, opts: [
         { t: 'To the day on which the Core falls', sub: 'After that the planets choose sides, and they start to fight about who owns what', fn: go },
+        canShip() ? { t: 'To the factory ship', sub: 'The planets have chosen sides. Then a man reads out a list on the radio, and a planet of yours is on it', fn: ship } : null,
         canLast() ? { t: 'To the last chapter', sub: 'The war is over in this copy, and you\'ve made peace. Then something comes back', fn: last } : null,
         { t: 'Back', fn: () => {} }].filter(Boolean) });
     }
@@ -46,6 +48,20 @@
       if (!copy(NAME)) return; friends(); stopped(9); const s = S(), fall = a.fall(), p = fall.st(), i = teller();
       tell(i, `Ines's father left one last page behind, and you've read it out over the big dish on Hollin. It made the glitter forget everything that it had ever learned. Every speck of it stopped in the same minute, on all of the planets, and so did the people that it was controlling. They sat down, and they didn't get up again. ${i ? `"That was nine days ago," says ${a.name(i)}. "Since then everybody has been asking the Core what it knew. ` : 'That was nine days ago. Since then everybody has been asking the Core what it knew. '}<em>${i ? 'It isn\'t answering. Nobody has heard anything from it for two days."' : 'It isn\'t answering. Nobody has heard anything from it for two days.'}</em>`,
         { t: 'Find out what has happened to the Core', fn: () => { fall.test.core(() => {}); p.core.t = s.t - 3.2 * D; dead(); fall.daily(); if (a.settle && a.settle()) a.settle().sample(); if (a.strand && a.strand()) a.strand().sample(); } });
+    }
+    // To the factory ship. As soon as the card is closed, the list is read out on the radio.
+    const canShip = () => can() && !!root.RimFair && !!root.RimFair.heard;
+    function ship() {
+      if (!copy(NAME)) return; const s = S(), now = s.t, F = a.sides(), ago = d => now - d * D, then = (d, fn) => { s.t = ago(d); try { return fn(); } finally { s.t = now; } }, i = teller();
+      const over = (id, x) => { const j = s.jobs.find(j => j.id === id && !j.done); if (j) { j.done = 1; j.status = x || 'That was before you jumped ahead.'; delete j.due; delete j.want; } };
+      friends(); stopped(21); const p = a.fall().st(); p.core = { k: 'truth', t: ago(14), word: 'calm' }; s.shipDesig = 'Registered hauler'; if (s.desig && /interest|Deserter/.test(s.desig.S)) s.desig.S = 'Nobody is looking';
+      a.addCond('corefell', 'The Core has fallen. People stopped obeying it', '', 'brannock'); dead(); if (a.settle && a.settle()) a.settle().sample(); if (a.strand && a.strand()) a.strand().sample();
+      p.f = { tableT: ago(12), rule: 'council', ruleT: ago(11), trouble: 'good', troubleT: ago(6), ...p.f }; over('fa-table'); over('fc-ask'); over('ex-tell', 'Everybody knows now.');
+      const box = ['msgs', 'travel', 'jobs'].map(k => [k, s[k].slice()]), T = F.test, q = F.st(), f = q.f;
+      then(3, () => { T.share(); q.with = ''; f.map = s.t; }); then(1.5, T.drift); q.ask = null; f.meet = f.meet || {}; // the first three sides have already said hello
+      for (const id of ['free', 'pike', 'core']) if (F.IDS.includes(id)) { if (!f['met_' + id]) { f['met_' + id] = ago(1.5); F.warm(id, 1, 'You came when they asked you to'); } f.meet[id] = f.meet[id] || ago(1.5); f['inv_' + id] = f['inv_' + id] || ago(2); over('fc-' + id); }
+      Object.assign(f, { next: now + 5 * D, drift: now + 4 * D, name: now + 4 * D, stopT: now, share: now, fade: now }); for (const [k, l] of box) s[k] = l; F.sync(); root.RimFair.heard();
+      tell(i, `Everybody found out what the Core had done, and one morning nobody went to work for it any more. That was two weeks ago. Since then the planets have chosen sides, and you've got a small town of your own. ${i ? `"There's something else," says ${a.name(i)}. "People keep talking about a ship as long as a town. It takes the air of planets, and it sells it. <em>Nobody knows who gives the orders."</em>` : 'There\'s something else as well. People keep talking about a ship as long as a town. It takes the air of planets, and it sells it. <em>Nobody knows who gives the orders.</em>'}`, { t: 'Go on from here', sub: 'You\'re over Brannock', fn: () => {} });
     }
     // To the last chapter. Everything that would have happened by then is written into the copy with the right dates, and none of it is announced: one card tells it.
     // own: the Core has already fallen in the game that is running (it may be a copy itself). Then only what is still missing is filled in.
@@ -81,6 +97,6 @@
     }
     // The button in the Load game card.
     function hang() { const b = [...document.querySelectorAll('#cards .svmove')].pop(); if (!b || !can() && !(fallen() && canLast())) return; const n = document.createElement('button'); n.className = 'svmove'; n.textContent = fallen() ? 'Jump ahead to the last chapter' : 'Jump ahead to the late game'; n.onclick = () => { a.close(); ask(); }; b.after(n); }
-    return { can, canLast, ask, go, last, hang };
+    return { can, canLast, canShip, ask, go, ship, last, hang };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

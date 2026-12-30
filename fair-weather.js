@@ -104,7 +104,7 @@
     function ready() {
       const s = S(), p = s.fship; if (!p || p.w || p.no || hush() || s.flight || s.phase === 'space') return false; if (!F.on()) return false;
       if (sandy()) { const q = s.sand; return !q.won && s.t - T0() > 45 * D && (ownW().length > 0 || s.t - T0() > 75 * D); }
-      if (!a.fall || !a.fall() || !a.fall().fallen() || s.fac.ask || F.HOOK.stop()) return false; if (last().won && last().won()) return s.t - (s.fac.f.finT || s.fac.t) > 30 * D;
+      if (!a.fall || !a.fall() || !a.fall().fallen() || s.fac.ask && s.t - s.fac.ask.t < 2 * D * pace() || F.HOOK.stop()) return false; if (last().won && last().won()) return s.t - (s.fac.f.finT || s.fac.t) > 30 * D;
       const d = (s.t - s.fac.t) / D / Math.max(.4, pace()); return d > 5.5 && (FS.got('juniper') || d > 11);
     }
     const crossed = () => [['juniper', 'g5p2'], ['osier', 'g4p5'], ['zephyr', 'g11p3'], ['morrow', 'g3p4'], ['gallon', 'g9p2']].filter(([k]) => FS.got(k)).map(q => q[1]);
@@ -768,7 +768,11 @@
     // For stay.js: what opens in a moment, what comes to this planet, and one more thing that a captain can wait for
     const coming = w => { const c = live() ? nextUp() : null; return !c || st().deal || hush() ? '' : w === c.w ? `${Ship()} comes here ${when(c.d)}` : w === SHIP && st().at !== c.w ? `The ship flies to ${wn(c.w)} ${when(c.d)}` : ''; };
     const wire = () => { const Y = a.stay && a.stay(); if (!Y || !Y.source || Y.fw) return; Y.fw = 1; Y.source(() => { const c = live() ? nextUp() : null, h = c && (near(c.w) || down(c.w)); return c && !st().deal && !hush() ? [{ id: 'fw:' + c.w, say: `Until ${ship()} comes${h ? '' : ` to ${wn(c.w)}`}`, t1: c.d, at: h ? 1 : 0, where: '', icon: 'moon' }] : []; }); };
-    root.RimFair = { busy, help, due: () => S() ? due() : '', coming, spot: () => `${aboard() ? 'aboard' : 'next to'} ${ship()}` }; return API;
+    // For ahead.js: a copy of the game in which the captain has heard all of the rumors
+    const heard = () => { const p = FS.st(), l = FS.RUMORS; l.forEach((r, i) => { p.got[r.k] = p.got[r.k] || S().t - (l.length - i) * D; }); p.next = S().t + 30 * D; };
+    // For other files: what has happened with the ship so far. "on": the list was read out. "end": he's beaten. "yard": the hidden shipyard. "honor": the people aboard trust the captain
+    const facts = () => { const p = S() && st() || { f: {} }; return { on: p.at ? 1 : 0, aboard: p.f.in ? 1 : 0, end: p.end || '', fate: p.fate || '', gone: p.gone ? 1 : 0, yard: p.yard || '', honor: p.trust > 31 ? 1 : 0 }; };
+    root.RimFair = { busy, help, heard, facts, due: () => S() ? due() : '', coming, spot: () => `${aboard() ? 'aboard' : 'next to'} ${ship()}` }; return API;
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 // The ship and the hidden shipyard on the maps (Blender, art-source/blender/fship). They are in here because the Claude version may only have 512 files.

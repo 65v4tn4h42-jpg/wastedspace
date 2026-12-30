@@ -8,10 +8,14 @@
 (function (root) {
   const W = 1696, H = 1168, DIR = 'art/settle/', ART = () => root.RimSettleArt || {}, rnd = (a, b) => a + Math.random() * (b - a), still = () => root.matchMedia && root.matchMedia('(prefers-reduced-motion:reduce)').matches;
   // A town has more than one picture. '' is the main street. b is the other side of town: the same ground the other way round, with sixteen more buildings (settle-big.js), RimSettleArt.redb and so on. c is out in the country (eco.js), with a sheet of its own: RimSettleArt.redc and so on. mir: is it shown the other way round?
-  let flipOf = () => 0, sideOf = () => ''; const sd = n => sideOf(String(n).replace(/\d$/, '')) || '', mir = (w, s) => s === 'c' || s === 'd' ? false : s === 'b' ? !flipOf(w) : !!flipOf(w), flip = (w, x, s) => mir(w, s) ? W - x : x;
+  let flipOf = () => 0, sideOf = () => '';
+  // Small settlements of other files can have a picture of their own: (root.RimSides = root.RimSides || {}).e = { sheet: the name of the sheet with its buildings, in art/settle/ and in RimSettleArt, or (land, stage) => name; plate: (land, stage) => the picture of the ground (without it: the ground of the land);
+  // ship: { x, y, w } where the captain's ship lands, or (land, stage) => the same; m: its light, like m in RimSettleArt }. look(w, q) of that kind says q.side = 'e', and its building has side: 'e'. These pictures are never shown the other way round.
+  const SIDE = s => s && ((root.RimSides || {})[s] || (s === 'd' && root.RimFarmView ? { sheet: 'farm', plate: root.RimFarmView.plate, ship: root.RimFarmView.ship } : null)) || null, one = (v, ...r) => typeof v === 'function' ? v(...r) : v;
+  const sd = n => sideOf(String(n).replace(/\d$/, '')) || '', mir = (w, s) => SIDE(s) || s === 'c' ? false : s === 'b' ? !flipOf(w) : !!flipOf(w), flip = (w, x, s) => mir(w, s) ? W - x : x;
   const NOKIT = { p: {}, s: {}, smoke: {}, steam: {}, ship: { x: 1200, y: 960, w: 370 }, m: [], tint: [] };
   // Ice has two sets of buildings: with snow on the roofs, and without.
-  const setOf = (land, stage, s = '') => s === 'd' ? 'farm' : (land === 'ice' && stage < 2 && ART()['ice1' + s] ? 'ice1' : (ART()[land] || {}).as || land) + s, // as: a land that has its own ground pictures and the buildings of another land
+  const setOf = (land, stage, s = '') => SIDE(s) && SIDE(s).sheet ? one(SIDE(s).sheet, land, stage) : (land === 'ice' && stage < 2 && ART()['ice1' + s] ? 'ice1' : (ART()[land] || {}).as || land) + s, // as: a land that has its own ground pictures and the buildings of another land
     kit = (land, stage, s = '') => ART()[setOf(land, stage, s)] || !s && ART()[land] || NOKIT;
 
   /* ================================================================ small signs */
@@ -100,7 +104,7 @@
   }
 
   /* ================================================================ the whole town */
-  const plate = (land, stage, s) => s === 'd' && root.RimFarmView ? root.RimFarmView.plate(land, stage) : `${DIR}${land}${stage}.jpg`, scene = (land, w, stage, e = '') => { const q = kit(land, stage), s = q.ship; return { ship: { x: flip(w, s.x), y: e ? -3000 : s.y, w: s.w, m: (q.m || [])[stage] || (q.m || [])[0] || [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0] }, spots: [], flip: mir(w, e) }; };
+  const plate = (land, stage, s) => (SIDE(s) && SIDE(s).plate || (() => 0))(land, stage) || `${DIR}${land}${stage}.jpg`, scene = (land, w, stage, e = '') => { const q = kit(land, stage), o = SIDE(e), s = o && one(o.ship, land, stage) || q.ship, m = o && o.m || q.m || []; return { ship: { x: flip(w, s.x, e), y: e && !o ? -3000 : s.y, w: s.w, m: m[stage] || m[0] || [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0] }, spots: [], flip: mir(w, e) }; };
   let last = null; const keyOf = q => JSON.stringify([q.land, q.stage, q.side || '', q.parts]);
   // q: land, stage, parts [{ n: name in the kit, pct: how much of it stands (1: all of it), a: how clearly it can be seen (plants that have only just come up), hurt }]
   async function picture(app, q) {
@@ -108,12 +112,18 @@
     const k = kit(q.land, q.stage, q.side), sheet = q.parts.length && Object.keys(k.p).length ? DIR + setOf(q.land, q.stage, q.side) + '.webp' : '', [ground, at] = await Promise.all([P.Assets.load(plate(q.land, q.stage, q.side)), sheet ? P.Assets.load(sheet) : null]);
     const box = new P.Container(), top = new P.Container(); box.addChild(new P.Sprite(ground), top); const t = (k.tint || [])[q.stage]; let f = null;
     if (t && t.some(v => Math.abs(v - 1) > .015)) { f = new P.ColorMatrixFilter(); f.matrix = [t[0], 0, 0, 0, 0, 0, t[1], 0, 0, 0, 0, 0, t[2], 0, 0, 0, 0, 0, 1, 0]; }
+    // Pictures of other files and the animals in their pens: { url, x, y (where the feet are), w (how wide), far, flip }. They already stand where they are seen, so a mirrored town mirrors them back. raw: 1 if they don't.
+    // back: 1 far away, behind all the buildings. pct: how much of it stands. hurt. smoke: [[x, y, far], ...] on the picture
+    const photo = async o => {
+      const t = await P.Assets.load(o.url).catch(() => null); if (!t) return; const fr = t.frame, one1 = (from, al) => { const s = new P.Sprite(from ? new P.Texture(t.baseTexture, new P.Rectangle(fr.x, fr.y + from, fr.width, fr.height - from)) : t); s.anchor.set(.5, 1); s.scale.set(o.w / t.width * (o.flip ? -1 : 1), o.w / t.width); s.position.set(q.flip && !o.raw ? W - o.x : o.x, o.y); if (q.flip) s.scale.x *= -1; s.alpha = al; if (o.tint || o.hurt) s.tint = o.tint || 0x8a7f78; if (f) s.filters = [f]; top.addChild(s); };
+      if (o.pct == null || o.pct >= 1) one1(0, o.a || 1); else { one1(0, .16); one1(Math.min(fr.height - 4, Math.round(fr.height * (1 - Math.max(.12, o.pct)))), 1); }
+    };
+    for (const o of q.parts.filter(o => o.url && o.back).sort((a, b) => a.y - b.y)) await photo(o);
     if (at) for (const o of q.parts.map(o => ({ ...o, p: k.p[o.n] })).filter(o => o.p).sort((a, b) => b.p[6] - a.p[6])) {
       const [ax, ay, w, h, x, y] = o.p, piece = (from, al) => { const s = new P.Sprite(new P.Texture(at.baseTexture, new P.Rectangle(ax, ay + from, w, h - from))); s.position.set(x, y + from); s.alpha = al; if (o.hurt) s.tint = 0x8a7f78; if (f) s.filters = [f]; top.addChild(s); };
       if (o.pct == null || o.pct >= 1) piece(0, o.a || 1); else { piece(0, .16); const b = (k.b || {})[o.n] || [0, h], from = Math.round(b[1] - (b[1] - b[0]) * Math.max(.12, o.pct)); piece(Math.max(0, Math.min(h - 4, from)), 1); }
     }
-    // Pictures of other files and the animals in their pens: { url, x, y (where the feet are), w (how wide), far, flip }. They already stand where they are seen, so a mirrored town mirrors them back. raw: 1 if they don't.
-    for (const o of q.parts.filter(o => o.url).sort((a, b) => a.y - b.y)) { const t = await P.Assets.load(o.url).catch(() => null); if (!t) continue; const s = new P.Sprite(t); s.anchor.set(.5, 1); s.scale.set(o.w / t.width * (o.flip ? -1 : 1), o.w / t.width); s.position.set(q.flip && !o.raw ? W - o.x : o.x, o.y); if (q.flip) s.scale.x *= -1; if (o.tint) s.tint = o.tint; if (f) s.filters = [f]; top.addChild(s); }
+    for (const o of q.parts.filter(o => o.url && !o.back).sort((a, b) => a.y - b.y)) await photo(o);
     const rt = P.RenderTexture.create({ width: W, height: H, resolution: 1 }); app.renderer.render(box, { renderTexture: rt }); box.destroy({ children: true });
     const old = last; last = { key, rt }; if (old) setTimeout(() => { try { old.rt.destroy(true); } catch (e) { /* it's gone already */ } }, 1500); return rt;
   }
@@ -121,6 +131,7 @@
   function smoke(q, w, mk, box) {
     const k = kit(q.land, q.stage, q.side), l = []; if (still()) return () => {};
     for (const o of q.parts) if (o.pct == null) for (const [t, m] of [['smoke', k.smoke], ['steam', k.steam]]) for (const [x, y, far] of (m || {})[o.n] || []) l.push({ x: flip(w, x, q.side), y, z: Math.min(1.6, 190 / (far || 200)), t, bad: 0 });
+    for (const o of q.parts) if (o.url && (o.pct == null || o.pct >= 1)) for (const [x, y, far] of o.smoke || []) l.push({ x: o.raw ? flip(w, x, q.side) : x, y, z: Math.min(1.6, 190 / (far || 200)), t: 'smoke', bad: o.hurt ? 1 : 0 });
     for (const o of q.parts) if (o.hurt && k.s[o.n]) l.push({ x: flip(w, k.s[o.n][0], q.side), y: k.s[o.n][1] + 14, z: 1, t: 'smoke', bad: 1 });
     const all = [], N = root.PIXI.BLEND_MODES.NORMAL; l.forEach(e => { e.w = 0; });
     return dt => {

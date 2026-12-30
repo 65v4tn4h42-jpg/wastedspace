@@ -213,7 +213,7 @@
     function watch(add, go) {
       if (on2()) return FW.watch(add, go); if (!S().fship) return; const p = st(); if (isOver() && !p.f.saw) return add('now', 'fship', S().t < p.over - 12 * D ? 61 : 46, 'ship', `The factory ship is over ${wn(AT, 'Aster')}`, 'Nobody has ever seen it up close. It won\'t stay long', '', go(NINE), { pt: 'The factory ship', ps: `It's over ${wn(AT, 'Aster')} now` });
     }
-    const FW = root.RimFairWeather && a.sides && a.sides() ? root.RimFairWeather(a, { got }) : null;
+    const FW = root.RimFairWeather && a.sides && a.sides() ? root.RimFairWeather(a, { got, st, RUMORS }) : null;
     return { get w() { return FW; }, click: (k, id) => { if (FW) FW.click(k, id); }, enter: s => { if (FW) FW.enter(s); }, daily, moment, pins, ask, chat, brief, watch, file, st, look, rail, film, isOver, RUMORS, MOVES, got, test: { comes, goes, open, ends } };
   };
 })(typeof window !== 'undefined' ? window : globalThis);
