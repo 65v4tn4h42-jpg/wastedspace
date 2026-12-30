@@ -75,8 +75,8 @@
     function move(w, quiet) { // it flies to another planet. Whoever is aboard, or right next to it, comes along
       const p = st(); if (p.at === w) return; const with1 = aboard() || by(), was = p.at; p.at = w; Object.assign(p, spot(w)); reg(); const j = openJob(JOB); if (j) j.where = `Over ${atW(w)} now`; if (with1) { a.travel(`${aboard() ? 'Flew with' : 'Followed'} ${ship()} from ${wn(was)} to ${wn(w)}`); if (!quiet) a.msg('Your own log', `${Ship()} has left ${wn(was)}, and you came along${aboard() ? '' : ', right behind it'}. <em>It's over ${atW(w)} now.</em>`); } mapN();
     }
-    function enter(s) { // another game was opened
-      reg(); const bad = w => (w === SHIP || w === DOCK) && !a.worlds()[w]; if (bad(s.world)) { s.world = real(s.world === DOCK ? VAN : has() ? st().at : REACH); if (s.place === DECK) { s.place = null; s.phase = 'orbit'; } } if (bad(s.course)) s.course = null; if (s.flight && bad(s.flight.to)) s.flight = null; for (const k in s.res) if (s.res[k].place === DECK && !PL[DECK]) delete s.res[k].place;
+    function enter(s) { // another game was opened, maybe in the middle of a day with the ship
+      playing = 0; reg(); const bad = w => (w === SHIP || w === DOCK) && !a.worlds()[w]; if (bad(s.world)) { s.world = real(s.world === DOCK ? VAN : has() ? st().at : REACH); if (s.place === DECK) { s.place = null; s.phase = 'orbit'; } } if (bad(s.course)) s.course = null; if (s.flight && bad(s.flight.to)) s.flight = null; for (const k in s.res) if (s.res[k].place === DECK && !PL[DECK]) delete s.res[k].place;
     }
     // The ship and the shipyard can go away while the captain is next to them, and most of the planets that they lie over are no places where a ship can stop. This is the nearest one that is.
     const real = w => { const W1 = a.worlds(), ok = x => !!W1[x] && !W1[x].strand && !CORE5.includes(x) && !lost(x), M = a.maps()[sysW(w)]; if (ok(w)) return w; const l = M ? M.pins.map(q => q.id).filter(ok) : []; return l[0] || Object.keys(W1).filter(x => ok(x) && BN[x]).sort((x, y) => dist(x) - dist(y))[0] || REACH; };
