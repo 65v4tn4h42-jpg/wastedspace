@@ -1,14 +1,18 @@
-// Any answer that makes sense. Conflicts here have no list of right answers. Each one says what is physically wrong, and
-// every thing in the game says what it can do. If the two meet, it works, whoever thought of it first and whatever the
-// people in trouble asked for.
+// Troubles in towns, and what can be done about them.
+//   THE OPEN PAGE IS OFF. It let the captain put two things together, or type an idea of his own, on any card with a prob ("Another way").
+//   Switched off for now on 2026-12-30, because it slowed decisions down and was less fun than it was work. So cards give two to four clear
+//   choices, and one of them is open to everybody: no crew, no money and no goods needed. Don't write a prob on a new card. OPEN = 1 below
+//   brings the page back on the cards that have one.
+//   A trouble in a town finds its choices by itself (ready): one with goods or money, one that only takes the crew or the ship, and a friend who
+//   has promised to help. They come from the same numbers as before:
 //   A thing (goods, gear, gadget, animal, crew, ship, money, friend) has properties, each 1 to 3: { purify: 3, poison: 2 }
 //   A problem has levers, the ways it could give: { n: 'Clean the well', root: 1, need: { purify: 1, water: .6 }, ok: '...' }
 //   fit = strength x how much that lever cares. The dice and the crew's skill do the rest.
 // Things nobody has listed get their properties from the words of their own description (see guess), so new goods and
-// gadgets work here on the day they are written. Ideas typed by the player are read the same way, or by Claude if the page may ask.
+// gadgets work here on the day they are written.
 // game.js calls RimSolve(api) once and keeps it as SOLVE. State lives in S.solve.
 (function (root) {
-  const D = 24;
+  const D = 24, OPEN = 0; // 1: every card with a prob has "Another way" again, where the captain can build or type an answer of his own
   // word: [what you do with it (x is the thing), who does it, their skill, words that mean it]
   const PROP = {
     heal:   [x => `Dress the wounds with ${x}`, 'I', 'Medicine', /\b(heal|wound|bandage|stitch|medicine|medical|doctor|surger\w*|ointment)/],
@@ -152,7 +156,7 @@
       levers: [{ n: 'Give them blood', root: 1, need: { blood: 1 }, ok: 'You watch the colour come back into fourteen faces, one after another.' }, { n: 'Stop the bleeding', root: 1, need: { heal: .9, seal: .3, glue: .35 }, ok: 'The bleeding stops. By morning all fourteen of them are complaining about the food, and the doctor couldn\'t be happier.' }, { n: 'Buy the doctor some time', need: { cool: .7, sleep: .8, numb: .8, wake: .7, fly: .4 }, ok: 'They\'ll get through the night. But they still need more than that.' }],
       bad: { threat: 'In a ward' }, back: 'Three of them have started bleeding again.', end: 'Six of them died' },
     flood: { n: 'The sea wall is failing', pin: 'The sea wall', kinds: 'market harbour', biome: 'ocean', ask: ['rootbrick', 'Rootbrick. The old wall was made of rootbrick'],
-      q: 'The big tide is coming in nine days. <em>Put your hand on the wall. Can you feel it move?</em>', see: 'The sea has washed away the bottom of the wall, so it rocks with every wave. The lower town is right behind it.',
+      q: 'There\'s a big tide coming. <em>Put your hand on the wall. Can you feel it move?</em>', see: 'The sea has washed away the bottom of the wall, so it rocks with every wave. The lower town is right behind it.',
       levers: [{ n: 'Make the wall stronger', root: 1, need: { build: 1, seal: .75, glue: .85, armor: .7 }, ok: 'The tide comes in and pushes against it all night. In the morning the wall is still standing, and everyone is safe.' }, { n: 'Let the water in, and float the houses', root: 1, need: { float: 1 }, ok: 'They put the lower town on floats. When the tide comes in, the whole street rises with it. The children love it.' }, { n: 'Get everyone up the hill', need: { move: .8, lift: .7, lead: .6, weather: .7 }, ok: 'Everybody is safe up the hill, with their beds and their chickens. But the wall is still moving.' }],
       bad: { water: 'They have too much water already' }, back: 'There are holes in the wall now.', end: 'The lower town is under water' },
     dark: { n: 'The lamps are out', pin: 'The dark street', kinds: 'market post farm station', biome: 'dusk', ask: ['nightglass', 'Nightglass. We\'ve always used nightglass'],
@@ -164,6 +168,33 @@
       levers: [{ n: 'Make it rain', root: 1, need: { water: 1 }, ok: 'They stand in the street with every pot they own. Some of the old people are crying.' }, { n: 'Reach the old water', root: 1, need: { find: 1, cut: .75 }, ok: 'It comes up brown at first, then clear, and it\'s freezing cold. Everybody cheers.' }, { n: 'Make the salt water drinkable', need: { purify: .9 }, ok: 'There\'s a salt pond behind the hill. It gives everyone two cups a day. It won\'t last the summer.' }],
       bad: {}, back: 'The pond has nearly dried up.', end: 'Half of the town has left, and they took their furniture with them' },
   };
+
+  // What a ready-made choice is called where the name of the lever doesn't say it well for the thing that's used: one entry for each lever, by property.
+  // {x} is the thing. null: never offer that. Without an entry it's the lever's own name: "Clean the wells with thirst clay", "Let Tobiah fix the chimney", "Ask Nell to treat the people".
+  // The card says no more than what the people say, so a choice has to make sense next to that.
+  const SAY = {
+    lead: [{ water: 'Give them {x}' }, { water: 'Give them {x}', find: 'Look for clean water' }],
+    spores: [{ fever: 'Treat the sick', heal: 'Treat the sick' }, { scrub: 'Clear the air', air: 'Clear the air' }, { heat: 'Dry the damp walls', purify: 'Clean the damp off the walls' }],
+    dome: [0, { heat: 'Warm the frame', build: 'Hold up the frame', armor: 'Hold up the frame' }, { air: 'Give them {x} for air' }],
+    cold: [0, { heat: 'Warm the hall' }, { food: 'Feed them for a week', calm: 'Help them through the week', build: 'Keep the wind out' }],
+    rockfall: [{ blast: 'Blast the rock away' }, { find: 'Look for another way in', reach: 'Crawl in from behind' }, { build: 'Hold up the roof', air: 'Pump air in to them', float: 'Hold up the roof' }],
+    beast: [0, { food: 'Lead it away', lure: 'Lead it away', calm: 'Lead it away', lift: null }, { build: 'Build a stronger wall', armor: 'Build a stronger wall' }, { sleep: 'Put it to sleep', numb: 'Put it to sleep' }],
+    strike: [0, { food: 'Feed the men', pay: 'Pay the men what they\'re owed' }, { law: 'Write them a fair contract', talk: 'Get both sides to talk', calm: 'Get both sides to talk', lead: 'Get both sides to talk', truth: 'Get both sides to tell the truth' }],
+    blight: [0, { fuel: 'Burn the field', burn: 'Burn the field', heat: 'Burn the field' }, { grow: 'Start the field again' }],
+    boat: [{ light: 'Show them the way', signal: 'Call them in', time: 'Call them in' }],
+    crooked: [0, { law: 'Get everybody to sign again', forge: 'Get everybody to sign again' }, { calm: 'Calm everybody down', talk: 'Calm everybody down', food: 'Give everybody supper', threat: 'Keep them apart' }],
+    smoke: [0, 0, { poison: 'Treat the children', heal: 'Treat the children', air: 'Give the children {x} for air' }],
+    sleepless: [{ sleep: 'Help them to sleep', numb: 'Help them to sleep', calm: 'Help them to sleep' }],
+    motes: [0, { lure: 'Lure it away' }, 0, { build: 'Hold up the walls', armor: 'Hold up the walls' }],
+    raiders: [{ threat: 'Stand guard', armor: 'Build a wall round the town', build: 'Build a wall round the town' }, { decoy: 'Lead them the wrong way' }, { food: 'Give them {x} to go away', gift: 'Give them {x} to go away' }],
+    blood: [{ blood: 'Give them {x}' }, 0, { fly: null }],
+    flood: [0, { float: 'Float the houses' }, { weather: 'Work out when the tide comes' }],
+    dark: [{ light: 'Light the street', fuel: 'Light the street' }, { power: 'Get the lamps going', fix: 'Mend the wire', glue: 'Mend the wire' }, { food: 'Cook for the whole street' }],
+    dry: [{ water: 'Fill their tank' }, { find: 'Look for water under the town', cut: 'Drill for water under the town' }],
+    fever: [0, { water: 'Give them {x}' }], // the fever at Nell's clinic, in game.js
+  };
+  // What the ship does it with, or the whole name of the choice. Without an entry: "with the ship".
+  const SHIP_DOES = { heat: 'the ship\'s engines', lift: 'the ship\'s winch', light: 'the ship\'s lights', power: 'power from the ship', signal: 'the ship\'s radio' }, SHIP_SAY = { dome: { heat: 'Warm the frame to stop the crack' }, flood: { move: 'Fly everyone up the hill' } };
 
   // One-off conflicts, on cards that already have a few ways out of their own. game.js says what winning and losing does.
   const KIND = {
@@ -222,10 +253,10 @@
       for (const k in s.cargo) if (s.cargo[k] > 0) { const c = CARGO[k] || [k, 1, guess(k, '')], n = Math.min(c[1], s.cargo[k]); o.push({ id: 'c:' + k, n: c[0], c: cap(c[0].replace(/^(the|a|our own) /, '')), group: 0, props: c[2], cost: k === 'pearl' ? '1' : window.RimSize.t(k, n), take: () => { s.cargo[k] = +(s.cargo[k] - n).toFixed(1); note(`−${k === 'pearl' ? '1' : window.RimSize.t(k, n)} ${c[0].replace(/^(the|a|our own) /, '')}`, 'n'); if (k === 'cores' && s.cargo.cores <= 0) { const j = job('cores'); if (j && !j.done) { j.done = 1; j.status = 'Used, not sold'; } } if (k === 'parts') { att('tull', -1); meet('tull', 'We used some of her parts to help somebody else'); } } }); }
       if (s.pet) o.push({ id: 'g:pet', n: `the ${gname(s.pet).replace(/s$/, '')}`, c: cap(gname(s.pet)), group: 1, props: props(s.pet), about: ECO.HOW[s.pet], cost: '', take: () => {} });
       const gear = [['decoy', 'a decoy beacon', 'Decoy', { decoy: 3, signal: 2, light: 1 }], ['spoof', 'the spoofer', 'Spoofer', { forge: 3, jam: 1 }, 1], ['star', 'a starfall charge', 'Starfall charge', { blast: 3, cut: 2, threat: 2 }], ['lamp', 'a still lamp', 'Still lamp', { light: 3, gift: 1 }, 1], ['reins', 'the reins', 'Reins', { calm: 3, threat: 1, lead: 2, vile: 1 }, 1]];
-      for (const [k, n, c, p, keep] of gear) if (s.gear[k]) o.push({ id: 'k:' + k, n, c, group: 1, props: p, cost: keep ? '' : '1', take: () => { if (!keep) { s.gear[k]--; note(`−1 ${c.toLowerCase()}`, 'n'); } } });
+      for (const [k, n, c, p, keep] of gear) if (s.gear[k]) o.push({ id: 'k:' + k, n, c, group: 1, props: p, cost: keep ? '' : `1 of ${s.gear[k]}`, take: () => { if (!keep) { s.gear[k]--; note(`−1 ${c.toLowerCase()}`, 'n'); } } });
       const I = inv(); if (I) for (const k of Object.keys(I.st().built)) { const it = (I.ITEMS || {})[k] || { n: k, does: '' }; if (k === 'mule' && !onGround() || k === 'kick' && !I.bottles() || k === 'reserve' && I.reserve().now < 10) continue; o.push({ id: 'r:' + k, n: /^the /i.test(it.n) ? low(it.n) : `the ${low(it.n)}`, c: it.n.replace(/^The h/, 'H').replace(/^The M/, 'M'), group: 1, props: RIG[k] || guess(it.n, it.does), about: it.does, cost: k === 'kick' ? '1 bottle' : k === 'reserve' ? '10 m³ reserve' : '', take: () => { if (k === 'kick') I.useBottle(); if (k === 'reserve') I.st().res -= 10; } }); }
-      if (s.crates > 0) o.push({ id: 'k:spare', n: 'a crate of spares', c: 'Spares', group: 1, props: { fix: 2, build: 1, seal: 1 }, cost: '1', take: () => { s.crates--; note('−1 spare', 'n'); } });
-      if (s.fuel >= 15) o.push({ id: 'k:fuel', n: 'our own fuel', c: 'Fuel', group: 1, props: { fuel: 3, heat: 2, power: 1, burn: 1 }, cost: '10 m³', take: () => fuel(-10) });
+      if (s.crates > 0) o.push({ id: 'k:spare', n: 'a crate of spares', c: 'Spares', group: 1, props: { fix: 2, build: 1, seal: 1 }, cost: `1 of ${s.crates}`, take: () => { s.crates--; note('−1 spare', 'n'); } });
+      o.push({ id: 'k:fuel', n: 'our own fuel', c: 'Fuel', group: 1, props: { fuel: 3, heat: 2, power: 1, burn: 1 }, cost: '10 m³ fuel', no: s.fuel < 15 ? 'Not enough' : '', take: () => fuel(-10) });
       if (!s.stranded) o.push({ id: 'k:ship', n: 'the ship', c: 'The ship', group: 1, props: { lift: 3, fly: 2, move: 3, heat: 2, light: 2, power: 2, signal: 2, threat: 1 }, cost: '4 m³ fuel', no: s.fuel < 5 ? 'No fuel' : '', take: () => fuel(-4) });
       o.push({ id: 'k:cash', n: `${b} credits`, c: 'Money', group: 1, props: { pay: 3, gift: 2 }, cost: `${b} cr`, no: s.credits < b ? 'Not enough' : '', take: () => money(-b) });
       for (const i of ['C', 'S', 'I', 'J', 'T']) if (here(i)) o.push({ id: 'p:' + i, n: i === 'C' ? 'you' : crewName(i), c: i === 'C' ? 'You' : crewName(i), who: i, group: 2, props: CREW_P[i], cost: '', take: () => {} });
@@ -260,6 +291,7 @@
     // One card: tap up to two things, or say it. What each would do shows underneath, with the odds.
     let pickd = [];
     function bench(prob, o = {}) {
+      if (!OPEN) return (prob.back || hub)();
       const def = prob.def, all = things(def), mem = prob.tried = prob.tried || [];
       pickd = (o.pick || []).filter(id => all.some(t => t.id === id));
       const group = ['Hold', 'Ship', 'Crew', 'Friends'];
@@ -343,6 +375,34 @@ Write title, why, win and lose the way ordinary people talk: everyday words, not
       return { ok: r.works === true, i, use, doer, fit, odds: Math.round(cl(16 + 22 * fit - (hazards(def, use).length ? 25 : 0), 5, 90)), hours: cl(Math.round(+r.hours) || 0, 0, 12), t: String(r.title || 'Try it').slice(0, 70), why: String(r.why || '').slice(0, 200), win: str(r.win, 260), lose: str(r.lose, 200) };
     }
 
+    /* ------------------------------------------------- ready-made choices */
+    // Never offered: what somebody else is waiting for, what belongs to a story, and what is far too dear for this.
+    const KEEP = ['c:serum', 'c:quick', 'c:parts', 'c:cores', 'c:stores', 'c:pearl', 'k:star', 'lab:dose'], CR = { 'k:cash': 600, 'k:fuel': 180, 'k:spare': 200, 'k:decoy': 150 };
+    const owed = g => S().jobs.filter(j => !j.done).reduce((n, j) => n + (j.c && j.c.g === g ? j.c.n : 0) + (j.want ? [j.want] : j.wants || []).filter(W => W.g && W.g.includes(g)).reduce((m, W) => m + (W.n || 1), 0), 0);
+    const spare = t => { const k = t.id.slice(2); return !KEEP.includes(t.id) && (t.id === 'g:pet' || (/^g:/.test(t.id) ? S().hold[k] - owed(k) > .99 : /^c:/.test(t.id) ? S().cargo[k] > .99 : true)); };
+    const gave = k => /^[gcf]:/.test(k) && k !== 'g:pet' || k === 'k:cash', free = t => t.group === 2 || t.id === 'k:ship' || !t.cost, worth = t => free(t) ? 0 : CR[t.id] || (/^g:/.test(t.id) ? (GEN.GOODS[t.id.slice(2)] || [0, 300])[1] : /^c:/.test(t.id) ? 700 : 100);
+    function call(k, r) { // the name of the choice, or null
+      const m = r.main, ship = m.id === 'k:ship', v0 = ((SAY[k] || [])[r.i] || {})[r.p], v = v0 && !((m.who || m.friend || ship) && /\{x\}/.test(v0)) ? v0 : r.l.n; if (v0 === null) return null;
+      return m.who ? m.who === 'C' ? v : `Let ${m.n} ${low(v)}` : m.friend ? `Ask ${m.n} to ${low(v)}` : /\{x\}/.test(v) ? v.replace('{x}', m.n) : ship ? (SHIP_SAY[k] || {})[r.p] || (['move', 'fly'].includes(r.p) ? v : `${v} with ${SHIP_DOES[r.p] || 'the ship'}`) : m.id === 'k:cash' ? v : `${v} with ${m.n}`;
+    }
+    // Finished choices for a card. P: a prob. Two at most, the best one first, and then a friend who has promised to help.
+    // o.k: its name in SAY. o.sub(r): what comes of it, in words. o.skip: ids that the card offers itself. o.good: one of those fixes it for good, so the only other
+    // choice is one that takes no goods. o.only: just one, with goods or money, because the card has enough of its own.
+    function ready(P, o = {}) {
+      const mem = P.tried = P.tried || [], root = r => !!r.l.root, gain = r => !root(r) ? .5 : gave(r.main.id) ? 1 : .65;
+      const R = things(P.def).filter(t => !t.move && !t.props.vile && !t.props.licence && !(o.skip || []).includes(t.id) && spare(t)).flatMap(t => readings(P.def, [t], mem))
+        .filter(r => !r.tried && !r.hz.length && !r.l.sour && call(o.k, r)).map(r => ({ ...r, v: r.odds - worth(r.main) / 30 })).sort((x, y) => y.v - x.v);
+      const L = R.filter(r => !r.main.friend && (free(r.main) ? !o.only : !o.good && r.odds >= 45)), can = L.filter(r => !r.main.no), pal = R.filter(r => r.main.friend && r.odds >= 40).sort((x, y) => root(y) - root(x))[0];
+      const a = can.find(r => root(r) && r.odds >= 40) || !o.good && (can.find(r => root(r) && r.odds >= 25) || can.find(r => r.odds >= 25)), out = a ? [a] : [];
+      // the other one: something else that's nearly as good. Better if it pays more, or if it's another way to go about it
+      const other = r => r.v + (gain(r) > gain(a) ? 20 : 0) + (r.i !== a.i ? 10 : 0) + (root(r) ? 10 : 0), b = a && !o.good && !o.only && can.filter(r => (r.main.id !== a.main.id || r.i !== a.i) && r.odds >= 40 && (r.v >= a.v - 25 || a.odds < 40)).sort((x, y) => other(y) - other(x))[0];
+      if (b) out.push(b);
+      if (!o.good && !o.only) for (const r of L) if (out.length < 2 && r.main.no && r.odds >= 40 && !out.some(x => x.main.id === r.main.id)) out.push(r); // what he could do with more fuel or money
+      return [...out, ...(pal ? [pal] : [])].map(r => { const m = r.main, t = call(o.k, r), icon = { 'k:cash': 'coin', 'k:ship': 'ship2', 'k:fuel': 'fuel', 'k:spare': 'wrench' }[m.id] || (/^r:/.test(m.id) ? 'wrench' : 'crate');
+        return { t, sub: m.no ? `You don't have enough ${m.id === 'k:cash' ? 'money' : 'fuel'}` : [m.friend && m.about, m.lag && `It takes ${m.lag} h`, o.sub && o.sub(r)].filter(Boolean).join('. '), cost: m.friend ? '' : m.cost.replace(/ fuel$/, '<small> fuel</small>'), odds: r.odds, dis: !!m.no,
+          ...(m.who ? { need: [m.who] } : m.friend ? { face: m.friend.id } : { icon }), fn: () => go(P, { ...r, t: m.who && m.who !== 'C' ? `${m.n}: ${low(t.replace(`Let ${m.n} `, ''))}` : t }) }; });
+    }
+
     /* ------------------------------------------------------------- doing it */
     function go(prob, r) {
       const def = prob.def, h = (def.hours || 0) + (r.hours || 0) + Math.max(0, ...r.use.map(t => t.lag || 0)); (prob.tried = prob.tried || []).push(r.key || planKey(r.use, r.i));
@@ -366,7 +426,7 @@ Write title, why, win and lose the way ordinary people talk: everyday words, not
     // win and lose apply what changes, and may return a line, or { txt, then }. With no lose, a failed try goes back to the card.
     // once: a failed try ends it too. after: where to go when it is over.
     function button(o) {
-      const p = o.prob, def = p.def || KIND[p.k]; if (!def || !def.levers) return null;
+      const p = o.prob, def = p.def || KIND[p.k]; if (!OPEN || !def || !def.levers) return null;
       p.def = def; p.back = p.back || (() => card(o));
       return { t: 'Another way', sub: 'Use what you have, or who you know', icon: 'idea', fn: () => bench(p) };
     }
@@ -374,8 +434,8 @@ Write title, why, win and lose the way ordinary people talk: everyday words, not
     /* ------------------------------------------------------ troubles in towns */
     const HAND = { millbrook: ['blight', 'hesper'], orrin: ['flood', 'bel'], glasslight: ['smoke', 'pip'], lantern: ['boat', 'teo'], ringhold: ['dome', 'ostry'] }; // Calder's own towns
     const whoOf = id => HAND[id] ? HAND[id][1] : (SEC.places[id] || {}).who;
-    const AWAY = { n: 'Fly the people in the most danger out', need: { move: .6 }, ok: 'You take the old, the sick and the small children. Everyone else waves until they can\'t see you any more.' };
-    const defOf = id => { const x = st().tr[id]; if (!x) return null; const T = TROUBLE[x.k]; return { ...T, levers: ['cold', 'spores', 'lead', 'smoke', 'dry', 'motes', 'dome', 'sleepless', 'raiders', 'blood', 'dark'].includes(x.k) ? [...T.levers, AWAY] : T.levers, kind: x.k, town: 1, hours: 2, cost: 600, seed: id, see: T.see }; };
+    const AWAY = { n: 'Fly the weakest people out', need: { move: .6 }, ok: 'You take the old, the sick and the small children. Everyone else waves until they can\'t see you any more.' }, WARD = { ...AWAY, n: 'Fly the worst ones to a hospital', ok: 'You fly the four worst ones to a big hospital. People are waiting on the landing pad with blood.' };
+    const defOf = id => { const x = st().tr[id]; if (!x) return null; const T = TROUBLE[x.k]; return { ...T, levers: ['cold', 'spores', 'lead', 'smoke', 'dry', 'motes', 'dome', 'sleepless', 'raiders', 'blood', 'dark'].includes(x.k) ? [...T.levers, x.k === 'blood' ? WARD : AWAY] : T.levers, kind: x.k, town: 1, hours: 2, cost: 600, seed: id, see: T.see }; };
     const askName = T => GEN.GOODS[T.ask[0]] ? gname(T.ask[0]) : { arms: 'rifles' }[T.ask[0]] || T.ask[0], askPrice = T => GEN.GOODS[T.ask[0]] ? GEN.GOODS[T.ask[0]][1] : 750;
     const payOf = T => Math.round((420 + askPrice(T) * .95 + (T.fast ? 150 : 0)) / 10) * 10;
     const fits = (k, p) => { const T = TROUBLE[k]; return T.kinds.split(' ').includes(p.kind) && (!T.biome || T.biome.split(' ').includes(p.biome)) && ECO.sig(p.world) !== T.ask[0]; };
@@ -394,46 +454,50 @@ Write title, why, win and lose the way ordinary people talk: everyday words, not
       if (t >= s.next && Object.keys(s.tr).filter(open).length < 24) { s.next = t + 50 + Math.floor(Math.random() * 50); const L = [...Object.values(SEC.places).filter(p => p.kind !== 'silent'), ...Object.keys(HAND).map(id => ({ id, hand: 1 }))].filter(p => !s.tr[p.id] || (s.tr[p.id].done && t - s.tr[p.id].done > 25 * D)); const p = L[Math.floor(Math.random() * L.length)]; if (p) { const no = p.hand ? [] : same(p.world), ks = p.hand ? [HAND[p.id][0]] : Object.keys(TROUBLE).filter(k => fits(k, p) && !no.includes(k)); if (ks.length) start(p.id, ks[Math.floor(Math.random() * ks.length)], t); } }
       for (const id in s.tr) { const x = s.tr[id], T = TROUBLE[x.k]; if (!T) { delete s.tr[id]; continue; } if (x.done) continue;
         if (x.rest && x.rest <= t) { x.rest = 0; x.t = t; x.tried = []; x.pay = Math.round(x.pay * .8 / 10) * 10; if (x.met) { msg(PLACES[id].name, `${T.back} Can you come back?`, { job: jid(id), offer: 1 }); jobOf(id); } }
-        const life = lifeOf(x), jb = job(jid(id)); if (jb) jb.due = dueT(x); if (!x.rest && x.met && t - x.t > life) { x.done = t; x.lost = 1; addCond('tr' + id, `${PLACES[id].name}: ${low(T.end)}`, 'bad', worldOf(id)); const j = job(jid(id)); if (j) { j.done = 1; j.status = T.end; } news(`${PLACES[id].name}: ${T.end}`); if (S().good[id]) good(id, -1); } else if (!x.met && t - x.t > life) x.t = t - 5 * D; }
+        const life = lifeOf(x), jb = job(jid(id)); if (jb) { jb.due = dueT(x); if (/but anything that does the job will help$/.test(jb.status || '')) jb.status = saysJob(x); /* older saves */ } if (!x.rest && x.met && t - x.t > life) { x.done = t; x.lost = 1; addCond('tr' + id, `${PLACES[id].name}: ${low(T.end)}`, 'bad', worldOf(id)); const j = job(jid(id)); if (j) { j.done = 1; j.status = T.end; } news(`${PLACES[id].name}: ${T.end}`); if (S().good[id]) good(id, -1); } else if (!x.met && t - x.t > life) x.t = t - 5 * D; }
       const w = S().world; if (S().phase === 'orbit' && !S().dark) for (const id of townsOf(w)) { const x = open(id); if (x && !x.rung && !x.met && PLACES[id]) { x.rung = 1; msg(PLACES[id].name, `${plain(TROUBLE[x.k].q)} Is there anybody up there?`, { job: jid(id), offer: 1 }); jobOf(id); break; } }
     }
     const plain = s => s.replace(/<[^>]+>/g, ''), townsOf = w => w === 'reach' ? [] : (WORLDS[w] || { towns: [] }).towns;
-    function jobOf(id) { const x = st().tr[id], T = TROUBLE[x.k], w = whoOf(id); let j = job(jid(id)); if (!j) { j = { id: jid(id), short: `${T.n} at ${PLACES[id].name}`, place: id, from: w }; S().jobs.push(j); } j.done = 0; j.short = `${T.n} at ${PLACES[id].name}`; j.pay = x.pay; j.due = dueT(x); j.status = `${plain(T.see)} They ask for ${askName(T)}, but anything that does the job will help`; markNew('JOBS'); }
+    function jobOf(id) { const x = st().tr[id], T = TROUBLE[x.k], w = whoOf(id); let j = job(jid(id)); if (!j) { j = { id: jid(id), short: `${T.n} at ${PLACES[id].name}`, place: id, from: w }; S().jobs.push(j); } j.done = 0; j.short = `${T.n} at ${PLACES[id].name}`; j.pay = x.pay; j.due = dueT(x); j.status = saysJob(x); markNew('JOBS'); }
+    const saysJob = x => `${plain(TROUBLE[x.k].see)} They ask for ${askName(TROUBLE[x.k])}`;
     function visit(id) {
       const x = open(id); if (!x) return hub(); const T = TROUBLE[x.k], w = whoOf(id), g = T.ask[0], held = g === 'arms' ? S().cargo.arms : (S().hold[g] || 0), P = { def: defOf(id), tried: x.tried, back: () => visit(id), win: r => fixed(id, r), lose: r => failed(id, r) }; meet(w);
       if (!x.met) { x.met = 1; jobOf(id); }
-      const what = askName(T), src = ECO.WHERE[g] ? `From ${ECO.whereMade(g)}` : g === 'arms' ? 'No market sells them. Wrecks and old bunkers have some' : 'Common freight';
+      const what = askName(T);
       const lever = T.levers.map((l, i) => [fitOf([g === 'arms' ? CARGO.arms[2] : props(g)], l).fit, i]).sort((a, b) => b[0] - a[0])[0][1];
-      card({ who: [{ id: w }], name: S().res[w].name, sub: T.n, job: { ...job(jid(id)), st: 'read', days: Math.max(1, Math.ceil((dueT(x) - S().t) / D)), pay: x.pay }, q: `${T.q}<br><span class="want">"${dot(T.ask[1])}"</span>`, close: true, opts: [
-        { t: `Give them ${what}`, sub: held ? 'What they asked for' : src, icon: 'crate', cost: window.RimSize.t(g), dis: !held, fn: () => { const t = things(P.def).find(y => y.id === (g === 'arms' ? 'c:arms' : 'g:' + g)); go(P, { i: lever, l: T.levers[lever], p: null, main: t, doer: 'C', odds: 92, hz: [], use: [t], t: `Give them ${what}`, key: 'ask' + S().t }); } },
-        { t: 'Another way', sub: 'Use what you have, or who you know', icon: 'idea', fn: () => bench(P) },
+      const L0 = T.levers[lever], gid = g === 'arms' ? 'c:arms' : 'g:' + g, sub = r => `${r.l.root ? 'Fixed for good' : 'Helps for ten days'}. They pay ${pays(x, r.main, r.l)} cr`;
+      card({ who: [{ id: w }], name: S().res[w].name, sub: T.n, cls: 'trb', job: { ...job(jid(id)), st: 'read', near: 1, days: Math.max(1, Math.ceil((dueT(x) - S().t) / D)), pay: x.pay }, q: `${T.q}<br><span class="want">"${dot(T.ask[1])}"</span>`, close: true, opts: [
+        { t: `Give them ${what}`, sub: sub({ l: L0, main: { id: gid } }), icon: 'crate', cost: window.RimSize.t(g), dis: !held, odds: 92, fn: () => { const t = things(P.def).find(y => y.id === (g === 'arms' ? 'c:arms' : 'g:' + g)); go(P, { i: lever, l: T.levers[lever], p: null, main: t, doer: 'C', odds: 92, hz: [], use: [t], t: `Give them ${what}`, key: 'ask' + S().t }); } },
+        ...ready(P, { k: x.k, good: held && !!L0.root, skip: [gid], sub }),
+        ...(OPEN ? [{ t: 'Another way', sub: 'Use what you have, or who you know', icon: 'idea', fn: () => bench(P) }] : []),
         { t: 'Leave it with them', fn: hub },
       ] });
     }
+    const pays = (x, t, l) => Math.round(x.pay * (!l.root ? .5 : gave(t.id) ? 1 : .65) / 10) * 10; // hands alone earn less than goods
     function fixed(id, r) {
       const s = st(), x = s.tr[id], T = TROUBLE[x.k], w = whoOf(id), asked = r.ids.includes('g:' + T.ask[0]) || (T.ask[0] === 'arms' && r.ids.includes('c:arms')), j = job(jid(id)), nm = PLACES[id].name, g = (r.ids.find(k => k.startsWith('g:') && k !== 'g:pet') || '').slice(2); s.n++;
+      if (!r.root) { const p = pays(x, r.use[0], r.lever); money(p); good(id, r.lever.sour ? -1 : 1); att(w, 1); x.rest = S().t + 10 * D; if (j) j.status = `Eased with ${name1(r)}. It will be back in about ten days`; travel(`Eased the trouble at ${nm}: ${low(T.n)}`); if (r.lever.sour) { mood('I', -5); mood('J', -3); } return `<em>They only pay half, because the problem isn't really fixed.</em>`; } // no thanks for something that only lasts ten days
       const said = asked ? '' : QUIP[s.n % QUIP.length].replace('{x}', askName(T));
-      if (!r.root) { const p = Math.round(x.pay / 2 / 10) * 10; money(p); good(id, r.lever.sour ? -1 : 1); att(w, 1); x.rest = S().t + 10 * D; if (j) j.status = `Eased with ${name1(r)}. It will be back in about ten days`; travel(`Eased the trouble at ${nm}: ${low(T.n)}`); if (r.lever.sour) { mood('I', -5); mood('J', -3); } return `${said} <em>They only pay half, because the problem isn't really fixed.</em>`; }
-      const given = r.ids.some(k => /^[gcf]:/.test(k) && k !== 'g:pet') || r.ids.includes('k:cash'), sum = given ? x.pay : Math.round(x.pay * .65 / 10) * 10; // hands alone earn less than goods
+      const sum = pays(x, r.use.find(t => gave(t.id)) || r.use[0], r.lever);
       money(sum); good(id, r.lever.sour ? 1 : 2); att(w, asked ? 1 : 2); x.done = S().t; if (j) { j.done = 1; j.status = `Solved with ${name1(r)}. Paid ${sum} cr`; } addCond('tr' + id, `${nm}: ${low(T.n)}, put right with ${name1(r)}`, '', worldOf(id)); travel(`Put right the trouble at ${nm}: ${low(T.n)}`);
       if (!asked) { const first = !s.known[x.k]; s.known[x.k] = { id: r.ids[0], l: r.lever.n, n: name1(r) }; if (g) (s.buys[id] = s.buys[id] || []).includes(g) || s.buys[id].push(g); if (g && api.dirty) api.dirty();
-        if (first) { const more = Object.keys(s.tr).filter(q => q !== id && s.tr[q].k === x.k && open(q)).slice(0, 2).map(q => `${PLACES[q].name} on ${WORLDS[worldOf(q)].name}`); setTimeout(() => news(`${nm} fixed its own problem with ${name1(r)}. Nobody had thought of that before.${more.length ? ` ${more.join(' and ')} would like to know how.` : ''}`), 0); } }
+        if (first) { const more = Object.keys(s.tr).filter(q => q !== id && s.tr[q].k === x.k && open(q)).slice(0, 2).map(q => `${PLACES[q].name} on ${WORLDS[worldOf(q)].name}`); if (more.length) setTimeout(() => news(`${nm} has fixed its problem with ${name1(r)}. ${more.join(' and ')} would like to know how.`), 0); } }
       return `${said}${g && !asked ? ` <em>They will buy ${gname(g)} here from now on.</em>` : ''}`;
     }
-    const name1 = r => r.use.map(t => t.who === 'C' ? 'a bit of courage' : t.n).join(' and ');
+    const name1 = r => r.use.map(t => t.who === 'C' ? 'your help' : t.who || t.friend ? `${t.n}'s help` : t.n).join(' and ');
     const QUIP = ['"That isn\'t what I asked for." They look at it again. "It\'s better."', '"I was sure it had to be {x}."', '"Please don\'t tell anybody I said it had to be {x}."', '"My father always said you had to use {x}. He was wrong about a lot of things."', '"Huh."'];
     function failed(id, r) { const x = st().tr[id]; hours(3); if (r.hazard) { good(id, -1); x.pay = Math.max(100, Math.round(x.pay * .7 / 10) * 10); att(whoOf(id), -1); return '<em>They\'ll pay less now, and they don\'t trust you as much.</em>'; } return ''; }
     // For the job's page (jobs.js): what the town asks for, and every good that would put it right for good without making it worse.
     function asked(id) {
-      const x = open(id); if (!x) return null; const T = TROUBLE[x.k], d = defOf(id), root = T.levers.filter(l => l.root), fit = g => Math.max(...root.map(l => fitOf([props(g)], l).fit));
-      return { g: T.ask[0], also: Object.keys(GEN.GOODS).filter(g => g !== T.ask[0] && !props(g).licence && !props(g).vile && !hazards(d, [{ props: props(g) }]).length && fit(g) >= 2) };
+      const x = open(id); if (!x) return null; const T = TROUBLE[x.k], d = defOf(id), root = T.levers.filter(l => l.root), fit = g => Math.max(...root.map(l => fitOf([props(g)], l).fit)), val = g => 23 * fit(g) - GEN.GOODS[g][1] / 30;
+      return { g: T.ask[0], also: Object.keys(GEN.GOODS).filter(g => g !== T.ask[0] && !props(g).licence && !props(g).vile && !hazards(d, [{ props: props(g) }]).length && fit(g) >= 2).sort((g1, g2) => val(g2) - val(g1)) };
     }
     const pins = id => { const x = open(id); return x && PLACES[id] ? [{ t: TROUBLE[x.k].pin, hotIf: () => !x.met, fn: () => visit(id) }] : []; };
     // A town that was saved by something wants more of it.
     const trade0 = G.trade; G.trade = p => { const o = trade0(p), b = api.S && st().buys[p.id]; if (b) for (const g of b) if (!o[g] || !o[g].sell) o[g] = { sell: Math.round(GEN.GOODS[g][1] * G.far(p.world, g) * 1.6 / 5) * 5 }; return o; };
     const why = (id, g) => (st().buys[id] || []).includes(g) ? 'It saved them once' : '';
 
-    return { props, asked, button, bench, things, readings, hints, daily, pins, visit, why, open, start, st, heard, judge, canAsk, fitOf, guess, KIND, TROUBLE, PROP, GOODS, addSource: f => extra.push(f), icons: { idea: '<svg viewBox="0 0 32 32" fill="none" stroke="#ffe6b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 22c-3-2-5-5-5-9a10 10 0 0 1 20 0c0 4-2 7-5 9zM12 26h8M14 29.500h4"/></svg>' } };
+    return { props, asked, button, bench, ready, call, things, readings, hints, daily, pins, visit, why, open, start, st, heard, judge, canAsk, fitOf, guess, KIND, TROUBLE, PROP, GOODS, addSource: f => extra.push(f), icons: { idea: '<svg viewBox="0 0 32 32" fill="none" stroke="#ffe6b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 22c-3-2-5-5-5-9a10 10 0 0 1 20 0c0 4-2 7-5 9zM12 26h8M14 29.500h4"/></svg>' } };
   };
   root.RimSolveData = { PROP, GOODS, CARGO, CREW_P, RIG, TROUBLE, KIND, fitOf, lex, guess, TRAIT };
   if (typeof module !== 'undefined') module.exports = root.RimSolveData;

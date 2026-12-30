@@ -2,7 +2,7 @@
 //   Every town has one story (FIRST: the first time you land; at: what is still going on there, as pins), and the stories lean on each other:
 //   the bank with nothing in it, the cook who took the money, the lottery winner who doesn't want his, and the farm that owns it all.
 //   The Windfall Cup is a real race against the clock: five stops, four rival crews, and what you do for them on the way counts (race()).
-//   John's rule: any solution that fits should work, so a real problem gets a prob on its card (solve.js).
+//   A card gives two to four clear choices, and one of them needs no crew, money or goods. No new prob: the page where he built his own solution is off since 2026-12-30 (solve.js).
 // State is S.win, made when first needed, so older saves open. game.js keeps the result as WINF.
 (function (root) {
   root.RimWindfallStory = function (a) {
@@ -22,7 +22,7 @@
     const face = (id, o = {}) => { const [n, look] = who(id); return `<div class="face npc pic ${o.sm ? 'sm' : ''} ${o.liar ? 'liar' : ''}" style="--p:100;background-image:url(${img('win_' + id.replace(':', '_'), look)});background-size:142%;background-position:50% 34%" title="${n}"></div>`; };
     const names = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0];
     const W = t => ({ who: [{ id: t + 'w' }], name: DATA.TOWNS[t][3] }), N = (...k) => ({ who: k.map(x => ({ id: 'win:' + x })), name: names(k.map(x => NPC[x][0])) }), crew = i => ({ who: [i], name: a.name(i) });
-    // One entry of opts may be { prob } alone: the card's open solution, see solve.js.
+    // One entry of opts may be { prob } alone: the card's open solution, which is off for now, see solve.js.
     const split = opts => { const l = opts.filter(Boolean), p = l.find(x => x.prob && !x.t); return { opts: l.filter(x => x !== p), ...(p ? { prob: p.prob } : {}) }; };
     const say = (w, sub, q, opts, o = {}) => a.card({ ...w, sub, q, ...split(opts), ...(w.who ? {} : { html: `<div class="who"><div class="nm"><b>${w.name || ''}</b>${sub || ''}</div></div>` }), ...o });
     const tell = (w, txt, then, o = {}) => a.outcome({ ...w, txt, then: then || a.hub, ...o });

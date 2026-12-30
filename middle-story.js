@@ -6,7 +6,7 @@
 //   FEES     the money from the Clearing House should pay for hospitals. For 22 years they went into a fund, and since this spring the fund pays for the yellow ships. The books in Upright show it.
 //   VOTE     the parliament in Chambers has been 4,000 to 4,000 for ninety years. Orla Overend has never voted. What she does decides which side these planets take (factions.js).
 //   After the Core has fallen most scenes have a second version: fallen(). When nobody sends settlers any more, over() is true.
-//   John's rule: any solution that fits should work, so a real problem gets a prob on its card (solve.js). A card opens by itself only when there's a real choice (hush.js).
+//   A card gives two to four clear choices, and one of them needs no crew, money or goods. No new prob: the page where he built his own solution is off since 2026-12-30 (solve.js). A card opens by itself only when there's a real choice (hush.js).
 // State is S.mid, made when first needed, so older saves open. game.js keeps the result as MIDW.
 (function (root) {
   root.RimMiddleStory = function (a) {

@@ -20,3 +20,4 @@
 .bench .think::after{content:'';animation:dots 1.2s steps(4) infinite}
 @keyframes dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
 .card .want{display:block;margin-top:8px;font-size:18px;opacity:.75}
+.trb .opt .cost{text-align:right;line-height:1.25}.trb .opt .cost small{font-size:inherit}.pk .trb .opt .cost small{display:block;font-size:14px;opacity:.75}
