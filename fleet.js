@@ -2,7 +2,8 @@
 //   S.fleet = { on: 'ox', own: { hauler: { at: 'ashby', parts, bays, fuel, press, hull, file, work } }, seen: { ox: { cut } }, ev: [], off: { by, pct } }
 //   on     the ship you fly. No S.fleet at all means John's hauler, so every older save opens as it was.
 //   own    the ships you keep and don't fly: where each one is, and its own wear, holds, fuel, number and Core file.
-//   build  ships that our own yards are building: [{ k, p, due }]     day of the last crop, bar and so on: life { day, veg, bar: { world: t }, dig: { world: t } }
+//   build  ships that yards are building: [{ k, p, t0, due }]. made: ships that were built, with their design. Both belong to shipwright.js, and so do the pages for it.
+//          A built ship has a key of its own ('kite~3' is a copy of the kite, 'b7-x1' a design), and SHIPS[key] and RimShip.SHIPS[key] are made when a game opens. A copy has `of`     day of the last crop, bar and so on: life { day, veg, bar: { world: t }, dig: { world: t } }
 //   work   a kept ship flying for you under a hired captain: { c, r, next, sum }
 //   off    somebody who owes you takes pct percent off the next ship: { by: 'name', pct: 20 }
 // Everything fitted to the ship (upgrades, gadgets, the shuttle) moves with you. Work on the cargo holds stays in the ship it was built in.
@@ -62,8 +63,8 @@ const SHIPYARDS = {
 window.RimFleet = a => {
   const S = () => a.S, D = 24, r50 = n => Math.round(n / 50) * 50, r10 = n => Math.round(n / 10) * 10, cap = s => s[0].toUpperCase() + s.slice(1), low = s => s[0].toLowerCase() + s.slice(1), cr = n => n.toLocaleString('en-US'), pick = l => l[Math.floor(Math.random() * l.length)];
   const st = () => S().fleet = S().fleet || { on: 'hauler', own: {}, seen: {}, ev: [] };
-  shipOn = () => S() && S().fleet && S().fleet.on || 'hauler';
-  const me = () => shipOn(), own = () => S().fleet && S().fleet.own || {}, kept = () => Object.keys(own()).filter(k => SHIPS[k]), has = k => k === me() || !!own()[k];
+  let WR = null; shipOn = () => { if (WR) WR.sync(); return S() && S().fleet && S().fleet.on || 'hauler'; }; // WR: the ships that he had built (shipwright.js)
+  const me = () => shipOn(), own = () => { if (WR) WR.sync(); return S().fleet && S().fleet.own || {}; }, kept = () => Object.keys(own()).filter(k => SHIPS[k]), has = k => k === me() || !!own()[k];
   const total = k => M3(Object.values(SHIPS[k].hold).reduce((x, y) => x + y, 0)), aboard = i => { const l = a.life(); return l ? l.aboard(i) : true; };
   const fresh = () => ({ reactor: 92, coolant: 90, injector: 91, nav: 94, clamps: 90 });
   const who = (n, sub, look) => `<div class="who">${look ? `<div class="face npc pic" style="--p:60;--c:#7fe6f0;background-image:url(${window.RimPortrait.uri('fleet' + n, look)});background-size:142%;background-position:50% 34%"></div>` : ''}<div class="nm"><b>${n}</b>${sub}</div></div>`;
@@ -173,7 +174,7 @@ window.RimFleet = a => {
   // Leave the ship we are in and take another. keepIt: where the old one stays, or '' if it is gone.
   function swap(k, keepIt) {
     const s = S(), f = st(), was = me(), n = f.own[k] || {};
-    if (keepIt) f.own[was] = { at: keepIt, parts: s.parts, bays: s.bays || {}, fuel: s.fuel, press: s.press, hull: s.hull || (s.seen.cleanPapers ? 'RH-2096' : 'RH-4471'), file: s.shipDesig, bad: s.seen.badPapers || 0, caught: s.seen.papersCaught || 0 }; else delete f.own[was];
+    if (keepIt) f.own[was] = { at: keepIt, parts: s.parts, bays: s.bays || {}, fuel: s.fuel, press: s.press, hull: s.hull || (s.seen.cleanPapers ? 'RH-2096' : 'RH-4471'), file: s.shipDesig, bad: s.seen.badPapers || 0, caught: s.seen.papersCaught || 0 }; else { delete f.own[was]; WR.sold(was); }
     delete f.own[k]; f.on = k; s.parts = n.parts || fresh(); s.bays = n.bays || {}; s.fuel = Math.min(TANK, n.fuel === undefined ? TANK : n.fuel); s.press = n.press || 100;
     s.hull = n.hull || `RH-${2100 + Math.floor(Math.random() * 7800)}`; s.shipDesig = n.file || 'Registered hauler'; s.seen.badPapers = n.bad || 0; s.seen.papersCaught = n.caught || 0; s.stow = {}; a.holds().sync(); a.markNew('SHIP'); a.redraw();
   }
@@ -195,7 +196,7 @@ window.RimFleet = a => {
   const marks = k => `<ul class="fgb">${SHIPS[k].good.map(x => `<li class="ok">${x}</li>`).join('')}${SHIPS[k].bad.filter(x => !/^The Core /.test(x) || !gone()).map(x => `<li class="no">${x}</li>`).join('')}</ul>`;
   const john = k => !!SHIPS[k].film, pic = (k, view) => window.RimShipPic.img(k, { cls: view || john(k) ? '' : 'fpic', view, plain: k !== me() && !own()[k] }); // one for sale has nothing fitted. Ours shows everything we have built on her
   // The film of her coming down to land. stay: somebody tapped her picture, so it stays until they tap it away
-  const film = (k, stay) => { if (john(k)) window.RimFilm.show({ name: 'ship', label: `${SHIPS[k].n} comes down to land`, src: `ships/${k}.mp4`, pic: `ships/${k}-wide.jpg`, late: 1, back: 1, ar: 1.5, whole: 1, stay }); };
+  const film = (k, stay, b = SHIPS[k].of || k) => { if (john(k)) window.RimFilm.show({ name: 'ship', label: `${SHIPS[k].n} comes down to land`, src: `ships/${b}.mp4`, pic: `ships/${b}-wide.jpg`, late: 1, back: 1, ar: 1.5, whole: 1, stay }); };
   const photo = k => john(k) ? `<button type="button" class="fpic film" data-shipfilm="${k}" aria-label="Watch ${SHIPS[k].the} land">${pic(k)}</button>` : pic(k);
   const look = (k, say) => john(k) ? {} : { ship: { gads: ['fl_look'], hull: k, say } }, seen = k => john(k) ? photo(k) : ''; // on a card about her: her film, or else the hologram
   addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-shipfilm]'); if (b) { a.snd.click(); film(b.dataset.shipfilm, 1); } });
@@ -320,23 +321,16 @@ window.RimFleet = a => {
   const forSale = p => YARDS[p] && YARDS[p].sells && !has(YARDS[p].sells) ? YARDS[p].sells : '';
   const says = p => { const k = forSale(p), f = st(); if (YARDS[p]) (f.met = f.met || {})[p] = 1; if (k) (f.seen[k] = f.seen[k] || {}).at = 1; return k ? YARDS[p].hi : ''; }; // what the seller tells about her
   const yardCard = () => a.shops && a.shops() && a.shops().yard('ships');
-  // A yard in a town that we founded can build another one of the ships with a plan. It costs less than buying her, and it takes some weeks.
-  const ours = p => !!(a.PLACES[p] || {}).stl || !!(a.shops && a.shops() && a.shops().OW && a.shops().OW.mine(p)), making = p => (st().build || []).filter(b => b.p === p), planCr = k => r50(SHIPS[k].cr * .75), planDays = k => Math.round(8 + SHIPS[k].cr / 4000), plans = () => Object.keys(SHIPS).filter(k => SHIPS[k].plan && !has(k) && !(st().build || []).some(b => b.k === k));
-  function build(p, back) {
-    const l = plans(), busy = making(p)[0]; a.card({ close: true, html: `<h3 class="shop">Build a ship<small>${a.PLACES[p].name}</small></h3>${busy ? `<p class="q">The yard is building ${SHIPS[busy.k].the}. She'll be ready on day ${a.day(busy.due)}.</p>` : l.length ? '' : '<p class="q">You already have every ship that the yard has plans for.</p>'}`, opts: [...(busy ? [] : l.map(k => ({ t: SHIPS[k].n, sub: `${SHIPS[k].kind} · ${M3(sizeOf(k))} m³<br>${SHIPS[k].good[0]}`, icon: 'ship2', cost: `${cr(planCr(k))} cr <small>${planDays(k)} days</small>`, fn: () => plan1(p, k, back) }))), { t: 'Back', fn: back }] });
-  }
-  function plan1(p, k, back) {
-    const s = SHIPS[k], c = planCr(k); a.card({ close: true, html: `<h3 class="shop">${s.n}<small>${s.kind} · ${cr(c)} cr · ${planDays(k)} days</small></h3>${photo(k)}<p class="q">${s.does}</p>${marks(k)}${facts(k)}`, opts: [
-      { t: 'Build her', sub: S().credits < c ? 'You don\'t have enough money' : 'You pay now, and she waits here when she\'s ready', icon: 'wrench', cost: `${cr(c)} cr`, dis: S().credits < c, re: { T: 1 }, fn: () => { a.money(-c); (st().build = st().build || []).push({ k, p, t0: S().t, due: S().t + planDays(k) * D }); a.markNew('SHIP'); a.travel(`${a.PLACES[p].name} started to build ${s.the}`); a.outcome({ ...look(k, s.kind), name: s.n, txt: `They draw her on the floor of the yard with chalk, as big as she's going to be, and people walk round inside her. <em>She'll be ready on day ${a.day(S().t + planDays(k) * D)}.</em>`, then: back }); } }, { t: 'Back', fn: () => build(p, back) }] });
-  }
+  // Building ships, as many of each as he likes, and designs of his own: shipwright.js. A yard of our own costs a quarter less.
+  const ours = p => !!(a.PLACES[p] || {}).stl || !!(a.shops && a.shops() && a.shops().OW && a.shops().OW.mine(p));
   function launch() { // ships that are ready
-    const f = S().fleet; if (!f || !f.build || !f.build.length) return; for (const b of f.build.filter(b => S().t >= b.due)) { f.build = f.build.filter(x => x !== b); if (!SHIPS[b.k] || !a.PLACES[b.p]) continue; if (has(b.k)) { S().credits += planCr(b.k); continue; }
-      f.own[b.k] = { at: b.p, parts: fresh(), bays: {} }; a.msg(`Shipyard, ${a.PLACES[b.p].name}`, `${SHIPS[b.k].n} is ready. She's standing in front of the yard, and half the town has been to look at her. Come and get her when you like.`); a.markNew('SHIP'); a.travel(`${cap(SHIPS[b.k].the)} is ready at ${a.PLACES[b.p].name}`); }
+    const f = S().fleet; if (!f || !f.build || !f.build.length) return; for (const b of f.build.filter(b => S().t >= b.due)) { f.build = f.build.filter(x => x !== b); if (!SHIPS[b.k] || !a.PLACES[b.p]) continue; if (has(b.k)) { const k = WR.key({ of: b.k }); WR.add(k, { of: b.k, n: `${SHIPS[b.k].n} 2`, p: b.p }); b.k = k; }
+      f.own[b.k] = { at: b.p, parts: fresh(), bays: {} }; a.msg(`Shipyard, ${a.PLACES[b.p].name}`, `${SHIPS[b.k].n} is ready. ${(window.RimShip.SHIPS[b.k] || {}).orbit ? 'She\'s too big to land, so she\'s waiting in orbit, and everybody here goes out at night to look at her.' : 'She\'s standing in front of the yard, and half the town has been to look at her.'} Come and get her when you like.`); a.markNew('SHIP'); a.travel(`${cap(SHIPS[b.k].the)} is ready at ${a.PLACES[b.p].name}`); }
   }
   function rows(back, place) {
     const p = place && a.PLACES[place] ? place : S().phase === 'planet' ? S().place : ''; if (!p) return []; const k = forSale(p);
     return [
-      ...(ours(p) ? [{ t: 'Build a ship', sub: making(p).length ? `${SHIPS[making(p)[0].k].n}, ready on day ${a.day(making(p)[0].due)}` : `${plans().length} plans, for less than you'd pay in a shop`, icon: 'ship2', cost: '', dis: false, fn: () => build(p, back) }] : []),
+      ...(ours(p) || YARDS[p] && YARDS[p].sells ? [{ t: 'Build a ship', sub: (l => l.length > 1 ? `${l.length} ships are being built. The next one is ready on day ${a.day(l[0].due)}` : l.length ? `${SHIPS[l[0].k].n}, ready on day ${a.day(l[0].due)}` : 'Design your own, or choose one that they know')(WR.making(p).filter(b => SHIPS[b.k])), icon: 'ship2', cost: '', dis: false, fn: () => WR.build(p, back) }] : []),
       ...(k ? [{ t: SHIPS[k].n, sub: `${SHIPS[k].kind} · ${M3(sizeOf(k))} m³ · ${SHIPS[k].good[0].toLowerCase()}`, icon: 'ship2', cost: `${cr(price(k))} cr`, dis: false, fn: () => sale(k, back) }] : []),
       ...berthed(p).map(x => ({ t: cap(SHIPS[x].the), sub: own()[x].work ? `Working with ${CAPTS[own()[x].work.c].n}` : 'Yours. Waiting here', icon: 'ship2', fn: () => berth(x, back) })),
       ...(window.RimHauls ? RimHauls.rows(p, back) : [])]; // the big transporters, see haul.js
@@ -347,14 +341,14 @@ window.RimFleet = a => {
     a.card({ close: true, html: `<h3 class="shop">${s.n}<small>${s.kind} · waiting here</small></h3>${photo(k)}${facts(k)}`, opts: [
       { t: `Fly ${s.the}`, sub: no || `${cap(SHIPS[me()].the)} stays here · 6 h`, icon: 'ship2', dis: !!no, re: { S: 1 }, fn: () => { const p = S().place, was = me(); swap(k, p); a.hours(6); a.travel(`Moved from ${SHIPS[was].the} to ${s.the}`); a.outcome({ ...look(k, s.kind), txt: `${seen(k)}Everything goes across: the cargo, the gadgets and the crew. <em>You're flying ${s.the} now.</em>`, then: back }); } },
       { t: 'Send her out to work', sub: 'With a hired captain. The money comes every week', icon: 'coin', fn: () => hire(k, () => berth(k, back)) },
-      { t: 'Sell her', icon: 'coin', cost: `+${cr(v)} cr`, re: k === 'hauler' ? { T: -1 } : {}, fn: () => a.card({ close: true, html: `<h3 class="shop">Sell ${s.the}?<small>${cr(v)} cr</small></h3><p class="q">You won't get her back.</p>`, opts: [{ t: 'Sell her', icon: 'coin', cost: `+${v} cr`, fn: () => { a.keep(`Before selling ${s.the}`); delete own()[k]; a.money(v); if (k === 'hauler' && aboard('T')) a.mood('T', -8); a.travel(`Sold ${s.the} for ${cr(v)} cr`); a.outcome({ txt: k === 'hauler' ? 'You put your hand on the hull once, and then you walk away. <em>Nobody says much at dinner.</em>' : 'They count out the money twice, and it\'s all there.', then: back }); } }, { t: 'Back', fn: () => berth(k, back) }] }) }, { t: 'Back', fn: back }] });
+      { t: 'Sell her', icon: 'coin', cost: `+${cr(v)} cr`, re: k === 'hauler' ? { T: -1 } : {}, fn: () => a.card({ close: true, html: `<h3 class="shop">Sell ${s.the}?<small>${cr(v)} cr</small></h3><p class="q">You won't get her back.</p>`, opts: [{ t: 'Sell her', icon: 'coin', cost: `+${v} cr`, fn: () => { a.keep(`Before selling ${s.the}`); delete own()[k]; WR.sold(k); a.money(v); if (k === 'hauler' && aboard('T')) a.mood('T', -8); a.travel(`Sold ${s.the} for ${cr(v)} cr`); a.outcome({ txt: k === 'hauler' ? 'You put your hand on the hull once, and then you walk away. <em>Nobody says much at dinner.</em>' : 'They count out the money twice, and it\'s all there.', then: back }); } }, { t: 'Back', fn: () => berth(k, back) }] }) }, { t: 'Back', fn: back }] });
   }
 
   /* ------------------------------------------------------------------ the page about our ships */
   const row = (k, sub, tail) => `<div class="frow">${pic(k, 'row')}<span><b>${a.A('fleet:' + k, SHIPS[k].n)}</b>${tail ? `<em>${tail}</em>` : ''}<small>${sub}</small></span></div>`;
   function detail(k) {
     if (SHIPS[k]) { const p = sellerOf(k), o = own()[k], s = SHIPS[k];
-      return a.sec(s.n) + `${photo(k)}<p>${s.does}</p>${marks(k)}${facts(k)}` + (k === me() ? '<p class="mute">You\'re flying her now.</p>' : o ? a.row(o.work ? 'Working with' : 'Waiting at', o.work ? CAPTS[o.work.c].n : whereIs(o.at)) + (o.work ? a.row('Work', ROUTES[o.work.r].n) + a.row('Earned', `${cr(o.work.sum || 0)} cr`) + a.row('Home yard', whereIs(o.at)) : '') : p ? a.row('Price', `${cr(price(k))} cr`) + a.row('At', whereIs(p)) : '<p class="mute">Sold.</p>') + `<p>${a.A('see:fl:' + k, 'See her in 3D ▸')}</p><p>${a.A('fleet:', 'All ships ▸')}</p>`; }
+      return a.sec(s.n) + `${photo(k)}<p>${s.does}</p>${marks(k)}${facts(k)}` + (k === me() ? '<p class="mute">You\'re flying her now.</p>' : o ? a.row(o.work ? 'Working with' : 'Waiting at', o.work ? CAPTS[o.work.c].n : whereIs(o.at)) + (o.work ? a.row('Work', ROUTES[o.work.r].n) + a.row('Earned', `${cr(o.work.sum || 0)} cr`) + a.row('Home yard', whereIs(o.at)) : '') : p ? a.row('Price', `${cr(price(k))} cr`) + a.row('At', whereIs(p)) : (b => b ? a.row('Being built at', whereIs(b.p)) + a.row('Ready', `Day ${a.day(b.due)}`) : '')(((S().fleet || {}).build || []).find(b => b.k === k)) || '<p class="mute">Sold.</p>') + `<p>${a.A('see:fl:' + k, 'See her in 3D ▸')}</p><p>${a.A('fleet:', 'All ships ▸')}</p>`; }
     const l = Object.keys(SHIPS).filter(x => !has(x) && sellerOf(x)), K = kept();
     return a.sec('Our ship') + row(me(), `${SHIPS[me()].kind} · ${M3(CAP)} m³ · ${MYSHIP.bunks} bunks`) + `<p>${a.A('fitted:', 'What we\'ve built into her, and where the shipyards are ▸')}</p>` + (K.length ? a.sec('Other ships we own') + K.map(x => row(x, own()[x].work ? `${ROUTES[own()[x].work.r].n}, with ${CAPTS[own()[x].work.c].n}` : whereIs(own()[x].at), own()[x].work ? `${cr(own()[x].work.sum || 0)} cr` : '')).join('') : '') +
       (waiting() ? `<p>${a.A('fl_call:', `${CAPTS[own()[waiting().k].work.c].n} is waiting for an answer ▸`)}</p>` : '') +
@@ -369,19 +363,20 @@ window.RimFleet = a => {
   function alone(jump) {
     const m = MYSHIP, w = S().world; if (!w || !a.WORLDS[w]) return; const L = life(), T = S().dark ? [] : (a.WORLDS[w].towns || []).filter(p => a.PLACES[p] && a.PLACES[p].pop !== 'None' && !a.dark(p)), earn = (c, s) => { S().credits += c; a.travel(s); };
     if (m.finds && jump && Math.random() < .55) { const n = Math.random() < .3 ? 2 : 1; S().crates += n; a.travel(`The arm picked up ${n > 1 ? 'two crates' : 'a crate'} of spares on the way`); }
-    if (m.dig && /^(rock|canyon|ash|dead)$/.test(a.land(w)) && rested(L.dig, w, 6)) { const n = Math.min(Math.floor(CAP - a.cargoT()), 3 + Math.floor(Math.random() * 4)); if (n > 0) { L.dig[w] = S().t; S().hold.ore = (S().hold.ore || 0) + n; a.holds().sync(); a.markNew('SHIP'); a.travel(`Dug ${n * 10} m³ of ore out of ${a.WORLDS[w].name}`); } }
+    if (m.dig && /^(rock|canyon|ash|dead)$/.test(a.land(w)) && rested(L.dig, w, 6)) { const n = Math.min(Math.floor(CAP - a.cargoT()), (3 + Math.floor(Math.random() * 4)) * m.dig); if (n > 0) { L.dig[w] = S().t; S().hold.ore = (S().hold.ore || 0) + n; a.holds().sync(); a.markNew('SHIP'); a.travel(`Dug ${n * 10} m³ of ore out of ${a.WORLDS[w].name}`); } }
     if (!T.length) return; const p = pick(T), name = a.WORLDS[w].name, warm = d => { if (rested(L.good, p, d)) { L.good[p] = S().t; a.good(p, 1); } };
     if (m.grows && L.veg >= .3) { const c = r10(L.veg * 150); earn(c, `Sold ${M3(+L.veg.toFixed(1))} m³ of our own vegetables at ${name} for ${cr(c)} cr`); L.veg = 0; }
-    if (m.bar && rested(L.bar, w, 3)) { L.bar[w] = S().t; const c = r10(180 + Math.random() * 300 + 40 * Math.min(4, T.length)); earn(c, `The bar was open at ${name}, and took ${cr(c)} cr`); warm(12); }
-    if (m.clinic && rested(L.bar, w, 5)) { L.bar[w] = S().t; const n = 2 + Math.floor(Math.random() * 9), c = n * 10; earn(c, `Treated ${n} people from ${a.PLACES[p].name}. They paid ${c} cr`); warm(8); }
+    if (m.bar && rested(L.bar, w, 3)) { L.bar[w] = S().t; const c = r10((180 + Math.random() * 300 + 40 * Math.min(4, T.length)) * m.bar); earn(c, `The bar was open at ${name}, and took ${cr(c)} cr`); warm(12); }
+    if (m.clinic && rested(L.bar, w, 5)) { L.bar[w] = S().t; const n = Math.round((2 + Math.floor(Math.random() * 9)) * m.clinic), c = n * 10; earn(c, `Treated ${n} people from ${a.PLACES[p].name}. They paid ${c} cr`); warm(8); }
   }
   function grow(k) { // k days in the garden. The crew eat first
     const L = life(), n = k * MYSHIP.grows, short = Math.max(0, 1.2 - (S().cargo.stores || 0)), t = Math.min(n, short, Math.max(0, CAP - a.cargoT())); if (t > .02) a.stock('greens', +t.toFixed(3)); L.veg = Math.min(4, (L.veg || 0) + n - Math.max(0, t));
   }
   function arrived(jump) { // paying passengers get off
     alone(jump); if (!MYSHIP.fares || S().dark) return; const n = Math.max(0, MYSHIP.bunks - a.needs().residents().length); if (!n) return; const c = Math.round(n * MYSHIP.fares * (jump ? 110 : 35) * (1 + (MYSHIP.adds ? MYSHIP.adds.fare : 0))); S().credits += c; a.travel(`${n} passenger${n > 1 ? 's' : ''} got off, and paid ${cr(c)} cr in fares`); }
-  function daily() { const s = S(), d = Math.floor(s.t / D), f = st(); tick(); launch(); if (f.day === undefined || f.day > d) f.day = d; const k = Math.min(5, d - f.day); if (k < 1) return; f.day = d; if (MYSHIP.grows) grow(k); if (MYSHIP.comfort) for (const i of ['S', 'I', 'J', 'T']) if (s.crew[i] && !s.crew[i].gone && s.crew[i].c < 80) s.crew[i].c = Math.max(5, Math.min(80, s.crew[i].c + k * MYSHIP.comfort)); }
+  function daily() { const s = S(), d = Math.floor(s.t / D), f = st(); tick(); launch(); WR.sweep(); if (f.day === undefined || f.day > d) f.day = d; const k = Math.min(5, d - f.day); if (k < 1) return; f.day = d; if (MYSHIP.grows) grow(k); if (MYSHIP.comfort) for (const i of ['S', 'I', 'J', 'T']) if (s.crew[i] && !s.crew[i].gone && s.crew[i].c < 80) s.crew[i].c = Math.max(5, Math.min(80, s.crew[i].c + k * MYSHIP.comfort)); }
   const brief = () => { const k = me(), l = kept(); return k === 'hauler' && !l.length ? '' : `The captain ${k === 'hauler' ? 'flies an old hauler' : `now flies ${SHIPS[k].the}, a ${SHIPS[k].kind.toLowerCase()}`}${l.length ? ` and also owns ${l.map(x => SHIPS[x].the).join(' and ')}` : ''}.`; };
-  return { where: k => own()[k].work ? `${cap(low(ROUTES[own()[k].work.r].n))}, with ${CAPTS[own()[k].work.c].n}` : whereIs(own()[k].at), SHIPS, YARDS, CAPTS, ROUTES, EVS, st, me, own, kept, worth, price, stay, swap, sale, tour, buy, yardCard, rows, build, launch, alone, land: w => a.land(w), PL: a.PLACES, says, berth, event, moment, waiting, detail, click, see, arrived, daily, tick, brief, pic, pay,
+  WR = window.RimWright.make(a, { st, own, kept, me, has, ours, facts, YARDS, shop: () => yardCard() }); window.RimWright.wants = WR.wants;
+  return { WR, where: k => own()[k].work ? `${cap(low(ROUTES[own()[k].work.r].n))}, with ${CAPTS[own()[k].work.c].n}` : whereIs(own()[k].at), SHIPS, YARDS, CAPTS, ROUTES, EVS, st, me, own, kept, worth, price, stay, swap, sale, tour, buy, yardCard, rows, build: WR.build, launch, alone, land: w => a.land(w), PL: a.PLACES, says, berth, event, moment, waiting, detail, click, see, arrived, daily, tick, brief, pic, pay,
     news: () => !!here() && !!YARDS[here()].sells && !has(YARDS[here()].sells) && !((S().fleet || {}).met || {})[here()], keep: () => MYSHIP.keep, count: () => 1 + kept().length, earning: () => atWork().length };
 };

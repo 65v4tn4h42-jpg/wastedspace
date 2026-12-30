@@ -219,4 +219,5 @@
       fl_hold: { n: 'The hold', at: 'Behind the cabins, with a door as wide as the ship', p: [0, -.3, -3.6], lab: [0, .8, -3.4], view: [-.75, .6], far: .56, parts: flat([...room(-2.2, 2.2, -5.0, -2.2, -.9, .5), ...crates([[-1.6, -.9, -2.8, 1.4], [-.8, -.9, -2.8, 1.4], [1.5, -.9, -2.8, 1.4], [-1.6, -.9, -3.7, 1.4], [.7, -.9, -3.8, 1.4], [1.5, -.9, -3.8, 1.4], [-1.6, -.9, -4.5, 1.3], [-1.4, -.2, -2.8, 1.2], [1.2, -.2, -3.5, 1.2]])]) },
       fl_engine: { n: 'The engine room', at: 'Four engines that have been asleep for years', s: 'Engines', p: [0, 0, -6.1], lab: [0, 1.9, -6.2], view: [2.5, .45], far: .56, parts: flat([...room(-2.0, 2.0, -7.0, -5.2, -1.7, .4), ...both([...motor(1.1, 1.0, -7.0, .6, 1.7), ...motor(1.1, -1.0, -7.0, .6, 1.7)])]), fx: hum([[-1.1, 1], [1.1, 1], [-1.1, -1], [1.1, -1]], -6.0, .7) },
     }, B); SHIPS.street.way = [0, .75, 4.6]; }
+  R.deck = { flat, room, seat, desk, crates, ladder, motor, rows, beds, put }; // for the ships that the captain designs (shipwright.js)
 })();

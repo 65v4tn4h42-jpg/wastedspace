@@ -10,3 +10,19 @@ button.fpic{position:relative;padding:6px 0 0;border:0;background:none;color:inh
 .need .nb b.l7{font-size:32px;letter-spacing:-.05em}
 /* a picture of a ship comes up when it's painted (shipart.js) */
 img[data-ship]{transition:opacity .35s}img.shipwait{opacity:0}
+
+/* Designing a ship (shipwright.js) */
+.swz,.swl{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:4px 0 8px}.swl{grid-template-columns:repeat(4,1fr)}
+.sw button,.swname button{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid rgba(255,214,150,.3);border-radius:4px;background:rgba(255,214,150,.05);text-align:center}
+.swz button,.swl button{padding:7px 4px;font-size:.92em;min-height:40px;display:grid;align-content:center}.swz small{display:block;font-size:.72em;opacity:.75;line-height:1.2}.swz b{font-weight:400}
+.sw button[aria-pressed=true]{border-color:#ffcf7a;background:rgba(255,196,96,.24);box-shadow:inset 0 0 0 1px #ffcf7a}.sw button:hover:not(:disabled){border-color:#ffe6b8}.sw button:disabled{opacity:.4;cursor:default}.sw button:focus-visible,.swname button:focus-visible{outline:2px solid #ffe6b8;outline-offset:1px}
+.swsp{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:4px 0 6px;font-size:.92em;position:sticky;top:0;z-index:2;background:var(--swbg,rgba(16,20,18,.94));padding:5px 0}.swsp b{font-weight:400}.swsp>i{grid-column:1/-1;height:6px;border-radius:3px;background:rgba(255,214,150,.16);overflow:hidden}.swsp>i>i{display:block;height:100%;background:#ffcf7a;transition:width .2s}
+.swr{display:grid;grid-template-columns:1fr 44px 40px 44px;align-items:center;gap:4px;padding:3px 0;border-bottom:1px solid rgba(255,214,150,.13)}.swr b,.swc b{font-weight:400}.swr small,.swc small{display:block;font-size:.78em;opacity:.8;line-height:1.3}.swr em{font-style:normal;text-align:center;font-size:1.1em}.swr button{height:40px;font-size:1.3em;display:grid;place-content:center}
+.sw h4,.swcard h4{margin:14px 0 6px;font-weight:400;font-size:1em;color:#ffe6b8}.swcard h4 small{display:block;font-size:.8em;opacity:.75}
+.swg{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px}.sw .swc{position:relative;text-align:left;padding:7px 30px 8px 10px;min-height:44px}.swc i{position:absolute;right:8px;top:7px;font-style:normal;font-size:.85em;opacity:.8}.sw .swc.gold{border-color:rgba(255,196,60,.6)}.swc .ok{color:#7ff0a8}.swc .no{color:#ff9d85}
+.swcol{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.sw .swcol button{width:40px;height:40px;background:var(--c)}.sw .swcol button[aria-pressed=true]{background:var(--c);box-shadow:0 0 0 3px #ffcf7a}
+.swname{display:grid;grid-template-columns:1fr auto;align-items:end;gap:8px;margin:4px 0 8px}.swname label{font-size:.82em;opacity:.95}.swname input{display:block;box-sizing:border-box;width:100%;margin-top:3px;padding:8px 10px;font:inherit;font-size:17px;color:inherit;background:rgba(0,0,0,.3);border:1px solid rgba(255,214,150,.4);border-radius:4px}.swname button{padding:0 12px;height:40px;display:grid;place-content:center;font-size:.9em}
+.swm b{font-weight:400}.swm small{display:block;font-size:.84em;opacity:.8}.swm .gold b{color:#ffcf5a}
+@media(max-width:600px){.swz{gap:4px}.swz small{font-size:.7em}.swl button{font-size:.8em}.swg{grid-template-columns:1fr 1fr}}
+/* the bridge with a very big ship: a tank of 1,600 m³, and millions of credits */
+body:not(.pk) .need .nb b.l4u{font-size:44px}body:not(.pk) .need .nb b.l6.l7{font-size:33px}

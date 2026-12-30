@@ -84,7 +84,7 @@
     },
 
     finn: {
-      n: 'Finn', f: 'Finn', he: 'he', p: 'g3p6t1', shop: 'The long shed', look: 'm young cap stubble tan brown', what: 'builds extra cargo space onto the outside of ships', own: ['seal'], x: .75, secret: 1, nofind: 1,
+      n: 'Finn', f: 'Finn', he: 'he', p: 'g3p6t1', shop: 'The long shed', look: 'm young cap stubble tan brown', what: 'builds extra cargo space onto the outside of ships', own: ['seal'], x: .75, secret: 1,
       hi: `The shed is very long, and there's only one lamp in it. "Finn," says the man by the door, and he shakes your hand. "Who told you that we do cargo pods? They shouldn't have. <em>It takes three days, and there's no receipt. Don't park too near the road.</em>"`,
       back: [`"Teddy," says the man by the door, and he shakes your hand. It's the same man. "Have we met?"`, `"Jem," says the man by the door. <em>He's grown a moustache since last time. It isn't quite straight.</em>`, `"I'm Flynn," says the man. "Finn was my brother." He thinks about it. "Is my brother. He's fine. He just isn't here."`],
       more: `"What else?" he says. He keeps looking at the road.`,

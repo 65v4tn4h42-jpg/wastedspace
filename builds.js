@@ -133,6 +133,7 @@
     // Called with every redraw (render in inventions.js). The work goes on in the air and on the ground, and when it's done, it says so in the log and on the page. Nothing opens.
     function tick() {
       if (!S()) return; const s = st(), j = s.job, t = S().t;
+      if (s.post && s.post.length && !S().flight) { const l = s.post.filter(o => o.t <= t); if (l.length) { s.post = s.post.filter(o => o.t > t); for (const o of l) s.scrap[o.p] = scrap(o.p) + 1; after(); api.travel(`${up(list(l.map(o => an(o.p))))} that we ordered ${l.length > 1 ? 'have' : 'has'} arrived`); api.markNew('SHIP'); } }
       if (j && j.b && t >= j.until) { const it = OWN[j.k]; s.job = null; if (!it) return; s.built[j.k] = { t: j.until, flaw: j.ok ? 0 : 1, b: 1, who: j.who, names: j.names }; (s.fresh = s.fresh || {})[j.k] = 1; after();
         for (const i of j.who) { if (i === 'C') continue; if (able(i)) api.mood(i, j.ok ? 5 : 1); if ('SIJT'.includes(i) && L() && L().aboard(i)) L().jot(i, `Built ${the(it.n)}`, 1); }
         api.travel(`${up(the(it.n))} ${is(j.k)} finished${j.ok ? '' : `, but ${is(j.k) === 'is' ? 'it isn\'t' : 'they aren\'t'} quite right yet`}`); api.alert(`${it.n} · finished`, 3500); api.markNew('SHIP'); }
@@ -142,7 +143,7 @@
 
     /* ---------------------------------------------------------------- finding scrap */
     // A rare one: only what isn't aboard and what something still needs. how: 'wreck', 'good'. The place decides which one it could be
-    const wanted = () => RARE.filter(p => !scrap(p) && uses(p).length);
+    const wanted = () => RARE.filter(p => !scrap(p) && (uses(p).length || root.RimWright && root.RimWright.wants(p)));
     function rare(how, th) { if (!api.roll(how === 'wreck' ? 8 : how === 'good' ? 5 : 0)) return ''; const l = wanted(), at = l.filter(p => PARTS[p].from.includes(th)), q = at.length ? at : api.roll(35) ? l : []; return q.length ? q[Math.floor(Math.random() * q.length)] : ''; }
     // After a find: what can be built now that couldn't be before
     function news(was) { const l = can().filter(k => !was.includes(k)), s = st(); if (!l.length) return ''; s.told = (s.told || 0) + 1; return ` <b class="got">Now we can build ${list(l.map(k => the(OWN[k].n)))}.</b>${s.told < 4 ? ' It\'s under Cargo, Build.' : ''}`; }
@@ -186,10 +187,18 @@
       api.card({ close: true, call: null, cls: 'bdk', ship: { gads: [k] }, html: `${h3(it.n)}<p class="q">${tx}</p><p class="sline ${b.flaw ? '' : 'ok'}">${w || (b.flaw ? 'It doesn\'t help us yet.' : '')}</p><p class="bdby">Built by ${b.names === 'You' ? 'you' : b.names}</p>`,
         opts: b.flaw ? [{ t: 'Fix it', sub: S().crates ? 'Then it works the way it should' : 'You don\'t have any spares', icon: 'wrench', cost: '1 spare', dis: !S().crates, fn: () => fix(k) }] : [] }); api.refresh();
     }
+    // Missing scrap can be ordered. It comes to the ship by itself five days later. A rare piece can't: it has to be found
+    const ordered = p => (st().post || []).filter(o => o.p === p).length;
+    function orderOpt(l, back) {
+      const gold = l.filter(p => ALL[p].rare), no = l.filter(p => !ALL[p].rare && !ordered(p)), way = l.filter(p => !ALL[p].rare && ordered(p)), c = no.length * 240, out = [];
+      if (no.length) out.push({ t: `Order ${list(no.map(an))}`, sub: S().credits < c ? 'You don\'t have enough money' : 'Here in five days', icon: 'coin', cost: `${c} cr`, dis: S().credits < c, fn: () => { api.money(-c); (st().post = st().post || []).push(...no.map(p => ({ p, t: S().t + 5 * D }))); api.travel(`Ordered ${list(no.map(an))}`); api.markNew('SHIP'); back(); } });
+      if (way.length) out.push({ t: `${up(list(way.map(an)))} ${way.length > 1 ? 'are' : 'is'} on the way`, sub: `Here in ${hours(Math.max(1, Math.max(...st().post.filter(o => way.includes(o.p)).map(o => o.t)) - S().t))}`, icon: 'crate', dis: true });
+      if (gold.length) out.push({ t: `You have to find ${list(gold.map(an))} yourself`, sub: `It can't be ordered. It turns up at ${ALL[gold[0]].at}`, icon: 'wreck', dis: true }); return out;
+    }
     function older(k) { // one of the older ideas
       if (has(k)) { const b = st().built[k], it = ITEMS[k]; return api.card({ close: true, call: null, cls: 'bdk', ship: ship() && ship().has(k) ? { gads: [k] } : undefined, html: `${h3(it.n, b.by ? `Fitted at ${b.by}` : it.who[0] === 'C' ? 'Yours' : `Built by ${names(k)}`)}<p class="q">${it.does}</p>${b.flaw ? `<p class="sline">What's wrong: ${low(it.flaw)}.</p>` : ''}${X.extra(k)}`, opts: [...(b.flaw ? [{ t: 'Fix it', sub: S().crates ? 'Then it works the way it should' : 'You don\'t have any spares', icon: 'wrench', cost: '1 spare', dis: !S().crates, fn: () => X.rework(k) }] : []), ...X.extraOpts(k)] }); }
       if (ripe(k)) return pitch(k, { look: 1 }); const it = ITEMS[k], w = lacks(k).length ? '' : wait(k);
-      api.card({ close: true, call: null, cls: 'bdk', ship: ship() && ship().has(k) ? { gads: [k] } : undefined, html: `${h3(it.n, `${names(k)}'s idea`)}<p class="q">${it.does}</p>${pieces(it.parts || [], 0)}${w ? `<p class="sline">${w}.</p>` : ''}`, opts: [] });
+      api.card({ close: true, call: null, cls: 'bdk', ship: ship() && ship().has(k) ? { gads: [k] } : undefined, html: `${h3(it.n, `${names(k)}'s idea`)}<p class="q">${it.does}</p>${pieces(it.parts || [], 0)}${w ? `<p class="sline">${w}.</p>` : ''}`, opts: orderOpt(lacks(k), () => older(k)) });
     }
     function open(k) {
       if (k === 'more') { all = !all; return api.refresh(); } if (api.busy() || !k) return; if (k.startsWith('bit_')) return piece(k.slice(4)); if (ITEMS[k]) return older(k); if (!OWN[k]) return; if (has(k)) return built(k);
@@ -198,7 +207,7 @@
       const team = [s.best.id]; while (team.length < (it.team || 1)) { const h = helper(s, team); if (!h) break; team.push(h.id); } const h = it.team ? null : helper(s, []), busy = j ? `The bench is taken by ${the(thing(j.k).n)}, for ${hours(Math.max(1, j.until - S().t))}` : '', f = SH() ? SH().facts('i_' + k) : '', w = words(k), skill = id => `${it.sk} ${LET[grade(id, it.sk)] || 'D'}`;
       const go = (t, who, sub, cold) => ({ t, sub: busy || sub, face: who, cost: `${time(k, who.length)} h`, odds: odds(k, who), dis: !!busy, fn: () => start(k, who, cold) });
       api.card({ close: true, call: null, cls: 'bdk', ship: { gads: [k] }, html: `${h3(it.n)}<p class="q">${it.d}</p>${f}${w ? `<p class="sline ok">${w}</p>` : ''}${pieces(it.parts, it.sp)}${s.why && !/crate/.test(s.why) ? `<p class="bdwhy">${s.why}.</p>` : ''}`,
-        opts: s.can ? it.team ? [go(`${and(team)} build it`, team, 'It takes three people')] : [go(s.best.id === 'C' ? 'Build it yourself' : `${up(nm(s.best.id))} builds it`, [s.best.id], skill(s.best.id)), ...(h && (h.cold || it.h > 3) ? [go(`${and([s.best.id, h.id])} build it`, [s.best.id, h.id], h.cold ? 'They don\'t get on. This could help' : 'It takes a third less time', h.cold)] : [])] : [] });
+        opts: s.miss.length ? orderOpt(s.miss, () => open(k)) : s.can ? it.team ? [go(`${and(team)} build it`, team, 'It takes three people')] : [go(s.best.id === 'C' ? 'Build it yourself' : `${up(nm(s.best.id))} builds it`, [s.best.id], skill(s.best.id)), ...(h && (h.cold || it.h > 3) ? [go(`${and([s.best.id, h.id])} build it`, [s.best.id, h.id], h.cold ? 'They don\'t get on. This could help' : 'It takes a third less time', h.cold)] : [])] : [] });
     }
 
     /* ---------------------------------------------------------------- for other pages */

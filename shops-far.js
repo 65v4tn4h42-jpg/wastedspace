@@ -34,7 +34,7 @@
     },
 
     school: {
-      n: 'Class Four', f: 'Fern', he: 'they', p: 'g22p1t0', shop: 'The woodwork room', look: 'f young braid pale red', what: 'build tree houses and hen houses in their woodwork class', pays: 'not money', secret: 1, nofind: 1,
+      n: 'Class Four', f: 'Fern', he: 'they', p: 'g22p1t0', shop: 'The woodwork room', look: 'f young braid pale red', what: 'build tree houses and hen houses in their woodwork class', pays: 'not money', secret: 1,
       hi: `"Are you here about a tree house?" says a girl with a saw. She's about eleven. "I'm Fern. That's Otto, and that's Little Sam, and he isn't allowed to touch the saw. We're Class Four. <em>We've built eleven tree houses. Only one of them fell down, and nobody was in it.</em>"`,
       back: [`"You came back," says Fern. She sounds as if she'd bet on it. Otto gives her something out of his pocket.`, `Little Sam is holding the saw. Everybody is standing very still. "Give it to Otto," says Fern.`, `They're all wearing paper hats. "It's Otto's birthday," says Fern. "He's ten now, so he's in charge of the glue."`],
       more: `"What else do you want?" says Fern. "We've got until supper."`, busy: `"It isn't ready!" shout all three of them. <em>There's a blanket over it, and it's a lot bigger than the drawing.</em>`, done: `It's ready. Please come and get it. Otto wants to say that he checked everything twice. Sam says hello. From Class Four`,
