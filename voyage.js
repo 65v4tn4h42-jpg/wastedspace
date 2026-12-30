@@ -106,6 +106,6 @@
     const ahead = (id, h) => { const x = X.SCENE[id], n = `${h} hour${h === 1 ? '' : 's'}`; return { mayday: `"Somebody's asking for help, about ${n} ahead. I was too far away to do anything. <em>I hope it's real."</em>`, find: `"There's something floating in the lane about ${n} ahead. I went round it."`, sky: `"There's something odd on my screen, about ${n} ahead of you. <em>Keep your eyes open."</em>` }[x && x.g] || `"There's another ship about ${n} ahead. They said hello to me. They'll probably say hello to you."`; };
     const H = { a, S, f, st, on, md, N, crew, anyone, say, result, vary, least, pick, apply, DAY, times }, out = root.RimVoyageScenes(H), ship = root.RimVoyageShip(H);
     X = { NPC: out.NPC, SCENE: { ...out.SCENE, ...ship.SCENE }, LAW: ship.LAW };
-    return { st, draw, thin, play, saw, vary, daily, isFace, face, ahead, ready, law, SCENE: X.SCENE, NPC: X.NPC, LAW: X.LAW, OLD };
+    return { st, draw, thin, play, saw, vary, daily, isFace, face, ahead, ready, law, SCENE: X.SCENE, NPC: X.NPC, LAW: X.LAW, OLD, H };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

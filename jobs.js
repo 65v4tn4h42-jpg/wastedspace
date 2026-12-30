@@ -531,6 +531,7 @@ window.RimJobs = api => {
   // The pieces of a job's page. detail() puts them in one column, panel() on the hologram.
   const statusLine = j => { const s = state(j), R = j.r; return liveBar(j) + (task(j) && s !== 'done' ? `<p class="jw task">${ask1(j) ? '? Something to find out' : '• Task, no pay'}</p>` : `${j.why ? '' : `<p class="jw ${s}">${MARK[s]} ${WORD[s]}</p>`}${s === 'on' && R && R.stops.some(x => x.done) ? `<p class="jprog">${steps(j)}${tally(j)} done</p>` : ''}`); };
   const words = j => { const s = state(j); return (j.q ? `<p class="jq">"${j.q}"</p>` : '') + (s === 'done' ? '' : asked(j)) + ((!j.r && !(j.c && s === 'on')) || s === 'done' ? (t => t ? `<p>${t}${/[.?!]$/.test(t) ? '' : '.'}</p>` : '')(s === 'on' && dueOf(j) ? plain(j.status).replace(/( · )?due day \d+( of Y\d+)?\.?\s*/i, '') : plain(j.status)) : '') + (s === 'done' ? '' : ADR.said(`${j.q || ''} ${j.r ? '' : j.status || ''}`, [j.place, j.loc, ...(j.r ? j.r.stops.map(x => x.p) : []), spotOf(j)].filter(Boolean).map(p => ADR.of(p)).join(''))); };
+  const more1 = j => { const f = (window.RimJobMore || {})[j.id]; return f && state(j) !== 'done' ? f() : ''; }; // what is known so far, for a task that somebody else keeps a list for (factoryship.js)
   const payLine = j => { if (task(j)) return ''; const n = j.r && state(j) !== 'done' ? j.r.stops.reduce((a, x) => a + (x.done ? 0 : x.cut || 0), 0) : 0; return `<div class="jpay"><b>${payT(j)}</b>${n ? `<span>${n} cr of it along the way</span>` : ''}${j.plus && state(j) !== 'done' ? `<span>${Math.round(j.plus * 100)}% more, because they trust you</span>` : ''}</div>`; };
   const tripLine = (j, e) => (e ? `<div class="jtot"><span title="Total travel time">${CLOCK}${dur(e.h)}</span><span title="Total fuel" class="${e.f > S().fuel ? 'lo' : ''}">${ICO.fuel}${fuels(e)}${e.f ? `<small>about ${r10(e.f * FUEL_CR)} cr</small>` : ''}</span></div>${e.f > S().fuel ? `<p class="jn">You have ${Math.round(S().fuel)} m³. Refuel on the way.</p>` : ''}` : '') + api.volRow(need(j));
   const actions = j => { const s = state(j), R = j.r; return s === 'new' || s === 'read' ? (j.st && mute(j) ? `<p class="jn">${mute(j)}.</p>` : `<div class="jbs">${btn('take', j, 'Accept terms', 'yes')}${btn('refuse', j, 'Refuse', 'no')}${j.st && !j.asked && !bidding(j) ? btn('more', j, `Ask for more · ${haggle()}%`, 'ask') : ''}</div>`)
@@ -539,7 +540,7 @@ window.RimJobs = api => {
   const by = (j, n, T) => task(j) ? j.by === 'You' || n === 'Nobody' ? '' : `<p class="jf">${n}</p>` : `<p class="jf t${T.n}">${n}${meter(T.n)}</p>`; // who it is for, and on a job how dangerous it looks
   function detail(j) {
     const s = state(j), T = threat(j), e = s === 'done' ? null : cost(j), q = todo(j), R = j.r, who = j.from && S().res[j.from];
-    return `${title(j)}${s === 'done' ? '' : `<div class="jl2">${locate(j, 1)}${dueLine(j)}</div>`}${statusLine(j)}${by(j, who && who.known ? A('person:' + j.from, client(j)) : client(j), T)}${s === 'done' || task(j) ? '' : T.why.map(x => `<p class="jy t${T.n}">${x}</p>`).join('')}` + words(j) + payLine(j) + tripLine(j, e) +
+    return `${title(j)}${s === 'done' ? '' : `<div class="jl2">${locate(j, 1)}${dueLine(j)}</div>`}${statusLine(j)}${by(j, who && who.known ? A('person:' + j.from, client(j)) : client(j), T)}${s === 'done' || task(j) ? '' : T.why.map(x => `<p class="jy t${T.n}">${x}</p>`).join('')}` + words(j) + more1(j) + payLine(j) + tripLine(j, e) +
       (s === 'on' && api.stowed(j) ? `<p class="jstow">${api.stowed(j)}</p>` : '') +
       sources(j) + (s !== 'done' && (R || q.length > 1 && !wants(j)) ? stopsList(R ? R.stops : q, e) : '') +
       (j.said ? `<p class="mute">${j.said}</p>` : '') + actions(j);
@@ -552,7 +553,7 @@ window.RimJobs = api => {
     return `<button class="jx" data-go="back:" aria-label="Close this job">×</button>` +
       `<div class="gjl">${V ? `${V.globe}<div class="gjn2">${V.name}<span class="gjs gjh">${V.away}</span>${V.aim}</div>` : ''}</div>` +
       `<div class="gjx">${title(j)}${s === 'done' ? '' : `<div class="jl2">${many ? '' : locate(j)}${dueLine(j)}</div>`}${statusLine(j)}` +
-      `<div class="gjm">${payLine(j)}${tripLine(j, e)}</div>` + (many ? stopsList(j.r ? L : q, e, (_, n) => `<b>${n}</b>`, pickStop) : '') + words(j) + sources(j) +
+      `<div class="gjm">${payLine(j)}${tripLine(j, e)}</div>` + (many ? stopsList(j.r ? L : q, e, (_, n) => `<b>${n}</b>`, pickStop) : '') + words(j) + more1(j) + sources(j) +
       (c || by(j, client(j), T)) + (s === 'done' || task(j) ? '' : T.why.map(x => `<p class="jy t${T.n}">${x}</p>`).join('')) + (stow ? `<p class="jstow">${stow}</p>` : '') + (j.said ? `<p class="mute">${j.said}</p>` : '') + '</div>' +
       `<div class="gjz">${actions(j)}</div>`;
   }

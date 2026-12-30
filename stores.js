@@ -82,7 +82,7 @@
       for (const e of T.sell) if (e.k) { const v = (a.special(e.k).find(b => b[0] === id) || [])[1]; e.icon = a.market().icon(e.k); if (v) e.sub = (e.sub || '') + a.market().sellLine(e.k, v); } // sold with a scene of their own
       T.sell.push(...sellRows(o, x < 1 ? 1 : x, again, T.sell.map(e => e.k).filter(Boolean)));
 
-      if (!o.core && !o.quiet && a.rumors) { const b = T.goods.length ? T.goods : T.sell; if (b.length) b.push(a.rumors(again)); }
+      if (!o.core && !o.quiet && a.rumors) { const b = T.goods.length ? T.goods : T.sell; if (b.length) b.push(...[].concat(a.rumors(again))); }
       const tabs = Object.keys(TABS).filter(k => T[k].length); if (!tabs.includes(last[key])) last[key] = tabs[0];
       const on = last[key], opts = T[on] ? [...T[on]] : [];
       if (!o.core && !d && (on === 'food' || on === 'ship')) opts.push(haggle(id, again));
