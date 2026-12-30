@@ -114,7 +114,7 @@
     // come because of it and the food that they eat. Nothing for a town that builds by itself. [{ id the town, town its name, k, ad an add-on of it or '', cr, d days, n what it's called,
     // why beds grow food mood planet pay, gain credits a week in a month or two, v what 100 credits bring in a week, plan 1: k are plans that somebody has to work out first (PLANS in settle.js) }]
     function advice(w) {
-      w = X.is(w) ? X.wof(w) : w; const x = at(w); if (!x || !on(w) || off(w) || x.self || x.fund && (x.fund.keep || x.fund.cr > 200)) return [];
+      w = X.is(w) ? X.wof(w) : w; const x = at(w); if (!x || !on(w) || off(w) || x.self || x.fund && (x.fund.keep || x.fund.cr > 200 && !x.fund.told)) return []; // told: they've said that the money is used up
       const c0 = x.c, pop0 = x.pop, mood0 = x.mood, LN = X.LN(), box = k => X.MM(k) ? x.m : x.b, set = (o, k, v) => { if (v) o[k] = v; else delete o[k]; }, clean = () => { fresh(); LN.fresh(); }, out1 = [], full1 = jobs(w).length >= X.slots(w), full2 = fits(w).length >= fitMax(w), short = Math.max(0, X.eat(w) - X.fed(w) * .24) * 7 * 13;
       // The week in a month or two: whoever would come by then lives there, and people feel the way they'd feel then
       const later = () => { clean(); x.pop = pop0; x.mood = mood0; const m1 = X.aim(w), r = X.room(w), f = X.fed(w); if (m1 >= 35) x.pop = Math.max(pop0, Math.min(r * .98, Math.max(pop0, f * 1.05), pop0 * 1.5 + 25)); x.mood = X.aim(w); const o = { n: X.net(w), m: x.mood, p: x.pop, r, f }; x.pop = pop0; x.mood = mood0; return o; };
