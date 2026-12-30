@@ -103,7 +103,7 @@
   // A strike: for ten days, one ordinary world finds something and buys like a rich one.
   const STRIKE = [n => `Their best year for ${n} in living memory`, n => noCore() ? `Everybody wants ${n} now, and nobody else has any` : `The Core doubled its order for ${n}`, n => `A buyer from the inner worlds wants every crate of ${n} they have`, n => `They have a way to make ${n} in half the time`];
 
-  // Earth and its delicacies (core.js). Its four towns sell different things (R.at), and only so much of each in a week: the seventh entry of a good.
+  // Earth and its delicacies (core.js). Its four towns sell different things (R.at). The seventh entry of a good says how rare it is: that many loads a week, for a very small place (week() below).
   if (root.RimCore) { Object.assign(GOODS, root.RimCore.GOODS); Object.assign(RICH, root.RimCore.RICH); }
   const WILD = root.RimAcres; if (WILD) Object.assign(GOODS, WILD.GOODS); // what you can gather on the empty planets of Far Acres (acres.js)
   const STOCK = root.RimStock; if (STOCK) { Object.assign(KIND, STOCK.KIND); Object.assign(GOODS, STOCK.GOODS); } // animals, and what they give (herd-goods.js). Always last, so that the prices of older goods stay as they were
@@ -137,8 +137,8 @@
     const doses = () => (S().doses || []).filter(x => x.end > S().t && GOODS[x.g]).map(x => ab(x.g).buff);
     const pet = () => { const p = S().pet; return p && GOODS[p] ? GOODS[p][4] : {}; };
     const drop = (g, n) => { S().hold[g] -= n; if (S().hold[g] <= 0) delete S().hold[g]; };
-    // Some goods are really rare: a town has only so many loads of them for you in a week
-    const week = g => GOODS[g][6] || 0, left = g => { const q = (S().week || {})[g]; return week(g) ? Math.max(0, week(g) - (q && S().t - q.t < 168 ? q.n : 0)) : 99; };
+    // Some goods are rare, and a very small place (a.tiny) has only so many loads of them for you in a week: twice the seventh entry of a good. Everybody else sells you as much as you like
+    const week = (g, id = S().place) => GOODS[g][6] && a.tiny(id) ? GOODS[g][6] * 2 : 0, left = (g, id) => { const n = week(g, id), q = (S().week || {})[g]; return n ? Math.max(0, n - (q && S().t - q.t < 168 ? q.n : 0)) : 1e6; };
     const took = (g, k) => { if (!week(g)) return; const w = S().week || (S().week = {}), q = w[g]; if (q && S().t - q.t < 168) q.n += k; else w[g] = { t: S().t, n: k }; };
     const spare = g => { if (!week(g)) return ''; const n = left(g), d = Math.max(1, Math.ceil((168 - (S().t - ((S().week || {})[g] || { t: S().t }).t)) / 24)); return n ? `They can spare ${root.RimSize.t(g, n)} this week.` : `They have no more to spare. Ask again in ${d} day${d > 1 ? 's' : ''}.`; };
     const omenOn = () => a.deep() >= 2 && a.reach() >= 3;
@@ -160,7 +160,7 @@
     // one good, on one card: what it is, what it does for you, who wants it, and the button that matters
     function goodCard(g, o) {
       const id = S().place, n = held(g), price = o.shop ? askAt(id, g) : 0, e = ab(g), again = () => goodCard(g, o), opts = [];
-      if (o.shop) opts.push(...a.market().loads({ k: g, each: price, bulk: .92, stock: left(g), max: week(g) || 99, icon: a.market().icon(g), own: n ? `You hold ${root.RimSize.t(g, n)}` : '', get: k => { S().hold[g] = (S().hold[g] || 0) + k; took(g, k); a.sync(); again(); } }));
+      if (o.shop) opts.push(...a.market().loads({ k: g, each: price, bulk: .92, stock: left(g), max: week(g) || 1e6, icon: a.market().icon(g), own: n ? `You hold ${root.RimSize.t(g, n)}` : '', get: k => { S().hold[g] = (S().hold[g] || 0) + k; took(g, k); a.sync(); again(); } }));
       if (n && e.use) opts.push({ t: e.use, sub: `−${root.RimSize.t(g)} · ${effect(g)}`, icon: a.market().icon(g), fn: () => use(g, o.back) });
       if (n && a.farm && a.farm()) opts.push(...a.farm().shipOpt(g, o.back));
       if (n && e.pet) opts.push({ t: S().pet ? 'Swap it for the one aboard' : 'Keep it with the crew', sub: `Takes no hold space · ${effect(g)}`, icon: 'b_paw', fn: () => adopt(g, o.back) });
@@ -202,7 +202,7 @@
     }
     // the world panel on the map: one quiet row, symbol and name
     const row = w => allOf(w).length ? `<p class="sub" style="display:flex;flex-wrap:wrap;gap:4px 14px;margin:10px 0 4px">${allOf(w).map(g => `<span title="${KIND[kind(g)].n}" style="display:inline-flex;align-items:center;gap:6px"><span style="width:18px;height:18px">${svg(kind(g))}</span>${GOODS[g][0]}</span>`).join('')}</p>` : '';
-    return { row, wares, left, took, spare, canGo, outing, hold, daily, goodCard, kindOf: kind, svg, effect: g => GOODS[g] ? effect(g) : '',
+    return { row, wares, left, took, spare, most: g => week(g) || 1e6, canGo, outing, hold, daily, goodCard, kindOf: kind, svg, effect: g => GOODS[g] ? effect(g) : '',
       payX: w => (RICH[w] && RICH[w].boom ? 1.2 : 1) * (hot(w) ? 1.5 : 1), // what a booming world adds to every price it pays
       jobX: w => (RICH[w] && RICH[w].boom) || hot(w) ? 1.4 : 1, jobSpan: w => (RICH[w] && RICH[w].boom) || hot(w) ? 48 : 96,
       why: (w, g) => GOODS[g] && GOODS[g][5][w], booming: w => !!((RICH[w] && RICH[w].boom) || hot(w)),

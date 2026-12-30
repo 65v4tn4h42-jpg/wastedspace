@@ -241,7 +241,7 @@
     // one animal: what it is, what it gives, what it needs, where it could live, what it sells for
     function beast(k, o) {
       const p = S().place, price = o.shop ? ask(p, k) : 0, n = S().hold[k] || 0, again = () => beast(k, o), left = a.bt().left(k);
-      const opts = o.shop ? a.market().loads({ each: price, bulk: .92, stock: left, max: BTY.GOODS[k][6] || 99, icon: a.market().icon(k), own: n ? `You hold ${vol(n)}` : B[k].per ? cap(some(k, 1)) : '', get: m => { take(k, m); a.bt().took(k, m); bought(k); again(); } }) : [];
+      const opts = o.shop ? a.market().loads({ each: price, bulk: .92, stock: left, max: a.bt().most(k), icon: a.market().icon(k), own: n ? `You hold ${vol(n)}` : B[k].per ? cap(some(k, 1)) : '', get: m => { take(k, m); a.bt().took(k, m); bought(k); again(); } }) : [];
       a.card({ close: true, html: `<div class="herd">${headP(k, Gn(k), o.shop ? `${price / 10} cr a m³ here` : B[k].per ? `10 m³ holds ${some(k, 1)}` : '')}<p class="q">${ECO.HOW[k] || ''}</p>${needs(k)}<h5 class="mkc">What they give</h5>${givesBox(k)}${buildBox(k)}${whereBox(k)}</div>`, opts: [...opts, ...buildOpts(k, again), pays(k, again), { t: 'Back', fn: o.back }] });
     }
     // Who pays what, on a card of its own. The row says the best price already
@@ -250,7 +250,7 @@
     function bought(k) { const h = st(); if (h.said['c' + k]) return; h.said['c' + k] = 1; const x = ALOUD[k]; if (x && a.life() && a.life().aboard(x[0]) && !(h.lastSay > S().t - 2 * D)) { h.lastSay = S().t; a.msg(a.name(x[0]), x[1]); } }
     function supply(g, back) { // seed and feed
       const p = S().place, price = ask(p, g), n = S().hold[g] || 0, use = { grassseed: 'One load makes one field, for animals that eat grass, and for bees.', feedcorn: 'Ten cubic meters feeds thirty cubic meters of animals for more than three weeks.', gardenseed: '' }[g] + (g !== 'feedcorn' && a.farm && a.farm() && a.farm().goodLine(g) ? ` ${a.farm().goodLine(g)}` : g === 'gardenseed' ? 'You can sell it, or plant it in a town of your own.' : '');
-      a.card({ close: true, html: `<div class="herd">${headP(g, Gn(g), `${+(price / root.RimSize.of(g)).toFixed(1)} cr a m³ here`)}<p class="q">${ECO.HOW[g]}</p><p class="sline">${use}</p></div>`, opts: [...a.market().loads({ k: g, each: price, bulk: .92, stock: a.bt().left(g), max: BTY.GOODS[g][6] || 99, icon: a.market().icon(g), own: n ? `You hold ${root.RimSize.t(g, n)}` : '', get: m => { take(g, m); a.bt().took(g, m); supply(g, back); } }), pays(g, () => supply(g, back)), { t: 'Back', fn: back }] });
+      a.card({ close: true, html: `<div class="herd">${headP(g, Gn(g), `${+(price / root.RimSize.of(g)).toFixed(1)} cr a m³ here`)}<p class="q">${ECO.HOW[g]}</p><p class="sline">${use}</p></div>`, opts: [...a.market().loads({ k: g, each: price, bulk: .92, stock: a.bt().left(g), max: a.bt().most(g), icon: a.market().icon(g), own: n ? `You hold ${root.RimSize.t(g, n)}` : '', get: m => { take(g, m); a.bt().took(g, m); supply(g, back); } }), pays(g, () => supply(g, back)), { t: 'Back', fn: back }] });
     }
 
     /* ------------------------------------------------------------ the place where they live */

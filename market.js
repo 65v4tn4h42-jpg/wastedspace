@@ -84,7 +84,7 @@
         return `<div class="${x && x === l[0] ? 'top' : ''}"><p class="mkh">${ADR.of(s)}<em>${x ? `average ${per(mean(q), k)}` : 'nobody wants it'}</em></p>` + (x ? `<p class="mkb">${ADR.of(x.id, { to: 'star' })}<em><span>${per(x.v, k)}</span><small>${dist(x)}</small></em></p>${x === l[0] || boom ? `<p class="mkn">${[x === l[0] ? 'Highest price today' : '', boom ? `booming until day ${boom}` : ''].filter(Boolean).join(', ')}</p>` : ''}${has(x, k)}` : '') + '</div>'; }).join('')}</div>${notes(k)}`;
     }
     const notes = k => a.notes ? a.notes(bare(k)) : '';
-    // In a sandbox game a town can only spend what it has (sandbox.js), so the list says how much that is
+    // In a sandbox game a very small place can only spend what it has (sandbox.js), so the list says how much that is
     const has = (x, k) => { const n = a.purse ? a.purse(x.id, k) : Infinity; return n < 1e9 ? `<p class="mkp">They can spend ${n.toLocaleString('en-US')} cr today</p>` : ''; };
     const title = (k, name) => `<h3 class="shop mkt1">${mini(k)}<span>${name[0].toUpperCase() + name.slice(1)}<small>${(KIND[kind(k)] || { n: 'Goods' }).n}</small></span></h3>`;
     const what = k => (ECO.HOW[bare(k)] ? `<p class="q">${ECO.HOW[bare(k)]}</p>` : '') + (a.found ? a.found(k) : '');
@@ -100,14 +100,16 @@
       const x = parseFloat(el.style.left); el.style.width = '1120px'; if (x) el.style.left = x > 800 ? '526px' : x > 500 ? '288px' : '50px'; // as far from the ship as it can be: card() has chosen the side
     }
     // The buttons that buy a good by the load (10 m³ of most goods, less of small ones: sizes.js): one, three, ten at 20% off, and, when ten is too many, as many as you can take.
-    // each = the price of a load, bulk = what three or more loads cost as a share of that, stock = how many loads they will sell, max = the most they ever sell in a week.
+    // When the hold is so big that twenty fit, there's one more that fills it. It leaves a tenth of the money, so that nobody spends his last credits by accident.
+    // each = the price of a load, bulk = what three or more loads cost as a share of that, stock = how many loads they will sell, max = the most they ever sell in a week. Without them there's no limit.
     // TEN must stay above what the same town pays back: at most 60% for a good it makes, see offer() in stores.js.
-    function loads({ k, each, bulk = 1, stock = 99, max = 99, icon, own = '', get }) {
-      const r5 = v => Math.round(v / 5) * 5, cr = S().credits, u = SZ.u(k), fits = m => a.fits(+(m * u).toFixed(3)), price = m => m === 10 ? r5(each * 10 * TEN) : m >= 3 && bulk < 1 ? r5(each * m * bulk) : each * m, can = m => m <= stock && fits(m) && cr >= price(m);
+    function loads({ k, each, bulk = 1, stock = 1e6, max = 1e6, icon, own = '', get }) {
+      const r5 = v => Math.round(v / 5) * 5, cr = S().credits, u = SZ.u(k), fits = m => a.fits(+(m * u).toFixed(3)), price = m => m >= 10 ? r5(each * m * TEN) : m >= 3 && bulk < 1 ? r5(each * m * bulk) : each * m, can = m => m <= stock && fits(m) && cr >= price(m);
       const why = m => m > stock ? 'They can\'t spare that much' : !fits(m) ? 'Not enough room' : cr < price(m) ? 'You don\'t have enough money' : '';
       const row = (m, t, sub) => ({ t, sub, vol: +(m * u).toFixed(3), icon, cost: `${price(m)} cr`, dis: !can(m), fn: () => { a.money(-price(m)); get(m); } });
       const out = [row(1, 'Buy one load', own), row(3, 'Buy three loads', why(3) || (bulk < 1 ? 'Cheaper by the load' : ''))];
       if (max >= 10) out.push(row(10, 'Buy ten loads', `20% off, you save ${each * 10 - price(10)} cr${why(10) ? `. ${why(10)}` : ''}`));
+      const all = m => can(m) && price(m) <= cr * .9; if (all(20)) { let m = 20, top = 1e5; while (m < top) { const q = Math.ceil((m + top) / 2); if (all(q)) m = q; else top = q - 1; } out.push(row(m, fits(m + 1) ? `Buy ${m} loads` : 'Fill the hold', `${m === stock ? 'Everything they can spare' : fits(m + 1) ? 'For most of your money' : `${m} loads`}, 20% off`)); }
       if (!can(10)) { let m = 9; while (m > 1 && !can(m)) m--; if (m > 1 && m !== 3) out.push(row(m, `Buy ${WORD[m]} loads`, m === stock ? 'Everything they can spare' : !fits(m + 1) ? 'As many as you have room for' : 'As many as you can pay for')); }
       return out;
     }
