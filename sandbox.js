@@ -78,7 +78,7 @@ window.RimSand = a => {
 
   /* ==================================================================== the first day */
   const BASE = { core: [9, 1.1], pike: [4, .75], free: [4, .6], gate: [8, .3], vigil: [3, .9] }; // warships: how many without a planet, and for each planet
-  const fresh = () => ({ v: 1, t0: now(), day: Math.floor(now() / D), n: 0, name: '', guard: 0, order: [], post: {}, guns: {}, you: {}, sw: [], mv: [], nest: { hp: 14, tr: 0 }, ships: {}, next: {}, purse: {}, lost: {}, log: [], pact: {}, ally: {}, vas: {}, gave: {}, paid: {}, wait: [], seen: {}, loan: null, won: 0, tax: now() });
+  const fresh = () => ({ v: 1, t0: now(), day: Math.floor(now() / D), n: 0, name: '', guard: 0, order: [], post: {}, guns: {}, you: {}, sw: [], mv: [], nest: { hp: 26, tr: 0 }, ships: {}, next: {}, purse: {}, lost: {}, log: [], pact: {}, ally: {}, vas: {}, gave: {}, paid: {}, wait: [], seen: {}, loan: null, won: 0, tax: now() });
   function begin(k, ship) {
     a.blank(); const s = S(), t = 120 * D + 8, m = window.RimSandOpen.money(ship, k); s.t = t; s.sand = fresh(); const p = st();
     // the ship: nothing aboard but food, a few spares, and what is left of the savings
@@ -174,6 +174,8 @@ window.RimSand = a => {
   const peopled = () => [...F.peopled(), ...new Set(all1().map(x => x.world).filter(own1))], size1 = w => own1(w) ? cl(pop(w) / 160, .15, 1.2) : 1, rich1 = w => own1(w) ? 1 + cl(nets(w) / 4000, 0, 1) : 1, /* the more his town earns, the more they want it */ free1 = () => peopled().filter(w => !of(w)), moving = w => st().mv.some(m => m.w === w && m.k !== 'poach'), nid = k => k + (++st().n);
   const near = (id, w) => { const l = F.worlds(id); return l.length ? Math.min(...l.map(x => hops(x, w))) : 9; }, val = w => 1 + (['ships', 'fuel', 'money'].some(k => F.kinds(w).some(x => F.KIND[x] === k)) ? .6 : 0) + (pop(w) > 1e5 ? .5 : 0);
   const some = (l, f) => { const k = l.map(f); let n = R() * k.reduce((x, y) => x + y, 0); for (let i = 0; i < l.length; i++) if ((n -= k[i]) < 0) return l[i]; return l[l.length - 1]; };
+  // heat: how much the captain worries the others, 0 to 15. From six planets on, or with a big fleet, they build more warships and don't wait as long. Money comes fast, so without this nobody could keep up with him.
+  const heat = () => cl(Math.max(mine().length - 5, (pow('you') - 15) / 3), 0, 15);
   const GAP = { core: 9, pike: 7.5, free: 8.5, vigil: 13 }, RAID = { core: .62, pike: .34, free: .16, vigil: .2 }, top1 = () => Math.max(...IDS.map(id => F.worlds(id).length));
   // The bigger he gets, the more they worry about him. big: nobody else comes close, so a promise has to be earned.
   const bold = id => F.like(id) >= 3 || st().vas[id] ? 0 : Math.min(.45, mine().length * .03), big = () => mine().length >= 8 && mine().length > top1();
@@ -182,10 +184,10 @@ window.RimSand = a => {
     const w = some(l, w => val(w) / (1 + near(id, w)) ** 1.6 / (1 + Math.max(0, gw(w)) * .3)); st().mv.push({ id: nid('m'), k: 'claim', by: id, w, t: now(), at: now() + (5 + R() * 4) * D }); return true;
   }
   function raid(id) {
-    const p = st(), most = Math.floor(p.ships[id] * (big() ? .75 : .6)); if (most < 2) return false; const lead = IDS.concat('you').map(x => F.worlds(x).length), top = Math.max(...lead);
+    const p = st(), hot = heat(), more1 = 1 + hot / 30, most = Math.floor(p.ships[id] * (hot > 7 || big() ? .75 : .6)); if (most < 2) return false; // more1: against a big one they come with more than they'd need const lead = IDS.concat('you').map(x => F.worlds(x).length), top = Math.max(...lead);
     const l = peopled().filter(w => { const o = of(w); return o && o !== id && !moving(w) && !CALDER(w) && !(o === 'you' && (p.pact[id] > now() || p.ally[id] || p.vas[id] || p.raidT && ago(p.raidT) < Math.max(3, 9 - mine().length * .45))) && !(o === 'gate' && R() < .85) && near(id, w) < 5; }); if (!l.length) return false;
-    const w = some(l, w => { const o = of(w), k = F.like(id); return val(w) * size1(w) * rich1(w) / (1 + near(id, w)) ** 1.2 / (.6 + def(w) * .35) * (o === 'you' ? (k <= -4 ? 2.6 : k < 0 ? 1.5 : k > 3 ? .15 : .8) * (1 + mine().length / 8) : 1) * (F.worlds(o).length === top && top > 12 ? 1.4 : 1); }), d = def(w), n0 = Math.min(most, Math.ceil(d * (.95 + R() * .5) + (of(w) === 'you' ? p.guard * (.2 + R() * .3) : 0))), pals = of(w) === 'you' ? mates(id, w) : [], along = {}; // they know how many ships the captain can send there
-    let n = n0; if (pals.length) { const all = Math.ceil(d * (1 + R() * .5) + p.guard * (.45 + R() * .45)); n = Math.min(most, Math.max(2, Math.ceil(all / (pals.length + 1)))); let more = all - n; pals.forEach((k, i) => { const q = Math.min(Math.floor(p.ships[k] * .6), Math.max(2, Math.ceil(more / (pals.length - i)))); if (q > 1) { along[k] = q; more -= q; n += q; } }); }
+    const w = some(l, w => { const o = of(w), k = F.like(id); return val(w) * size1(w) * rich1(w) / (1 + near(id, w)) ** 1.2 / (.6 + def(w) * .35) * (o === 'you' ? (k <= -4 ? 2.6 : k < 0 ? 1.5 : k > 3 ? .15 : .8) * (1 + mine().length / 8) : 1) * (F.worlds(o).length === top && top > 12 ? 1.4 : 1); }), d = def(w), n0 = Math.min(most, Math.ceil(of(w) === 'you' ? (d * (.95 + R() * .5) + p.guard * (.2 + R() * .3)) * more1 : d * (.95 + R() * .5))), pals = of(w) === 'you' ? mates(id, w) : [], along = {}; // they know how many ships the captain can send there
+    let n = n0; if (pals.length) { const all = Math.ceil((d * (1 + R() * .5) + p.guard * (.45 + R() * .45)) * more1); n = Math.min(most, Math.max(2, Math.ceil(all / (pals.length + 1)))); let more = all - n; pals.forEach((k, i) => { const q = Math.min(Math.floor(p.ships[k] * .6), Math.max(2, Math.ceil(more / (pals.length - i)))); if (q > 1) { along[k] = q; more -= q; n += q; } }); }
     if (n < d * .75) return false; const both = Object.keys(along); p.ships[id] -= n - both.reduce((x, k) => x + along[k], 0); for (const k of both) p.ships[k] -= along[k];
     const m = { id: nid('m'), k: 'raid', by: id, w, n, from: of(w), t: now(), at: now() + (Math.max(3, near(id, w)) + 1 + (both.length ? 2 : 0) + R() * 3) * D, ...(both.length ? { with: along } : {}) }; p.mv.push(m); if (of(w) === 'you') { p.raidT = now(); a.msg('Watcher', `${both.length && !p.seen.league ? `${cap(whose(m))} have talked about you. You're getting too big for them. They're` : `${cap(whose(m))} ${lot(m) ? 'are' : 'is'}`} sending ${many(n, 'warship')} to ${W(w)}${both.length ? ' together' : ''}. They'll be there ${inDays(m.at)}.`, { warn: 1 }); if (both.length) p.seen.league = now(); } return true;
   }
@@ -201,20 +203,21 @@ window.RimSand = a => {
   }
   // Money makes them turn round. Every time that he has paid in the last sixty days, they want half as much again
   const paidN = () => (st().bribe || []).filter(t => ago(t) < 60).length, bribe = n => r50((300 + 220 * n) * 1.5 ** paidN()), payOff = (m, k) => { const p = st(); a.money(-bribe(from1(m, k))); p.bribe = [...(p.bribe || []).filter(t => ago(t) < 60), now()]; turn(m, k); F.warm(k, .5, 'You paid them to turn round'); };
-  const act = id => { st().next[id] = now() + GAP[id] * (.7 + R() * .6) * D; if (st().vas[id] || !F.worlds(id).length) return; if (!(R() < RAID[id] + bold(id) && raid(id)) && !claim(id)) raid(id); };
+  const act = id => { st().next[id] = now() + GAP[id] * (.7 + R() * .6) * (1 - .04 * Math.min(12, heat())) * D; if (st().vas[id] || !F.worlds(id).length) return; if (!(R() < RAID[id] + bold(id) && raid(id)) && !claim(id)) raid(id); };
 
   function swarms() {
     const p = st(); for (const x of p.sw.slice()) if (!x.to && x.go <= now()) {
       const l = peopled().filter(w => !CALDER(w) && !p.sw.some(y => y.to === w)).sort((v, w) => hops(x.w, v) - hops(x.w, w)).slice(0, 5); if (!l.length) { x.go = now() + 9 * D; continue; }
       const w = p.bait && p.bait.x === x.id ? l[l.length - 1] : some(l, w => (F.kinds(w).some(k => ['camp', 'yard', 'refinery'].includes(k)) ? 1.6 : 1) * size1(w) / (1 + hops(x.w, w) * .5)); x.to = w; x.t = now(); x.at = now() + (Math.max(4, hops(x.w, w)) + R() * 3) * D; if (of(w) === 'you' || here(w)) a.msg('Watcher', `A swarm of replicators is on its way to ${W(w)}. It'll be there ${inDays(x.at)}.`, { warn: 1 }); }
-    if (!p.nest.gone && p.nest.next <= now()) { p.nest.next = now() + (22 + R() * 6) * D; p.nest.hp = Math.min(60, p.nest.hp + 3); const w = pick(peopled().filter(w => ['wayfarer', 'selvage'].includes(sec(w)) && !p.sw.some(y => y.to === w))); if (w && p.sw.length < 7) p.sw.push({ id: nid('s'), n: 2 + Math.min(5, Math.floor((now() - p.t0) / D / 40)), w: '', to: w, t: now(), at: now() + (7 + R() * 4) * D }); }
+    if (!p.nest.gone && p.nest.next <= now()) { p.nest.next = now() + (22 + R() * 6) * D; p.nest.hp = Math.min(90, p.nest.hp + 4); const w = pick(peopled().filter(w => ['wayfarer', 'selvage'].includes(sec(w)) && !p.sw.some(y => y.to === w))); if (w && p.sw.length < 7) p.sw.push({ id: nid('s'), n: 2 + Math.min(5, Math.floor((now() - p.t0) / D / 40)), w: '', to: w, t: now(), at: now() + (7 + R() * 4) * D }); }
   }
   function dayGo() {
-    const p = st(), s = S(); for (const id of IDS) { const max = F.worlds(id).length ? BASE[id][0] * .6 + BASE[id][1] * F.worlds(id).length + 3 : 0, n = p.ships[id]; if (n < max) p.ships[id] = +(n + .14 + F.worlds(id).length * .008).toFixed(3); }
+    const p = st(), s = S(), hot = heat(); for (const id of IDS) { const max = F.worlds(id).length ? BASE[id][0] * .6 + BASE[id][1] * F.worlds(id).length + 3 + hot * .8 : 0, n = p.ships[id]; if (n < max) p.ships[id] = +(n + (.14 + F.worlds(id).length * .008) * (1 + hot / 10)).toFixed(3); }
+    if (hot >= 3 && !p.seen.heat) { p.seen.heat = now(); a.msg('Watcher', 'The others have seen how fast you\'re growing. All of them are building more warships now, and they won\'t wait as long before they use them.'); }
     for (const id of IDS) { const l = F.st().like; if (Math.abs(l[id]) > 1) l[id] = +(l[id] * .992).toFixed(3); if (mine().length > 5 && mine().length >= top1() && !p.ally[id] && !p.vas[id] && l[id] > -5) l[id] = +(l[id] - (big() ? .09 : .05)).toFixed(3); } // everybody watches the biggest one
     for (const w in p.you) { const y = p.you[w], to = cl(TAX[y.tax][2] + gw(w) * 2 + guns(w) * 2, 5, 98); y.mood += cl(to - y.mood, -2.2, 1.4); if (y.mood < 32 && !p.mv.some(m => m.k === 'leave' && m.w === w)) p.mv.push({ id: nid('m'), k: 'leave', w, t: now(), at: now() + 7 * D }); if (y.mood > 42) p.mv = p.mv.filter(m => !(m.k === 'leave' && m.w === w)); }
     if (now() - p.tax >= 7 * D) { p.tax += 7 * D; const n = income(); if (n) { a.money(n < 0 ? -Math.min(-n, s.credits) : n); a.travel(`Your planets ${n < 0 ? 'cost' : 'paid'} ${cr(Math.abs(n))} cr this week`); if (n < 0 && s.credits < 1 && p.guard) { p.guard--; a.msg('Watcher', 'We couldn\'t pay for all of the guard ships, so one of them has left.'); } } }
-    const o = p.order.filter(x => x <= now()).length; if (o) { p.order = p.order.filter(x => x > now()); p.guard += o; a.msg('Watcher', `${o === 1 ? 'Your new guard ship is' : `${o} new guard ships are`} ready.`); }
+    const o = p.order.filter(x => x <= now()).length; if (o) { p.order = p.order.filter(x => x > now()); p.guard += o; p.built = (p.built || 0) + o; if (!p.order.length) { const n = p.built; p.built = 0; a.msg('Watcher', n === 1 ? 'Your new guard ship is ready.' : `${n === 2 ? 'Both' : `All ${NUM[n] || n}`} of your new guard ships are ready.`); } } // one message for the whole order
     if (p.poach <= now()) poach();
   }
   // A side wants somebody who works for the captain.
@@ -346,8 +349,9 @@ window.RimSand = a => {
   }
   // A side that is against him has closed its ports. pass1: they have let him in, this once.
   const closed = dest => { const o = of(a.worldOf(dest)), p = st(); return IDS.includes(o) && F.like(o) <= -5 && !(p.pact[o] > now()) && p.pass1 !== dest; };
+  const fee1 = () => r50(200 + S().credits * .04); // what it costs to land there anyway
   function gate(dest, crew) {
-    const w = a.worldOf(dest), o = of(w), p = st(), fee = r50(200 + S().credits * .04), odds = a.chance(34, 9, a.sk('C', 'Nerve')) + (S().gear.spoof ? 25 : 0) + (S().dark ? 10 : 0), go = () => { p.pass1 = dest; a.land(dest, crew); };
+    const w = a.worldOf(dest), o = of(w), p = st(), fee = fee1(), odds = a.chance(34, 9, a.sk('C', 'Nerve')) + (S().gear.spoof ? 25 : 0) + (S().dark ? 10 : 0), go = () => { p.pass1 = dest; a.land(dest, crew); };
     card({ raw: 1, close: true, name: PL[dest].name, sub: `Held by ${F.the(o)}`, q: `"We know that ship," says somebody on the radio. "${cap(F.name(o))} ${F.SIDE[o].many ? 'have' : 'has'} closed this port to you." <em>${((F.st().why[o] || []).find(x => x[1] < 0) || ['You aren\'t welcome here'])[0]}.</em>`, opts: [
       { t: 'Pay to land', icon: 'coin', cost: `${fee} cr`, dis: S().credits < fee, fn: () => { a.money(-fee); go(); } },
       { t: 'Land anyway, as somebody else', odds: cl(odds, 5, 95), sub: S().gear.spoof ? 'The spoofer helps' : 'If they notice, they take the fine and some of your cargo', fn: () => { if (R() * 100 < odds) return go(); const n = Math.min(S().credits, fee * 2); a.money(-n); F.warm(o, -.5, 'You tried to land under another name'); outcome({ raw: 1, name: PL[dest].name, txt: `They read the number on your hull with a telescope. <em>It costs you ${cr(n)} cr, and they turn you round.</em>` }); } },
@@ -391,7 +395,9 @@ window.RimSand = a => {
   }
 
   /* ==================================================================== what the captain can do about it, by radio */
-  const GUN = w => 400 + 400 * guns(w), SHIP1 = 1900, buyAt = () => mine().some(w => F.kinds(w).some(k => ['yard', 'harbour'].includes(k))) || !!(SET() && SET().yards && SET().yards().length);
+  const GUN = w => 400 + 400 * guns(w), SHIP1 = 1900, buyAt = () => mine().some(w => F.kinds(w).some(k => ['yard', 'harbour'].includes(k))) || !!(SET() && SET().yards && SET().yards().length), yards = () => mine().filter(w => F.kinds(w).some(k => ['yard', 'harbour'].includes(k))).length + (SET() && SET().yards ? SET().yards().length : 0);
+  // A yard needs three days for a guard ship, and then it finishes one a day. So more yards build a fleet faster, and money alone doesn't. slot: when the next one would be ready
+  const slot = () => { const l = st().order.slice().sort((x, y) => x - y), k = l.length - Math.max(1, yards()); return Math.max(now() + 3 * D, k >= 0 ? l[k] + D : 0); }, order = n => { while (n-- > 0) st().order.push(slot()); }, slotN = n => { const p = st(), o = p.order; p.order = o.slice(); order(n); const t = Math.max(...p.order); p.order = o; return t; };
   const face1 = id => F.HEAD(id), rows = l => `<div class="snr">${l.map(([x, y]) => `<p><span>${x}</span><b>${y}</b></p>`).join('')}</div>`, dot = id => `<i class="sddot" style="--c:${id ? F.col(id) : '#6d7d87'}"></i>`;
   const course = (w, again) => { const [ok, lab] = a.courseState(w), h = here(w); return h || S().flight ? null : { t: 'Set course', sub: ok ? lab.replace(/^Set course( ·)?\s*/i, '') : lab, icon: 'door', dis: !ok, fn: () => a.setCourse(w) }; };
   // Money for guns, for any planet. People remember who paid.
@@ -430,6 +436,8 @@ window.RimSand = a => {
     const g = st().gave[w], m0 = need(w) - gw(w); let m = Math.max(0, Math.min(m0, buyable(w))), c = 0, q = guns(w), n = g && ago(g.t) <= 12 ? g.n : 0, gn = 0, pn = 0; const deeds = Math.max(0, m0 - m);
     while (m > 0 && gn + pn < 12) { const G = q < 5 ? 400 + 400 * q : 1e9, M = 250 * 2 ** n; if (m > 1 ? G / 2 <= M : G < M) { c += G; q++; gn++; m -= 2; } else { c += M; n++; pn++; m--; } } return { c, guns: gn, gifts: pn, deeds };
   }
+  // The cheapest goodwill that money can buy on a planet now: guns or a present. null: they've never seen him, or they've had enough
+  const nextG = w => { const m = known(w) ? buyable(w) : 0, g = st().gave[w], n = g && ago(g.t) <= 12 ? g.n : 0, G = guns(w) < 5 ? 400 + 400 * guns(w) : 1e9, M = 250 * 2 ** n; return m < 1 ? null : (m > 1 ? G / 2 : G) <= M ? { k: 'guns', n: Math.min(2, m), c: G } : { k: 'gift', n: 1, c: M }; };
   // No attacks for forty days. Each side promises it if it likes the captain a little.
   const canPact = id => F.worlds(id).length && F.like(id) >= (big() ? 4 : 1) && !(st().pact[id] > now()) && !st().ally[id] && !st().vas[id], pactNow = id => { const p = st(); p.pact[id] = now() + 40 * D; peace(id); };
   const given = id => { const g = st().gave[id]; return g && ago(g.t) <= 15 ? g.n : 0; }, giftC = id => 400 * 2 ** given(id), wooC = id => { let k = F.like(id), n = given(id), c = 0; while (k < 3 && n < 12) { c += 400 * 2 ** n++; k += k < 0 ? 1.5 : 1; } return c; }; // wooC: all the presents until they like the captain enough to follow
@@ -457,11 +465,13 @@ window.RimSand = a => {
     l.push({ t: 'Goodbye', fn: end });
     card({ raw: 1, her: 1, purse: 1, close: true, ...face1(id), sub: `Leads ${F.the(id)}`, q: say1, html: rows([['Planets', w], ['Warships', Math.round(p.ships[id])], ['What they think of you', F.liked(k)], ...(p.vas[id] ? [['Between you', 'They follow you']] : p.ally[id] ? [['Between you', 'You fight on the same side']] : pact ? [['Between you', `No attacks until day ${day(p.pact[id])}`]] : [])]), opts: l });
   }
-  function guards(back) { // guard ships: buying them, and where they are
-    const p = st(), again = () => guards(back), end = back || (() => { if (S().phase === 'planet') a.hub(); }), n = Object.values(p.post).reduce((x, y) => x + y, 0), can = buyAt() || S().phase === 'planet' && a.shops() && a.shops().yardAt(S().place);
-    card({ raw: 1, purse: 1, close: true, name: 'Guard ships', sub: 'Small and fast, with one big gun', q: `They protect the planet that you send them to, or they attack one. <em>Each of them costs 90 cr a week.</em>`, html: rows([['Ready to go', p.guard], ['On guard', n], ['Being built', p.order.length]]), opts: [
-      { t: 'Order one', sub: can ? 'It takes three days to build' : 'You need a planet with a yard or a harbour, or a shipyard in the town where you are', icon: 'coin', cost: `${cr(SHIP1)} cr`, dis: !can || S().credits < SHIP1, fn: () => { a.money(-SHIP1); p.order.push(now() + 3 * D); again(); } },
-      { t: 'Order three', sub: '10% off', icon: 'coin', cost: `${cr(r50(SHIP1 * 2.7))} cr`, dis: !can || S().credits < r50(SHIP1 * 2.7), fn: () => { a.money(-r50(SHIP1 * 2.7)); p.order.push(...[3, 4, 5].map(x => now() + x * D)); again(); } },
+  const priceN = n => r50(SHIP1 * n * (n > 9 ? .85 : n > 2 ? .9 : 1)); // what n guard ships cost together
+  const NUM = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+  function guards(back, want = 0) { // guard ships: buying them, and where they are. want: how many the Watcher thinks he needs, so that he can order them with one tap
+    const p = st(), again = () => guards(back), end = back || (() => { if (S().phase === 'planet') a.hub(); }), n = Object.values(p.post).reduce((x, y) => x + y, 0), can = buyAt() || S().phase === 'planet' && a.shops() && a.shops().yardAt(S().place), price = priceN,
+      buy = n => ({ t: `Order ${NUM[n] || n}`, sub: !can ? n > 1 ? '10% off' : 'You need a planet with a yard or a harbour, or a shipyard in the town where you are' : `${n > 9 ? '15% off. ' : n > 2 ? '10% off. ' : ''}${n > 1 ? 'All of them are ready' : 'Ready'} ${inDays(slotN(n))}${n < 2 && yards() > 1 ? `. ${many(yards(), 'yard')} work for you` : ''}`, icon: 'coin', cost: `${cr(price(n))} cr`, dis: !can || S().credits < price(n), fn: () => { a.money(-price(n)); order(n); again(); } });
+    card({ raw: 1, purse: 1, close: true, name: 'Guard ships', sub: 'Small and fast, with one big gun', q: `They protect the planet that you send them to, or they attack one. <em>Each of them costs 90 cr a week.</em>`, html: rows([['Ready to go', p.guard], ['On guard', n], ['Being built', p.order.length ? `${p.order.length}, ${p.order.length > 1 ? 'all ' : ''}ready ${inDays(Math.max(...p.order))}` : 0]]), opts: [
+      ...[...new Set([can && want > 1 && S().credits >= price(want) ? want : 0, 1, 3, can && S().credits > SHIP1 * 11 ? 10 : 0])].filter(Boolean).map(buy),
       idleN() > 1 ? recallOpt('Call them all back', '', again) : null, ...Object.keys(p.post).slice(0, 4).map(w => ({ t: `Call one back from ${W(w)}`, sub: `${p.post[w]} there`, fn: () => { (p.off = p.off || {})[w] = now(); p.post[w]--; if (!p.post[w]) delete p.post[w]; p.guard++; again(); } })), { t: back ? 'Back' : 'Close', fn: end } ].filter(Boolean) });
   }
   // Everything that is coming, and the short list of what can be done about it.
@@ -522,10 +532,10 @@ window.RimSand = a => {
 
   /* ==================================================================== what the Watcher asks (watcher.js) */
   // now: the best planet that would join today. next: the one that is worth the most for what it costs to win it over. have: what the captain can spend on it, and only then a planet that
-  // somebody else is about to get is worth a race. A side that has promised peace isn't robbed.
-  function wish(have = 0) {
-    const p = st(), yard = buyAt(), l = peopled().filter(w => of(w) !== 'you' && !CALDER(w) && !p.vas[of(w)] && !p.ally[of(w)] && !(p.pact[of(w)] > now()) && !moving1(w)), base = S().flight && S().flight.to || S().world;
-    const v = w => { const q = path(w), c = q.c + fund(w) + q.deeds * 350, m = p.mv.find(m => m.k === 'claim' && m.w === w); return pays(w) / (c + 400) / (1 + hops(base, w) * .08) * (of(w) ? .4 : 1) * (yard || !F.kinds(w).some(k => ['yard', 'harbour'].includes(k)) ? 1 : 1.3) * (!m ? 1 : c < have ? 1.25 : 0) * (p.sw.some(x => x.w === w && !x.to) ? 0 : 1); };
+  // somebody else is about to get is worth a race. A side that has promised peace isn't robbed. T: what a day is worth to him, far(w): how many days it is to there. A planet with a yard counts for more as long as he hasn't got one, or fewer than three when he has plenty of money.
+  function wish(have = 0, T = 0, far = null) {
+    const p = st(), yard = yards() >= (T > 3500 ? 3 : 1), l = peopled().filter(w => of(w) !== 'you' && !CALDER(w) && !p.vas[of(w)] && !p.ally[of(w)] && !(p.pact[of(w)] > now()) && !moving1(w)), base = S().flight && S().flight.to || S().world;
+    const v = w => { const q = path(w), c = q.c + fund(w) + q.deeds * 350, m = p.mv.find(m => m.k === 'claim' && m.w === w); return pays(w) / (far ? c + 400 + T * far(w) : (c + 400) * (1 + hops(base, w) * .08)) * (of(w) ? .4 : 1) * (yard || !F.kinds(w).some(k => ['yard', 'harbour'].includes(k)) ? 1 : 1.3) * (!m ? 1 : c < have ? 1.25 : 0) * (p.sw.some(x => x.w === w && !x.to) ? 0 : 1); };
     const best = l => l.map(w => [w, v(w)]).filter(x => x[1] > 0).sort((x, y) => y[1] - x[1]).map(x => x[0]); return { now: best(l.filter(w => gw(w) >= need(w)))[0], next: best(l.filter(w => gw(w) < need(w))).slice(0, 6) };
   }
   const claimed = w => st().mv.find(m => m.k === 'claim' && m.w === w);
@@ -548,8 +558,8 @@ window.RimSand = a => {
   const beaten = id => { const p = st(); (p.beat = p.beat || {})[id] = (p.beat[id] || 0) + 1; };
   const WANT = {
     free: { n: () => [...F.worlds('free'), ...mine().filter(w => (st().you[w] || {}).from === 'free')].reduce((n, w) => n + Math.max(0, gw(w)), 0), of: () => cl(Math.round(F.worlds('free').length * 1.5), 6, 14), t: (n, m) => `They want you to do more for their towns first: goodwill ${n} of ${m}` },
-    core: { cost: 12000, t: () => 'Their officers haven\'t been paid since the spring. They want that money from you' },
-    pike: { cost: 20000, t: () => 'Halden Pike wants to be paid for it, and he isn\'t cheap' },
+    core: { cost: 30000, t: () => 'Their officers haven\'t been paid since the spring. They want that money from you' },
+    pike: { cost: 50000, t: () => 'Halden Pike wants to be paid for it, and he isn\'t cheap' },
     gate: { ships: 6, t: () => `Six of your guard ships have to stay at their gate${st().guard > 5 ? '' : `, and ${st().guard ? `only ${st().guard} of them ${st().guard === 1 ? 'is' : 'are'}` : 'none of them are'} ready to go`}` },
     vigil: { n: () => st().nest.gone ? 3 : Math.min(3, st().nest.tr), of: () => 3, t: n => `They want to know where the replicators come from. You've found ${n} of 3 tracks` },
   };
@@ -624,8 +634,8 @@ window.RimSand = a => {
 
   // The Watcher's standing orders: a guard ship to where an attack is coming and back again, and a new one from the yard
   const post = (w, n) => { const p = st(); n = n > 0 ? Math.min(n, p.guard) : -Math.min(-n, guard(w)); if (!n) return 0; p.guard -= n; p.post[w] = guard(w) + n; if (!p.post[w]) delete p.post[w]; return n; };
-  const build = () => { if (!buyAt() || S().credits < SHIP1) return false; a.money(-SHIP1); st().order.push(now() + 3 * D); return true; };
-  return { word, nestA, idleN, recall, own1, sets, towns1: () => all1().filter(x => !x.off), spots, nets, earns, doom, prey, strike, risk, danger1, stopped, shipload, unload, track, terms, giftC, wooC, big, post, build, known, buyable, likes, thanks, path, claimed, canPact, pactNow, might, on, st, begin, enter, daily, due: () => due() || won(), burn, event, closed, gate, landed, pins, planet, side, guards, threat, nest, loan, payLoan, click, sheet, threats, line1, foes, whose, lot, hot, def, guns, guard, gw, need, fund, pays, income, mine, pow, chance, swarm, purse, full, spend, week, canPay, broke, apart, rivals, threatRow, dead, lose, of, W, towns, inDays, hire, hires, wish, tracks, hunters, ready, join, LOST, ALONE, FOUR, CALDER, dark, GUN, SHIP1, buyAt, upkeep, myName,
+  const build = () => { if (!buyAt() || S().credits < SHIP1) return false; a.money(-SHIP1); order(1); return true; };
+  return { word, yards, slotN, priceN, nextG, fee1, nestA, idleN, recall, own1, sets, towns1: () => all1().filter(x => !x.off), spots, nets, earns, doom, prey, strike, risk, danger1, stopped, shipload, unload, track, terms, giftC, wooC, big, post, build, known, buyable, likes, thanks, path, claimed, canPact, pactNow, might, on, st, begin, enter, daily, due: () => due() || won(), burn, event, closed, gate, landed, pins, planet, side, guards, threat, nest, loan, payLoan, click, sheet, threats, line1, foes, whose, lot, hot, def, guns, guard, gw, need, fund, pays, income, mine, pow, chance, swarm, purse, full, spend, week, canPay, broke, apart, rivals, threatRow, dead, lose, of, W, towns, inDays, hire, hires, wish, tracks, hunters, ready, join, LOST, ALONE, FOUR, CALDER, dark, GUN, SHIP1, buyAt, upkeep, myName,
     // keepPin: in a painted town only what isn't part of a story
     keepPin: (p, id) => !!SEC.places[id] || !!(SET() && SET().is && SET().is(id)) || !!p.board || /^(Market|Core store|Old Core store|Shipyard|Hand over|Doctor|Bring )/.test(p.t), test: { hops, mates, turn, home, bribe, peace, hurtShip, wreck, act, claim, raid, eat, battle, settle, fight, word, joined, nameIt, track, poach, won, digest, swarms, dayGo, was: () => was } };
 };
