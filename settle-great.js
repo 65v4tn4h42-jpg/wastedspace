@@ -109,6 +109,35 @@
       return l.sort((p, q) => q.v - p.v);
     }
 
+    /* ================================================================ what pays off most */
+    // For the Watcher (watcher.js): everything that could be started now in a town that the captain runs, best first. Each building, machine and add-on is tried out on paper, with the people who would
+    // come because of it and the food that they eat. Nothing for a town that builds by itself. [{ id the town, town its name, k, ad an add-on of it or '', cr, d days, n what it's called,
+    // why beds grow food mood planet pay, gain credits a week in a month or two, v what 100 credits bring in a week, plan 1: k are plans that somebody has to work out first (PLANS in settle.js) }]
+    function advice(w) {
+      w = X.is(w) ? X.wof(w) : w; const x = at(w); if (!x || !on(w) || off(w) || x.self || x.fund && (x.fund.keep || x.fund.cr > 200)) return [];
+      const c0 = x.c, pop0 = x.pop, mood0 = x.mood, LN = X.LN(), box = k => X.MM(k) ? x.m : x.b, set = (o, k, v) => { if (v) o[k] = v; else delete o[k]; }, clean = () => { fresh(); LN.fresh(); }, out1 = [], full1 = jobs(w).length >= X.slots(w), full2 = fits(w).length >= fitMax(w), short = Math.max(0, X.eat(w) - X.fed(w) * .24) * 7 * 13;
+      // The week in a month or two: whoever would come by then lives there, and people feel the way they'd feel then
+      const later = () => { clean(); x.pop = pop0; x.mood = mood0; const m1 = X.aim(w), r = X.room(w), f = X.fed(w); if (m1 >= 35) x.pop = Math.max(pop0, Math.min(r * .98, Math.max(pop0, f * 1.05), pop0 * 1.5 + 25)); x.mood = X.aim(w); const o = { n: X.net(w), m: x.mood, p: x.pop, r, f }; x.pop = pop0; x.mood = mood0; return o; };
+      const lab = P1 => mine().some(v => lv(v, 'lab') >= P1[2] && !at(v).res) || P1[2] < 2 && a.lab && a.lab() && a.lab().has && a.lab().has(), busyP = k => mine().some(v => (at(v).res || {}).k === k) || (st().ship || {}).k === k;
+      try {
+        const b0 = later(), put = (k, ad, q, n, b1, plan) => {
+          const gain = r10(b1.n - b0.n), beds = b1.r - b0.r, food = b1.f - b0.f, mood = b1.m - b0.m, mach = X.MM(k), eats = food > 5 && (['green', 'pond', 'barn'].includes(k) || !!(ad && adOf(k, ad).fx.food)), why = eats && short > 60 ? 'food' : beds > 5 && pop0 >= b0.r * .94 ? 'beds' : eats && b0.p < b0.r * .95 ? 'grow' : mach ? 'planet' : mood > 3 && mood0 < 45 ? 'mood' : 'pay', v = gain / Math.max(1, q.cr) * 100;
+          if (why === 'pay' && (gain < 20 || q.cr / gain > 26)) return; const need = { food: 40, beds: 9, grow: 9, mood: 11, planet: 2, pay: 0 }[why];
+          out1.push({ id: w, town: x.n, k: plan ? plan : k, ad: ad || '', cr: q.cr, d: q.d, n, why, gain: why === 'food' ? r10(Math.min(short, food * .24 * 7 * 13)) : gain, v: r1(Math.max(v, need + Math.max(0, v) / 10)) * (plan ? .8 : 1), ...(plan ? { plan: 1 } : {}) });
+        };
+        if (!full1) for (const k of [...MK, ...X.BL()]) {
+          const l = lv(w, k) + 1; if (l > 3 || X.doing(w, k) || pop0 < X.fromOf(k, l) || X.tooDry(w, k, l) || k === 'own' || X.MM(k) && (x.c[k] >= 90 || l > 1 && x.c[k] < X.TOP[l - 1] - 1)) continue; const np = X.noPlan(k, l), P1 = np && X.PLANS[np]; if (np && (!P1 || busyP(np))) continue;
+          const o = box(k), was = o[k]; let b1; try { o[k] = l; if (X.MM(k)) x.c = { ...c0, [k]: Math.max(c0[k], X.TOP[l]) }; b1 = later(); } finally { set(o, k, was); x.c = c0; clean(); }
+          const q = X.quote(w, k); if (!q) continue; if (np) put(k, '', { cr: P1[lab(P1) ? 4 : 5], d: P1[3] }, P1[0], b1, np); else put(k, '', q, nameOf(w, k, l), b1);
+        }
+        if (!full2) for (const k in ALL) if (lv(w, k)) for (const q of AD(k)) {
+          if (q.at > lv(w, k) || has(w, k, q.id) || fitting(w, k, q.id) || X.MM(k) && x.c[k] >= 90 || k === 'own') continue; const ad0 = x.add; let b1; try { x.add = { ...(ad0 || {}), [k]: [...((ad0 || {})[k] || []), q.id] }; b1 = later(); } finally { set(x, 'add', ad0); clean(); }
+          put(k, q.id, quoteA(w, k, q), q.n, b1);
+        }
+      } finally { x.c = c0; x.pop = pop0; x.mood = mood0; clean(); }
+      return out1.sort((p, q) => q.v - p.v);
+    }
+
     /* ================================================================ add-ons */
     const fits = w => (at(w) || {}).fits || [], fitting = (w, k, id) => fits(w).find(q => q.k === k && q.id === id), fitMax = w => 1 + (rank(w) > 1 ? 1 : 0) + (rank(w) > 3 ? 1 : 0) + (lv(w, 'robo') > 1 ? 1 : 0), pctF = q => cl((S().t - q.t0) / Math.max(1, q.t1 - q.t0), 0, 1);
     const quoteA = (w, k, q) => X.cost1(w, q.cr, q.d, q.need || {}, '');
@@ -252,6 +281,6 @@
       dig: (w, l) => { const d = digs(w, l), k = Object.keys(d); return k.length ? `Digs up ${and(k.map(q => a.gName(q)))}: about ${nn(k.reduce((n, q) => n + d[q] * X.SZ(q) * 10, 0))} m³ a week, for you` : 'Digs up what nobody else can reach'; }, bank: (w, l) => `Everything in town earns ${BANK[l]}% more`, hall: (w, l) => `People are happier, and more of them come. Earns about ${nn(X.INC.hall[l])} cr a week`, bath: (w, l) => `People are happier, and fewer of them fall ill. Earns about ${nn(X.INC.bath[l])} cr a week`, pond: (w, l) => `Feeds ${nn(PONDF[l])} people`,
       fort: (w, l) => ['', 'Keeps small raids out', 'It can hold off a real attack', 'It can hold off almost anything'][l], star: (w, l) => `Research goes ${STAR[l]}% faster, and they see things before anybody else`, court: (w, l) => `Brings in about ${nn(r10(at(w).pop * TAX[l]))} cr a week in taxes. ${['', 'They ask you less often', 'They ask you less often, and one more building can go up at once', 'They hardly ever ask you anything, and two more buildings can go up at once'][l]}`, park: (w, l) => 'People are happier, and the soil gets better', robo: (w, l) => `Robots do the work in every empty place of a team, at grade ${LET(l + 1)}. Everything goes up ${[0, 10, 20, 35][l]}% faster`, lift: (w, l) => `The store and the port earn ${LIFT[l]}% more`, own: () => 'A place of your own. Your crew can rest here, and people like it that you\'re one of them' };
 
-    return { shrunk, fresh, sum, fx, fk, has, key, side, TM, AD, adOf, rank, rankN, RANKS, kinds, places, mate, crew, bots, best, tg, full, F, curve, drop, put1, put, jobN, skill, vacant, count, mult, rateX, labX, machX, beds, pondF, foodX, moodX, tip, growX, healX, shield, buildX, slotsX, ownSay, gap, under, digs, cap, makes, tax, earns, runs, extra, rise, rankHtml, rankCard, wish, AIMS, fits, fitting, acard, addHtml, teamHtml, wire, mcard, match, fillCard, buildTab, wireBuild, peopleOpts, nextHtml, fundOpt, fundCard, purse, fundDay, readyF, day, guards, half, use, DOES, rare, base, far, rareLine, quoteA, whyA, start, barF, times, goodsCr, setCat: c => { cat = c; } };
+    return { shrunk, fresh, sum, fx, fk, has, key, side, TM, AD, adOf, rank, rankN, RANKS, kinds, places, mate, crew, bots, best, tg, full, F, curve, drop, put1, put, jobN, skill, vacant, count, mult, rateX, labX, machX, beds, pondF, foodX, moodX, tip, growX, healX, shield, buildX, slotsX, ownSay, gap, under, digs, cap, makes, tax, earns, runs, extra, rise, rankHtml, rankCard, wish, advice, AIMS, fits, fitting, acard, addHtml, teamHtml, wire, mcard, match, fillCard, buildTab, wireBuild, peopleOpts, nextHtml, fundOpt, fundCard, purse, fundDay, readyF, day, guards, half, use, DOES, rare, base, far, rareLine, quoteA, whyA, start, barF, times, goodsCr, setCat: c => { cat = c; } };
   };
 })(window);

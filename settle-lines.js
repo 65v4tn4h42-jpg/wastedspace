@@ -43,7 +43,7 @@
     const SD = () => { const d = a.sand && a.sand(); return d && d.on && d.on() && d.week ? d : null; }, most = p => SD() ? SD().week(p) : Infinity, paid = (p, but) => SD() ? Object.values(all()).flat().reduce((n, o) => n + (o.l.to === p && o.l !== but ? o.in : 0), 0) : 0;
     // Why a line stands still, or ''.
     function stopped(w, l) {
-      if (!l.ship) return 'There\'s no ship for it at the moment'; if (off(w) || isOwn(l) && off(l.to)) return 'Nobody is there at the moment'; if (!isOwn(l) && SD() && SD().dark(l.to)) return 'Nobody lives there any more'; if (l.late > S().t) return `${l.why || 'The ship is late'}. It goes on from day ${a.dayOf(l.late)}`;
+      if (!l.ship) return 'There\'s no ship for it at the moment'; if (off(w) || isOwn(l) && off(l.to)) return 'Nobody is there at the moment'; if (!isOwn(l) && SD() && SD().dark(l.to)) return 'Nobody lives there any more'; const last = !isOwn(l) && root.RimLast; if (last && last.off(wOf(l))) return last.gone(wOf(l)) ? 'Nobody lives there any more' : 'Everybody is leaving that planet'; if (l.late > S().t) return `${l.why || 'The ship is late'}. It goes on from day ${a.dayOf(l.late)}`;
       const s = sides(), c = s && [X.wo(w), wOf(l)].map(v => s.danger && s.danger(v)).find(c => c && ['siege', 'cut', 'landing'].includes(c.k)); if (c) return 'Nobody can get through because of the war';
       if (s && !isOwn(l)) { const o = s.of(wOf(l)); if (o && o !== 'you' && s.like(o) <= -4) return `${up1(s.name(o))} won't let your ships land there`; } return '';
     }

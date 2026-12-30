@@ -28,7 +28,7 @@
   const ico = k => `<svg class="sti" viewBox="0 0 24 24" aria-hidden="true"><path d="${D[k] || D.flag}"/></svg>`;
 
   /* ================================================================ what can be tapped, and where */
-  const LOW = 1092, BIG = { office: [774, LOW], talk: [1000, LOW], guest: [848, 1012], sidea: [1040, LOW], sideb: [1040, LOW], sidec: [1310, LOW], first: [848, 700] };
+  const LOW = 1092, BIG = { office: [774, LOW], talk: [1000, LOW], guest: [848, 1012], sidea: [1040, LOW], sideb: [1040, LOW], sidec: [1310, LOW], towns: [1560, LOW], first: [848, 700] };
   function spot(land, w, k, l = 1, stage = 0, e = sd(k)) {
     if (BIG[k]) return BIG[k]; const q = kit(land, stage, e), p = q.s[k + l] || q.s[k + '1'] || q.s[k + '3']; return p ? [flip(w, p[0], e), p[1] - 8] : [848, 700];
   }
