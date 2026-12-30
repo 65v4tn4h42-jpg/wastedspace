@@ -879,7 +879,7 @@ function setView(v) {
   $('#scene').classList.toggle('on', v === 'scene');
   $('#map').classList.toggle('on', v === 'map');
   $('#menuBtn').style.display = $('#sndBtn').style.display = v === 'map' ? 'none' : '';
-  RimPocket.view(v);
+  RimPocket.view(v); if (v === 'scene') apart();
 }
 function fadeTo(fn) {
   const f = $('#fade'); f.classList.add('on');
@@ -3120,6 +3120,26 @@ function folkLine(id) {
   const w = worldOf(id), W1 = WORLDS[w] || {}, r = ((w === 'reach' ? PLANET_ROWS : W1.rows) || []).find(q => q[0] === 'People'), n = String((PLACES[id] || {}).pop || ''), no = t => !t || /^(None|Nobody)$/.test(t), ship = STRAND && STRAND.is(id), all = r ? String(r[1]) : '';
   if (no(n) && no(all)) return ''; return `<small class="ppl">${RimSettleView.ico('people')}<span>${no(n) ? 'Nobody lives here' : `<b>${n}</b> ${ship ? 'aboard' : 'in town'}`}${no(all) || ship ? '' : ` · <b>${all}</b> ${w === 'g40p2' ? 'left on' : 'on'} ${w === 'reach' ? "Calder's Reach" : W1.name}`}</span></small>`; // Earth: everybody left, and four small towns are all that there is (EARTH in core.js)
 }
+// Every sign in a town has room for itself. Whoever adds one says only where it should be; here it is measured, and one that covers another moves to the nearest free spot.
+// A sign that is clear of everything never moves. Of two that touch, the one added later gives way.
+// The signs of a captain's own town (.stp) have a line down to their building: settle-view.js spreads those, and here they stay.
+function apart() {
+  const all = [...document.querySelectorAll('#spots .spot')]; if (!all.length || !all[0].offsetWidth) return; const G = 10, pk = RimPocket.on;
+  const own = b => { if (!b.dataset.at) b.dataset.at = parseFloat(b.style.left) + ',' + parseFloat(b.style.top); return b.dataset.at.split(',').map(Number); };
+  const P = all.map((b, i) => { const [x, y] = own(b); return { b, i, own: b.matches('.stp'), x, y, w: b.offsetWidth / 2, h: b.offsetHeight / 2 }; }), box = (e, up) => ({ x: up[0] + e.offsetLeft + e.offsetWidth / 2, y: up[1] + e.offsetTop + e.offsetHeight / 2, w: e.offsetWidth / 2, h: e.offsetHeight / 2 });
+  const fixed = pk ? [] : ['#sPlate', '#party', ...['#sTools', '#places'].map(q => q + ' button')].flatMap(q => [...document.querySelectorAll(q)]).filter(e => e.offsetWidth).map(e => { const u = e.matches('button') ? e.parentElement : null; return box(e, u && e.offsetParent === u ? [u.offsetLeft, u.offsetTop] : [0, 0]); });
+  const on = (a, b, x = a.x, y = a.y, g = 0) => Math.abs(x - b.x) < a.w + b.w + g && Math.abs(y - b.y) < a.h + b.h + g, out = (a, x, y) => x - a.w < 12 || x + a.w > W - 12 || y - a.h < 12 || y + a.h > H - 12;
+  const late = P.filter(a => !a.own && (out(a, a.x, a.y) || fixed.some(f => on(a, f)) || P.some(b => b !== a && (b.own || b.i < a.i) && on(a, b)))), set = P.filter(a => !late.includes(a));
+  for (const a of late) {
+    let best = null; const ok = (x, y, g) => !out(a, x, y) && !fixed.some(f => on(a, f, x, y, g)) && !set.some(b => on(a, b, x, y, g));
+    // the places worth trying: where it is now, and right beside, above or below everything else
+    const xs = [a.x, a.w + 12, W - a.w - 12], ys = [a.y]; for (const b of [...set, ...fixed]) { xs.push(b.x - b.w - a.w - G - .5, b.x + b.w + a.w + G + .5); ys.push(b.y - b.h - a.h - G - .5, b.y + b.h + a.h + G + .5); }
+    for (const x of xs) for (const y of ys) { const v = Math.hypot(x - a.x, (y - a.y) * 1.3); if ((!best || v < best[0]) && ok(x, y, G)) best = [v, x, y]; }
+    if (best) { a.x = best[1]; a.y = best[2]; } set.push(a);
+  }
+  for (const a of P) { a.b.style.left = a.x + 'px'; a.b.style.top = a.y + 'px'; }
+}
+document.fonts && document.fonts.ready.then(() => { if (S && inTown()) apart(); });
 function renderScene() {
   const p = PLACES[S.place];
   $('#sPlate').innerHTML = `${ADR.head(S.place)}<small class="adl">${ADR.of(S.place, { up: 1, loud: 1 })}</small><small>${coreDate(S.t)} · ${hh(S.t)} · ${p.short}</small>${folkLine(S.place)}<small class="pn"><span>You have <b class="cash">${money$(creds())}</b></span><span title="Cargo space used">${ICO.cargo}Cargo <b class="load ${loadCls()}">${loadNow()}</b></span><span>${NEED_ICO.food}Food <i class="fd">${foodNow()}</i></span></small>`;
@@ -3142,7 +3162,7 @@ function renderScene() {
   $('#places').classList.toggle('many', others.length > 3);
   $('#places').innerHTML = (others.length ? `<p class="plead">${isGen(wd) ? 'Fly to' : 'Shuttle to'} · 1 h</p>` : '') + others.map(k => `<button class="place" data-p="${k}"><span class="ic">${ICON[PLACES[k].icon]}</span><span>${PLACES[k].name}</span></button>`).join('');
   $('#places').querySelectorAll('[data-p]').forEach(b => b.onclick = () => { if (canLeave() && !owed()) { shopBack = null; hop(b.dataset.p); } });
-  RimPocket.spots();
+  apart(); RimPocket.spots();
 }
 
 function arrive() {
