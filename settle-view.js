@@ -117,7 +117,7 @@
   function thumb(land, k, l, stage, ghost, small) {
     const e = sd(k); if (e && !kit(land, stage, e).p[k + l]) return `<span class="stth stno ${small ? 'sm' : ''}">${ico(k)}</span>`; // no picture of it: its sign
     const L = e === 'b' ? KEYSB : e ? kit(land, stage, e).keys || Object.keys(root.RimSettleMore || {}) : KEYS, ROWS = Math.ceil(L.length * 3 / COLS), i = L.indexOf(k) * 3 + l - 1, c = i % COLS, r = Math.floor(i / COLS);
-    return `<span class="stth ${ghost ? 'gh' : ''} ${small ? 'sm' : ''}" style="background-image:url(${DIR}${setOf(land, stage, e)}-t.webp);background-size:${COLS * 100}% ${ROWS * 100}%;background-position:${(c / (COLS - 1) * 100).toFixed(3)}% ${(r / Math.max(1, ROWS - 1) * 100).toFixed(3)}%"></span>`;
+    const u = `${DIR}${setOf(land, stage, e)}-t.webp`; return `<span class="stth ${ghost ? 'gh' : ''} ${small ? 'sm' : ''}" ${root.RimPacks && root.RimPacks.has(u) ? `data-pack="${u}" style="` : `style="background-image:url(${u});`}background-size:${COLS * 100}% ${ROWS * 100}%;background-position:${(c / (COLS - 1) * 100).toFixed(3)}% ${(r / Math.max(1, ROWS - 1) * 100).toFixed(3)}%"></span>`;
   }
 
   // The same, but large and sharp: a piece of the ground with the building on it, cut out of the pictures of the town. paint(card) draws it once the card is there.
@@ -158,9 +158,10 @@
     const l = q.parts.filter(o => o.n && !o.url).map(o => ({ ...o, ...from1(q, o) })).filter(o => o.k.p[o.n]), names = [...new Set(l.map(o => setOf(q.land, q.stage, o.s)))], [ground, ...got] = await Promise.all([load(plate(q.land, q.stage, q.side)), ...names.map(n => load(`${DIR}${n}.webp`).catch(() => null))]), sheets = Object.fromEntries(names.map((n, i) => [n, got[i]]));
     const c = document.createElement('canvas'), t = c.getContext('2d'), HURT = [.541, .498, .471], mul = (...v) => v.filter(Boolean).reduce((a, b) => a.map((n, i) => n * b[i]), [1, 1, 1]), main = (kit(q.land, q.stage, q.side).tint || [])[q.stage]; c.width = W; c.height = H; t.drawImage(ground, 0, 0, W, H); t.imageSmoothingQuality = 'high';
     // Pictures of other files and the animals in their pens: { url, x, y (where the feet are), w (how wide), far, flip }. They already stand where they are seen, so a mirrored town mirrors them back. raw: 1 if they don't.
+    // img: a function that gives a promise of the picture, for one that's put together while the game runs (scaper.js). Its url is only a name then, and it has to change when the picture does.
     // back: 1 far away, behind all the buildings. pct: how much of it stands. hurt. smoke: [[x, y, far], ...] on the picture
     const photo = async o => {
-      const im = await load(o.url).catch(() => null), iw = im && (im.naturalWidth || im.width), ih = im && (im.naturalHeight || im.height); if (!iw || !ih) return; const s = lit(im, [0, 0, iw, ih], mul(main, o.tint != null && [16, 8, 0].map(b => (o.tint >> b & 255) / 255), o.hurt && HURT)), z = o.w / iw, x = q.flip && !o.raw ? W - o.x : o.x;
+      const im = await (o.img ? o.img() : load(o.url)).catch(() => null), iw = im && (im.naturalWidth || im.width), ih = im && (im.naturalHeight || im.height); if (!iw || !ih) return; const s = lit(im, [0, 0, iw, ih], mul(main, o.tint != null && [16, 8, 0].map(b => (o.tint >> b & 255) / 255), o.hurt && HURT)), z = o.w / iw, x = q.flip && !o.raw ? W - o.x : o.x;
       const one1 = (y, al) => { t.save(); t.globalAlpha = al; t.translate(x, o.y - ih * z); if (!!o.flip !== !!q.flip) t.scale(-1, 1); t.drawImage(s, 0, y, iw, ih - y, -o.w / 2, y * z, o.w, (ih - y) * z); t.restore(); }; if (o.pct == null || o.pct >= 1) one1(0, o.a || 1); else { one1(0, .16); one1(Math.min(ih - 4, Math.round(ih * (1 - Math.max(.12, o.pct)))), 1); }
     };
     for (const o of q.parts.filter(o => o.url && o.back).sort((a, b) => a.y - b.y)) await photo(o);

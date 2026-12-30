@@ -68,6 +68,7 @@
       const Y = a.shops && a.shops(), yard = !o.core && Y && Y.yardAt(id); // with a Shipyard in town, parts, repairs and upgrades are sold there (shops-yard.js)
       if (o.crate && !yard) buy('ship', 'Spare parts crate', `You have ${S().crates} · ${a.partsLeft()}`, o.crate, 'crate', () => { S().crates++; a.note('+1 crate', 'p'); a.markNew('SHIP'); }, 'You get one crate of mixed spares.', !a.partsFit(1));
       if (o.svc !== false && eat && !yard) T.ship.push(...N.service(x, again));
+      if (o.core && root.RimScapers) T.ship.push(...root.RimScapers.rows(id, again, 1)); // as long as the Core stands, it sells the terrascapers (scaper.js)
       if (o.fits && !yard) T.ship.push(...a.inv().fits(again, 1)); // scrap, and refills. Whatever is built into the ship is only sold in a Shipyard
       if (!o.core && !o.quiet && !yard && Y && Y.foundRow) { const r = Y.foundRow(id, again); if (r) T.ship.push(r); } // a shipyard that the captain pays for (shops.js)
       if (o.decoy) buy('under', 'Decoy beacon', 'Looks like a ship on radar, so you can get away', o.decoy, undefined, () => { S().gear.decoy++; a.note('+1 decoy', 'p'); }, 'You get a decoy beacon, wrapped in newspaper.', false, undefined, 'decoy');

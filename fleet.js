@@ -333,7 +333,8 @@ window.RimFleet = a => {
       ...(ours(p) || YARDS[p] && YARDS[p].sells ? [{ t: 'Build a ship', sub: (l => l.length > 1 ? `${l.length} ships are being built. The next one is ready on day ${a.day(l[0].due)}` : l.length ? `${SHIPS[l[0].k].n}, ready on day ${a.day(l[0].due)}` : 'Design your own, or choose one that they know')(WR.making(p).filter(b => SHIPS[b.k])), icon: 'ship2', cost: '', dis: false, fn: () => WR.build(p, back) }] : []),
       ...(k ? [{ t: SHIPS[k].n, sub: `${SHIPS[k].kind} · ${M3(sizeOf(k))} m³ · ${SHIPS[k].good[0].toLowerCase()}`, icon: 'ship2', cost: `${cr(price(k))} cr`, dis: false, fn: () => sale(k, back) }] : []),
       ...berthed(p).map(x => ({ t: cap(SHIPS[x].the), sub: own()[x].work ? `Working with ${CAPTS[own()[x].work.c].n}` : 'Yours. Waiting here', icon: 'ship2', fn: () => berth(x, back) })),
-      ...(window.RimHauls ? RimHauls.rows(p, back) : [])]; // the big transporters, see haul.js
+      ...(window.RimHauls ? RimHauls.rows(p, back) : []), // the big transporters, see haul.js
+      ...(window.RimScapers ? RimScapers.rows(p, back) : [])]; // the terrascapers, see scaper.js
   }
   function berth(k, back) {
     const o = own()[k], w = o.work, no = w ? '' : stay(k), v = worth(k), s = SHIPS[k];

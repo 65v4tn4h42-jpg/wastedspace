@@ -2,6 +2,7 @@
 //   go()     to the day on which the Core falls. Everything after that (factions.js, war.js, final.js) is played.
 //   ship()   to the factory ship (fair-weather.js). The Core fell two weeks ago, the planets have chosen sides, and the list is read out on the same day. If the Core has already fallen, and in the sandbox,
 //            only the list is still missing, and a town if the captain hasn't got one.
+//   scap()   to the terrascapers (scaper.js). The story stays where it is: only a town, one of the machines at work beside it, and the money for another one are added.
 //   last()   to the last chapter (final.js). The sides have formed, there has been a war, and the captain has made peace. All of that is written straight into the copy.
 // The player's own game is saved under its own name first. If it can't be saved, nothing happens. The copy has S.ahead set, and in it the late game goes faster: see
 // pace() in factions.js.
@@ -14,14 +15,15 @@
     const SAFE = `<em>Your own game is saved first. It's under Load game, and it's called "${NAME}".</em>`, SAFE2 = '<em>The game that you\'re playing now is saved first. It\'s under Load game, and it\'s called "Before the last chapter".</em>';
     function ask() {
       if (fallen() && canShip()) return a.card({ who: [], name: 'Jump ahead', sub: 'In a copy of your game', q: 'This makes a copy of your game, and moves the copy ahead. <em>The game that you\'re playing now is saved first, and it\'s under Load game.</em>', opts: [
-        { t: 'To the factory ship', sub: 'A man reads out a list of planets on the radio. He wants their air', fn: ship },
+        { t: 'To the factory ship', sub: 'A man reads out a list of planets on the radio. He wants their air', fn: ship }, rowScap(),
         canLast() ? { t: 'To the last chapter', sub: 'The war is over in this copy, and there\'s peace. Then something comes back', fn: last } : null,
         { t: 'Back', fn: () => {} }].filter(Boolean) });
+      if (fallen() && canScap()) return a.card({ who: [], name: 'Jump ahead', sub: 'In a copy of your game', q: 'This makes a copy of your game, and moves the copy ahead. <em>The game that you\'re playing now is saved first, and it\'s under Load game.</em>', opts: [rowScap(), canLast() ? { t: 'To the last chapter', sub: 'The war is over in this copy, and there\'s peace. Then something comes back', fn: last } : null, { t: 'Back', fn: () => {} }].filter(Boolean) });
       if (fallen()) return a.card({ who: [], name: 'Jump ahead', sub: 'To the last chapter', q: `This makes a copy of your game, and moves the copy a few weeks ahead. The war is over in it, and there's peace. Then something comes back. ${SAFE2}`, opts: [
         { t: 'Jump ahead', sub: 'You play the copy from now on', fn: last }, { t: 'Back', fn: () => {} }] });
       a.card({ who: [], name: 'Jump ahead', sub: 'To the late game', q: `This makes a copy of your game, and moves the copy ahead. You get 60,000 credits, some friends and a small town of your own in it, so that you can try everything. ${SAFE}`, opts: [
         { t: 'To the day on which the Core falls', sub: 'After that the planets choose sides, and they start to fight about who owns what', fn: go },
-        canShip() ? { t: 'To the factory ship', sub: 'The planets have chosen sides. Then a man reads out a list on the radio, and a planet of yours is on it', fn: ship } : null,
+        canShip() ? { t: 'To the factory ship', sub: 'The planets have chosen sides. Then a man reads out a list on the radio, and a planet of yours is on it', fn: ship } : null, rowScap(),
         canLast() ? { t: 'To the last chapter', sub: 'The war is over in this copy, and you\'ve made peace. Then something comes back', fn: last } : null,
         { t: 'Back', fn: () => {} }].filter(Boolean) });
     }
@@ -72,6 +74,14 @@
       Object.assign(f, { next: now + 5 * D, drift: now + 4 * D, name: now + 4 * D, stopT: now, share: now, fade: now }); for (const [k, l] of box) s[k] = l; F.sync(); root.RimFair.heard();
       tell(i, `Everybody found out what the Core had done, and one morning nobody went to work for it any more. That was two weeks ago. Since then the planets have chosen sides, and you've got a small town of your own. ${i ? `"There's something else," says ${a.name(i)}. "People keep talking about a ship as long as a town. It takes the air of planets, and it sells it. <em>Nobody knows who gives the orders."</em>` : 'There\'s something else as well. People keep talking about a ship as long as a town. It takes the air of planets, and it sells it. <em>Nobody knows who gives the orders.</em>'}`, { t: 'Go on from here', sub: 'You\'re over Brannock', fn: () => {} });
     }
+    // To the terrascapers: one of them is at work next to a small town of the captain's (sample() in scaper.js). The ship is over that planet.
+    const canScap = () => calm() && !!(root.RimScapers && root.RimScapers.sample && a.settle && a.settle()) && !root.RimScapers.placed().length, rowScap = () => canScap() ? { t: 'To the terrascapers', sub: 'One of the huge machines is yours in this copy, and you\'ve got the money for another one', fn: scap } : null;
+    function scap() {
+      if (!copy(NAME)) return; const s = S(), T = a.settle(), i = teller(); friends(); T.sample(); s.credits = Math.max(s.credits, 900000); const q = root.RimScapers.sample(); if (!q) return a.alert('There\'s no planet for it in this game. Your own game is under Load game', 8000);
+      const n = w => T.X.at(w).n, W = T.X.W(q.o), P = root.RimScapers.P(q.o), with1 = ['S', 'I', 'T', 'J'].filter(k => a.life().aboard(k)).slice(0, 2); s.world = q.o; a.redraw();
+      a.loud(() => a.card({ who: i ? [i] : ['C'], name: i ? a.name(i) : 'You', her: 1, must: 1, sub: 'What has happened in this copy', q: `One of the three terrascapers is yours. It's called ${n(q.w)}, and it has been working on ${W} for four months, next to your town ${n(q.town)}. It has built ${P.done.warm.n.replace(/^The /, 'the ')}${P.fort ? ' and a land fortress' : ''}, and now it's digging. ${i ? `"I walked round it once," says ${a.name(i)}. "It took me a quarter of an hour." ` : ''}<em>You've got ${s.credits.toLocaleString('en-US')} credits, so it can change more of the land, and you can buy another one at a big shipyard.</em>`, opts: [
+        { t: `Land in ${n(q.town)}`, sub: 'You can see the machine from there', fn: () => a.land(T.X.pid(q.town), with1) }, { t: `Look at ${n(q.w)}`, sub: 'Tell it what it should do next', fn: () => T.X.office(q.w) }, { t: 'Go on from here', sub: `You're over ${W}`, fn: () => {} }] }));
+    }
     // To the last chapter. Everything that would have happened by then is written into the copy with the right dates, and none of it is announced: one card tells it.
     // own: the Core has already fallen in the game that is running (it may be a copy itself). Then only what is still missing is filled in.
     function last() {
@@ -105,7 +115,7 @@
       tell(i, peace0 ? `In this copy it's a few weeks later, and the peace is still holding. Nobody has shot at anybody for a while. ${i ? `<em>"I still wake up at night, because it's so quiet," says ${a.name(i)}.</em>` : `<em>${quiet}</em>`}` : `${own ? '' : 'Everybody found out what the Core had done, and one morning nobody went to work for it any more. That was six weeks ago. Then the planets chose sides. '}${war0 ? `In this copy the war is over. ${w.dead} people died in it.` : `${own ? 'In this copy it\'s a few weeks later. ' : ''}${both[0].toUpperCase() + both.slice(1)} had a war about an old grain ship, and ${w.dead} people died in it.`} In the end all of them sat down in your kitchen, and they signed a peace. They also promised that they'd fight together if the glitter ever came back. ${since3}`, { t: 'Go on from here', sub: 'You\'re over Brannock', fn: () => {} });
     }
     // The button in the Load game card.
-    function hang() { const b = [...document.querySelectorAll('#cards .svmove')].pop(); if (!b || !can() && !(fallen() && (canLast() || canShip()))) return; const n = document.createElement('button'); n.className = 'svmove'; n.textContent = !fallen() ? 'Jump ahead to the late game' : canShip() ? 'Jump ahead to a later chapter' : 'Jump ahead to the last chapter'; n.onclick = () => { a.close(); ask(); }; b.after(n); }
-    return { can, canLast, canShip, ask, go, ship, last, hang };
+    function hang() { const b = [...document.querySelectorAll('#cards .svmove')].pop(); if (!b || !can() && !(fallen() && (canLast() || canShip() || canScap()))) return; const n = document.createElement('button'); n.className = 'svmove'; n.textContent = !fallen() ? 'Jump ahead to the late game' : canShip() || canScap() ? 'Jump ahead to a later chapter' : 'Jump ahead to the last chapter'; n.onclick = () => { a.close(); ask(); }; b.after(n); }
+    return { can, canLast, canShip, canScap, ask, go, ship, scap, last, hang };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -437,7 +437,7 @@ function fitSave(s) {
 
 /* ------------------------------------------------------------ pixi */
 let app, L = {}, tex = {};
-let SETTLE = null, BIOME = null, FARM = null; // settle.js: planets that the captain has settled
+let SETTLE = null, BIOME = null, FARM = null, SCAPER = null; // settle.js: planets that the captain has settled
 const ownThere = w => SETTLE && SETTLE.guests ? SETTLE.guests(w) : []; // the captain's own towns on a planet where other people live (settle-lines.js)
 const byShip = p => !RimForm.orbit(MYSHIP.id) && (isGen(worldOf(p)) || !!(SETTLE && SETTLE.is(p))); // the ship itself lands there. In the old towns of Calder it's the shuttle, and a ship that's too big to land (orbit on its model, shipform.js) always stays up
 const ownTag = k => SETTLE && SETTLE.is(k) ? '<span class="st own">Yours</span>' : S.good[k] ? `<span class="st">${standing(k)}</span>` : '', ownBtn = k => SETTLE && SETTLE.is(k) && SETTLE.own(k) ? `<button class="go ghost" data-office="${SETTLE.wof(k)}">${SETTLE.op(SETTLE.wof(k)) ? 'Manage it' : 'Town office'}</button>` : '';
@@ -4092,6 +4092,7 @@ SETTLE = window.RimSettle(Object.assign(Object.create(SECTOR), { openShop: shop,
   heal: lv => { const l = DANGER.list().filter(k => DANGER.lv(k) <= lv + 1), n = l.map(k => k === 'C' ? 'you' : DANGER.nm(k)); l.forEach(k => DANGER.better(k, 0)); return n; }, cure: () => { if (!S.blood || !BLOOD.known()) return ''; const l = BLOOD.ill(); l.forEach(k => BLOOD.cut(k, 25)); const n = l.map(k => k === 'C' ? 'you' : crewName(k)); return n.length ? `They clean the blood of ${n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}` : n[0]} for a whole day, and most of the dust comes out.` : ''; },
   hear: () => { const e = TRADE.coming().find(e => !TRADE.heard(e)); if (!e) return ''; TRADE.hear(e); travel(`Heard: ${TRADE.soon(e)} (${(WORLDS[e.w] || {}).name})`); return `"This isn't on the news yet," they tell you. "But ${TRADE.early(e)}." <em>${TRADE.soon(e)}.</em>`; }, fresh: n => { for (const [k, q] of [['greens', .4], ['roots', .4], ['orchard', .2]]) GALLEY.stock(k, +(n * q).toFixed(2)); note(`+${M3(n)} m³ fresh food`, 'p'); markNew('SHIP'); } }));
 BIOME = window.RimBiomePlay ? RimBiomePlay(SETTLE) : null; if (BIOME) Object.assign(ICON, BIOME.icons); SECTOR.eco = () => BIOME; // eco.js: blocks out of air and ground, life on the captain's planets, and the survey
+SCAPER = window.RimScaper ? RimScaper(SETTLE) : null; if (SCAPER) Object.assign(ICON, SCAPER.icons); SECTOR.scaper = () => SCAPER; // scaper.js: the three terrascapers, and the fortresses that they build
 SECTOR.farm = () => FARM; SECTOR.kin = () => KINDS; SECTOR.whoSells = g => sellersOf(g); FARM = window.RimFarmPlay ? RimFarmPlay(SETTLE) : null; if (FARM) Object.assign(ICON, FARM.icons); // farms.js: seeds, crops, the captain's farms and bulk grain
 SECTOR.settle = () => SETTLE; // for factions.js, war.js, jump.js, expose.js
 SECTOR.haul = () => HAUL; // for settle.js and shops.js. Other files use window.RimHauls
@@ -4121,6 +4122,7 @@ SECTOR.watch = () => WATCH;
 STAY = window.RimStay(Object.assign(Object.create(SECTOR), { CREW, face, day, alert, refresh, inBelt, close: closeCard, tidy: () => { if (bigLog) toggleBig(); closeFeed(); S.detail = null; }, clear: () => { ledger = []; }, open: () => !!cardOpen && cardOpen.isConnected, icon: k => ICON[k] || '', click: () => snd.click(), danger: () => DANGER, contacts: () => CONTACTS, yard: () => YARD, fleet: () => FLEET, board: () => BOARD, war: () => WAR, blood: () => BLOOD, sexOf,
   worldName: w => w === 'reach' ? "Calder's Reach" : (WORLDS[w] || {}).name || '', towns: () => (WORLDS[S.world] || {}).towns || [], off: id => !!YARD && YARD.off(id), heals: p => !!(SEC.places[p] && GK(p).heal), event: k => EVENTS[k](), short: t => HUSH.short(t), galley: () => GALLEY, has: k => !!ICON[k], shipImg: RimShipPic.img, pad: () => !!onPad, at: () => ADR.of(onPlanet() ? S.place : S.world, { loud: 1 }) })); // the one way to wait: a day, a week, or until something is ready
 SECTOR.stay = () => STAY; Object.assign(ICON, STAY.icons); STAY.source(() => INV.waits()); INV.icons(ICON);
+if (SCAPER) STAY.source(SCAPER.waits); // what the terrascapers finish one day
 
 // Who's looking for work, who recommends them, and what they know (recruit.js)
 RECRUIT = window.RimRecruit.game(Object.assign(Object.create(SECTOR), { CREW, contacts: () => CONTACTS, trade: () => TRADE, inv: () => INV, law: () => LAW, lab: () => LAB, expose: () => EXPO, strand: () => STRAND, settle: () => SETTLE, icons: () => ICON, face, day, snd, travel, hops: (x, y) => sysOf(x) === sysOf(y) ? 0 : jumpDays(x, y), free: () => !cardOpen || !!cardOpen.o && !!cardOpen.o.close }));
