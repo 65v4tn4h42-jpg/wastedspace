@@ -1,6 +1,5 @@
 // farms.js: seeds, crops, the captain's own farms and bulk grain. State: S.farm.
-//   John, 2026-12-30: "how does the garden seed with greenhouses work? i had it in my inventory and my greenhouses didn't ask for it. if it is something we can really plant and harvest in good
-//   soil/air, maybe different seeds/crops could be in order." and: "we could build vast farms and get into bulk grains, etc.." and: "let's keep it simple where we can."
+//   What it is for: seed that somebody carries can really be planted and harvested, in greenhouses, or outside where the soil and the air are good enough. Different crops. Vast farms that sell bulk grain. And all of it as simple as possible.
 //   This file first has the DATA (goods, crops, buildings), and it puts the goods into kinds.js, so it's loaded right after eco.js and before bounty.js.
 //   RimFarmPlay(SETTLE) has the RULES. game.js calls it once, after RimBiomePlay, and keeps it as FARM.
 //   SEEDS      a load of a crop is its own seed: whoever carries one can plant it. Garden seed grows vegetables, and grass seed grows a meadow. After the first planting all the captain's places have
@@ -507,7 +506,7 @@
 //   sown or cut, wet, gray }], q.live() (the same, right now), q.blds = [{ k, n: its name on the sheet, pct, hurt }] and q.work = { mill: it's turning, truck: there's something to drive }.
 // Everything else is on one sheet, art/settle/farm.webp: the crops at the top, and the buildings and machines from line 2560 on.
 // The plants are short rows drawn once in 3D (one square of the sheet for each crop: young, green, ripe, cut), laid one behind the other by the graphics chip.
-// FIELDS, HF and the camera are the same numbers as in art-source/blender/src/farmlay.py and setplanF.py: change them there too.
+// FIELDS, HF and the camera are the same numbers as in art-source/farms/farmlay.py and setplanF.py: change them there too.
 window.RimFarmDraw = root => { // RimFarmPlay starts it, because it needs settle-view.js
   'use strict';
   const W = 1696, H = 1168, F = 1790.3, HZ = 304.2, CZ = 50, DIR = 'art/settle/', cl = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, still = () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion:reduce)').matches);
