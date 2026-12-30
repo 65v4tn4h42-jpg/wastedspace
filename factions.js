@@ -206,9 +206,9 @@
     const GOODS = { farm: 'grain', camp: 'ore', clinic: 'meds', den: 'spice', harbour: 'salt' };
     function gift(w, x, n = 1) { const k = kinds(w)[0] || 'market', p = towns(w)[0]; if (!p) return; const g = GOODS[k]; st().gift[w] = { k, g: g || (k === 'refinery' || k === 'station' ? 'fuel' : k === 'yard' ? 'crate' : 'cr'), n: Math.min(3, (st().gift[w] ? st().gift[w].n : 0) + n), t: S().t }; if (x) a.msg(PL[p].name, x); }
     function collect(w) {
-      const o = st().gift[w]; if (!o) return; delete st().gift[w]; const n = o.n, name1 = W(w); let x;
+      const o = st().gift[w], p0 = towns(w)[0]; if (!o || !p0) return; delete st().gift[w]; const n = o.n; let x; // no town answers there now (everybody has fled): it waits until they're back
       if (o.g === 'fuel') { a.fuel(18 * n); x = `${18 * n} m³ of fuel`; } else if (o.g === 'crate') { S().crates += n; a.note(`+${n} spares`, 'p'); x = n > 1 ? `${n} crates of spares` : 'a crate of spares'; } else if (o.g !== 'cr' && a.room() >= n) { S().hold[o.g] = (S().hold[o.g] || 0) + n; a.note(`+${n * 10} m³ ${a.gName(o.g)}`, 'p'); x = `${n * 10} m³ of ${a.gName(o.g).toLowerCase()}`; } else { a.money(280 * n); x = `${280 * n} cr`; }
-      a.msg(PL[towns(w)[0]].name, `The people here put something aside for you, because of what you did for them: ${x}.${/ cr$/.test(x) ? '' : ' It\'s aboard already.'}`);
+      a.msg(PL[p0].name, `The people here put something aside for you, because of what you did for them: ${x}.${/ cr$/.test(x) ? '' : ' It\'s aboard already.'}`);
     }
     // Landing somewhere: the flag tour, the pump, what waits for him, and what his side does for him.
     function landed(p) {

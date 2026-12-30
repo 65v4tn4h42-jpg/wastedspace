@@ -31,7 +31,7 @@
     const nm = id => id === 'C' ? 'you' : a.name(id), PLN = p => (a.PLACES[p] || {}).name || '', his = id => a.sexOf(id) === 'f' ? 'her' : 'his';
 
     /* ================================================================ where we are, and if we can stay */
-    const down = () => S().phase === 'planet' && !!S().place, own = () => { const s = SE(); return down() && s && s.is(S().place) && s.on(s.wof(S().place)) ? s.wof(S().place) : ''; }; // own: the captain's town that we are in
+    const down = () => S().phase === 'planet' && !!S().place, own = () => { const s = SE(), w = down() && s && s.is(S().place) ? s.wof(S().place) : ''; return w && s.on(w) && !(s.bank(w) || {}).off ? w : ''; }; // own: the captain's town that we are in, when there are people in it
     const market = () => down() && !own() && N().sells(S().place), shore = () => down() ? '' : (a.towns() || []).find(t => N().sells(t)) || ''; // shore: in orbit, the town where they can go for a day
     function no() { // why not, or ''
       const s = S(); if (!s || s.phase === 'ended') return 'The run is over'; if (s.flight || s.phase === 'space') return 'We\'re on the way somewhere'; if (a.inBelt()) return 'Not in the Driftless'; if (s.fire || s.stranded) return 'Not now';
