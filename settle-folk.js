@@ -79,10 +79,10 @@
       if (o.want) l.push(`${why1(w, id, o.why)} ${FOUR.includes(id) ? 'Would like to come back to the ship.' : `Wants to go home on day ${a.dayOf(o.want + 21 * D)}.`}`); else if (low1(id)) l.push(why1(w, id, worst(w, id))); else if (pal && !s && !r) l.push(`Is glad that ${fn(pal)} lives here too.`); return l.map(t => `<p class="sttip">${t}</p>`).join('');
     };
     function opts(w, id, again) {
-      const s = sick(id), o = out(id), r = rowOf(w, id), l = [], who = X.who(id), live = here() === w, meds = (S().hold.meds || 0), say = (t, roll) => a.outcome({ ...who, roll, txt: t, then: again });
+      const s = sick(id), o = out(id), r = rowOf(w, id), l = [], who = X.who(id), live = here() === w, inS = live && (at(w).goods || {}).meds || 0, mine = S().hold.meds || 0, store = mine < .2 && inS >= .2, meds = store ? inS : mine, say = (t, roll) => a.outcome({ ...who, roll, txt: t, then: again });
       if (s && s.bad && !s.help) {
         if (live && S().party.includes('I') && aboard('I')) { const v = a.chance(52, 10, a.sk('I', 'Medicine')); l.push({ t: 'Ines sits with them tonight', sub: '10 h', need: ['I'], odds: v, icon: 'cross', fn: () => { a.hours(10); const c = a.check(['I'], v, 'treat them'); if (!out(id)) return again(); s.help = c.ok ? 2 : 1; if (c.ok) s.t = Math.min(s.t, S().t + 3 * D); say(T().INES(id, c.ok), c.txt); } }); }
-        if (near(w)) l.push({ t: 'Give them medicine from your hold', sub: meds < .2 ? 'You don\'t have any' : X.m3(.2, 'meds'), icon: 'cross', dis: meds < .2, fn: () => { S().hold.meds = +(meds - .2).toFixed(3); if (S().hold.meds < .002) delete S().hold.meds; a.sync(); s.help = 1; say(T().MEDS(id, 1)); } });
+        if (near(w)) l.push({ t: `Give them medicine from ${store ? 'the store' : 'your hold'}`, sub: meds < .2 ? 'You don\'t have any' : X.m3(.2, 'meds'), icon: 'cross', dis: meds < .2, fn: () => { const h = store ? at(w).goods : S().hold; h.meds = +(meds - .2).toFixed(3); if (h.meds < .002) delete h.meds; a.sync(); s.help = 1; say(T().MEDS(id, 1)); } });
         if (!S().dark || live) l.push({ t: 'Send for the best medicine there is', sub: 'A fast ship brings it', icon: 'coin', cost: '280 cr', dis: S().credits < 280, fn: () => { a.money(-280); s.help = 1; say(T().MEDS(id, 0)); } });
       }
       if (r) {

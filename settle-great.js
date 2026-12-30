@@ -238,15 +238,21 @@
       const x = at(w), f = pot(w); if (!f || off(w) || f.own ? !f || off(w) : f.cr < 200) return; const max = f.own ? (x.pop > 700 ? 3 : x.pop > 160 ? 2 : 1) : X.slots(w); let tries = 0;
       if (X.left(w) < 1) { const k = MK.find(k => lv(w, k) && x.c[k] >= 98 && !X.doing(w, k) && !fits(w).some(q => q.k === k)); if (k) X.down(w, k, 1); } // a machine that has done its work makes room for something new
       for (const q of wish(w, f.aim, f.own)) {
-        if (tries++ > 14) break; if (q.id) { if (fits(w).length >= fitMax(w)) continue; const d = adOf(q.k, q.id), c = priceA(w, q.k, d, f.own); if (f.cr < c.cr) { if (q.v > 5) break; continue; } f.cr -= c.cr; if (f.own) x.worth = (x.worth || 0) + c.cr; (x.fits = x.fits || []).push({ k: q.k, id: d.id, t0: x.last, t1: x.last + c.d * D }); if (!f.own) f.n = (f.n || 0) + 1; return; }
-        if (jobs(w).length >= max) continue; const c = price1(w, q.k, f.own); if (f.cr < c.cr) { if (q.v > 5) break; continue; } f.cr -= c.cr; if (f.own) x.worth = (x.worth || 0) + c.cr; else f.n = (f.n || 0) + 1; jobs(w).push({ k: q.k, l: c.l, t0: x.last, t1: x.last + c.d * D }); return;
+        if (tries++ > 14) break; if (q.id) { if (fits(w).length >= fitMax(w)) continue; const d = adOf(q.k, q.id), c = priceA(w, q.k, d, f.own); if (f.cr < c.cr) { if (q.v > 5) break; continue; } f.cr -= c.cr; took(w, c, f.own); if (f.own) x.worth = (x.worth || 0) + c.cr; (x.fits = x.fits || []).push({ k: q.k, id: d.id, t0: x.last, t1: x.last + c.d * D }); if (!f.own) f.n = (f.n || 0) + 1; return; }
+        if (jobs(w).length >= max) continue; const c = price1(w, q.k, f.own); if (f.cr < c.cr) { if (q.v > 5) break; continue; } f.cr -= c.cr; took(w, c, f.own); if (f.own) x.worth = (x.worth || 0) + c.cr; else f.n = (f.n || 0) + 1; jobs(w).push({ k: q.k, l: c.l, t0: x.last, t1: x.last + c.d * D }); return;
       }
       if (!f.own && f.cr < 2500 && !f.keep && !f.told && f.was > 5000 && !jobs(w).length && !fits(w).length) { f.told = 1; const id = who1(w, 'lead'); a.msg(id ? nm(id) : x.n, `The money that you gave us is used up. We've built ${f.n || 'some'} things with it, and people walk round in the evening just to look at them. <em>If you ever have more, we have a list.</em>`); } if (f.cr > 5000) f.told = 0;
     }
     // Plans that nobody has worked out yet are bought with it, and goods that nobody has are ordered.
     const goodsCr = (w, need) => Object.keys(need || {}).reduce((n, k) => n + need[k] * base(w, k) * (rare(k) ? 2 : 1.5), 0);
-    const price1 = (w, k, own) => { const l = lv(w, k) + 1, q = ALL[k], np = X.noPlan(k, l), c = X.cost1(w, q.cr[l - 1], q.d[l - 1], {}, k, q.mach); return { l, d: Math.max(1, Math.round(c.d * (own ? 1.15 : 1))) + 1, cr: r10(c.cr * (own ? .8 : 1) + goodsCr(w, q.need[l - 1]) * (own ? .5 : 1) + (np ? (X.PLANS[np] || [])[5] * .3 || 0 : 0)) }; };
-    const priceA = (w, k, q, own) => { const c = X.cost1(w, q.cr, q.d, {}, ''); return { d: c.d + 1, cr: r10(c.cr * (own ? .8 : 1) + goodsCr(w, q.need) * (own ? .5 : 1)) }; };
+    // What lies in the store doesn't have to be ordered. A town that decides for itself (own) only takes what the captain has unloaded there (x.left in settle-lines.js), and that counts as money from the captain
+    const there = (w, need, own) => { const x = at(w), o = {}; for (const k in need || {}) { const v = Math.min(need[k], x.goods[k] || 0, own ? (x.left || {})[k] || 0 : 1e9); if (v >= .1) o[k] = +v.toFixed(3); } return o; };
+    function took(w, c, own) {
+      const l = Object.keys(c.g); if (!l.length) return; const x = at(w); for (const k of l) { x.goods[k] = +(x.goods[k] - c.g[k]).toFixed(3); if (x.goods[k] < .005) delete x.goods[k]; if (own) x.left[k] = +(x.left[k] - c.g[k]).toFixed(3); }
+      if (own) { X.gave(w, l.reduce((n, k) => n + c.g[k] * base(w, k), 0)); X.told(w, `They used ${goodsTxt(c.g)} that you had unloaded`); }
+    }
+    const price1 = (w, k, own) => { const l = lv(w, k) + 1, q = ALL[k], np = X.noPlan(k, l), c = X.cost1(w, q.cr[l - 1], q.d[l - 1], {}, k, q.mach), g = there(w, q.need[l - 1], own); return { l, g, d: Math.max(1, Math.round(c.d * (own ? 1.15 : 1))) + 1, cr: r10(c.cr * (own ? .8 : 1) + (goodsCr(w, q.need[l - 1]) - goodsCr(w, g)) * (own ? .5 : 1) + (np ? (X.PLANS[np] || [])[5] * .3 || 0 : 0)) }; };
+    const priceA = (w, k, q, own) => { const c = X.cost1(w, q.cr, q.d, {}, ''), g = there(w, q.need, own); return { g, d: c.d + 1, cr: r10(c.cr * (own ? .8 : 1) + (goodsCr(w, q.need) - goodsCr(w, g)) * (own ? .5 : 1)) }; };
 
     /* ================================================================ one day */
     // Add-ons that are finished by the hour t

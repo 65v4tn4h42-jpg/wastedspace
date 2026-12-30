@@ -235,7 +235,10 @@
     function pay(c, cr, part) { a.money(cr); at(c.w).tot = (at(c.w).tot || 0) + cr; note1(part ? `${a.worldName(c.p)} couldn't wait any longer. They took ${m3(c.got)} of ${gn(c.g)} and paid ${nn(cr)} cr` : `The ship from ${a.worldName(c.p)} has picked up ${m3(c.m)} of ${gn(c.g)}: ${nn(cr)} cr`); a.alert(`${at(c.w).n} · +${nn(cr)} cr`, 3000); if (!part) feel(c.w, 1); }
 
     /* ------------------------------------------------------------- seed */
-    const wants1 = k => S().jobs.some(j => !j.done && (j.c && j.c.g === k || j.g && j.g.k === k || j.want && j.want[k])), have = k => (GD[k] ? S().hold || {} : S().cargo || {})[k] || 0, bag = k => SZ(k) <= .3 ? 1 : .5, takeS = k => { const h = GD[k] ? S().hold : S().cargo; h[k] = +(h[k] - Math.min(bag(k), h[k])).toFixed(3); if (h[k] < .005) { if (h === S().hold) delete h[k]; else h[k] = 0; } a.sync(); };
+    const wants1 = k => S().jobs.some(j => !j.done && (j.c && j.c.g === k || j.g && j.g.k === k || j.want && j.want[k])), bag = k => SZ(k) <= .3 ? 1 : .5;
+    // Seed in the hold, and what the captain has unloaded in the town where the ship is (settle-lines.js)
+    const inS = k => { const w = here(), x = w && at(w); return x && (GD[k] ? x.goods : x.kept) || {}; }, have = k => ((GD[k] ? S().hold || {} : S().cargo || {})[k] || 0) + (inS(k)[k] || 0);
+    const takeS = k => { const n = Math.min(bag(k), have(k)), h = GD[k] ? S().hold : S().cargo, v = Math.min(n, h[k] || 0), o = inS(k); if (v > 0) { h[k] = +(h[k] - v).toFixed(3); if (h[k] < .005) { if (h === S().hold) delete h[k]; else h[k] = 0; } } if (n - v > .001) { o[k] = +(o[k] - n + v).toFixed(3); if (o[k] < .005) delete o[k]; } a.sync(); };
     // What's aboard that nobody in the captain's towns can plant yet: [[crop, good]…]
     const carried = () => { const o = {}; for (const k in SEEDOF) { const c = SEEDOF[k]; if (!known(c) && !o[c] && have(k) >= bag(k) - .001 && !wants1(k)) o[c] = k; } return Object.entries(o); };
     const sellersT = k => { let l = []; try { l = a.whoSells ? a.whoSells(k) : []; } catch (e) { /* nobody */ } return [...new Map(l.map(([t, v]) => [t, v])).entries()].map(([t, v]) => ({ t, v, d: a.hops(S().world || 'reach', a.worldOf(t)) })).filter(x => a.PLACES[x.t] && !X.is(x.t)).sort((x, y) => x.d - y.d); };
