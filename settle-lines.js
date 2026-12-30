@@ -47,15 +47,18 @@
       const s = sides(), c = s && [X.wo(w), wOf(l)].map(v => s.danger && s.danger(v)).find(c => c && ['siege', 'cut', 'landing'].includes(c.k)); if (c) return 'Nobody can get through because of the war';
       if (s && !isOwn(l)) { const o = s.of(wOf(l)); if (o && o !== 'you' && s.like(o) <= -4) return `${up1(s.name(o))} won't let your ships land there`; } return '';
     }
-    function load(l, room, left, food, need) { // what one ship takes. left and food go down
-      const own = isOwn(l), c = {}, put = (k, v) => { if (v > .05) { c[k] = v; room -= v; } }; if (!l.only) for (const k of Object.keys(left).sort((x, y) => own ? (y in USE) - (x in USE) : price(y, l.to) - price(x, l.to))) { if (own && USE[k] && !USE[k][0](l.to)) continue; const v = Math.min(left[k], room); put(k, v); left[k] -= v; }
+    const keeps = (w, k) => !!w && X.EXT.some(e => e.keeps && e.keeps(w, k));
+    function load(l, room, left, food, need, w) { // what one ship takes. left and food go down
+      const own = isOwn(l), c = {}, put = (k, v) => { if (v > .05) { c[k] = v; room -= v; } }; if (!l.only) for (const k of Object.keys(left).sort((x, y) => own ? (y in USE) - (x in USE) : price(y, l.to) - price(x, l.to))) { if (own ? USE[k] && !USE[k][0](l.to) : keeps(w, k)) continue; const v = Math.min(left[k], room); put(k, v); left[k] -= v; }
       const v = Math.min(food.n, room, own ? need[l.to] || 0 : 1e9); put('food', v); food.n -= v; if (own) need[l.to] = (need[l.to] || 0) - v; return c;
     }
+    // In a sandbox game a ship only takes what the town over there can pay for. The rest stays in the yard. had: what other lines sell there already
+    function trim(l, c, left, had, food) { if (isOwn(l) || !SD()) return; const p = l.to, s = sells(c, p), m = Math.max(0, most(p) - (had[p] || 0)); had[p] = (had[p] || 0) + Math.min(s, m); if (s > m) for (const k in c) { const v = c[k] * (1 - m / s); c[k] -= v; if (k !== 'food') left[k] = (left[k] || 0) + v; else if (food) food.n += v; } }
     // Every line, with what it carries in a week. Worked out once for each hour. The food comes last, because glass that arrives lets a town grow more.
     let memo = null, key = '', ver = 0; const fresh = () => { ver++; };
     function all() {
-      const k = `${S().t}|${ver}`; if (memo && key === k) return memo; key = k; memo = {}; const T = mine().filter(w => of(w).length), need = {}, M = memo;
-      for (const w of T) { const left = makes(w); M[w] = Object.assign(of(w).map(l => { const stop = stopped(w, l), room = stop ? 0 : able(w, l), c = load(l, room, left, { n: 0 }, {}); return { l, c, stop, room: room - Object.values(c).reduce((n, v) => n + v, 0) }; }), { left, made: makes(w) }); }
+      const k = `${S().t}|${ver}`; if (memo && key === k) return memo; key = k; memo = {}; const T = mine().filter(w => of(w).length), need = {}, M = memo, had = {};
+      for (const w of T) { const left = makes(w); M[w] = Object.assign(of(w).map(l => { const stop = stopped(w, l), room = stop ? 0 : able(w, l), c = load(l, room, left, { n: 0 }, {}, w); trim(l, c, left, had); return { l, c, stop, room: room - Object.values(c).reduce((n, v) => n + v, 0) }; }), { left, made: makes(w) }); }
       for (const w of mine()) need[w] = lack(w);
       for (const w of T) { const f = { n: surplus(w) }; for (const o of [...M[w]].sort((x, y) => isOwn(y.l) - isOwn(x.l))) if (!o.stop) { const c = load({ ...o.l, only: 1 }, o.room, {}, f, need); if (c.food) o.c.food = c.food; } M[w].food = f.n; }
       const got = {}; for (const w of T) for (const o of M[w]) { const q = ship(w, o.l), n = o.stop ? 0 : trips(w, o.l); o.v = Object.values(o.c).reduce((n, v) => n + v, 0); o.n = n; o.cost = n * q.c; const p = o.l.to; o.in = isOwn(o.l) ? 0 : Math.min(sells(o.c, p), Math.max(0, most(p) - (got[p] || 0))); got[p] = (got[p] || 0) + o.in; }
@@ -66,7 +69,7 @@
     const build = w => mine().length < 2 ? 1 : 1 - (brings(w, 'ore') ? .1 : 0) - (brings(w, 'timber') ? .1 : 0), glass = w => mine().length > 1 && brings(w, 'glass') ? 1.2 : 1;
     // What one more line would do: the same sums, with what the others leave.
     function est(w, l, but) { const A = all()[w], left = {}, need = {}, back = o => { for (const k in o.c) if (k !== 'food') left[k] = (left[k] || 0) + o.c[k]; f.n += o.c.food || 0; if (isOwn(o.l)) need[o.l.to] = (need[o.l.to] || 0) + (o.c.food || 0); }, f = { n: A ? A.food : surplus(w) }; Object.assign(left, A ? A.left : makes(w)); if (isOwn(l)) need[l.to] = Math.max(0, lack(l.to) - brings(l.to, 'food')); if (but && A) A.filter(o => o.l === but).forEach(back);
-      const c = load(l, able(w, l), left, f, need), n = trips(w, l), cost = n * ship(w, l).c, v = Object.values(c).reduce((n, v) => n + v, 0); return { c, n, cost, v, in: isOwn(l) ? 0 : Math.min(sells(c, l.to), Math.max(0, most(l.to) - paid(l.to, but))), saves: isOwn(l) ? (c.food || 0) * 13 : 0, full: v / Math.max(1, able(w, l)), rest: f.n + Object.values(left).reduce((n, v) => n + v, 0) }; }
+      const c = load(l, able(w, l), left, f, need, w); trim(l, c, left, SD() ? { [l.to]: paid(l.to, but) } : {}, f); const n = trips(w, l), cost = n * ship(w, l).c, v = Object.values(c).reduce((n, v) => n + v, 0); return { c, n, cost, v, in: isOwn(l) ? 0 : Math.min(sells(c, l.to), Math.max(0, most(l.to) - paid(l.to, but))), saves: isOwn(l) ? (c.food || 0) * 13 : 0, full: v / Math.max(1, able(w, l)), rest: f.n + Object.values(left).reduce((n, v) => n + v, 0) }; }
 
     /* ---------------------------------------------------------------- in words */
     const words = c => and(Object.entries(c).filter(([, v]) => v >= .5).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${v3(v)} of ${gn(k)}`)), cr = n => `${n >= 0 ? '+' : '−'}${nn(Math.abs(r10(n)))} cr`;
@@ -90,13 +93,14 @@
     // Where it could go: the other settlements first, then the markets that would bring the most.
     function markets(w) {
       const A = all()[w], left = A ? A.left : makes(w), K = [...Object.keys(left).filter(k => left[k] >= .5), ...((A ? A.food : surplus(w)) >= .5 ? ['food'] : [])], P = new Set(); for (const k of K) for (const b of a.market().buyers('g-' + (k === 'food' ? 'grain' : k)).slice(0, 60)) if (!X.is(b.id) && PL[b.id]) P.add(b.id);
-      return [...P].filter(p => !of(w).some(l => l.to === p)).map(p => { const l = { to: p, ship: 'hire' }; return { p, l, d: X.hops(w, a.worldOf(p)) }; }).filter(q => q.d <= 6 && !stopped(w, q.l)).map(q => ({ ...q, e: est(w, q.l) })).sort((x, y) => (y.e.in - y.e.cost) - (x.e.in - x.e.cost)).slice(0, 4);
+      return [...P].filter(p => !of(w).some(l => l.to === p)).map(p => { const l = { to: p, ship: 'hire' }; return { p, l, d: X.hops(w, a.worldOf(p)) }; }).filter(q => q.d <= 6 && !stopped(w, q.l)).map(q => ({ ...q, e: est(w, q.l) })).filter(q => Object.values(q.e.c).some(v => v >= .5) && (!SD() || q.e.in > q.e.cost)).sort((x, y) => (y.e.in - y.e.cost) - (x.e.in - x.e.cost)).slice(0, 4);
     }
+    const val1 = (p, k, v) => v / (k === 'food' ? 1 : X.SZ(k)) * price(k, p); // what a week of it is worth over there
     const adr1 = l => X.AD() ? `<br>${where1(l)}` : '';
     const far = d => d < .45 ? 'in this star system' : d < 1.5 ? 'about a day away' : `${Math.round(d)} days away`;
     function where(w, back) {
       const T = mine().filter(v => v !== w && !off(v) && !of(w).some(l => l.to === v)), why = v => { const e = est(w, { to: v, ship: 'hire' }), n = lack(v) - brings(v, 'food'), u = goodFor(w, { to: v }, e.c)[0]; return `${n > 3 ? `They need ${v3(n)} more food a week` : u || (e.v < .5 ? 'You have nothing that they need' : 'They\'d be glad of it')}. ${up1(far(dist(w, { to: v })))}${adr1({ to: v })}`; }, M = markets(w), again = () => where(w, back);
-      a.card({ close: true, html: `<h3 class="shop">Where should it go?<small>${at(w).n}</small></h3>`, q: T.length ? 'Your own towns use what you send them. A market pays for it.' : 'A market pays for what you send. When you have a second town, you can send things there, too.', opts: [...T.map(v => ({ t: at(v).n, sub: why(v), icon: 'town', fn: () => ships(w, v, again, back) })), ...M.map(q => ({ t: PL[q.p].name, sub: `Would buy ${and(Object.entries(q.e.c).filter(([, v]) => v >= .5).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k]) => gn(k)))}. ${up1(far(Math.max(.4, q.d)))}${adr1({ to: q.p })}`, icon: 'coin', cost: `about ${cr(q.e.in - q.e.cost)} a week`, fn: () => ships(w, q.p, again, back) })), ...(T.length || M.length ? [] : [{ t: 'Nobody needs what they make', dis: true }]), { t: 'Back', fn: back }] });
+      a.card({ close: true, cls: 'slwh', html: `<h3 class="shop">Where should it go?<small>${at(w).n}</small></h3>`, q: T.length ? 'Your own towns use what you send them. A market pays for it.' : 'A market pays for what you send. When you have a second town, you can send things there, too.', opts: [...T.map(v => ({ t: at(v).n, sub: why(v), icon: 'town', fn: () => ships(w, v, again, back) })), ...M.map(q => ({ t: PL[q.p].name, sub: `Would buy ${and(Object.entries(q.e.c).filter(([, v]) => v >= .5).sort((x, y) => val1(q.p, ...y) - val1(q.p, ...x)).slice(0, 3).map(([k]) => gn(k)))}. ${up1(far(Math.max(.4, q.d)))}${adr1({ to: q.p })}`, icon: 'coin', cost: `<small>about </small>${cr(q.e.in - q.e.cost)}<small> a week</small>`, fn: () => ships(w, q.p, again, back) })), ...(T.length || M.length ? [] : [{ t: SD() ? 'No town near here has the money for more of it' : 'Nobody needs what they make', dis: true }]), { t: 'Back', fn: back }] });
     }
     // Who carries it. l: the line that gets another ship.
     function ships(w, dest, back, done = back, l0) {
