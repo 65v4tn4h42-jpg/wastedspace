@@ -163,9 +163,10 @@ window.RimWatch = a => {
   // His own towns (settle.js). ideas: what is worth building there, best first. Food first, then what pays for itself soonest: each building is tried out on paper. More beds only when there's
   // food for the people who would come. settle.js can say it better itself, with advice(id). If anything is missing there, the Watcher says nothing about towns.
   const SE = () => a.settle && a.settle(), mine1 = () => { try { return SA().mine().flatMap(w => SA().sets(w)).filter(x => !x.self); } catch (e) { return []; } }, an1 = n => /s$/.test(n) && !/ of /.test(n) ? n[0].toLowerCase() + n.slice(1) : `${/^[aeiou]/i.test(n) ? 'an' : 'a'} ${n[0].toLowerCase()}${n.slice(1)}`;
+  const fund1 = x => { const f = (x || {}).fund || {}; return f.keep || f.cr >= 2500 ? 1 : 0; }; // it builds by itself, with the money that he gave it or with what it earns
   function ideas(id) {
     try {
-      const T = SE(), K = T.X, Q = T.test, x = K.at(id); if (T.advice) return T.advice(id) || []; if (!x || !x.b || x.self || K.off(id) || K.jobs(id).length) return [];
+      const T = SE(), K = T.X, Q = T.test, x = K.at(id); if (fund1(x)) return []; if (T.advice) return T.advice(id) || []; if (!x || !x.b || x.self || K.off(id) || K.jobs(id).length) return [];
       const box = k => k in Q.M ? x.m : x.b, can = k => { const l = (box(k)[k] || 0) + 1, q = l < 4 ? Q.quote(id, k) : null; return q && x.pop >= [0, 0, 25, 100][l] && !(Q.ALL[k].plan && l > 1 && !K.tech(k + l)) ? { id, k, cr: q.cr, n: Q.ALL[k].n[l - 1] } : null; };
       const paper = (k, f) => { const o = box(k), was = o[k], n = f(id); o[k] = (was || 0) + 1; try { return f(id) - n; } finally { if (was === undefined) delete o[k]; else o[k] = was; } }, out = [], name = x.n;
       const short = Math.max(0, K.eat(id) - K.fed(id) * .24) * 7 * 13, home = x.pop >= K.room(id) * .94 && can('homes'), more = home ? paper('homes', K.room) : 0, why = short > 60 ? 'food' : 'grow';
@@ -180,7 +181,7 @@ window.RimWatch = a => {
     } catch (e) { return []; }
   }
   // Trying out every building takes a moment, so it's done once a day, or when something has changed there
-  const NX = {}, next1 = id => { try { const K = SE().X, x = K.at(id), t = K.st().tech || {}, k = [Math.floor(S().t / D), Object.entries(x.b || {}).join(), Object.entries(x.m || {}).join(), JSON.stringify(x.adds || x.add || 0), K.jobs(id).length, Math.round(x.pop), Math.round(x.mood / 4), Object.keys(t).length, (K.st().ship || {}).k || '', x.off ? 1 : 0].join('|'); if (!NX[id] || NX[id].k !== k) NX[id] = { k, v: ideas(id)[0] || null }; return NX[id].v; } catch (e) { return ideas(id)[0] || null; } };
+  const NX = {}, next1 = id => { try { const K = SE().X, x = K.at(id), t = K.st().tech || {}, k = [Math.floor(S().t / D), Object.entries(x.b || {}).join(), Object.entries(x.m || {}).join(), JSON.stringify([x.add, x.team, (x.fits || []).length, fund1(x)]), K.jobs(id).length, Math.round(x.pop), Math.round(x.mood / 4), Object.keys(t).length, (K.st().ship || {}).k || '', x.off ? 1 : 0].join('|'); if (!NX[id] || NX[id].k !== k) NX[id] = { k, v: ideas(id)[0] || null }; return NX[id].v; } catch (e) { return ideas(id)[0] || null; } };
   // The supply line that would bring in the most for a town of his (settle-lines.js): to a market, or to another town of his that has to buy food. Once a day is enough.
   const LI = {};
   function line1(id) {
@@ -284,7 +285,7 @@ window.RimWatch = a => {
   const coming = x => x.sw ? `Replicators are coming to ${WN(x.w)}` : ['poach', 'leave'].includes(x.m.k) || x.m.by === 'you' ? SA().line1(x) : `${up1(a.sides().name(x.m.by))} ${a.sides().SIDE[x.m.by].many ? 'are' : 'is'} coming to ${WN(x.w)}`;
   const x1 = x => X2(x) ? `Fight beside them, and they'll pay well` : 'It would be safer somewhere else', X2 = x => x.sw || x.m && x.m.k === 'raid';
   const near = f => { const s = S(), base = s.flight && s.flight.to || s.world; return Object.keys(SEC.places).concat('ferrow', 'saltmere').filter(p => PL[p] && !closed(p) && f(p)).sort((x, y) => days(base, wof(x)) - days(base, wof(y)))[0]; };
-  const tk = () => { try { return mine1().map(x => { const y = SE().X.at(x.id); return x.id + (y.lines || []).map(l => l.to + l.ship + (l.only || 0)).join() + Object.values(y.b || {}).join('') + (y.ev ? '!' : ''); }).join(); } catch (e) { return ''; } }; // what has changed in his own towns
+  const tk = () => { try { return mine1().map(x => { const y = SE().X.at(x.id); return x.id + (y.lines || []).map(l => l.to + l.ship + (l.only || 0)).join() + Object.values(y.b || {}).join('') + (y.ev ? '!' : '') + (fund1(y) ? 'f' : ''); }).join(); } catch (e) { return ''; } }; // what has changed in his own towns
   let I = { k: '' }; const all = () => { const s = S(), k = [tk(), s.t, s.credits, s.world, s.place, s.phase, s.course, s.flight ? 1 : 0, JSON.stringify(s.hold), JSON.stringify(s.sand).length, s.jobs.length, s.fuel, s.party.length, JSON.stringify([Object.keys((s.hands || {}).on || {}), s.life && s.life.sub]), Object.values(s.parts).join()].join('|'); if (I.k !== k) I = { k, v: items() }; return I.v; };
   // He has looked at it and closed it again: the line goes on to the next best thing, for three days, or for one if it's urgent. In the list it stays where it was.
   const LOOKS = /^(Look|Talk|Answer|Orders)$/, mark = x => x.id + '|' + x.t + (x.sec === 'now' ? '' : '|' + (x.n || '')), cooled = x => { const t = x.id !== 'run' && x.act && LOOKS.test(x.act[0]) ? (W().saw || {})[mark(x)] : undefined; return t !== undefined && S().t - t < (x.sec === 'now' ? 1 : 3) * D; }, first = () => { const l = all(); return l.find(x => !cooled(x)) || l[0]; };
