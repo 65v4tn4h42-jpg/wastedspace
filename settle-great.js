@@ -223,7 +223,7 @@
 
     /* ================================================================ money that builds by itself */
     const pot = w => { const x = at(w); return x.self ? { get cr() { return x.purse || 0; }, set cr(v) { x.purse = v; }, aim: (x.fund || {}).aim || 'all', own: 1 } : x.fund; };
-    const purse = w => { w = X.is(w) ? X.wof(w) : w; if (!on(w) || off(w)) return 0; const x = at(w); return Math.max(0, Math.round((x.self ? x.purse || 0 : x.fund ? x.fund.cr : 0) + x.pop * 22 * X.glad(w) + (rank(w) > 3 ? 12000 : 0))); };
+    const purse = w => { w = X.is(w) ? X.wof(w) : w; if (!on(w) || off(w)) return 0; const x = at(w); return Math.max(0, Math.round((x.self ? x.purse || 0 : x.fund ? x.fund.cr : 0) + x.pop * 22 * X.glad(w) + (rank(w) > 3 ? 12000 : 0) + (x.op ? x.op === 'trade' ? [0, 900, 2200, 5000] : [0] : [0, 300, 900, 2500])[lv(w, 'store')] || 0)); }; // the traders in a market bring money with them
     function fundCard(w, back) {
       const x = at(w), f = x.fund || {}, cr = S().credits, self = X.selfRun(w), l = [10000, 50000, 200000].filter(n => n <= Math.max(10000, cr)), again = () => fundCard(w, back);
       const put2 = n => { a.money(-n); x.spent += n; if (self) { x.purse += n; if (!x.mine) x.paid = (x.paid || 0) + n; } const o = x.fund = x.fund || { cr: 0, aim: 'all', keep: 0, n: 0 }; if (!self) o.cr += n; o.t = S().t; o.was = Math.max(o.was || 0, self ? x.purse : o.cr); };

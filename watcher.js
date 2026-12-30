@@ -37,7 +37,7 @@ window.RimWatch = a => {
   function read1(k) {
     T = { k, sell: {}, buy: {}, n: 0, towns: 0 }; const seen = new Set();
     for (const g of Object.keys(a.GEN.GOODS)) {
-      for (const [id] of a.sellersOf(g)) { if (!SEC.places[id] || SA().dark(id)) continue; const w = a.ware(id, g); if (!w || !(w.each > 0)) continue; (T.sell[id] = T.sell[id] || {})[g] = w; T.n++; seen.add(id); }
+      for (const [id] of a.sellersOf(g)) { if (!PL[id] || SA().dark(id)) continue; const w = a.ware(id, g); if (!w || !(w.each > 0)) continue; (T.sell[id] = T.sell[id] || {})[g] = w; T.n++; seen.add(id); }
       for (const x of a.buyers(g)) { if (!PL[x.id] || SA().dark(x.id) || !(x.v > 0)) continue; (T.buy[x.id] = T.buy[x.id] || {})[g] = x.v; T.n++; seen.add(x.id); }
     }
     for (const [x, g, n] of store1()) if (!SA().closed(x.place)) (T.sell[x.place] = T.sell[x.place] || {})[g] = { each: 0, bulk: 1, stock: n, own: x.id };

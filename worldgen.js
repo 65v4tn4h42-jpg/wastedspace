@@ -113,6 +113,7 @@
 
   // what a town buys and sells, fixed per town
   function trade(p) {
+    if (p.shelf) return { ...p.shelf }; // the market of a town that the captain founded knows itself what it has (settle-lines.js)
     const B = BIOMES[p.biome], r = rng(hash(p.id)), o = {};
     if (p.kind === 'silent') return o;
     B.makes.forEach(g => o[g] = { buy: Math.round(GOODS[g][1] * (.72 + r() * .14) / 5) * 5 });

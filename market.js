@@ -112,9 +112,10 @@
       return out;
     }
     // an ordinary good on a market shelf. Rich worlds' goods have their own card (goodCard in bounty.js), with the same table on it
-    function goodCard(g, cost, back) {
-      const s = S(), n = s.hold[g] || 0, buy = loads({ k: g, each: cost, icon: icon(g), get: m => { s.hold[g] = (s.hold[g] || 0) + m; a.sync(); goodCard(g, cost, back); } });
-      return a.card({ close: true, html: title(g, a.gName(g)) + what(g) + `<p class="sline">${n ? `You hold ${SZ.t(g, n)}. ` : ''}${loadTxt(g)}It costs ${per(cost, g)} a m³ here.</p><h5 class="mkc">What towns pay for a m³</h5>` + table('g-' + g), opts: [...buy, { t: 'Back', fn: back }] });
+    // o, for a shelf that can run out: stock() how many loads are left, max the most they ever have, got(n) when some are sold, left() a line about it
+    function goodCard(g, cost, back, o = {}) {
+      const s = S(), n = s.hold[g] || 0, l = o.left ? o.left() : '', buy = loads({ k: g, each: cost, icon: icon(g), ...(o.stock ? { stock: o.stock(), max: o.max } : {}), get: m => { s.hold[g] = (s.hold[g] || 0) + m; if (o.got) o.got(m); a.sync(); goodCard(g, cost, back, o); } });
+      return a.card({ close: true, html: title(g, a.gName(g)) + what(g) + `<p class="sline">${n ? `You hold ${SZ.t(g, n)}. ` : ''}${l ? `${l}. ` : ''}${loadTxt(g)}It costs ${per(cost, g)} a m³ here.</p><h5 class="mkc">What towns pay for a m³</h5>` + table('g-' + g), opts: [...buy, { t: 'Back', fn: back }] });
     }
     // the same card for special cargo (S.cargo), such as kessit and ring ice, at the few places that sell it
     function cargoCard(k, cost, q, back) {
