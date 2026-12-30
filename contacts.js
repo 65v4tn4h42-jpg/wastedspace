@@ -155,7 +155,7 @@ window.RimContacts = api => {
     parcel: { t: () => 'Say yes to the food parcel', sub: () => 'She has offered twice', icon: 'crate', wait: 5, when: id => id === 'ruth' && !C(id).parcel, run: id => { C(id).parcel = 1; const ok = eat(4); mood('T', 6); mood('J', 3); say(id, ok ? 'She has sent bread, pickles, a whole cheese and a jumper. <em>The jumper is for Tobiah. It\'s too small, but</em> he wears it.' : 'There\'s no room in the hold, so you all eat it on the spot.', { who: ['T', { id }], name: 'A parcel from Ruth' }); } },
 
     /* anyone, by what they do */
-    hands: { t: () => 'Do you know anyone looking for work?', icon: 'talk', cd: 120, when: id => R(id).att >= 0 && !!(api.mates && api.mates() && api.mates().canLead()), run: id => { const x = api.mates().lead(); say(id, x ? `"I know somebody. ${x.n}, ${api.mates().an(x.job)}. ${x.was}. <em>You'll find them at ${x.at}, ${x.world}.</em>"` : '"Sorry, nobody right now."'); } },
+    hands: { t: () => 'Do you know anyone looking for work?', icon: 'talk', cd: 120, when: id => R(id).att >= 0 && !!(api.mates && api.mates() && (window.RimRecruits ? window.RimRecruits.canAsk(id) : api.mates().canLead())), run: (id, x0) => { if (window.RimRecruits) return window.RimRecruits.ask(id, x0 === null); /* null: they answer at once */ const x = api.mates().lead(); say(id, x ? `"I know somebody. ${x.n}, ${api.mates().an(x.job)}. ${x.was}. <em>You'll find them at ${x.at}, ${x.world}.</em>"` : '"Sorry, nobody right now."'); } },
     pay: { t: id => `Pay back ${debtOf(id)} cr`, icon: 'coin', when: id => debtOf(id) > 0, dis: id => S().credits < debtOf(id), run: id => { if (S().credits < debtOf(id)) return say(id, '"The money didn\'t come through. <em>Try again when you have it.</em>"'); money(-debtOf(id)); st().debts = st().debts.filter(d => d.id !== id); att(id, 1); say(id, '"That\'s all of it. <em>Call me next time you need help.</em>"'); } },
     amends: { t: () => 'Try to make it up to them', sub: () => 'Money, and an apology', icon: 'coin', cost: () => 300, cd: 72, live: 1, when: id => R(id).att < 0 && !DAY1.includes(id), run: id => { att(id, 2); say(id, '"I\'m still angry." You hear them counting the money. "But thank you. It\'s a start."'); } },
     give: { t: () => 'Give them a name', sub: () => 'Report somebody to the Core. Your own file gets cleaned', icon: 'badge', when: id => kind(id) === 'core' && !['cassian', 'arden', 'daws'].includes(id) && crooks().length > 0, run: id => rat(id) },
@@ -427,12 +427,14 @@ window.RimContacts = api => {
   function list() {
     const s = st(), rank = id => (s.in.some(x => x.id === id) ? -1e3 : 0) + (shut(id) ? 500 : 0) + (tie(id) ? -200 : 0) + lag(id) - R(id).att * 3, p = pend(), q = quiet();
     const waitRow = p.length ? `<div class="conwait"><span>${p.slice(0, 3).map(o => `${first(o.id)} <span class="mute">${dur(o.due - S().t)}</span>`).join(' · ')}</span>${!q && !S().flight && S().phase !== 'ended' ? `<button data-go="wait:" title="Let the hours pass until the next answer">Wait ${dur(p[0].due - S().t)}</button>` : ''}</div>` : '';
-    return (q ? `<p class="warn">${q}</p>` : '') + waitRow + aboardIds().map(rowOf).join('') + (OLD() ? OLD().four().map(wasRow).join('') : '') + byStar(ids().sort((a, b) => rank(a) - rank(b) || nm(a).localeCompare(nm(b))));
+    // People who only look for work, and those who live in one of the captain's towns, stand behind one row each (recruit.js)
+    const RC = window.RimRecruits, all = ids(), F = RC ? RC.fold(all) : { hide: {}, rows: [] };
+    return (q ? `<p class="warn">${q}</p>` : '') + waitRow + (RC ? RC.row() : '') + aboardIds().map(rowOf).join('') + (OLD() ? OLD().four().map(wasRow).join('') : '') + byStar(all.filter(id => !F.hide[id] || onLine(id)).sort((a, b) => rank(a) - rank(b) || nm(a).localeCompare(nm(b))), F.rows);
   }
   // Whoever is on the line, or not in any one place, comes first. After that the nearest star system, and so on outwards.
-  function byStar(l) {
-    const free = id => onLine(id) || R(id).where, g = {}; for (const id of l) if (!free(id)) (g[sysOf(worldOf(R(id).place))] = g[sysOf(worldOf(R(id).place))] || []).push(id);
-    const d = y => Math.min(...g[y].map(lag)); return l.filter(free).map(rowOf).join('') + Object.keys(g).sort((a, b) => d(a) - d(b)).map(y => `<h5 class="conh">${ADR.of(y)}</h5>` + g[y].map(rowOf).join('')).join('');
+  function byStar(l, rows = []) {
+    const free = id => onLine(id) || R(id).where, g = {}, x = {}; for (const r of rows) { const y = sysOf(worldOf(r.place)); (x[y] = x[y] || []).push(r); g[y] = g[y] || []; } for (const id of l) if (!free(id)) (g[sysOf(worldOf(R(id).place))] = g[sysOf(worldOf(R(id).place))] || []).push(id);
+    const d = y => Math.min(...g[y].map(lag), ...(x[y] || []).map(r => lag(r.id))); return l.filter(free).map(rowOf).join('') + Object.keys(g).sort((a, b) => d(a) - d(b)).map(y => `<h5 class="conh">${ADR.of(y)}</h5>` + (x[y] || []).map(r => r.html).join('') + g[y].map(rowOf).join('')).join('');
   }
   const GOOD_FOR = { core: 'Patrols, files', fix: 'Files, patrols, loans, buyers', trade: 'Buyers, loans, food', yard: 'Repairs, spares, fuel', works: 'Freight, fuel', fuel: 'Fuel', heal: 'Medicine, someone to talk to', farm: 'Food, seed', keeper: 'Strange things they\'ve seen', pilot: 'Patrols', soldier: 'Patrols, old war business', friend: 'Food, news from home' };
   function detail(id) {
@@ -459,7 +461,7 @@ window.RimContacts = api => {
   }
   const closeIt = () => api.closeCard();
   const waiting = () => !quiet() && st().in.some(x => !stale(x));
-  return { card, say, ring: reach, later, has2, firstOf: first, att, shutOf: shut, kindOf: kind, toList, TALK, WORDS, GIFT, ASKS, friends, helpers, spend, willing, move, persuade, gift, list, detail, book, waiting, first: () => st().in.find(x => !stale(x)), debt, open, favour, call, tick, waitFor, pass, plan, handOver, ready, isContact, st, ASK, LINKS, INB, FLY, ids, asks, lag, heldVoice, events: { con: k => FLY[k]() }, icons: {
+  return { CAST, card, say, ring: reach, later, has2, firstOf: first, att, shutOf: shut, kindOf: kind, toList, TALK, WORDS, GIFT, ASKS, friends, helpers, spend, willing, move, persuade, gift, list, detail, book, waiting, first: () => st().in.find(x => !stale(x)), debt, open, favour, call, tick, waitFor, pass, plan, handOver, ready, isContact, st, ASK, LINKS, INB, FLY, ids, asks, lag, heldVoice, events: { con: k => FLY[k]() }, icons: {
     talk: '<svg viewBox="0 0 32 32" fill="none" stroke="#ffc65a" stroke-width="2" stroke-linejoin="round"><path d="M4 6h24v15H15l-7 6v-6H4z"/><path d="M10 12h12M10 16h7"/></svg>',
     eye: '<svg viewBox="0 0 32 32" fill="none" stroke="#c9d4ff" stroke-width="2"><path d="M3 16s5-9 13-9 13 9 13 9-5 9-13 9S3 16 3 16z"/><circle cx="16" cy="16" r="4"/></svg>' } };
 };

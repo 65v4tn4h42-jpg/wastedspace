@@ -470,6 +470,9 @@
 })(window);
 /* The lines that anybody can say. {f} the person whose plan it is, {n} the one who is speaking, {p} what the place is called, {town} where it is, {x} what is missing */
 (function (root) {
+  if (root.RimRecruit) Object.assign(root.RimHopes, root.RimRecruit.hopes()); // the plans of the people in people.js
+  let now = () => null; const use0 = root.RimHopesUse; root.RimHopesUse = f => { use0(f); now = f; };
+  const gone = () => !!(root.RimCore && !root.RimCore.lawful('')), met = k => !!((now() || {}).con || {})['l_' + k]; // the same two as above: a line below asks for them, and the page of Ona Vey broke without them
   root.RimHopeLines = {
     // when they get in touch by themselves: only a line in the feed, it waits on their page
     ASKME: ['Captain, when you\'ve got a minute, I\'d like to ask you something. <em>It isn\'t urgent. I\'ve waited years, I can wait another week.</em>', 'Could we talk some time, captain? I\'ve had an idea. <em>I\'ve had it for a long time, really. I\'ve never told anybody.</em>', 'I\'ve been doing sums all night, captain. <em>I\'d like to show them to somebody who won\'t laugh. Whenever it suits you.</em>', 'There\'s something that I\'d like to do with my life, captain, and I can\'t do it alone. <em>Ring me when you\'ve got time. It\'ll keep.</em>', 'I nearly rang you three times today. It isn\'t bad news. <em>I want to ask you for something, and I\'m not used to that.</em>', 'If you\'re ever near, or if you\'ve got a quiet evening, I\'d like to tell you about a plan of mine. <em>No hurry.</em>'],
@@ -487,6 +490,7 @@
     TOWNM: ['We\'ve landed. We\'ve got huts, and we\'ve got a fire, and nobody\'s been eaten by anything. <em>Come and see us, captain. We\'ve kept you a chair.</em>', 'We\'re down, and everybody\'s all right. The children ran out first and wrote their names in the ground, all of them. <em>Come and see it before the wind does.</em>', 'We\'re here! It\'s so quiet that people keep whispering. <em>Come and have a look at what you\'ve done.</em>'],
     WORK: ['They\'re digging. {f} is standing next to the hole and giving advice.', 'The walls are up. You can see where the door is going to be.', 'The roof\'s on. Now they\'re arguing about the colour.', 'It\'s nearly finished. {f} has started to sweep.'],
     WORKS: { // what isn't a house
+      ship: ['It\'s standing on blocks, and four people are looking at it.', 'It\'s in bits all over the floor. {f} knows where every bit goes.', 'It\'s in one piece again. It makes a noise that it shouldn\'t make.', 'It\'s nearly finished. {f} is painting the name on it.'],
       dig: ['They\'re digging. {f} is standing next to the hole and giving advice.', 'The pipe\'s in, as far as the road. Then somebody found a rock. It\'s a very big rock.', 'It makes a noise now. Nobody\'s sure if it\'s the right noise.', 'It\'s nearly finished. {f} has put a lamp next to the hole, so that nobody falls in.'],
       farm: ['They\'re picking up stones. There are a lot of stones.', 'The fence is up, and it\'s nearly straight.', 'There\'s a roof, and a gate that squeaks. {f} likes the squeak.', 'It\'s nearly finished. {f} has started to sweep.'],
       shop: ['{f} has made a list of everything, and has already lost it once.', 'There\'s one room, two chairs and a kettle. The kettle works.', 'Nearly everything\'s there. Nobody can find the key.', 'It\'s nearly ready. {f} has written the opening hours on the door, and has changed them twice.'],
@@ -498,6 +502,7 @@
 
     // somebody you ask to work there. By job
     JOIN: {
+      line: ['Short trips, and home for supper? <em>I\'ve been flying for years, and I\'ve never once been home for supper.</em> I\'ll take it.', 'What am I flying? <em>It doesn\'t matter. I can land anything.</em> Tell {f} that I\'m coming.'],
       lead: ['Somebody who tells everybody where to stand? I can do that. <em>I\'ve been told that I do it anyway.</em>'],
       homes: ['What sort of walls? What sort of roof? <em>You don\'t know. Good, then nobody can tell me I\'m doing it wrong.</em> I\'ll bring my own level.', 'I\'ve built a lot of things for people who never said thank you. <em>Does {f} say thank you? Then I\'ll come.</em>'],
       green: ['Is there water? Is there somebody who listens when I say don\'t touch that? <em>Then things will grow. Yes, I\'ll do it.</em>', 'I can make things grow in a boot. <em>Tell {f} that I\'m on my way, and not to start without me.</em>'],

@@ -204,9 +204,10 @@
       'pod:wynn:0': { best: { school: 4, inn: 3 }, ask: 'I slept for fifty-eight years. My daughter\'s twice as old as I am, and everybody else that I knew is dead. <em>If I came to a new place, we\'d all be strangers. Then it wouldn\'t only be me.</em>', come: 'I taught them a song from when I was young. They think that it\'s new!', up: { mood: 3 }, upt: 'She knows songs that nobody else remembers' },
       'pod:ebb:0': { best: { water: 4, soil: 3, lab: 3 }, ask: 'I used to survey empty planets, before they took my head away from me. I was good at it. <em>I\'d like to do one again, with my own eyes. I\'d like to see if I still can.</em>', come: 'I found water in four places. I marked them all with flags. I stood by each one until I was sure that it was me who\'d put it there.', up: { water: 1.15 }, upt: 'He knows where to dig' },
     };
+    if (root.RimRecruit) Object.assign(PEOPLE, root.RimRecruit.town()); // people.js
     const PODIDS = Object.keys(PEOPLE).filter(k => k.startsWith('pod:')), PODS = () => { const h = S().pods; if (!h) return []; return PODIDS.filter(id => { const k = id.split(':')[1]; if (X.st().f['pod_' + k]) return true; if ((h.on || {})[k]) return !['ebb', 'birth'].includes(k) && !h.on[k].no; if (k === 'fenn' || k === 'tigg' && !(h.f || {}).tigg) return false; // Augusta has died by then, and so has Walt, unless somebody got them to talk
        const j = S().jobs.find(j => j.id === 'pod-' + k && j.done); return !!(h.done || {})[k] && !!j && /^(Took|Hid|Left)/.test(j.status || '') && !/died|'s baby to/.test(j.status); }); };
-    const odd = (id, k) => { const p = PEOPLE[id] || {}; k = ((root.RimSettleMore || {})[k] || {}).key || k; return !((p.best || {})[k] || (p.dream || '').split(' ').includes(k)); };
+    const odd = (id, k0) => { const p = PEOPLE[id] || {}; return ![k0, ((root.RimSettleMore || {})[k0] || {}).key].some(k => k && ((p.best || {})[k] || (p.dream || '').split(' ').includes(k))); };
 
     /* ------------------------------------------------------------- what everybody else says */
     const ASKG = { // [good at it], [not good at it]
@@ -292,7 +293,7 @@
       l: w => (at(w).lines || []).find(l => l.ship), to: w => { const l = X1.l(w); return l ? X.LN().name(l) : ''; }, own: w => { const l = X1.l(w); return l && X.on(l.to) ? l.to : ''; }, by: w => who1(w, 'line') || L0(w), late: (w, d, why) => { const l = X1.l(w); if (l) { l.late = S().t + d * D; l.why = why; X.LN().fresh(); } }, set: (w, k, v) => { const l = X1.l(w); if (l) { l[k] = v; X.LN().fresh(); } } };
     X.LINES = {
       // Who flies better than you'd think.
-      BEST: { bel: 5, teo: 5, dessa: 5, g40p6t0w: 5, corwin: 4, judith: 4, kesh: 3, gage: 3, dray: 5, marsh: 2, fen: 2, S: 5 },
+      BEST: { bel: 5, teo: 5, dessa: 5, g40p6t0w: 5, corwin: 4, judith: 4, kesh: 3, gage: 3, dray: 5, marsh: 2, fen: 2, S: 5, ...(root.RimRecruit ? root.RimRecruit.lines() : {}) },
       FIRST: j => `The first ship from ${j.n} came in this morning, with ${j.c}. ${j.food ? 'People carried the boxes themselves, because they didn\'t want to wait for the crane. <em>We\'re all going to eat well tonight. Tell them thank you from us.</em>' : `Everybody came out to look${j.big ? ', and we needed the whole day to unload it' : '. It isn\'t much yet, but it\'s a start'}. <em>Tell them thank you from us. It makes a difference to know that somebody is out there.</em>`}`,
       WHY: { rob: 'Somebody stopped the ship and took the load', broke: 'The ship has broken down', storm: 'There\'s a storm, and the ship can\'t land', papers: 'Customs are holding the ship' },
       HURT: j => `Somebody shot at the supply ship on the way to ${j.to}, and they took the load. ${nm(j.id)} was hit in the arm. The doctor says that it'll take two weeks. <em>${fn(j.id)} wants to know who's going to fly until then.</em>`,

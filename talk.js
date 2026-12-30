@@ -56,6 +56,7 @@ window.RimTalk = api => {
     father: { talk: 'Gentle, patient, fatherly. Hums. Never threatens. Says we where others say I. Speaks simply, even about terrible things.', after: 'To be thanked, and to have his daughter come to him.', hint: 'what it was like to be the first', secret: 'There is still one small part of him that is only himself, and it is very tired.' },
     rusk: { talk: 'Whispers. Fast. Gallows humour. The count is always coming.', after: 'To get word out that prisoners are alive at Seam Seven.', hint: 'the wall', secret: 'Prisoners who work near the gold wall hear digging on the other side.' },
   };
+  if (window.RimRecruit) Object.assign(SHEET, window.RimRecruit.sheets());
   const KSHEET = {
     guest: { talk: 'An ordinary traveller, surprised and pleased to get a call. Not an expert on anything out here.', after: 'To pass the time and hear about somewhere new.', hint: 'what they left behind at home', secret: 'They have not told their family that they may never go back.' },
     core: { talk: 'Official, guarded, bored.', after: 'To log where you are and what you carry, and be promoted away from here.', hint: 'orders that make no sense', secret: 'New orders say to stop counting the ships that do not come back.', leak: 1 },

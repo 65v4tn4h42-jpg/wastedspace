@@ -74,12 +74,14 @@
     podthorne: { n: 'Edda Thorne', at: ['haddon'], how: 'pod', wage: 16, sk: { T: 4, wear: 2, tend: 2 }, look: 'f short brown tan goggles', mind: 'J', was: 'The only one left from the Good Measure', q: '"I\'m working at a pump house," says Edda Thorne. "It\'s only water. <em>I think I could do engines again, if somebody checked my work.</em>"', past: 'Chief engineer of the freighter Good Measure. She signed for a valve she hadn\'t checked, and fourteen people died. She tells everybody she works with, on the first day.', hi: '"I\'ll check everything twice," says Edda. "And I want him to check it after me." <em>Tobiah says he was going to anyway. He wasn\'t.</em>', hello: '"Thorne. What\'s broken?"', likes: ['A second opinion', 'Lists'], hates: ['Being told it wasn\'t her fault', 'Signing things'], crew: ['T', 'She checks a bolt, and then she asks me to check it, and then she thanks me. It\'s slow. Nothing has broken since.'],
       say: ['"I say their names when I start work. It takes about a minute. Then I start."', '"I went thirty hours without sleep, and I thought that was something to be proud of. If you see me doing it, send me to bed."', '"The engine\'s fine. I\'d like you to come and look at it anyway."'] },
   };
+  if (root.RimRecruit) Object.assign(HANDS, root.RimRecruit.hands()); // 117 more in people.js. recruit.js: who recommends them, what they know, and people that the game makes up
+  const RC = () => root.RimRecruits; // the same file, once there's a game
   const IDS = ['S', 'I', 'J', 'T'], LET = ['', 'D', 'C', 'B', 'A', 'S'], DAY = 24, cl = (v, a, b) => Math.max(a, Math.min(b, v));
 
   root.RimMates = function (a) {
     const S = () => a.S, N = () => a.needs(), L = () => a.life(), G = () => a.galley(), PL = a.PLACES, CREW = a.CREW;
     function st() {
-      const s = S(), h = s.hands = s.hands || { on: {}, day: Math.floor(s.t / DAY), t0: s.t };
+      const s = S(), h = s.hands = s.hands || { on: {}, day: Math.floor(s.t / DAY), t0: s.t }; if (RC()) RC().sync(s);
       for (const k of ['on', 'at', 'grow', 'xp', 'ups', 'up', 'met', 'done', 'lost']) h[k] = h[k] || {};
       if (s.life && s.life.sub) for (const id of IDS) if (s.life.sub[id] && !inPost(h, id)) { // a stand-in from before this file
         const k = Object.keys(HANDS).find(x => HANDS[x].n === s.life.sub[id]); if (k) { h.on[k] = { since: s.t, c: s.crew[id].c, post: id }; s.crew[id].wage = HANDS[k].wage; } }
@@ -148,10 +150,10 @@
 
     /* ------------------------------------------------------------------- hiring */
     // Where somebody is looking for work. They move on every nine days, until you have met them. Then they stay where you met.
-    const spot = k => st().at[k] || (h => h.at[Math.floor(S().t / DAY / 9 + Object.keys(HANDS).indexOf(k)) % h.at.length])(HANDS[k]);
+    const IX = {}, ix = k => IX[k] === undefined ? IX[k] = Object.keys(HANDS).indexOf(k) : IX[k], spot = k => st().at[k] || (h => h.at[Math.floor(S().t / DAY / 9 + ix(k)) % h.at.length])(HANDS[k]);
     const went = k => { const j = S().jmp; return !!(j && (j.left && j.left[k] || j.set && j.set[k])); }; // left us, and lives somewhere now: jump.js has them
-    const free = () => Object.keys(HANDS).filter(k => !st().lost[k] && !went(k) && !((st().rest || {})[k] > S().t)).filter(k => !HANDS[k].how && !is(k) || HANDS[k].how && st().at[k] && !is(k)), title = k => { const o = st().on[k] || {}, t = trades(k)[0]; return o.post ? TRADE[o.post][2] : TRADE[t][1]; };
-    function person(k) { const R = S().res, h = HANDS[k]; if (!R[k]) R[k] = { name: h.n, role: `${TRADE[trades(k)[0]][2]} looking for work`, place: spot(k), known: false, att: 0, k: 'friend', notes: [h.was] }; return R[k]; }
+    const free = () => Object.keys(HANDS).filter(k => !st().lost[k] && !went(k) && !((st().rest || {})[k] > S().t)).filter(k => !HANDS[k].how && !is(k) || HANDS[k].how && st().at[k] && !is(k)).filter(k => !RC() || RC().ok(k)), title = k => { const o = st().on[k] || {}, t = trades(k)[0]; return o.post ? TRADE[o.post][2] : TRADE[t][1]; };
+    function person(k) { const R = S().res, h = HANDS[k]; if (!R[k]) R[k] = { name: h.n, role: `${h.job || TRADE[trades(k)[0]][2]} looking for work`, place: spot(k), known: false, att: 0, k: 'friend', notes: [h.was] }; return R[k]; }
     const stay = (k, p) => { st().at[k] = p; person(k).place = p; };
     const vacant = () => L() ? IDS.filter(id => L().away(id) && !at(id)) : [];
     const fits = k => vacant().filter(id => grade(k, id) > 0).sort((x, y) => grade(k, y) - grade(k, x))[0] || '';
@@ -165,9 +167,10 @@
     function post(k, id) { const h = st(), o = h.on[k], c = S().crew[id]; o.post = id; L().st().sub[id] = HANDS[k].n; c.gone = 0; c.c = o.c; c.wage = HANDS[k].wage; }
     function unpost(k) { const o = st().on[k], id = o && o.post; if (!id) return; o.c = S().crew[id].c; o.post = ''; delete L().st().sub[id]; delete S().crew[id].wage; if (L().away(id)) S().crew[id].gone = 1; }
     function sign(k) { const h = st(), p = fits(k); person(k); h.on[k] = { since: S().t, c: 62 }; delete h.up[k]; if (p) post(k, p); a.travel(`${HANDS[k].n} signed on as ${title(k).toLowerCase()}`); a.markNew('SHIP'); if (HANDS[k].mind && aboard(HANDS[k].mind)) a.mood(HANDS[k].mind, -4); }
-    const hireOpt = (k, then, o = {}) => { const f = o.free ? 0 : fee(k), full = bunks() < 1 && !fits(k) || bunks() < 1; return { t: o.t || 'Hire them', sub: full ? 'No free bunk. Somebody would have to leave first' : `${HANDS[k].wage} cr a day, one bunk, one more to feed`, icon: 'coin', cost: f ? `${f} cr` : '', dis: full || S().credits < f, re: HANDS[k].mind ? { [HANDS[k].mind]: -1 } : null, fn: () => { if (f) a.money(-f); sign(k); a.outcome({ ship: { gads: ['cabins'], now: first(k) }, who: [{ id: k }], name: HANDS[k].n, txt: HANDS[k].hi, then }); } }; };
+    const hireOpt = (k, then, o = {}) => { const f = o.free ? 0 : fee(k), full = bunks() < 1 && !fits(k) || bunks() < 1; return { t: o.t || 'Hire them', sub: full ? 'No free bunk. Somebody would have to leave first' : `${HANDS[k].wage} cr a day, one bunk, one more to feed`, icon: 'coin', cost: f ? `${f} cr` : '', dis: full || S().credits < f, re: HANDS[k].mind ? { [HANDS[k].mind]: -1 } : null, fn: () => { if (f) a.money(-f); sign(k); a.outcome({ ship: { gads: ['cabins'], now: first(k) }, who: [{ id: k }], name: HANDS[k].n, txt: HANDS[k].hi + (RC() ? RC().joined(k) : ''), then }); } }; };
     const hello = k => { const x = S().res[k]; return x && (x.notes || []).includes('Worked aboard our ship') ? `"It's me again, captain," says ${first(k)}. "I still know where everything is. <em>I'd like to come back, if you'll have me.</em>"` : HANDS[k].q; };
     function hire(k, then) {
+      if (RC()) return RC().meet(k, then || undefined);
       const c = HANDS[k], r = person(k); stay(k, S().place || r.place); r.known = true; st().met[k] = 1;
       a.card({ who: [{ id: k }], name: c.n, sub: c.was, html: marks(k) + `<p class="roll">${gain(k)}</p>`, q: hello(k), close: true, opts: [hireOpt(k, then), { t: 'Not now', fn: then }] });
     }
@@ -180,16 +183,16 @@
       o.push({ t: 'Fly short-handed', sub: 'Someone else has to do the job, and they won\'t be good at it', fn: () => { if (!at(id)) S().crew[id].gone = 1; then(); } });
       a.card({ ...(none ? { name: `No ${role}` } : { who: [{ id: k }], name: c.n, sub: c.was }), html: none ? '' : marks(k), q: none ? `You need a ${role}. <em>Who should do it?</em>` : `People hear you're looking for a ${role}, and somebody is waiting by the ramp with a bag. ${hello(k)}`, opts: o });
     }
-    function gone(k, why) { const r = person(k), p = S().phase === 'planet' && S().place, m = mood(k); unpost(k); delete st().on[k]; delete st().up[k]; S().party = S().party.filter(x => x !== k); const place = p || (S().world && a.towns()[0]) || HANDS[k].at[0]; stay(k, place); r.known = true; r.att = Math.max(-1, Math.min(3, m >= 60 ? Math.max(1, r.att) : m < 20 ? -1 : r.att)); if (!r.notes.includes('Worked aboard our ship')) r.notes.push('Worked aboard our ship'); a.travel(why || `${HANDS[k].n} left the ship`); }
+    function gone(k, why) { const r = person(k), p = S().phase === 'planet' && S().place, m = mood(k); unpost(k); delete st().on[k]; delete st().up[k]; S().party = S().party.filter(x => x !== k); const place = p || (S().world && a.towns()[0]) || HANDS[k].at[0]; stay(k, place); r.known = true; r.att = Math.max(-1, Math.min(3, m >= 60 ? Math.max(1, r.att) : m < 20 ? -1 : r.att)); if (!r.notes.includes('Worked aboard our ship')) r.notes.push('Worked aboard our ship'); a.travel(why || `${HANDS[k].n} left the ship`); if (RC()) RC().left(k, m < 20); }
     // Somebody hired has died, see danger.js. They are never looking for work again.
-    function died(k, why) { person(k); unpost(k); delete st().on[k]; delete st().up[k]; st().lost[k] = S().t; const r = S().res[k]; r.dead = 1; r.known = false; r.notes.push(`Died aboard our ship. ${why}`); }
+    function died(k, why) { person(k); unpost(k); delete st().on[k]; delete st().up[k]; st().lost[k] = S().t; const r = S().res[k]; r.dead = 1; r.known = false; r.notes.push(`Died aboard our ship. ${why}`); if (RC()) RC().left(k, 1); }
     // crew.js: somebody came home to their old post. Whoever stood in moves over, if there is a bunk.
     function back(id) { const k = at(id); if (!k) return ''; unpost(k); S().crew[id].gone = 0; if (bunks() >= 0 || out(k)) return ` <em>${first(k)} hands the job back, and stays on as an extra hand.</em>`; gone(k); return ` <em>There is no bunk left for ${first(k)}, who shakes everyone's hand and leaves.</em>`; }
 
     /* ---------------------------------------------------------------- in the towns */
     function pins(id) {
-      const o = []; if (!S() || !N().sells(id)) return o; const h = st();
-      for (const k of free().filter(k => spot(k) === id).slice(0, 2)) o.push({ t: `${TRADE[trades(k)[0]][2]} looking for work`, hotIf: () => !st().met[k], fn: () => hire(k, a.hub) });
+      const o = S() && RC() ? RC().here(id) : []; if (!S() || !N().sells(id)) return o; const h = st(); // whoever waits for the captain, and whoever looks for work here (recruit.js)
+      if (!RC()) for (const k of free().filter(k => spot(k) === id).slice(0, 2)) o.push({ t: `${TRADE[trades(k)[0]][2]} looking for work`, hotIf: () => !st().met[k], fn: () => hire(k, a.hub) });
       if (craft('clinic') && S().t - (h.done['cl' + id] || -999) > 8 * DAY) o.push({ t: 'See patients', hotIf: () => false, fn: () => clinic(id, a.hub) });
       return o;
     }
@@ -226,7 +229,7 @@
     /* ----------------------------------------------------------------- every day */
     function daily() {
       const h = st(), s = S(); if (s.phase === 'ended') return;
-      if (h.word && s.t >= h.word) { h.word = 0; const k = lead(); if (k) { const x = tell(k); a.msg('Port notice board', `${x.n} is looking for work: ${an(x.job)}. ${x.was}. <em>You can find them at ${x.at}, ${x.world}.</em>`); } else a.msg('Port notice board', 'Nobody has answered your notice. <em>You already know everyone who is looking for work.</em>'); }
+      if (h.word && s.t >= h.word) { h.word = 0; const k = RC() ? '' : lead(); if (RC()) RC().notice(); else if (k) { const x = tell(k); a.msg('Port notice board', `${x.n} is looking for work: ${an(x.job)}. ${x.was}. <em>You can find them at ${x.at}, ${x.world}.</em>`); } else a.msg('Port notice board', 'Nobody has answered your notice. <em>You already know everyone who is looking for work.</em>'); }
       const d = Math.floor(s.t / DAY), k = Math.min(4, d - h.day); if (k <= 0) return; h.day = d;
       const meals = G() ? G().meals() : 'C', food = N().starving() ? -6 : N().st().half ? -2 : { A: 2, B: 1 }[meals] || 0, care = craft('care');
       for (const m of extra()) { const c = h.on[m].c; h.on[m].c = food < 0 ? Math.max(0, c + food * k) : Math.max(c, Math.min(76, c + food * k)); }
@@ -280,7 +283,7 @@
     const learned = () => people().filter(i => up(i)).map(i => `<p>${a.A(`need_up${i}:`, `${first(i)} learned a skill. Choose which ▸`)}</p>`).join('');
     function page() {
       const h = st(), f = bunks();
-      return (f > 0 ? h.word ? '<p class="mute">You have put up a notice for crew. An answer takes about a day.</p>' : `<p>${a.A('need_word:', 'Put up a notice for crew, 30 cr ▸')}</p>` : '');
+      return (f > 0 ? h.word ? '<p class="mute">You have put up a notice for crew. An answer takes about a day.</p>' : `<p>${a.A('need_word:', 'Put up a notice for crew, 30 cr ▸')}</p>` : '') + (RC() ? `<p>${a.A('ppl:list', 'People looking for work ▸')}</p>` : '');
     }
     function click(k) {
       if (k === 'need_word') { if (!st().word && S().credits >= 30) { S().credits -= 30; st().word = S().t + 20; a.travel('Put up a notice for crew'); a.alert('Notice sent · an answer takes about a day'); } else if (S().credits < 30) a.alert('A notice costs 30 cr'); return true; }
@@ -289,8 +292,8 @@
     const PROPS = { S: { fly: 2, find: 1 }, I: { heal: 2, calm: 1 }, J: { threat: 2, lift: 2 }, T: { fix: 2, build: 1 }, M: { talk: 2, truth: 1 } };
     const source = () => all().filter(k => !out(k) && (!a.near || a.near(st().on[k].post || k))).map(k => ({ id: 'h:' + k, n: HANDS[k].n, c: first(k), sub: title(k), props: Object.assign({}, ...trades(k).filter(t => grade(k, t) >= 2).map(t => PROPS[t])), cost: '', take: () => learn(k, 1) })).filter(x => Object.keys(x.props).length);
 
-    for (const k in HANDS) { const W = a.words(); if (W) { W.ABOARD['m_' + k] = HANDS[k].say.map(x => [x]); W.WHO[k] = [`"I'm still looking for work, if you need ${an(TRADE[Object.keys(HANDS[k].sk)[0]][2].toLowerCase())}. <em>You know where I am.</em>"`]; } }
-    return { free, fee, stay, lately, HANDS, TRADE, CRAFT, st, is, isChef: is, all, extra, at, first, title, mood, setMood, grade, knows, out, craft, helper, skill, relief, used, up, learnOpt, choose, work, bunks, hire, fill, back, died, pins, lead: () => { const k = lead(); return k ? tell(k) : null; }, canLead: () => !!lead(), an, event, moment, daily, paid, wages: () => extra().reduce((n, k) => n + pay(k), 0), mouths: () => extra().filter(k => !out(k)).length, pays: () => extra().map(k => [first(k), pay(k)]), pic, figure, faceOf, icons, residents, profile, about, call, brief, page, learned, click, source, doing, gone, sign, spot, person,
+    for (const k in HANDS) { const W = a.words(); if (W) { W.ABOARD['m_' + k] = HANDS[k].say.map(x => [x]); W.WHO[k] = [`"I'm still looking for work, if you need ${an((HANDS[k].job || TRADE[Object.keys(HANDS[k].sk).find(t => TRADE[t])][2]).toLowerCase())}. <em>You know where I am.</em>"`]; } }
+    return { hireOpt, marks, gain, hello, trades, free, fee, stay, lately, HANDS, TRADE, CRAFT, st, is, isChef: is, all, extra, at, first, title, mood, setMood, grade, knows, out, craft, helper, skill, relief, used, up, learnOpt, choose, work, bunks, hire, fill, back, died, pins, lead: () => { const k = lead(); return k ? tell(k) : null; }, canLead: () => !!lead(), an, event, moment, daily, paid, wages: () => extra().reduce((n, k) => n + pay(k), 0), mouths: () => extra().filter(k => !out(k)).length, pays: () => extra().map(k => [first(k), pay(k)]), pic, figure, faceOf, icons, residents, profile, about, call, brief, page, learned, click, source, doing, gone, sign, spot, person,
       fuel: () => 1 - .03 * craft('fuel'), quick: () => 1 - .04 * craft('route'), wear: () => 1 - .08 * craft('wear'), deal: () => 1 - .02 * craft('deal') - .01 * craft('M'), sell: () => 1 + .03 * craft('sell'), salv: () => 4 * craft('salv'),
       icon: '<svg viewBox="0 0 32 32" fill="none" stroke="#ffe6b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 26V7M8 14l8-8 8 8"/></svg>' };
   };

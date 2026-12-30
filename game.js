@@ -437,6 +437,7 @@ function fitSave(s) {
 let app, L = {}, tex = {};
 let SETTLE = null, BIOME = null; // settle.js: planets that the captain has settled
 let STRAND = null; // strand.js: settler ships that never arrived
+let RECRUIT = null; // recruit.js: who recommends whom, and people looking for work
 let STAY = null; // stay.js: days that go by in one place, in a town or in orbit
 let SAND = null; // sandbox.js: a game without the story
 let WATCH = null; // watcher.js: what the Watcher finds in public data, for a sandbox game
@@ -2163,8 +2164,8 @@ function partCard(k) {
 function refresh() {
   fitParty();
   CONTACTS.tick(); BOARD.tick();
-  if (sandy()) { LIFE.daily(); BT.daily(); NEEDS.daily(); QUARTERS.tick(); MATES.daily(); JUMP.daily(); VOYAGE.daily(); SOLVE.daily(); TRADE.daily(); TRUST.daily(); YARD.tick(); FLEET.daily(); HAUL.tick(); HAUL.daily(); HERD.daily(); SHOPS.daily(); if (UNDER) UNDER.daily(); SETTLE.daily(); SAND.daily(); WATCH.daily(); }
-  else { LIFE.daily(); ARC.daily(); BT.daily(); NEEDS.daily(); QUARTERS.tick(); MATES.daily(); PODS.daily(); SELV.daily(); WINF.daily(); SOLAR.daily(); ACRES.daily(); MIDW.daily(); if (UNDER) UNDER.daily(); KINDS.daily(); WEAVE.daily(); BEYOND.daily(); SPHERE.daily(); FALL.daily(); LATER.daily(); RETURN.daily(); EXPO.daily(); LAW.daily(); FAC.daily(); JUMP.daily(); VOYAGE.daily(); SOLVE.daily(); if (!FALL.down()) PROD.daily(); TRADE.daily(); TRUST.daily(); YARD.tick(); FLEET.daily(); if (HAUL) { HAUL.tick(); HAUL.daily(); } HERD.daily(); SHOPS.daily(); if (SETTLE) SETTLE.daily(); if (STRAND) STRAND.daily(); }
+  if (sandy()) { LIFE.daily(); BT.daily(); NEEDS.daily(); QUARTERS.tick(); MATES.daily(); if (RECRUIT) RECRUIT.daily(); JUMP.daily(); VOYAGE.daily(); SOLVE.daily(); TRADE.daily(); TRUST.daily(); YARD.tick(); FLEET.daily(); HAUL.tick(); HAUL.daily(); HERD.daily(); SHOPS.daily(); if (UNDER) UNDER.daily(); SETTLE.daily(); SAND.daily(); WATCH.daily(); }
+  else { LIFE.daily(); ARC.daily(); BT.daily(); NEEDS.daily(); QUARTERS.tick(); MATES.daily(); if (RECRUIT) RECRUIT.daily(); PODS.daily(); SELV.daily(); WINF.daily(); SOLAR.daily(); ACRES.daily(); MIDW.daily(); if (UNDER) UNDER.daily(); KINDS.daily(); WEAVE.daily(); BEYOND.daily(); SPHERE.daily(); FALL.daily(); LATER.daily(); RETURN.daily(); EXPO.daily(); LAW.daily(); FAC.daily(); JUMP.daily(); VOYAGE.daily(); SOLVE.daily(); if (!FALL.down()) PROD.daily(); TRADE.daily(); TRUST.daily(); YARD.tick(); FLEET.daily(); if (HAUL) { HAUL.tick(); HAUL.daily(); } HERD.daily(); SHOPS.daily(); if (SETTLE) SETTLE.daily(); if (STRAND) STRAND.daily(); }
   renderHelm();
   if (!sandy()) { if (!FALL.unheard()) BLOOD.daily(); LAB.daily(); } BONDS.daily(); OLDCREW.daily(); DANGER.tick(); if (S.fire || S.stranded) alert(S.fire ? DANGER.trouble().replace('Fire in the', 'Fire ·') : `${DANGER.trouble()} · stranded`, 0);
   else if (/Fire ·|· stranded/.test($('#banner .al').textContent)) $('#banner').classList.remove('on');
@@ -3885,7 +3886,7 @@ let notice = null;
 // Puts a game on the screen: at the start, or when a save is loaded. False if it breaks.
 function enter(s) {
   try {
-    S = s; if (SAND) SAND.enter(); if (SETTLE) SETTLE.enter(S); if (STRAND) STRAND.enter(S); aboard = null; feedOn = ''; trail = []; if (isPage(S.detail)) S.detail = null; notes = []; CAPT.wear(); aside = []; shopBack = null; if (ARC) ARC.wake(); if (S.phase === 'ended') { S.phase = 'orbit'; S.place = null; S.flight = null; S.score = null; } for (const k of Object.values(s.later || {}).flat()) delete s.seen[k]; delete s.later; // a run doesn't end by flying away any more. Scenes put aside and never finished play again
+    S = s; if (RECRUIT) RECRUIT.sync(S); if (SAND) SAND.enter(); if (SETTLE) SETTLE.enter(S); if (STRAND) STRAND.enter(S); aboard = null; feedOn = ''; trail = []; if (isPage(S.detail)) S.detail = null; notes = []; CAPT.wear(); aside = []; shopBack = null; if (ARC) ARC.wake(); if (S.phase === 'ended') { S.phase = 'orbit'; S.place = null; S.flight = null; S.score = null; } for (const k of Object.values(s.later || {}).flat()) delete s.seen[k]; delete s.later; // a run doesn't end by flying away any more. Scenes put aside and never finished play again
     tradeCache = null; ledger = []; lastSide = 'JOBS'; if (bigLog) toggleBig(); closeCard(); if (mapLevel) { setView('bridge'); mapLevel = null; $('#mapPanel').innerHTML = ''; $('#mapPins').innerHTML = ''; }
     clearTimeout(alertTimer); $('#banner').classList.remove('on'); snd.level();
     HOLDS.sync();
@@ -4080,7 +4081,11 @@ STAY = window.RimStay(Object.assign(Object.create(SECTOR), { CREW, face, day, al
   worldName: w => w === 'reach' ? "Calder's Reach" : (WORLDS[w] || {}).name || '', towns: () => (WORLDS[S.world] || {}).towns || [], off: id => !!YARD && YARD.off(id), heals: p => !!(SEC.places[p] && GK(p).heal), event: k => EVENTS[k](), short: t => HUSH.short(t), galley: () => GALLEY, has: k => !!ICON[k], shipPic, pad: () => !!onPad, at: () => ADR.of(onPlanet() ? S.place : S.world, { loud: 1 }) })); // the one way to wait: a day, a week, or until something is ready
 SECTOR.stay = () => STAY; Object.assign(ICON, STAY.icons);
 
-window.__rw = { get STAY() { return STAY; }, get SAND() { return SAND; }, get WATCH() { return WATCH; }, get FINDS() { return FINDS; }, get MARKET() { return MARKET; }, get STRAND() { return STRAND; }, get OLDCREW() { return OLDCREW; }, get LATER() { return LATER; }, get FIN() { return FIN; }, BONDS,
+// Who's looking for work, who recommends them, and what they know (recruit.js)
+RECRUIT = window.RimRecruit.game(Object.assign(Object.create(SECTOR), { CREW, contacts: () => CONTACTS, trade: () => TRADE, inv: () => INV, law: () => LAW, lab: () => LAB, expose: () => EXPO, strand: () => STRAND, settle: () => SETTLE, icons: () => ICON, face, day, snd, travel, hops: (x, y) => sysOf(x) === sysOf(y) ? 0 : jumpDays(x, y), free: () => !cardOpen || !!cardOpen.o && !!cardOpen.o.close }));
+SECTOR.recruit = () => RECRUIT; CONTACTS.WORDS.extra.push(id => RECRUIT.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => RECRUIT.brief(id));
+
+window.__rw = { get RECRUIT() { return RECRUIT; }, get STAY() { return STAY; }, get SAND() { return SAND; }, get WATCH() { return WATCH; }, get FINDS() { return FINDS; }, get MARKET() { return MARKET; }, get STRAND() { return STRAND; }, get OLDCREW() { return OLDCREW; }, get LATER() { return LATER; }, get FIN() { return FIN; }, BONDS,
   get HAUL() { return HAUL; }, get SETTLE() { return SETTLE; }, get SHOPS() { return SHOPS; }, get HERD() { return HERD; }, get KINDS() { return KINDS; }, get UNDER() { return UNDER; }, EXPO, LAW, FAC, AHEAD, WAR, topPage: (k, i) => topPage(k, i), arrive: () => arrive(), PL: PLACES, get HUSH() { return HUSH; }, msg: (...x) => msg(...x), outcome: o => outcome(o), get QUARTERS() { return QUARTERS; }, get HOLDVIEW() { return HOLDVIEW; }, get LAB() { return LAB; }, FLEET, VOYAGE, get TRUST() { return TRUST; }, SPHERE, FALL, RETURN, JUMP, BLOOD, BEYOND, WEAVE, DANGER, CAPT, get TRADE() { return TRADE; }, get MARKET() { return MARKET; }, courseState, SELV, WINF, SOLAR, get ACRES() { return ACRES; }, get MIDW() { return MIDW; }, PODS, MATES, YARD, SAVES, fitSave, cargoT: () => cargoT(), enter, PROD, STORES, GROUND, WORLDS, HOLDS, RANGE, BOARD, BR, GALLEY, ARC, beltLab, endRun, SOLVE, card, LIFE, CONTACTS, NEEDS, BT, ghall, INV, flightTick, evPatrol, ambush, search, liftOff, crewBeat, held, reach, gate, enterBelt, evHeld, heldTown, chart, mapSelect: id => { mapSel = id; renderMap(); }, mapGo, arriveNow: () => scene('pad', arrive), get L() { return L; }, get S() { return S; }, openMap, setCourse: w => { setCourse(w); burnNow(); }, course: setCourse, coreDate, descend, fns: { gwho, seenCard, kesh, iceField, hesper, vaskDeal, cardGame, teo, orchard, marn, raid, villas, yards, dish, eastWood }, burn: startBurn, refresh, newRun, evFire, evStrand, EVENTS, DEEP_IN, ghall, learn, GEN, ECO, fast(ms) { HOUR_MS = ms; }, snd };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

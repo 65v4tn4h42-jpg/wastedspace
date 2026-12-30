@@ -16,8 +16,10 @@
   const D = 24, IDS = ['S', 'I', 'J', 'T'], cl = (v, x, y) => Math.max(x, Math.min(y, v)), pick = l => l[Math.floor(Math.random() * l.length)], roll = p => Math.random() * 100 < p;
   // How much somebody can take, 1 to 5. The same grade as Grit where the four have it
   const GRIT = { S: 4, I: 4, J: 4, T: 2, dray: 2, low: 5, tansey: 3, fry: 1, sollen: 4, renn: 2, brandt: 5, malachi: 2, oduya: 5, stroud: 4, arroyo: 3, moss: 3, fitch: 2, amadi: 2, reese: 4, nield: 3, thorpe: 4, marsh: 2, hart: 1, lindqvist: 3, podkit: 3, podlund: 3, podthorne: 2, selilse: 5, selnib: 3, selzofia: 4, windot: 1, winhal: 3, winfitz: 4, tack: 4, quade: 4, wren: 2, ismene: 2 };
+  if (root.RimRecruit) Object.assign(GRIT, root.RimRecruit.grit());
   const TOUGH = ['', 'Scares easily', 'Doesn\'t like trouble', 'Can take a bit of trouble', 'Not easily scared', 'Nothing scares {him}'];
   const START = { 'I|S': 35, 'S|T': 30, 'J|S': 8, 'I|J': 12, 'I|T': 28, 'J|T': 14 }, FREE = ['tansey', 'sollen', 'brandt', 'malachi', 'oduya', 'stroud', 'arroyo', 'moss', 'amadi', 'reese', 'nield', 'hart', 'lindqvist', 'podthorne']; // grown up, and nobody waiting at home
+  if (root.RimRecruit) FREE.push(...root.RimRecruit.solo());
   const YOUNG = ['podkit'];
   // {a} did it, {b} is the other one. First what stands on a's page, then on b's
   const GOOD = [
