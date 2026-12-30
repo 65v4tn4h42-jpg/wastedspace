@@ -439,7 +439,7 @@ function fitSave(s) {
 let app, L = {}, tex = {};
 let SETTLE = null, BIOME = null, FARM = null, SCAPER = null; // settle.js: planets that the captain has settled
 const ownThere = w => SETTLE && SETTLE.guests ? SETTLE.guests(w) : []; // the captain's own towns on a planet where other people live (settle-lines.js)
-const byShip = p => !RimForm.orbit(MYSHIP.id) && (isGen(worldOf(p)) || !!(SETTLE && SETTLE.is(p))); // the ship itself lands there. In the old towns of Calder it's the shuttle, and a ship that's too big to land (orbit on its model, shipform.js) always stays up
+const lands = p => isGen(worldOf(p)) || !!(SETTLE && SETTLE.is(p)), byShip = p => !RimForm.orbit(MYSHIP.id) && lands(p); // the ship itself lands there. In the old towns of Calder it's the shuttle, and a ship that's too big to land (orbit on its model, shipform.js) always stays up: her boat lands (L.boat)
 const ownTag = k => SETTLE && SETTLE.is(k) ? '<span class="st own">Yours</span>' : S.good[k] ? `<span class="st">${standing(k)}</span>` : '', ownBtn = k => SETTLE && SETTLE.is(k) && SETTLE.own(k) ? `<button class="go ghost" data-office="${SETTLE.wof(k)}">${SETTLE.op(SETTLE.wof(k)) ? 'Manage it' : 'Town office'}</button>` : '';
 let STRAND = null; // strand.js: settler ships that never arrived
 let FSHIP = null; // factoryship.js: the factory ship that takes the air of planets
@@ -825,16 +825,17 @@ async function dressScene(kind) {
   sp.scale.x = g && g.flip ? -1 : 1; sp.x = g && g.flip ? W : 0;
   if (g && g.grade) { const f = new PIXI.ColorMatrixFilter(), [r, gg, b] = g.grade; f.matrix = [r, 0, 0, 0, 0, 0, gg, 0, 0, 0, 0, 0, b, 0, 0, 0, 0, 0, 1, 0]; L.sceneBase.filters = [f]; L.sceneBase.filterArea = new PIXI.Rectangle(0, 0, W, H); } else L.sceneBase.filters = null;
   // A ship that already stands here doesn't land again. When something was built on, the new picture comes up over the old one
-  const n = L.shipN = (L.shipN || 0) + 1, was = L.ship && !RimForm.orbit(MYSHIP.id) && L.ship.kind === kind && L.ship.all && L.ship.t >= 1 && !L.ship.up ? L.ship : null; L.shipC.removeChildren().forEach(c => { if (!was || c !== was.all) c.destroy({ children: true }); }); if (was) L.shipC.addChild(was.all); else L.ship = null;
+  const n = L.shipN = (L.shipN || 0) + 1, high = RimForm.orbit(MYSHIP.id), old = high ? L.boat : L.ship, was = old && old.kind === kind && old.all && old.t >= 1 && !old.up ? old : null; L.shipC.removeChildren().forEach(c => { if (!was || c !== was.all) c.destroy({ children: true }); }); if (was) L.shipC.addChild(was.all); L.ship = high ? null : was; L.boat = high ? was : null;
   if (lastGen && lastGen !== ART[kind] && /art\/gen\//.test(lastGen)) PIXI.Assets.unload(lastGen);
   lastGen = ART[kind];
-  if (!g || RimForm.orbit(MYSHIP.id)) return;
+  if (!g) return;
   const id = MYSHIP.id, q = await RimShipPic.land({ PIXI, kind, g, hull: id, box: L.shipC, glow, W, still: matchMedia('(prefers-reduced-motion:reduce)').matches, res: app.renderer.resolution, was });
-  if (S.place !== kind || L.shipN !== n || MYSHIP.id !== id) { if (q && q.all && L.ship !== q) q.all.destroy({ children: true }); return; }
-  L.ship = q; if (q && inTown()) { shipPin(); RimPocket.spots(); }
+  if (S.place !== kind || L.shipN !== n || MYSHIP.id !== id) { if (q && q.all && down1() !== q) q.all.destroy({ children: true }); return; }
+  if (high) L.boat = q; else L.ship = q; if (q && inTown()) { shipPin(); RimPocket.spots(); }
 }
+const down1 = () => L.ship || L.boat; // what stands in the town: the ship, or the boat of one that's too big to land
 function shipTick(dt) {
-  const q = L.ship; if (!q) return; q.tick(dt);
+  const q = down1(); if (!q) return; q.tick(dt); if (q !== L.ship) return;
   if ((q.look = (q.look || 0) + dt) > 40) { q.look = 0; if (q.all && q.t >= 1 && !q.up && q.born >= 1 && S.place === q.kind && RimForm.of(RimForm.now(MYSHIP.id), { down: 1 }).key !== q.key && q.tried !== S.t) { q.tried = S.t; dressScene(S.place); } } // something was fitted while it stands here
 }
 // Where the ship is in this town, so that signs keep clear of it
@@ -2039,7 +2040,7 @@ function card(o) {
   if (flow) { flow.n++; el.flow = { ...flow }; }
   const glass = !inTown() && !mapLevel && !inBelt(), light = glass ? BR.holo(el, o) : [];
   if (glass) { /* a hologram: the stylesheet places it over the console */ }
-  else if (onPlanet()) { el.style.left = !L.ship ? '568px' : L.ship.x > W / 2 ? '200px' : '930px'; el.style.bottom = '130px'; }
+  else if (onPlanet()) { const q = down1(); el.style.left = !q ? '568px' : q.x > W / 2 ? '200px' : '930px'; el.style.bottom = '130px'; }
   else if (inBelt()) { el.style.left = '1010px'; el.style.bottom = '90px'; }
   else { el.style.left = '430px'; el.style.bottom = '470px'; }
   if (!glass) el.style.setProperty('--b', el.style.bottom); // tidy.css: no card is taller than the room above this
@@ -2499,7 +2500,7 @@ function descend(dest, pick) {
   fadeTo(async () => { await showScene(dest); setView('scene'); snd.land(settling()); closeCard(); refresh(); touchDown(dest); });
 }
 // Let the ship settle before anyone walks up to it.
-const settling = () => !!L.ship && L.ship.t < 1;
+const settling = () => !!down1() && down1().t < 1;
 let onPad = ''; // the town where the scene on the landing pad has not opened yet
 const padScene = () => { const k = onPad; onPad = ''; if (k && S.place === k) HUSH.by(() => scene('pad', arrive)); };
 function touchDown(dest) { onPad = dest; if (!settling()) return padScene(); const look = () => { if (onPad !== dest || S.place !== dest) return; if (cardOpen) return setTimeout(look, 600); padScene(); refresh(); }; setTimeout(look, 3300); }
@@ -2511,7 +2512,7 @@ function canLeave() { return !cardOpen || !!cardOpen.querySelector('.x:not(.fold
 function liftOff() {
   shopBack = null; closeCard();
   ledger = []; hours(1); fuel(-2); ledger = [];
-  if (L.ship) L.ship.up = .01; snd.lift(); travel(PLACES[S.place].left || `${STRAND && STRAND.is(S.place) ? PLACES[S.place].name === 'Alongside' ? 'Left' : 'Left the' : byShip(S.place) ? 'Lifted off from' : 'Shuttle back up from'} ${PLACES[S.place].name}`);
+  if (down1()) down1().up = .01; snd.lift(); travel(PLACES[S.place].left || `${STRAND && STRAND.is(S.place) ? PLACES[S.place].name === 'Alongside' ? 'Left' : 'Left the' : byShip(S.place) ? 'Lifted off from' : 'Shuttle back up from'} ${PLACES[S.place].name}`);
   S.party = ['C']; S.place = null; S.phase = 'orbit'; aboard = null;
   fadeTo(async () => { setView('bridge'); refresh(); if (S.job.end && !S.seen.doneHint) { S.seen.doneHint = 1; alert('Job done · Pick a world on the star map'); } if (sandy()) { if (!cardOpen) HUSH.by(() => FSHIP.moment() || JUMP.moment() || INV.moment() || HERD.moment() || MATES.moment()); } else if (!cardOpen) HUSH.by(() => LAW.moment() || FSHIP.moment() || STRAND && STRAND.moment() || ARC.moment() || LAB.moment() || JUMP.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || SELV.moment() || WINF.moment() || SOLAR.moment() || ACRES.moment() || MIDW.moment() || WEAVE.moment() || BEYOND.moment() || SPHERE.moment() || FALL.moment() || RETURN.moment() || FAC.moment() || EXPO.moment() || HERD.moment() || MATES.moment()); });
 }
@@ -3092,13 +3093,13 @@ Object.assign(PLACE_INFO, {
 
 // crew.js says who and what else is here. This finds each of them a clear spot on the painting.
 function lifePins(spots) {
-  const sc = byShip(S.place) ? { ...genScene(S.place), ship: shipSpot() } : { ship: { x: -2000, y: -2000 }, spots: [] }, all = [...sc.spots, ...(GROUND[S.place] || []).map(s => [s.x, s.y])];
+  const sc = lands(S.place) ? { ...genScene(S.place), ship: shipSpot() } : { ship: { x: -2000, y: -2000 }, spots: [] }, all = [...sc.spots, ...(GROUND[S.place] || []).map(s => [s.x, s.y])];
   return (sandy() ? [...SAND.pins(S.place), ...(UNDER ? UNDER.pins(S.place) : []), ...GALLEY.pins(S.place), ...MATES.pins(S.place), ...JUMP.pins(S.place), ...HERD.pins(S.place), ...SHOPS.pins(S.place), ...FSHIP.pins(S.place), ...SETTLE.dreams.pins(S.place)] : [...LIFE.pins(S.place), ...(UNDER ? UNDER.pins(S.place) : []), ...ARC.pins(S.place), ...GALLEY.pins(S.place), ...MATES.pins(S.place), ...PODS.pins(S.place), ...SELV.pins(S.place), ...WINF.pins(S.place), ...SOLAR.pins(S.place), ...ACRES.pins(S.place), ...MIDW.pins(S.place), ...KINDS.pins(S.place), ...WEAVE.pins(S.place), ...BEYOND.pins(S.place), ...SPHERE.pins(S.place), ...FALL.pins(S.place), ...RETURN.pins(S.place), ...EXPO.pins(S.place), ...LAW.pins(S.place), ...FAC.pins(S.place), ...LAB.pins(S.place), ...JUMP.pins(S.place), ...TRUST.pins(S.place), ...HERD.pins(S.place), ...SHOPS.pins(S.place), ...(FSHIP ? FSHIP.pins(S.place) : []), ...(SETTLE ? SETTLE.dreams.pins(S.place) : []), ...(STRAND ? STRAND.pins(S.place) : [])]).filter(p => !(SETTLE && SETTLE.lives(p.t, S.place))).map(p => { const [x, y] = freePin({ ship: sc.ship, spots: all }); all.push([x, y]); return { ...p, x, y }; });
 }
 // solve.js: a pin for whatever is wrong in this town
 function solvePins(spots) {
   const p = SOLVE.pins(S.place); if (!p.length) return p;
-  const sc = byShip(S.place) ? { ...genScene(S.place), ship: shipSpot() } : { ship: { x: -2000, y: -2000 }, spots: [] };
+  const sc = lands(S.place) ? { ...genScene(S.place), ship: shipSpot() } : { ship: { x: -2000, y: -2000 }, spots: [] };
   const [x, y] = freePin({ ship: sc.ship, spots: [...sc.spots, ...(GROUND[S.place] || []).filter(s => s.t !== 'Hand over' && !s.board).map(s => [s.x, s.y]), ...spots.map(s => [s.x, s.y])] });
   return p.map(q => ({ ...q, x, y }));
 }
@@ -3114,11 +3115,11 @@ const goIn = () => step(S.place), goOut = then => step(null, then);
 // The ship itself can be tapped. Its pin stands on the hull, as far from the other pins as it can; the pins stay on top, so they are never covered.
 // Where the ship is still in orbit (the towns you reach by shuttle) the pin stands on open ground.
 function shipPin() {
-  if (!onPlanet()) return; const q = L.ship, hit = $('#sShip'), box = $('#spots'), old = box.querySelector('.sship'); if (old) old.remove();
+  if (!onPlanet()) return; const q = down1(), hit = $('#sShip'), box = $('#spots'), old = box.querySelector('.sship'); if (old) old.remove();
   const near = [...box.querySelectorAll('.spot')].map(b => [parseFloat(b.style.left), parseFloat(b.style.top), b.offsetWidth || 220]), room = (x, y) => Math.min(400, ...near.map(([a, b, w]) => Math.max(Math.abs(a - x) - w / 2 - 60, (Math.abs(b - y) - 40) * 2.2)));
   hit.hidden = !q; if (q) Object.assign(hit.style, { left: q.x - q.w * .47 + 'px', top: q.y - q.hgt * .94 + 'px', width: q.w * .94 + 'px', height: q.hgt * .94 + 'px' });
-  let best = null; for (const dy of q ? [.5, .34, .66] : [0, 1, 2, 3, 4, 5]) for (const dx of q ? [0, -.12, .12, -.24, .24, -.34, .34] : [0, 1, 2, 3, 4, 5, 6, 7]) { const x = clamp(q ? q.x + dx * q.w : 420 + dx * 120, 90, W - 90), y = q ? q.y - dy * q.hgt : 960 - dy * 60, v = room(x, y) - (q ? Math.abs(dx) * 40 : dy * 6); if (!best || v > best[0]) best = [v, x, y]; }
-  const b = document.createElement('button'); b.className = 'spot sship'; b.style.left = best[1] + 'px'; b.style.top = best[2] + 'px'; b.innerHTML = '<i></i>Bridge'; b.title = q ? 'Go aboard. The ship stays here' : 'Look in on the bridge. The ship is in orbit'; b.onclick = goIn; box.append(b); hit.onclick = goIn;
+  let best = null; for (const dy of !q ? [0, 1, 2, 3, 4, 5] : L.boat ? [-.26, 1.24] : [.5, .34, .66]) for (const dx of q ? [0, -.12, .12, -.24, .24, -.34, .34] : [0, 1, 2, 3, 4, 5, 6, 7]) { const x = clamp(q ? q.x + dx * q.w : 420 + dx * 120, 90, W - 90), y = q ? q.y - dy * q.hgt : 960 - dy * 60, v = room(x, y) - (q ? Math.abs(dx) * 40 : dy * 6); if (!best || v > best[0]) best = [v, x, y]; }
+  const b = document.createElement('button'); b.className = 'spot sship'; b.style.left = best[1] + 'px'; b.style.top = best[2] + 'px'; b.innerHTML = '<i></i>Bridge'; b.title = L.ship ? 'Go aboard. The ship stays here' : 'Look in on the bridge. The ship is in orbit'; b.onclick = goIn; box.append(b); hit.onclick = goIn;
 }
 // How many people live on a planet, as its own page says it. Empty when that isn't known, or nobody does.
 const noFolk = t => !t || /^(None|Nobody)$/.test(t);
@@ -3164,7 +3165,7 @@ function renderScene() {
   const spots = (GROUND[S.place] || []).filter(s => (!s.show || s.show()) && (!sandy() || SAND.keepPin(s, S.place)) && !EXPO.away(s.t) && !(SETTLE && SETTLE.away(s.t, S.place))); spots.push(...lifePins(spots)); spots.push(...solvePins(spots));
   for (const a of asideHere()) { // what you put aside waits under its own pin, or a new one
     const p = spots.find(s => s.t === a.src); if (p) { Object.assign(spots[spots.indexOf(p)] = { x: p.x, y: p.y, t: p.t, cls: p.cls, html: p.html }, { hotIf: () => true, fn: () => bringBack(a) }); continue; }
-    const [x, y] = freePin({ ship: byShip(S.place) ? shipSpot() : { x: -2000, y: -2000 }, spots: spots.map(s => [s.x, s.y]) }); spots.unshift({ t: a.t, x, y, hotIf: () => true, fn: () => bringBack(a) });
+    const [x, y] = freePin({ ship: lands(S.place) ? shipSpot() : { x: -2000, y: -2000 }, spots: spots.map(s => [s.x, s.y]) }); spots.unshift({ t: a.t, x, y, hotIf: () => true, fn: () => bringBack(a) });
   }
   $('#spots').innerHTML = spots.map((s, i) => `<button class="spot ${s.cls || ''} ${s.hotIf && s.hotIf() ? 'hot2' : ''}" data-s="${i}" style="left:${s.x}px;top:${s.y}px">${s.html || `<i></i>${s.t}`}</button>`).join('');
   $('#spots').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { if (canLeave()) { if (onPad) { padScene(); if (cardOpen) return refresh(); } const s = spots[+b.dataset.s]; ledger = []; scene(s.t, s.fn); refresh(); } });

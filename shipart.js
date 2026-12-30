@@ -59,9 +59,10 @@ window.RimShipPic = (() => {
       const w = q[2] - q[0], h = q[3] - q[1], c = c0 + (Math.max(0, 14 - q[0]) + Math.max(0, q[2] - 1682)) / 60 + (spots || []).filter(([x, y2]) => x > q[0] + w * .1 && x < q[2] - w * .1 && y2 > q[1] + h * .2 && y2 < q[3] - h * .06).length * .9; if (!best || c < best[0]) best = [c, y * m];
     } return best[1];
   }
+  const goes = hull => F.orbit(hull) ? F.lander(hull) : hull; // a ship that is too big to land stays in orbit, and its boat goes down
   // Where the ship stands in this town, before anything is painted: the record of the scene, the ship, how it's turned, and the box that it fills in the picture
   const spots = new Map(); function where(kind, g, hull) {
-    const f = F.of(F.now(hull), { down: 1 }), id = [kind, g.plate || g.hall || '', g.at ? [g.other, g.ship.x, g.ship.y] : '', g.flip ? 1 : 0, f.key].join('|'); if (g.ship.y < 0 || F.orbit(hull)) return null; let e = spots.get(id); if (e) return e;
+    const f = F.of(F.now(goes(hull)), { down: 1 }), id = [kind, g.plate || g.hall || '', g.at ? [g.other, g.ship.x, g.ship.y] : '', g.flip ? 1 : 0, f.key].join('|'); if (g.ship.y < 0) return null; let e = spots.get(id); if (e) return e;
     const r = record(kind, g); if (!r) return null; const yaw = turn(r, f, g.spots), at = C.place(r, f, { yaw, box: 1 }).at, q = [1e9, 1e9, -1e9, -1e9]; for (const a of f.faces) for (const v of a.p) { const [x, y] = at(v); q[0] = Math.min(q[0], x); q[1] = Math.min(q[1], y); q[2] = Math.max(q[2], x); q[3] = Math.max(q[3], y); }
     e = { f, r, yaw, box: q, x: (q[0] + q[2]) / 2, y: q[3], w: q[2] - q[0], h: q[3] - q[1] }; spots.set(id, e); while (spots.size > 12) spots.delete(spots.keys().next().value); return e;
   }
@@ -72,7 +73,7 @@ window.RimShipPic = (() => {
   const drop = p => { for (const k of ['ship', 'shade']) if (p[k]) p[k].destroy(true); if (p.raft) drop(p.raft); };
   // o: PIXI, kind (the town), g (its scene), hull, box (where the sprites go), glow (game.js), W, still: no movement wanted, res: how fine the screen is, was: the ship that stood here until now
   async function land(o) {
-    const PX = o.PIXI; if (F.orbit(o.hull)) return null; if (o.g.ship.y < 0) return { kind: o.kind, x: o.g.ship.x, y: -3000, w: o.g.ship.w, hgt: 200, t: 1, up: 0, m: 10, tick() {} }; // the landing place isn't in this picture
+    const PX = o.PIXI; if (o.g.ship.y < 0) return { kind: o.kind, x: o.g.ship.x, y: -3000, w: o.g.ship.w, hgt: 200, t: 1, up: 0, m: 10, tick() {} }; // the landing place isn't in this picture
     const s = where(o.kind, o.g, o.hull); if (!s) return null; const { f, r, yaw } = s, res = clamp(o.res * (slow > 2600 ? .7 : 1), .7, 1.6), key = [o.kind, f.key, yaw, res.toFixed(2)].join('|'); let p = kept.get(key);
     if (!p) {
       const t0 = performance.now(), tex = c => c && new PX.Texture(new PX.BaseTexture(c)); let g = P.ok ? await new Promise(ok => C.paint(r, f, { yaw, scale: res, passes: slow > 1400 ? 5 : 8, quick: 1, first: 1 }, ok)) : null; if (!g) g = flatTown(r, f, { yaw, scale: res }); slow = performance.now() - t0;
