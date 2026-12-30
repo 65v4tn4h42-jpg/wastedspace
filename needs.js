@@ -65,7 +65,7 @@ root.RimNeeds = function (a) {
     const s = st(), G = S(); if (G.phase === 'ended') return;
     if (G.flight && s.wait && s.wait.length) { G.flight.queue.push(...s.wait); s.wait = []; }
     if (G.t > s.t) { const before = days(), ate = rate() * (G.t - s.t) / 24; if (gal()) gal().eat(ate); else G.cargo.stores = Math.max(0, r2(G.cargo.stores - ate)); s.t = G.t;
-      const now = days(); if (before >= 3 && now < 3 && now > 0) a.msg(G.crew.I.gone ? 'Galley' : a.name('I'), `We only have ${Math.ceil(now)} days of food left. We should stop and buy more.`, { warn: 1 });
+      const now = days(); if (before >= 3 && now < 3 && now > 0) a.msg(G.crew.I.gone ? 'Galley' : a.name('I'), `We only have ${now > 1 ? Math.ceil(now) + ' days' : 'one day'} of food left. We should stop and buy more.`, { warn: 1 });
       if (starving() && !s.dry) { s.dry = 1; ask('hungry'); } }
     const d = Math.floor(G.t / 24), k = Math.min(4, d - s.day);
     if (k > 0) { s.day = d; if (gal()) gal().day(k);

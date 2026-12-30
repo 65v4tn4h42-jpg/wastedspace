@@ -39,9 +39,11 @@
     const surplus = w => off(w) ? 0 : Math.max(0, own0(w) * .24 - eat(w)) * 7, lack = w => off(w) ? 0 : Math.max(0, eat(w) - own0(w) * .24) * 7;
     const price = (k, p) => { const q = k === 'food' ? 'grain' : k; let v = 0; try { v = (a.market().buyers('g-' + q).find(b => b.id === p) || {}).v || 0; } catch (e) { /* the plain price */ } return v || ((G[q] || [0, 100])[1] * .55); };
     const sells = (c, p) => Object.entries(c).reduce((n, [k, v]) => n + v / 10 / (k === 'food' ? 1 : X.SZ(k)) * price(k, p) * .75 / (1 + v / 350), 0); // the more of one thing arrives, the less they pay for it
+    // A sandbox game: a town can't pay more in a week than it gets together in that time (sandbox.js), however many lines go there. paid: what it pays to the other lines already.
+    const SD = () => { const d = a.sand && a.sand(); return d && d.on && d.on() && d.week ? d : null; }, most = p => SD() ? SD().week(p) : Infinity, paid = (p, but) => SD() ? Object.values(all()).flat().reduce((n, o) => n + (o.l.to === p && o.l !== but ? o.in : 0), 0) : 0;
     // Why a line stands still, or ''.
     function stopped(w, l) {
-      if (!l.ship) return 'There\'s no ship for it at the moment'; if (off(w) || isOwn(l) && off(l.to)) return 'Nobody is there at the moment'; if (l.late > S().t) return `${l.why || 'The ship is late'}. It goes on from day ${a.dayOf(l.late)}`;
+      if (!l.ship) return 'There\'s no ship for it at the moment'; if (off(w) || isOwn(l) && off(l.to)) return 'Nobody is there at the moment'; if (!isOwn(l) && SD() && SD().dark(l.to)) return 'Nobody lives there any more'; if (l.late > S().t) return `${l.why || 'The ship is late'}. It goes on from day ${a.dayOf(l.late)}`;
       const s = sides(), c = s && [X.wo(w), wOf(l)].map(v => s.danger && s.danger(v)).find(c => c && ['siege', 'cut', 'landing'].includes(c.k)); if (c) return 'Nobody can get through because of the war';
       if (s && !isOwn(l)) { const o = s.of(wOf(l)); if (o && o !== 'you' && s.like(o) <= -4) return `${up1(s.name(o))} won't let your ships land there`; } return '';
     }
@@ -56,7 +58,7 @@
       for (const w of T) { const left = makes(w); M[w] = Object.assign(of(w).map(l => { const stop = stopped(w, l), room = stop ? 0 : able(w, l), c = load(l, room, left, { n: 0 }, {}); return { l, c, stop, room: room - Object.values(c).reduce((n, v) => n + v, 0) }; }), { left, made: makes(w) }); }
       for (const w of mine()) need[w] = lack(w);
       for (const w of T) { const f = { n: surplus(w) }; for (const o of [...M[w]].sort((x, y) => isOwn(y.l) - isOwn(x.l))) if (!o.stop) { const c = load({ ...o.l, only: 1 }, o.room, {}, f, need); if (c.food) o.c.food = c.food; } M[w].food = f.n; }
-      for (const w of T) for (const o of M[w]) { const q = ship(w, o.l), n = o.stop ? 0 : trips(w, o.l); o.v = Object.values(o.c).reduce((n, v) => n + v, 0); o.n = n; o.cost = n * q.c; o.in = isOwn(o.l) ? 0 : sells(o.c, o.l.to); }
+      const got = {}; for (const w of T) for (const o of M[w]) { const q = ship(w, o.l), n = o.stop ? 0 : trips(w, o.l); o.v = Object.values(o.c).reduce((n, v) => n + v, 0); o.n = n; o.cost = n * q.c; const p = o.l.to; o.in = isOwn(o.l) ? 0 : Math.min(sells(o.c, p), Math.max(0, most(p) - (got[p] || 0))); got[p] = (got[p] || 0) + o.in; }
       return M;
     }
     const to = w => { const A = all(), l = []; for (const f in A) for (const o of A[f]) if (o.l.to === w) l.push({ ...o, from: f }); return l; }, brings = (w, k) => to(w).reduce((n, o) => n + (o.c[k] || 0), 0);
@@ -64,7 +66,7 @@
     const build = w => mine().length < 2 ? 1 : 1 - (brings(w, 'ore') ? .1 : 0) - (brings(w, 'timber') ? .1 : 0), glass = w => mine().length > 1 && brings(w, 'glass') ? 1.2 : 1;
     // What one more line would do: the same sums, with what the others leave.
     function est(w, l, but) { const A = all()[w], left = {}, need = {}, back = o => { for (const k in o.c) if (k !== 'food') left[k] = (left[k] || 0) + o.c[k]; f.n += o.c.food || 0; if (isOwn(o.l)) need[o.l.to] = (need[o.l.to] || 0) + (o.c.food || 0); }, f = { n: A ? A.food : surplus(w) }; Object.assign(left, A ? A.left : makes(w)); if (isOwn(l)) need[l.to] = Math.max(0, lack(l.to) - brings(l.to, 'food')); if (but && A) A.filter(o => o.l === but).forEach(back);
-      const c = load(l, able(w, l), left, f, need), n = trips(w, l), cost = n * ship(w, l).c, v = Object.values(c).reduce((n, v) => n + v, 0); return { c, n, cost, v, in: isOwn(l) ? 0 : sells(c, l.to), saves: isOwn(l) ? (c.food || 0) * 13 : 0, full: v / Math.max(1, able(w, l)), rest: f.n + Object.values(left).reduce((n, v) => n + v, 0) }; }
+      const c = load(l, able(w, l), left, f, need), n = trips(w, l), cost = n * ship(w, l).c, v = Object.values(c).reduce((n, v) => n + v, 0); return { c, n, cost, v, in: isOwn(l) ? 0 : Math.min(sells(c, l.to), Math.max(0, most(l.to) - paid(l.to, but))), saves: isOwn(l) ? (c.food || 0) * 13 : 0, full: v / Math.max(1, able(w, l)), rest: f.n + Object.values(left).reduce((n, v) => n + v, 0) }; }
 
     /* ---------------------------------------------------------------- in words */
     const words = c => and(Object.entries(c).filter(([, v]) => v >= .5).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${v3(v)} of ${gn(k)}`)), cr = n => `${n >= 0 ? '+' : '−'}${nn(Math.abs(r10(n)))} cr`;
@@ -115,7 +117,7 @@
     const boss = w => who1(w, 'lead') ? nm(who1(w, 'lead')) : at(w).n, note = (w, t) => a.msg(pilot(w) ? nm(pilot(w)) : at(w).n, t), war = () => !!sides();
     const chance = (w, l) => cl(.08 + (dist(w, l) > 3 ? .04 : 0) + (war() ? .04 : 0) + (l.ship === 'hire' ? .03 : 0) - .015 * (kind(w) - 1) - (l.safe ? .07 : 0), .01, .2);
     function week(w, l) {
-      const o = (all()[w] || []).find(q => q.l === l); if (!o || o.stop) return; const own = isOwn(l), id = pilot(w), T = T0(), x = at(w); l.n += o.n; l.v += o.v; l.sum += o.in - o.cost; const s = F() && F().own()[l.ship]; if (s && s.work) { s.work.weeks = (s.work.weeks || 0) + 1; s.work.sum = (s.work.sum || 0) + r10(o.in - o.cost); } if (o.v < .5) return;
+      const o = (all()[w] || []).find(q => q.l === l); if (!o || o.stop) return; const own = isOwn(l), id = pilot(w), T = T0(), x = at(w); l.n += o.n; l.v += o.v; l.sum += o.in - o.cost; if (!own && SD()) SD().spend(l.to, o.in); const s = F() && F().own()[l.ship]; if (s && s.work) { s.work.weeks = (s.work.weeks || 0) + 1; s.work.sum = (s.work.sum || 0) + r10(o.in - o.cost); } if (o.v < .5) return;
       const r = Math.random(), p = chance(w, l), J = { w, l, to: name(l), n: x.n, id, own, mine: !!s, v: v3(o.v / Math.max(1, o.n)), c: Object.keys(o.c)[0], day: q => a.dayOf(S().t + q * D) };
       if (r < p) {
         const sd = sides(), K = ['rob', 'rob', 'broke', 'broke', 'storm', ...(!own && (!sd || sd.of(wOf(l)) !== 'you') ? ['papers', 'papers'] : []), ...(l.ship === 'hire' && !id ? ['gone'] : [])], k = pick(K), t = T.BAD[k], good = id && Math.random() < .12 * (kind(w) - 1); if (good) return note(w, t.ok(J));
