@@ -162,11 +162,12 @@
       const id = S().place, n = held(g), price = o.shop ? askAt(id, g) : 0, e = ab(g), again = () => goodCard(g, o), opts = [];
       if (o.shop) opts.push(...a.market().loads({ k: g, each: price, bulk: .92, stock: left(g), max: week(g) || 99, icon: a.market().icon(g), own: n ? `You hold ${root.RimSize.t(g, n)}` : '', get: k => { S().hold[g] = (S().hold[g] || 0) + k; took(g, k); a.sync(); again(); } }));
       if (n && e.use) opts.push({ t: e.use, sub: `−${root.RimSize.t(g)} · ${effect(g)}`, icon: a.market().icon(g), fn: () => use(g, o.back) });
+      if (n && a.farm && a.farm()) opts.push(...a.farm().shipOpt(g, o.back));
       if (n && e.pet) opts.push({ t: S().pet ? 'Swap it for the one aboard' : 'Keep it with the crew', sub: `Takes no hold space · ${effect(g)}`, icon: 'b_paw', fn: () => adopt(g, o.back) });
       if (KN && KN.FAMOF[g] && a.kinds && a.kinds()) opts.push({ t: `Other ${KN.FAM[KN.FAMOF[g]].all}`, sub: 'Where they come from, and how they differ', icon: a.market().icon(g), fn: () => a.kinds().family(g, again) });
       if (STOCK && STOCK.live(g) && a.herd && a.herd()) opts.push({ t: 'What they need, and where they could live', icon: a.market().icon(g), fn: () => a.herd().test.beast(g, { back: again }) });
       opts.push({ t: 'Back', fn: o.back });
-      a.card({ close: true, html: `${a.market().title(g, GOODS[g][0])}<p class="q">${GOODS[g][3]}</p>${effect(g) ? `<p class="sline">Use it aboard: ${effect(g)}</p>` : ''}${price ? `<p class="sline">${root.RimSize.of(g) < 10 ? `A load is only ${root.RimSize.t(g)}. ` : ''}It costs ${+(price / root.RimSize.of(g)).toFixed(1)} cr a m³ here. ${spare(g)}</p>` : ''}<h5 class="mkc">What towns pay for a m³</h5>${a.market().table('g-' + g)}`, opts });
+      a.card({ close: true, html: `${a.market().title(g, GOODS[g][0])}<p class="q">${GOODS[g][3]}</p>${effect(g) ? `<p class="sline">Use it aboard: ${effect(g)}</p>` : ''}${a.farm && a.farm() && a.farm().goodLine(g) ? `<p class="sline">${a.farm().goodLine(g)}</p>` : ''}${price ? `<p class="sline">${root.RimSize.of(g) < 10 ? `A load is only ${root.RimSize.t(g)}. ` : ''}It costs ${+(price / root.RimSize.of(g)).toFixed(1)} cr a m³ here. ${spare(g)}</p>` : ''}<h5 class="mkc">What towns pay for a m³</h5>${a.market().table('g-' + g)}`, opts });
     }
     // what a rich world sells at its markets, and whether there is anything new to go out for
     const wares = (id, w, back) => goodsAt(id, w).map(g => ({ t: cap(GOODS[g][0]), sub: (held(g) ? `You hold ${root.RimSize.t(g, held(g))}` : '') + a.market().buyLine('g-' + g, askAt(id, g)), vol: { t: 1, g }, icon: a.market().icon(g), cost: `${askAt(id, g)} cr`, fn: () => goodCard(g, { shop: 1, back }) }));

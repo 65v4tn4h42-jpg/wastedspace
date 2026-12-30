@@ -129,7 +129,7 @@
     const wear = (k, n) => { const o = own()[k]; o.fit = cl(fit(o) - n, 5, 100); };
     const last = h => `day ${a.day(h)}`, tell = (id, t, o) => a.msg(id && id !== 'hire' ? nm(id) : 'The office', t, o), capOf = k => own()[k].posts.cap, pays = n => { S().credits = Math.max(0, S().credits + Math.round(n)); };
     const crewOf = k => SHIP[k].posts.map(p => own()[k].posts[p]).filter(id => id && id !== 'hire'), like = (k, n) => { for (const id of crewOf(k)) { const o = out(id); if (o) o.m = cl(o.m + n, 0, 100); } };
-    const start = (k, r, by) => { const o = own()[k], e = est(k, r), c = cut3(r); if (!c) return; o.r = r; o.lim = by ? o.lim : limOf(e.bad); o.t0 = Math.max(S().t, o.free || 0); o.mv = e.mv; o.next = o.t0 + e.days * D; o.buy = e.buy || 0; o.sell = e.sell || 0; delete o.free; delete o.drop; delete o.told; for (const id of crewOf(k)) at1(id, r); };
+    const start = (k, r, by) => { const o = own()[k], e = est(k, r), c = cut3(r); if (!c) return; o.r = r; o.lim = by ? o.lim : limOf(e.bad); o.t0 = Math.max(S().t, o.free || 0); o.mv = e.mv; o.next = o.t0 + e.days * D; o.buy = e.buy || 0; o.sell = e.sell || 0; delete o.free; delete o.drop; delete o.told; for (const id of crewOf(k)) at1(id, r); if (!c.pax && a.farm && a.farm()) a.farm().shipOut(c.a, c.g, SHIP[k].k * 10); };
     const place = o => o.at && PL[o.at] ? PL[o.at].name : 'port';
     // The job is over, or something is in the way. Nothing opens: it's a line in the feed, and it waits in Tasks
     const go1 = k => { const o = own()[k]; if (!o.posts.cap) return; const b = choose(k); if (b) start(k, b.r, 1); else o.look = S().t + D; }; // the manager sends her on, or looks again tomorrow

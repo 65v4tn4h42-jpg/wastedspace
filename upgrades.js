@@ -108,13 +108,15 @@ window.RimYard = a => {
 
   /* ------------------------------------------------------- food and water */
   // grown: units of 10 m³ a day with no water maker. A person eats about 0.024 a day.
-  const CROP = { greens: ['Fresh greens', .034], orchard: ['Fruit', .03], grain: ['Grain', .042], herbs: ['Herbs', .014] }, TANK = 2, WET = .25, PICK = 3;
+  const CROP = { greens: ['Fresh greens', .034], orchard: ['Fruit', .03], grain: ['Grain', .042], herbs: ['Herbs', .014], veg: ['Vegetables', .05] }, TANK = 2, WET = .25, PICK = 3;
   const yields = () => CROP[st().crop][1] * (has('water') ? 2 : 1);
   function grow() {
     const s = st();
-    if (has('green')) { const n = Math.floor((S().t - s.grew) / (PICK * D)); if (n > 0) { s.grew += n * PICK * D; const t = Math.min(n * PICK * yields(), Math.max(0, CAP - a.cargoT())); if (t > .002) { a.stock(s.crop, t); if (!s.told) { s.told = 1; a.msg('Galley', `The greenhouse has given us its first crop: ${vol(t)} of ${CROP[s.crop][0].toLowerCase()}. There'll be more every three days.`); } } } }
+    if (has('green')) { const n = Math.floor((S().t - s.grew) / (PICK * D)); if (n > 0) { s.grew += n * PICK * D; const t = Math.min(n * PICK * yields(), Math.max(0, CAP - a.cargoT())); if (t > .002) { if (s.crop === 'veg') { a.stock('roots', t / 2); a.stock('greens', t / 2); } else a.stock(s.crop, t); if (!s.told) { s.told = 1; a.msg('Galley', `The greenhouse has given us its first crop: ${vol(t)} of ${CROP[s.crop][0].toLowerCase()}. There'll be more every three days.`); } } } }
     if (has('water') && S().t > s.wet) { s.water = Math.min(TANK, s.water + WET * (S().t - s.wet) / D); s.wet = S().t; }
   }
+  // Garden seed: one load of it, and from then on vegetables are one of the crops
+  const seedOn = () => has('green') && !st().veg && (S().hold.gardenseed || 0) >= .999, seedIn = () => { if (!seedOn()) return false; const h = S().hold, s = st(); h.gardenseed = r1(h.gardenseed - 1); if (h.gardenseed < .05) delete h.gardenseed; s.veg = s.grew = S().t; s.crop = 'veg'; a.travel('Planted garden seed in the greenhouse on the ship'); return true; };
   const eats = () => has('water') ? .8 : 1; // food and drink come out of the same stores
   const DRY = { saltmere: 1, ferrow: 1, rookstack: 1, glasslight: 1, haddon: 1, wreckers: 1 };
   const dry = id => DRY[id] || ['desert', 'canyon', 'ash', 'rock'].includes(a.biome(id));
@@ -330,16 +332,16 @@ window.RimYard = a => {
   }
   function page() {
     const s = st(), on = KEYS.filter(k => k !== 'shuttle' && has(k)), l = KEYS.filter(k => k !== 'shuttle' && !has(k) && (!UP[k].late || known())), Y = a.yards ? a.yards(5) : [];
-    return `<p>${a.A('fleet:', `${MYSHIP.id === 'hauler' ? 'Our hauler' : MYSHIP.n}, and other ships ▸`)}</p><p>${a.A('fitted:', 'What shipyards have built into her ▸')}</p>` + (sh() ? a.sec('Our shuttles') + both2().map(n => `<p>▸ ${a.A('yard:' + idOf(n), `The ${slot(n).name}`)} <span class="mute">${within(n, state).toLowerCase()}</span></p>`).join('') : '') + a.sec('Ship upgrades') + (on.length ? on.map(k => `<p>▸ ${a.A('see:up:' + k, UP[k].n)}. <span class="mute">${k === 'water' ? `${vol(s.water)} of ${vol(TANK)} in the tank. Your stores last longer, and dry towns buy the rest.` : k === 'green' ? `Grows ${vol(yields())} of ${CROP[s.crop][0].toLowerCase()} a day${has('water') ? '' : ', or twice that with a water maker'}.` : UP[k].does}</span></p>` + (k === 'green' ? `<p class="crops">${Object.keys(CROP).map(c => c === s.crop ? `<b>${CROP[c][0]}</b>` : a.A('up_crop:' + c, CROP[c][0])).join('')}</p>` : '')).join('') : '<p class="mute">Nothing fitted yet.</p>') + others() +
+    return `<p>${a.A('fleet:', `${MYSHIP.id === 'hauler' ? 'Our hauler' : MYSHIP.n}, and other ships ▸`)}</p><p>${a.A('fitted:', 'What shipyards have built into her ▸')}</p>` + (sh() ? a.sec('Our shuttles') + both2().map(n => `<p>▸ ${a.A('yard:' + idOf(n), `The ${slot(n).name}`)} <span class="mute">${within(n, state).toLowerCase()}</span></p>`).join('') : '') + a.sec('Ship upgrades') + (on.length ? on.map(k => `<p>▸ ${a.A('see:up:' + k, UP[k].n)}. <span class="mute">${k === 'water' ? `${vol(s.water)} of ${vol(TANK)} in the tank. Your stores last longer, and dry towns buy the rest.` : k === 'green' ? `Grows ${vol(yields())} of ${CROP[s.crop][0].toLowerCase()} a day${has('water') ? '' : ', or twice that with a water maker'}.` : UP[k].does}</span></p>` + (k === 'green' ? `<p class="crops">${Object.keys(CROP).filter(c => c !== 'veg' || s.veg || seedOn()).map(c => c === 'veg' && !s.veg ? a.A('up_crop:veg', 'Plant the garden seed') : c === s.crop ? `<b>${CROP[c][0]}</b>` : a.A('up_crop:' + c, CROP[c][0])).join('')}</p>` : '')).join('') : '<p class="mute">Nothing fitted yet.</p>') + others() +
       (l.length ? a.sec('A shipyard can fit') + l.map(k => `<p>${UP[k].n} <b class="upc">${UP[k].cr} cr${need(k)}</b><br><span class="mute">${UP[k].does}${UP[k].after && !has(UP[k].after) ? ' Needs deck guns first.' : ''}</span></p>`).join('') + a.sec('Shipyards near here') + Y.map(k => `<p>${ADR.of(k, { go: 1 })}</p>`).join('') : '') + `<p>${a.A('bay:build', 'Make the cargo holds bigger ▸')}</p>`;
   }
   const detail = id => /^shuttle/.test(id) ? (on(id === 'shuttle2' ? 2 : 1), shuttlePage()) : page();
   function click(type, id) {
     if (type !== 'up_crop' && +id) on(+id); const s = sh();
-    if (type === 'up_crop' && CROP[id]) { const u = st(); u.crop = id; u.grew = S().t; a.snd.click(); a.alert(`Planted ${CROP[id][0].toLowerCase()} · first crop in 3 days`, 3000); }
+    if (type === 'up_crop' && CROP[id] && (id !== 'veg' || st().veg || seedIn())) { const u = st(); u.crop = id; u.grew = S().t; a.snd.click(); a.alert(`Planted ${CROP[id][0].toLowerCase()} · first crop in 3 days`, 3000); }
     if (type === 'up_mend' && s && docked() && S().crates) { S().crates--; s.wear = cl(s.wear + 40, 0, 100); a.snd.click(); a.travel(`${(n => n === 'You' ? 'We' : n)(a.life().name('T'))} repaired the ${s.name}`); a.alert(`The ${s.name} · ${s.wear}%`, 2500); }
     if (type === 'up_jobs') jobsCard(); if (type === 'up_rest') restCard(); if (type === 'up_rent') rentCard();
   }
-  return { UP, WORK, LEND, st, has, off, fits, rows, fit, tick, flown, moment, due, lines, bar, detail, click, ambushOpts, patrolOpts, caught, rock, waterOpts, source, eats, over, icons, offers, launch, odds, state, home, sh, slot, on, MODEL, stock, seller, saleCard, about: k => { const m = MODEL[String(k).replace('sh_', '')]; return m && /^sh_/.test(k) ? { n: `The ${m.n}`, does: m.does } : null; }, pageOf: id => idOf(aboardOf(id)),
+  return { UP, WORK, LEND, st, has, seedOn, seedIn, off, fits, rows, fit, tick, flown, moment, due, lines, bar, detail, click, ambushOpts, patrolOpts, caught, rock, waterOpts, source, eats, over, icons, offers, launch, odds, state, home, sh, slot, on, MODEL, stock, seller, saleCard, about: k => { const m = MODEL[String(k).replace('sh_', '')]; return m && /^sh_/.test(k) ? { n: `The ${m.n}`, does: m.does } : null; }, pageOf: id => idOf(aboardOf(id)),
     out: out2, fuel: () => has('hull') ? .9 : 1, warp: () => has('warp') ? .5 : 1, tough: () => has('hull'), iron: () => (has('hull') ? 1 : 0) + (has('warp') ? 1 : 0), illegal: () => has('rail'), doing: i => within(aboardOf(i) || cur, () => trip() && trip().k === 'rest' ? 'Has a day off' : `Away with the ${sh().name}`) };
 };

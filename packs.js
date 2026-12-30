@@ -9,12 +9,12 @@
 (function (root) {
   const LIST = {
     /* packs */
-    'art/settle/ground-red.jpg': 'red0.jpg:257677 red1.jpg:281560 red2.jpg:338955 red3.jpg:375912',
-    'art/settle/ground-dune.jpg': 'dune0.jpg:257628 dune1.jpg:277589 dune2.jpg:311958 dune3.jpg:383480',
-    'art/settle/ground-ice.jpg': 'ice0.jpg:305525 ice1.jpg:337180 ice2.jpg:418378 ice3.jpg:415031',
-    'art/settle/ground-moon.jpg': 'moon0.jpg:350291 moon1.jpg:310757 moon2.jpg:359125 moon3.jpg:384764',
-    'art/settle/ground-ash.jpg': 'ash0.jpg:318003 ash1.jpg:349105 ash2.jpg:338476 ash3.jpg:395952',
-    'art/settle/ground-slate.jpg': 'slate0.jpg:343775 slate1.jpg:375770 slate2.jpg:333386 slate3.jpg:373920',
+    'art/settle/ground-red.jpg': 'red0.jpg:257677 red1.jpg:281560 red2.jpg:338955 red3.jpg:375912 farm-red1.jpg:238400 farm-red2.jpg:308094 farm-red3.jpg:349572',
+    'art/settle/ground-dune.jpg': 'dune0.jpg:257628 dune1.jpg:277589 dune2.jpg:311958 dune3.jpg:383480 farm-dune1.jpg:243470 farm-dune2.jpg:318404 farm-dune3.jpg:366123',
+    'art/settle/ground-ice.jpg': 'ice0.jpg:305525 ice1.jpg:337180 ice2.jpg:418378 ice3.jpg:415031 farm-ice1.jpg:290413 farm-ice2.jpg:395714 farm-ice3.jpg:361945',
+    'art/settle/ground-moon.jpg': 'moon0.jpg:350291 moon1.jpg:310757 moon2.jpg:359125 moon3.jpg:384764 farm-moon1.jpg:240873 farm-moon2.jpg:326267 farm-moon3.jpg:331838',
+    'art/settle/ground-ash.jpg': 'ash0.jpg:318003 ash1.jpg:349105 ash2.jpg:338476 ash3.jpg:395952 farm-ash1.jpg:332781 farm-ash2.jpg:299764 farm-ash3.jpg:321581',
+    'art/settle/ground-slate.jpg': 'slate0.jpg:343775 slate1.jpg:375770 slate2.jpg:333386 slate3.jpg:373920 farm-slate1.jpg:324740 farm-slate2.jpg:291239 farm-slate3.jpg:353451',
     'art/yards/pack-1.jpg': 'ship.jpg:136509 millbrook.jpg:174328 kelp.jpg:150541 orrin.jpg:197390 own-ash.jpg:139260 own-dune.jpg:145022 own-green.jpg:168669 own-ice.jpg:143009 own-moon.jpg:157704 own-red.jpg:154615 own-slate.jpg:151874 g0p4t0.jpg:144626 g0p5t0.jpg:167157 g0p6t0.jpg:185264 g0p6t1.jpg:183695 g1p2t0.jpg:143513 g1p2t1.jpg:134468 g1p2t2.jpg:138949 g1p3t0.jpg:168539 g1p3t1.jpg:158912 g1p3t2.jpg:162307 g1p3t3.jpg:152751 g1p4t0.jpg:115240',
     'art/yards/pack-2.jpg': 'g1p5t0.jpg:176478 g1p5t1.jpg:177476 g2p1t0.jpg:139929 g2p7t0.jpg:156332 g3p1t0.jpg:150136 g3p1t1.jpg:139824 g3p1t2.jpg:144742 g3p1t3.jpg:150810 g3p2t0.jpg:145194 g3p5t0.jpg:166341 g3p6t0.jpg:142657 g3p6t1.jpg:127031 g4p1t0.jpg:166637 g4p3t0.jpg:192765 g4p4t0.jpg:184973 g4p7t0.jpg:131924 g5p1t0.jpg:157039 g5p7t0.jpg:160914',
     'art/yards/pack-3.jpg': 'g6p1t0.jpg:143134 g6p1t1.jpg:127547 g6p1t2.jpg:131190 g6p2t0.jpg:156427 g6p2t1.jpg:143657 g6p2t2.jpg:128371 g7p4t0.jpg:188840 g7p5t0.jpg:147739 g7p5t1.jpg:145886 g7p5t2.jpg:139726 g7p5t3.jpg:140175 g8p1t0.jpg:150806 g8p1t1.jpg:115420 g8p1t2.jpg:123343 g8p5t0.jpg:155213 g8p5t1.jpg:142645 g8p5t2.jpg:161841 g8p5t3.jpg:149863',
