@@ -71,6 +71,8 @@
 /* the page of one color: two columns, and what it's about under the title */
 .wqb.one{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}.one .wqc{grid-template-columns:92px minmax(0,1fr) auto;min-height:124px}.one .wqp{width:92px;height:92px}.one .wqp>.gl,.one .wqp>.gl img{width:84px;height:84px}.one .wqp>.face.face{width:82px;height:82px}.one .wqp>.wqpic{width:86px;height:86px}.one .wqp>.sh{width:92px;height:92px}.one .wqp>.sh img{width:112px}.one .wqp>.ho{width:104px}
 .wqx small{display:block;margin-top:7px;font-size:19px;line-height:1.35;color:rgba(255,243,220,.8);text-wrap:pretty}.wqx small em{font-style:normal;color:#ffb38a}
+.wqs{display:grid;gap:14px;align-content:start;min-width:0}.wtp .wqs{gap:10px}.pk .wqs.wqs{gap:8px}
+.wqg{grid-column:1/-1;display:flex;align-items:center;gap:12px;margin:10px 0 -2px;font-weight:400;font-size:23px;line-height:1.2;color:rgb(var(--c))}.wqg:first-child{margin-top:0}.wqg svg{flex:none;width:26px;height:26px}.wqg svg *{stroke:rgb(var(--c))}.wtp .wqg{margin:8px 0 -3px;font:400 19px/1.2 inherit;font-family:inherit}.wtp .wqg:first-child{margin-top:0}.wtp .wqg svg{width:21px;height:21px}.pk .wqg.wqg{margin:8px 0 -1px;font-size:16px;gap:8px}.pk .wqg.wqg:first-child{margin-top:0}.pk .wqg svg{width:18px;height:18px}
 .wqa{align-self:center;padding:9px 16px;font-size:20px;color:rgb(var(--c));border:1px solid rgba(var(--c),.6);border-radius:5px;background:rgba(var(--c),.12);white-space:nowrap}
 .roomy .rbody>.wqb{grid-column:1/-1}
 /* in a town, beside the next step: the way to the menu */
