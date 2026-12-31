@@ -41,31 +41,9 @@ courier engines 2A lift; firstfire engines 3S lift,robots; skyscoop engines 2B c
   for (const t in OTHER) OTHER[t] = job1(...OTHER[t].split(' '));
   const SHIP = OTHER['Build a ship'], DOWN = job1('hull', '1D', 'crane'), other = o => OTHER[o.t] || (/^Shuttle:/.test(o.t) ? DOWN : /Too big to land/.test(o.sub || '') ? SHIP : null);
 
-  // People who would come and work in a yard. g: how good they are at their own trade now, top: how good they can get. Everything else they do two grades worse
-  const MEN = [
-    ['Dunya Corrigan', 'f young braid tan black', 'rooms', 1, 3, 'I\'ve built two sheds and a bed so far. The bed was better.'],
-    ['Kasper Dekker', 'm young glasses short pale fair', 'engines', 1, 5, 'I\'ve read every book about engines in this town. There are four.'],
-    ['Ludmila Frayne', 'f glasses bun pale brown', 'wires', 2, 4, 'I repaired radios in the war. I\'d like to build something for a change.'],
-    ['Yannick Iwu', 'm crop brown black', 'hull', 2, 3, 'I can weld. I can cook as well, if that helps.'],
-    ['Lisbet Quinlan', 'f short pale fair', 'paint', 2, 4, 'I painted houses, until every house here was painted.'],
-    ['Radek Hargrove', 'm old beard cap pale grey', 'hull', 3, 3, 'I\'ve been welding for forty years. I won\'t get any better at it, but I won\'t get any worse.'],
-    ['Suda Prasert', 'f crop tan black', 'engines', 3, 5, 'They closed the last yard that I worked in. It wasn\'t because of my engines.'],
-    ['Bastian Krol', 'm short stubble pale brown', 'wires', 1, 3, 'I put all the lamps into the school here. Most of them work.'],
-    ['Ruza Ferrante', 'f old scarf tan grey', 'rooms', 3, 4, 'I built every bed in the hotel, and nobody has ever complained about a bed.'],
-    ['Thandi Okonkwo', 'f young short dark black', 'wires', 2, 5, 'My teacher says that I\'m the best she\'s ever had. She also says that I\'m always late.'],
-    ['Caspian Brennan', 'm bald tache pale brown', 'engines', 2, 3, 'I looked after the engine of a ferry for ten years. It never stopped once.'],
-    ['Signy Bakker', 'f braid pale fair', 'hull', 1, 4, 'I\'ve only welded gates so far. They\'re good gates.'],
-    ['Florin Nakamura', 'm young crop tan black', 'paint', 1, 3, 'I can paint anything, if somebody tells me the color.'],
-    ['Katya Pereira', 'f old glasses crop tan grey', 'wires', 4, 4, 'I built instruments for the Core for twenty years, and nobody ever said thank you.'],
-    ['Ferro Salo', 'm brim stubble tan brown', 'rooms', 1, 2, 'I can carry a lot, and I can saw in a straight line.'],
-    ['Nila Farouk', 'f scarf tan black', 'paint', 3, 5, 'I need a clean hall, and nobody can talk to me while I work.'],
-    ['Jorah Whitaker', 'm old bald pale grey', 'rooms', 2, 2, 'I\'m slow. But when I\'ve made something, you never have to make it again.'],
-    ['Hanneke Larkin', 'f short goggles pale brown', 'engines', 2, 4, 'Engines are all that I\'m good at. Please don\'t ask me to paint anything.'],
-    ['Aziza Mulcahy', 'f young curly brown black', 'hull', 2, 5, 'My father built ships, and he taught me how before I could read.'],
-    ['Tycho Rasmussen', 'm glasses tache pale fair', 'rooms', 2, 4, 'I used to build stages for a theater. A cabin is a lot easier.'],
-    ['Odalys Soto', 'f old braid tan grey', 'paint', 4, 4, 'I\'ve painted two hundred ships. I still remember the first one.'],
-    ['Leif Nyberg', 'm young beard pale fair', 'engines', 3, 4, 'I had my own shop, but nobody ever came past with a ship.'],
-  ];
+  // The 22 who have always looked for work in shipyards. They're people like everybody else, in people.js: yd is their trade, how good they are now and how good they can get, and ym the number that older saves know them by.
+  // Everybody else who knows something about ships can work here as well (yard in recruit.js). What isn't their own trade they do two grades worse
+  const RP = root.RimPeople || {}, MEN = Object.keys(RP).filter(k => RP[k].ym >= 0).sort((x, y) => RP[x].ym - RP[y].ym);
   const DO1 = { Welder: 'hull', 'Engine builder': 'engines', 'Test pilot': 'wires', 'Parts buyer': 'rooms' }; // the jobs in a yard's team (settle.js): what each of them is good at. A shipbuilder is good at everything
   const FEE = [0, 150, 400, 900, 1900, 3600], WAGE = [0, 40, 60, 90, 130, 180], EARN = [0, 60, 90, 130, 180, 250], NEXT = [0, 2, 3, 4, 6], PACE = [0, 1.6, 1.25, 1, .8, .62]; // by grade: to hire, a week, what one brings in when nobody needs them here, jobs until the next grade, how long a job takes them
   const SEATS = [0, 1, 3, 5, 8], GROW = [0, 0, { cr: 5500, d: 8 }, { cr: 14000, d: 14 }];
@@ -137,6 +115,7 @@ a circus ship | It's going to be part of the show. | balloon ring slide figure`.
     k_slip: pic('#8fd6ff', 'M2 8v18h28V8M7 26V12M25 26V12M7 20h18M10 16l6-9 6 9M16 7v13M12 26v-3M20 26v-3'),
     shuttle: pic('#8fd6ff', 'M16 4c4 4 5 10 5 16H11c0-6 1-12 5-16zM11 14l-6 7v4l6-3M21 14l6 7v4l-6-3M13.500 24v4M18.500 24v4'), k_men: pic('#ffe6b8', 'M12 5a4.500 4.500 0 1 0 .1 0zM4 27c0-6 3-9 8-9s8 3 8 9M22 8a3.500 3.500 0 1 1 0 7M23 18c4 0 6 3 6 8'), k_star: pic('#ffcf7a', 'M16 4l3.500 8 8.500.8-6.500 5.700 2 8.500-7.500-4.500L8.500 27l2-8.500L4 12.800l8.500-.8z'), k_hall: pic('#ffe6b8', 'M4 28V14L16 6l12 8v14M4 28h24M11 28v-9h10v9'), k_cust: pic('#8ef59a', 'M4 16l9-8h4l3 3 8 6-4 5M4 16l7 7 5 3 8-6M13 14l4 4'), k_scrap: pic('#b9c7d6', 'M16 11a5 5 0 1 0 .1 0zM16 4v4M16 24v4M4 16h4M24 16h4M7.500 7.500l3 3M21.500 21.500l3 3M24.500 7.500l-3 3M10.500 21.500l-3 3'),
   });
+  const HEART = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 27C7 20 4 15.500 4 11a6 6 0 0 1 12-1.500A6 6 0 0 1 28 11c0 4.500-3 9-12 16z" fill="currentColor"/></svg>'; // a friend recommends them
   const icon = k => `<span class="gki">${root.RimShopYard.icons[k] || ''}</span>`, r10 = n => Math.max(10, Math.round(n / 10) * 10), nn = n => Math.round(n).toLocaleString('en-US'), days = d => `${d} day${d === 1 ? '' : 's'}`, low = s => /^Core /.test(s) ? s : s[0].toLowerCase() + s.slice(1), cap = s => s[0].toUpperCase() + s.slice(1), and = l => l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0] || '', first = n => n.split(' ')[0], a1 = s => `${/^[aeiou]/i.test(s) ? 'an' : 'a'} ${low(s)}`, NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
   root.RimShopOwn = { KIT, TR, JOB, OTHER, MEN, CUST, LET, make };
 
@@ -144,14 +123,21 @@ a circus ship | It's going to be part of the show. | balloon ring slide figure`.
   function make(a, H) {
     const S = () => a.S, PL = a.PLACES, { WHO } = H, hash = s => [...String(s)].reduce((h, c) => (h ^ c.charCodeAt(0)) * 16777619 >>> 0, 2166136261), roll = () => Math.random(), SET = () => a.settle && a.settle() || null, dayAt = t => a.dayOf(t), poor = c => S().credits < c ? 'You don\'t have enough money' : '';
     const store = () => { const s = H.st(); return s.own = s.own || {}; }, isTown = p => !!(PL[p] && PL[p].stl), mine = p => !!PL[p] && (isTown(p) ? !!H.size(p) : !!H.mineAt(p)), all = () => [...new Set([...Object.keys(H.st().built || {}), ...(SET() ? SET().yards().map(y => y.place) : [])])].filter(mine);
-    const newMan = (x, t) => ({ id: 'm' + MEN.indexOf(x), n: x[0], look: x[1], tr: x[2], g: x[3], top: x[4], q: x[5], jobs: 0, t }), taken = () => new Set(Object.values(store()).flatMap(o => o.men.map(m => m.n)));
+    // A mechanic: { id for the jobs, k who it is, n, look, tr the trade, g, top, jobs since the last grade, t the day they start, way: they aren't here yet }
+    const RC = () => root.RimRecruits, MT = () => a.mates(), man1 = (k, t) => { const y = RC().yard(k), h = MT().HANDS[k]; return { id: y.m >= 0 ? 'm' + y.m : k, k, n: h.n, look: h.look, tr: y.tr, g: y.g, top: y.top, jobs: y.jobs, t }; };
+    const taken = () => new Set(Object.values(store()).flatMap(o => o.men.map(m => m.k || MEN[+String(m.id).slice(1)]))), start1 = (p, k) => { store()[p].men.push(man1(k, S().t)); RC().yardOn(k, p); }, freeMen = () => { const F = new Set(MT().free()), no = taken(), rec = RC().open(); return MEN.filter(k => F.has(k) && !no.has(k) && !rec.includes(k)); };
     // What a yard of ours has. The first time that anybody asks, a yard in somebody else's town gets one mechanic from there
     function own1(p) {
       old(); const o = store(); if (o[p]) return o[p]; o[p] = { kit: {}, men: [], jobs: [], ask: [] };
-      if (!isTown(p)) { const no = taken(), l = MEN.filter(x => !no.has(x[0])), g = Math.min(...l.map(x => x[3])), l1 = l.filter(x => x[3] === g); if (l1.length) o[p].men.push(newMan(l1[hash(p) % l1.length], S().t)); } return o[p];
+      if (!isTown(p)) { const l = freeMen(), g = Math.min(...l.map(k => RP[k].yd[1])), l1 = l.filter(k => RP[k].yd[1] === g); if (l1.length) start1(p, l1[hash(p) % l1.length]); } return o[p];
+    }
+    // The mechanics who belong to this yard. Whoever has gone aboard, or to a job somewhere else, doesn't work here any more. In saves from before 2026-12-31 the 22 weren't people yet: they are now, and they keep their place and their grade
+    function men(p) {
+      const o = own1(p), R1 = RC(); for (const m of o.men) { const k = m.k || MEN[+String(m.id).slice(1)]; if (!k || m.k && (S().res || {})[k]) continue; if (!m.k) { m.k = k; R1.yardUp(k, m.g, m.jobs || 0, m.g > RP[k].yd[1], 1); } if (!R1.elsewhere(k)) R1.yardOn(k, p); }
+      const no = o.men.filter(m => m.k && R1.elsewhere(m.k)); if (no.length) { o.men = o.men.filter(m => !no.includes(m)); for (const m of no) R1.yardOff(m.k); } return o.men;
     }
     const size = p => !mine(p) ? 0 : isTown(p) ? Math.min(4, Math.floor(H.size(p))) : (o => o.up && S().t >= o.up ? 1 + (o.sz || 1) : o.sz || 1)(own1(p)), has = (p, id) => (k => !!k && S().t >= k.t1 - .01)(own1(p).kit[id]);
-    const seats = p => SEATS[size(p)] + (isTown(p) ? 0 : Math.min(3, size(p))), staff = p => H.staffOf(p), used = p => own1(p).men.length + staff(p).length;
+    const seats = p => SEATS[size(p)] + (isTown(p) ? 0 : Math.min(3, size(p))), staff = p => H.staffOf(p), used = p => men(p).length + staff(p).length;
 
     /* ---------------------------------------------------------------- the people */
     const only = k => Object.keys(WHO).filter(id => WHO[id].make[k]).length === 1, best1 = {}, skills = id => best1[id] = best1[id] || Object.keys(WHO[id].make).reduce((o, k) => { const J = JOB[k]; if (J) o[J.tr] = Math.max(o[J.tr] || 0, only(k) ? 5 : 4, J.g); return o; }, {}); // A in what they build, S when nobody else can build it
@@ -159,11 +145,11 @@ a circus ship | It's going to be part of the show. | balloon ring slide figure`.
     function hands(p) {
       const l = []; if (!size(p)) return l;
       if (isTown(p) && SET()) { const X = SET(), y = X.yard ? X.yard(p) : null, q = !y && X.yards().find(x => x.place === p); (y ? y.team || [] : q ? [{ id: q.who, n: '', g: q.g }] : []).forEach((m, i) => { const g = cl(Math.round(m.g) || 1, 1, 5), t = DO1[m.job]; l.push({ id: 't:' + (m.id || i), who: m.id || '', n: m.n || 'Somebody from the town', g: t ? Math.max(1, g - 1) : g, best: t ? { [t]: g } : {}, face: m.id || '', kind: 'team', job: m.job || '' }); }); }
-      for (const m of own1(p).men) l.push(asHand(m));
+      for (const m of men(p)) if (!(m.t > S().t)) l.push(asHand(m));
       for (const id of staff(p)) if (H.open(id)) { const two = / and /.test(WHO[id].n); for (let i = 0; i < (two ? 2 : 1); i++) l.push({ id: 'w:' + id + (i ? ':2' : ''), who: id, n: two ? WHO[id].n.replace(/^(\S+(?: \S+)*?) and (\S+(?: \S+)*?)( \S+)?$/, (_, x, y, z) => x === y ? x : (i ? y : x) + (z && !/ /.test(x) ? z : '')) : WHO[id].n, g: 3, best: skills(id), face: 'shop:' + id, kind: 'who' }); }
       return l;
     }
-    const asHand = m => ({ id: m.id, n: m.n, g: Math.max(1, m.g - 2), best: { [m.tr]: m.g }, face: `shop:@${m.look}|${m.n}`, kind: 'man', m });
+    const asHand = m => ({ id: m.id, who: m.k, n: m.n, g: Math.max(1, m.g - 2), best: { [m.tr]: m.g }, face: m.k || `shop:@${m.look}|${m.n}`, kind: 'man', m });
     const gr = (h, tr) => h.best[tr] || h.g, badge = g => `<span class="stgr g${cl(g, 1, 5)}">${LET(g)}</span>`, topOf = h => Object.keys(h.best).sort((x, y) => h.best[y] - h.best[x]), good = h => topOf(h).length ? `${topOf(h).slice(0, 2).map(t => `<span class="ytr">${icon(TRI[t])}${TR[t]}${badge(h.best[t])}</span>`).join(' ')} <span class="ytr mute">other work${badge(h.g)}</span>` : `<span class="ytr">All kinds of work${badge(h.g)}</span>`;
     // What is being done in this yard now, for us and for customers: [{ k, t, due, men, cust }]
     const works = p => [...H.st().work.filter(w => w.p === p && w.men && S().t < w.due - .01), ...own1(p).jobs.filter(j => S().t < j.due - .01)], ships1 = p => ((S().fleet || {}).build || []).filter(b => b.p === p && b.due > S().t), ship1 = p => ships1(p).find(b => !(b.t0 > S().t)) || null; // ships that are being built (shipwright.js). The ones that wait for a dock don't take anybody yet
@@ -230,15 +216,48 @@ a circus ship | It's going to be part of the show. | balloon ring slide figure`.
 
     /* ---------------------------------------------------------------- hiring */
     const bar = (t0, t1) => `<i class="stbar run"><i style="width:${Math.round(cl((S().t - t0) / Math.max(1, t1 - t0), .03, 1) * 100)}%"></i></i>`;
-    const look1 = p => { const no = taken(), h = hash(p + Math.floor(S().t / (10 * D))); return MEN.filter(x => !no.has(x[0])).sort((x, y) => hash(x[0] + h) - hash(y[0] + h)).slice(0, 2 + Math.min(2, size(p))); }; // who is looking for work in this town. New faces every ten days
+    // Who is looking for work in this town: new faces every ten days. When the 22 have all found something, it's others who know about ships
+    const look1 = p => { const h = hash(p + Math.floor(S().t / (10 * D))), by = l => l.sort((x, y) => hash(MT().HANDS[x].n + h) - hash(MT().HANDS[y].n + h)), n = 2 + Math.min(2, size(p)), l = by(freeMen()).slice(0, n); if (l.length < n) { const no = taken(), rec = RC().open(); l.push(...by(MT().free().filter(k => !MEN.includes(k) && !no.has(k) && !rec.includes(k) && !RC().home(k) && RC().yard(k))).slice(0, n - l.length)); } return l; };
+    // The ones whom friends recommend, the ones whom the captain has met before, and whoever is aboard and could work here
+    const recs = () => RC().open().filter(k => !RC().home(k) && RC().yard(k)), known = (p, no) => RC().seen().filter(k => !no.includes(k) && !RC().home(k) && (RC().yard(k) || {}).g > 1).sort((x, y) => RC().yard(y).g - RC().yard(x).g).slice(0, 2), fromShip = () => MT().extra().filter(k => !MT().out(k) && RC().yard(k)).sort((x, y) => RC().yard(y).g - RC().yard(x).g).slice(0, 3);
+    // How many days somebody needs to get here
+    const travel1 = (p, k, here) => here || MT().is(k) || MT().spot(k) === p ? 0 : cl(Math.round(a.hops(a.worldOf(MT().spot(k)) || S().world, a.worldOf(p)) + 1), 1, 9);
     const manRow = (p, h, back) => { const B = busy(p)[h.id], w = B && works(p).find(x => x.men.includes(h.id)); return { t: h.n, kind: B ? 'work' : 'idle', cost: h.kind === 'team' ? '' : `${wage(h)} cr<small>a week</small>`, sub: `${good(h)}<span class="yst">${w ? `${PARTS[w.k].n}${w.cust ? ` for ${w.cust}` : ''}, day ${dayAt(B)}` : B ? `Building a ship, day ${dayAt(B)}` : 'Free'}</span>${w ? bar(w.t, w.due) : ''}`, face: h.face || undefined, icon: h.face ? undefined : 'k_men', dis: h.kind === 'team' && !(SET() && SET().page), fn: () => manCard(p, h, back) }; };
+    const wayRow = m => ({ t: m.n, kind: 'way', sub: `${good(asHand(m))}<span class="yst">On the way. Here on day ${dayAt(m.t)}</span>`, face: m.k, dis: true });
+    const nextG = m => { const left = m.g < m.top ? NEXT[m.g] - (m.jobs || 0) : 0; return left > 0 ? ` ${left === 1 ? 'One more job' : `${cap(NUM[left] || String(left))} more jobs`}, and ${low(TR[m.tr])} is grade ${LET(m.g + 1)}.` : ''; };
     function manCard(p, h, back) {
-      if (h.kind === 'who') return H.staffCard(h.who, p, back); if (h.kind === 'team') return SET().page(p, 'yard', back); const m = h.m, B = busy(p)[h.id], left = m.g < m.top ? NEXT[m.g] - (m.jobs || 0) : 0;
-      a.card({ who: [{ id: h.face }], name: m.n, sub: good(h), close: true, q: `"${m.q}"`, html: `<p class="sline">${WAGE[m.g]} cr a week, out of what the yard earns.${left > 0 ? ` ${left === 1 ? 'One more job' : `${cap(NUM[left] || String(left))} more jobs`}, and ${low(TR[m.tr])} is grade ${LET(m.g + 1)}.` : ''}</p>`, opts: [{ t: `Let ${first(m.n)} go`, sub: B ? `Is working until day ${dayAt(B)}` : 'Then somebody else can have the place', icon: 'shuttle', kind: 'end', dis: !!B, fn: () => { own1(p).men = own1(p).men.filter(x => x !== m); a.travel(`${m.n} doesn't work in our shipyard any more`); back(); } }, { t: 'Back', fn: back }] });
+      if (h.kind === 'who') return H.staffCard(h.who, p, back); if (h.kind === 'team') return SET().page(p, 'yard', back); const m = h.m, k = m.k, B = busy(p)[h.id], R1 = RC(), M1 = MT(), again = () => manCard(p, h, back), out = () => { own1(p).men = own1(p).men.filter(x => x !== m); }, full = k && M1.bunks() < 1;
+      a.card({ who: [{ id: h.face }], name: m.n, sub: k ? cap(M1.HANDS[k].job || 'Mechanic') : good(h), close: true, html: `${k ? R1.clsRow(k) + `<p class="ygood">${good(h)}</p>` : ''}<p class="sline">${B ? `Is working until day ${dayAt(B)}. ` : ''}${WAGE[m.g]} cr a week, out of what the yard earns.${nextG(m)}</p>`, opts: [
+        ...(k ? [{ t: 'Talk', icon: 'talk', kind: 'talk', fn: () => R1.talk(k, again) }, { t: `Take ${first(m.n)} aboard`, sub: full ? 'No free bunk. Somebody would have to leave first' : `Leaves the shipyard. ${M1.HANDS[k].wage} cr a day, and one more to feed`, icon: 'ship2', kind: 'hire', dis: full || !!B, fn: () => { out(); R1.yardOff(k, p); M1.sign(k); a.outcome({ who: [{ id: k }], name: m.n, txt: M1.HANDS[k].hi, then: back }); } }] : []),
+        { t: `Let ${first(m.n)} go`, sub: B ? '' : 'Then somebody else can have the place', icon: 'shuttle', kind: 'end', dis: !!B, fn: () => { out(); if (k) R1.yardOff(k, p); a.travel(`${m.n} doesn't work in our shipyard any more`); back(); } }, { t: 'Back', fn: back }] });
     }
-    function hireRow(p, x, back) {
-      const h = asHand(newMan(x, 0)), c = FEE[x[3]], full = used(p) >= seats(p), no = full ? 'There\'s no room for anybody else' : poor(c), n = more(p, { man: h }), G = `${good(h)}${x[4] - x[3] > 1 ? '<br>Learns fast' : ''}`;
-      return { t: `Hire ${x[0]}`, kind: 'hire', sub: `${G}${n > 0 ? `<br><b class="mk up">${n} more part${n > 1 ? 's' : ''} you can order</b>` : ''}${no && !full ? `<br><span class="warn">${no}</span>` : ''}`, face: h.face, cost: `${nn(c)} cr<small>${WAGE[x[3]]} cr a week</small>`, dis: !!no, fn: () => a.card({ who: [{ id: h.face }], name: x[0], sub: good(h), close: true, q: `"${x[5]}"`, html: `<p class="sline">${WAGE[x[3]]} cr a week, out of what the yard earns.${x[4] > x[3] ? ` Gets better with every job, up to grade ${LET(x[4])}.` : ''}</p>`, opts: [{ t: `Hire ${first(x[0])}`, sub: 'Starts today', icon: 'k_men', kind: 'hire', cost: `${nn(c)} cr`, fn: () => { a.money(-c); own1(p).men.push(newMan(x, S().t)); a.travel(`${x[0]} works in our shipyard in ${PL[p].name} now`); back(); } }, { t: 'Back', fn: back }] }) };
+    // Somebody starts here. o.ship: they've lived aboard until now. c: what it costs, d: days until they're here
+    function hire(p, k, c, d, back, o = {}) {
+      const m = man1(k, S().t + d * D), n = PL[p].name; if (c) a.money(-c); if (o.ship) MT().gone(k, `${m.n} works in our shipyard in ${n} now`); if (d) m.way = 1; own1(p).men.push(m); RC().joined(k, { quiet: 1 }); RC().yardOn(k, p); if (!o.ship) a.travel(d ? `${m.n} is on the way to our shipyard in ${n}` : `${m.n} works in our shipyard in ${n} now`); a.markNew('STATUS'); back();
+    }
+    // What it costs once. Nothing for somebody whom a friend recommended, or who has lived aboard for a while. Whoever has only just come aboard costs what's missing, so the long way round isn't cheaper
+    const NEW = 20, newHere = k => { const r = ((S().ppl || {}).rec || {})[k]; return !(r && r.by !== 'board') && S().t - ((MT().st().on[k] || {}).since || 0) < NEW * D; }, fee1 = (k, g, ship) => recs().includes(k) || ship && !newHere(k) ? 0 : Math.max(0, FEE[g] - (ship ? MT().fee(k) : 0));
+    const terms = (p, k, o = {}) => { const m = man1(k, 0), rec = recs().includes(k), c = fee1(k, m.g, o.ship); return { m, h: asHand(m), rec, c, d: travel1(p, k, o.here), full: used(p) >= seats(p) }; };
+    // o.here: they live in this town · o.met: the captain knows them · o.ship: they're aboard
+    function hireRow(p, k, back, o = {}) {
+      MT().person(k); const { m, h, rec, c, d, full } = terms(p, k, o), no = full ? 'There\'s no room for anybody else' : poor(c), n = more(p, { man: h }), who = rec ? RC().line(k) : o.met ? d ? `You've met ${/^f/.test(m.look) ? 'her' : 'him'} before` : '' : '';
+      return { t: o.ship ? `Give ${first(m.n)} a place here` : `Hire ${m.n}`, kind: 'hire', sub: `${good(h)}${who ? `<br><span class="yrec">${rec ? HEART : ''}${who}</span>` : ''}${m.top - m.g > 1 ? '<br>Learns fast' : ''}${n > 0 ? `<br><b class="mk up">${n} more part${n > 1 ? 's' : ''} you can order</b>` : ''}${no && !full ? `<br><span class="warn">${no}</span>` : ''}`, face: k, cost: `${c ? `${nn(c)} cr` : ''}<small>${WAGE[m.g]} cr a week</small>`, dis: !!no, fn: () => hireCard(p, k, back, o) };
+    }
+    function hireCard(p, k, back, o = {}) {
+      const { m, h, rec, c, d } = terms(p, k, o), M1 = MT(), R1 = RC(), H1 = M1.HANDS[k], f = first(m.n), word = rec ? R1.word(k) : '', near = !o.ship && !d && !rec || !o.ship && M1.spot(k) === p; if (o.here && !rec) M1.stay(k, p); M1.st().met[k] = 1; M1.person(k).known = true;
+      return a.card({ who: [{ id: k }], name: m.n, sub: H1.was, close: true, html: `${R1.clsRow(k)}${word || (o.ship ? '' : `<p class="q">${M1.hello(k)}</p>`)}<p class="ygood">${good(h)}</p><p class="sline">${WAGE[m.g]} cr a week, out of what the yard earns.${m.top > m.g ? ` Gets better with every job, up to grade ${LET(m.top)}.` : ''}</p>`, opts: [
+        { t: o.ship ? `Give ${f} a place here` : `Hire ${f} for the shipyard`, sub: o.ship ? `${f} leaves the ship${c ? `. It costs nothing once ${/^f/.test(m.look) ? 'she' : 'he'}'s been with you for ${NEW} days` : ''}` : d ? `Here on day ${dayAt(S().t + d * D)}` : 'Starts today', icon: 'k_hall', kind: 'hire', cost: c ? `${nn(c)} cr` : '', fn: () => hire(p, k, c, d, back, o) },
+        ...(near ? [M1.hireOpt(k, back, { t: `Take ${f} aboard`, free: rec })] : []), { t: 'Back', fn: back }] });
+    }
+    // On the card of anybody who is looking for work (meet in recruit.js): a place in a yard that has room
+    function placeOpt(k, back, again) {
+      if (!RC().yard(k)) return null; const l = all().filter(p => used(p) < seats(p)); if (!l.length) return null; const m = man1(k, 0), f = first(m.n), one = l.length === 1, sub1 = p => { const { c, d } = terms(p, k); return { sub: `${TR[m.tr]} ${LET(m.g)} · ${WAGE[m.g]} cr a week${d ? ` · there on day ${dayAt(S().t + d * D)}` : ''}${poor(c) ? `<br><span class="warn">${poor(c)}</span>` : ''}`, cost: c ? `${nn(c)} cr` : '', dis: !!poor(c), fn: () => hire(p, k, c, d, () => a.outcome({ who: [{ id: k }], name: m.n, txt: a.vary('sh.place', [`"A shipyard?" says ${f}. "Good. <em>I'll bring my own tools."</em>`, `${f} asks who else works there, and what they have for lunch. <em>Then you shake hands.</em>`, `"When do they start in the morning?" says ${f}. You say that you don't know. <em>"Then I'll be there at six."</em>`]), then: back })) }; };
+      return { t: one ? `Give ${f} a place in your shipyard` : `Give ${f} a place in a shipyard`, icon: 'k_hall', kind: 'hire', ...(one ? { ...sub1(l[0]), sub: `${PL[l[0]].name} · ${sub1(l[0]).sub}` } : { sub: `${l.length} of yours have room`, fn: () => a.card({ who: [{ id: k }], name: m.n, close: true, q: 'Which shipyard?', opts: [...l.slice(0, 7).map(p => ({ t: PL[p].name, icon: 'k_hall', ...sub1(p) })), { t: 'Back', fn: again }] }) }) };
+    }
+    // Friends are asked for whoever would help this yard most
+    function askRow(p, back) {
+      const n0 = canDo(p).length, C = {}, plus = (tr, g) => { const i = tr + g; return C[i] === undefined ? C[i] = canDo(p, { man: { id: 'new', g: Math.max(1, g - 2), best: { [tr]: g } } }).length - n0 : C[i]; }, tr = Object.keys(TR).sort((x, y) => plus(y, 3) - plus(x, 3) || roll() - .5)[0];
+      return { ...RC().askRow({ n: 2, yard: { tr, f: k => { const y = RC().yard(k); return y && (y.g > 1 || y.top - y.g > 1) ? 1 + y.g * .5 + Math.min(4, plus(y.tr, y.g)) * .4 : 0; } } }, back, 'yard', 3), kind: 'talk' };
     }
 
     /* ---------------------------------------------------------------- work for customers */
@@ -260,18 +279,18 @@ a circus ship | It's going to be part of the show. | balloon ring slide figure`.
     // What a yard brings in every week by itself, after everybody has been paid. Whoever is busy with a job for us only costs money that week
     const wage = h => WAGE[h.m ? h.m.g : Math.max(h.g, ...Object.values(h.best))], wages = p => [...new Map(hands(p).filter(h => h.kind !== 'team').map(h => [h.who || h.id, wage(h)])).values()].reduce((n, x) => n + x, 0);
     const weekly = p => { const B = busy(p), f = 1 + .12 * Object.keys(KIT).filter(id => has(p, id)).length, l = hands(p).filter(h => h.kind !== 'team'), seen = new Set(); return r10(Math.max(10, (isTown(p) ? 0 : 60) + l.reduce((n, h) => { if (seen.has(h.who || h.id)) return n; seen.add(h.who || h.id); const g = h.m ? h.m.g : Math.max(h.g, ...Object.values(h.best)); return n + (B[h.id] ? 0 : EARN[g] * f) - WAGE[g]; }, 0))); };
-    function learn(p, men) { for (const m of own1(p).men) if (men.includes(m.id)) { m.jobs = (m.jobs || 0) + 1; if (m.g < m.top && m.jobs >= NEXT[m.g]) { m.g++; m.jobs = 0; a.travel(`${m.n} is getting better: ${low(TR[m.tr])} is grade ${LET(m.g)} now`); } } }
+    function learn(p, l) { for (const m of men(p)) if (l.includes(m.id)) { m.jobs = (m.jobs || 0) + 1; const up = m.g < m.top && m.jobs >= NEXT[m.g]; if (up) { m.g++; m.jobs = 0; a.travel(`${m.n} is getting better: ${low(TR[m.tr])} is grade ${LET(m.g)} now`); } if (m.k) RC().yardUp(m.k, m.g, m.jobs, up); } }
     // What he can wait for, on the page of stay.js
     let wired = 0; function wire() {
       const Y = !wired && a.stay && a.stay(); if (!Y || !Y.source) return; wired = 1;
       Y.source(() => Object.keys((S().shop || {}).own || {}).filter(mine).flatMap(p => { const o = own1(p), at = S().place === p, where = at ? '' : PL[p].name, w = (id, n, t1, is = 'is') => ({ id, say: `Until ${n} ${is} ready`, n, t1, at, where, icon: 'wrench' });
-        return [...Object.keys(o.kit).filter(id => KIT[id] && !has(p, id)).map(id => w(`kit:${p}:${id}`, `the ${low(KIT[id].n)}`, o.kit[id].t1, KIT[id].many ? 'are' : 'is')), ...(o.up > S().t ? [w(`hall:${p}`, 'the bigger hall', o.up)] : []), ...(at ? o.jobs.filter(j => PARTS[j.k]).map((j, i) => w(`cust:${p}:${j.k}`, `${H.the(j.k)} for ${j.cust}`, j.due, /s$/.test(PARTS[j.k].n) && !/ss$/.test(PARTS[j.k].n) ? 'are' : 'is')) : [])]; }));
+        return [...o.men.filter(m => m.t > S().t).map(m => ({ ...w(`man:${p}:${m.id}`, m.n, m.t), say: `Until ${first(m.n)} is here` })), ...Object.keys(o.kit).filter(id => KIT[id] && !has(p, id)).map(id => w(`kit:${p}:${id}`, `the ${low(KIT[id].n)}`, o.kit[id].t1, KIT[id].many ? 'are' : 'is')), ...(o.up > S().t ? [w(`hall:${p}`, 'the bigger hall', o.up)] : []), ...(at ? o.jobs.filter(j => PARTS[j.k]).map((j, i) => w(`cust:${p}:${j.k}`, `${H.the(j.k)} for ${j.cust}`, j.due, /s$/.test(PARTS[j.k].n) && !/ss$/.test(PARTS[j.k].n) ? 'are' : 'is')) : [])]; }));
     }
     function day() {
       const s = S(); old(); wire();
       for (const w of H.st().work) if (w.men && !w.knew && s.t >= w.due - .01 && mine(w.p)) { w.knew = 1; learn(w.p, w.men); }
       for (const p of Object.keys(store())) {
-        if (!PL[p]) { delete store()[p]; continue; } if (!mine(p)) continue; const o = own1(p), n = PL[p].name;
+        if (!PL[p]) { letGo(p); continue; } if (!mine(p)) continue; const o = own1(p), n = PL[p].name; for (const m of men(p)) if (m.way && !(m.t > s.t)) { delete m.way; o.fresh = 1; a.travel(`${m.n} has started in our shipyard in ${n}`); }
         for (const id in o.kit) { const k = o.kit[id]; if (!KIT[id]) { delete o.kit[id]; continue; } if (s.t >= k.t1 && !k.seen) { k.seen = 1; o.fresh = 1; if (s.t - k.t1 < 9 * D) a.travel(`${KIT[id].many ? KIT[id].n + ' are' : `The ${low(KIT[id].n)} is`} ready, in our shipyard in ${n}`); } }
         if (o.up && s.t >= o.up) { o.sz = 1 + (o.sz || 1); delete o.up; o.fresh = 1; a.travel(`Our shipyard in ${n} is bigger now`); }
         for (const j of o.jobs.filter(j => s.t >= j.due - .01)) { o.jobs = o.jobs.filter(x => x !== j); s.credits += j.pay; learn(p, j.men || []); a.travel(`${PARTS[j.k] ? PARTS[j.k].n : 'Work'} for ${j.cust}, finished in our shipyard in ${n}: +${nn(j.pay)} cr`); }
@@ -280,11 +299,13 @@ a circus ship | It's going to be part of the show. | balloon ring slide figure`.
         if (isTown(p)) { if (o.paid === undefined) o.paid = s.t; while (s.t - o.paid >= 7 * D) { o.paid += 7 * D; if (used(p)) { const c = weekly(p); s.credits += c; a.travel(`Our mechanics in ${n} earned ${nn(c)} cr`); } } } // the ones from here. What the town's own people earn is in settle.js
       }
     }
+    // The yard is gone. Everybody who worked in it looks for work somewhere else
+    function letGo(p) { const o = store()[p]; delete store()[p]; for (const m of (o || {}).men || []) if (m.k && !RC().elsewhere(m.k)) RC().yardOff(m.k, MT().HANDS[m.k].at.find(q => PL[q] && q !== p && !(a.silent && a.silent(q))) || 'ferrow'); }
     // A game from before this (2026-12-29): the yards that were there already keep what they had
     function old() {
       const s = H.st(), X = SET(); if (s.v3 || !X && Object.keys(PL).some(isTown)) return; s.v3 = 1; const put = (p, l) => { const o = own1(p); for (const id of l) o.kit[id] = { t0: S().t - 9 * D, t1: S().t - D, seen: 1 }; };
       for (const y of X ? X.yards() : []) put(y.place, Object.keys(KIT).slice(0, [0, 1, 4, 6, 7][cl(Math.floor(y.l), 0, 4)]));
-      for (const p in s.built || {}) if (PL[p]) { put(p, ['crane', 'weld']); const no = taken(), x = MEN.find(m => m[3] === 2 && !no.has(m[0])); if (x) s.own[p].men.push(newMan(x, S().t)); } // he paid for a crane and good tools
+      for (const p in s.built || {}) if (PL[p]) { put(p, ['crane', 'weld']); const k = freeMen().find(k => RP[k].yd[1] === 2); if (k) start1(p, k); } // he paid for a crane and good tools
     }
 
     /* ---------------------------------------------------------------- the first tabs of our own Shipyard (shops-yard.js) */
@@ -299,7 +320,8 @@ a circus ship | It's going to be part of the show. | balloon ring slide figure`.
     }
     function rows(p, back) {
       const o = own1(p), ask1 = H.askRows(p, back, seats(p) - used(p)), T = (tab, l) => l.filter(Boolean).map(x => ({ tab, ...x })), room = seats(p) - used(p);
-      return [...T('yard', [growRow(p, back)]), ...T('crew', [...hd([...hands(p).map(h => manRow(p, h, back)), ...ask1.filter(x => x.kind === 'way')], 'Work here'), ...hd([...ask1.filter(x => x.kind !== 'way'), ...look1(p).map(x => hireRow(p, x, back))], `Looking for work${room > 0 ? '' : `<span>${size(p) < 3 ? 'No place is free. A bigger yard has more' : 'No place is free'}</span>`}`)]),
+      const R1 = recs(), L1 = look1(p), K1 = known(p, [...R1, ...L1]);
+      return [...T('yard', [growRow(p, back)]), ...T('crew', [...hd([...hands(p).map(h => manRow(p, h, back)), ...ask1.filter(x => x.kind === 'way'), ...men(p).filter(m => m.t > S().t).map(wayRow)], 'Work here'), ...hd([...(room > 0 ? [askRow(p, back)] : []), ...R1.map(k => hireRow(p, k, back)), ...ask1.filter(x => x.kind !== 'way'), ...K1.map(k => hireRow(p, k, back, { met: 1 })), ...L1.map(k => hireRow(p, k, back, { here: 1, met: RC().met(k) }))], `Looking for work${room > 0 ? '' : `<span>${size(p) < 3 ? 'No place is free. A bigger yard has more' : 'No place is free'}</span>`}`), ...hd(room > 0 ? fromShip().map(k => hireRow(p, k, back, { ship: 1 })) : [], 'On your ship')]),
         ...T('cust', [...custom(p).map(x => custRow(p, x, back)), { t: o.auto ? 'They take jobs without asking you' : 'Let them take jobs without asking you', sub: o.auto ? 'Tap to stop that' : 'They earn more that way, but they\'re often busy when you come', icon: 'k_cust', cost: `<i class="ysw${o.auto ? ' on' : ''}" role="img" aria-label="${o.auto ? 'On' : 'Off'}"></i>`, fn: () => { o.auto = o.auto ? 0 : 1; if (o.auto) day(); back(); } }])];
     }
     const hd = (l, t) => l.map((x, i) => i ? x : { ...x, hd: t });
@@ -318,6 +340,6 @@ a circus ship | It's going to be part of the show. | balloon ring slide figure`.
     const lackCard = (p, o, J, back) => { const x = plan(p, '', { J }, () => lackCard(p, o, J, back)); return a.card({ close: true, cls: 'yd', html: `<h3 class="shop">${o.t}<small>What it takes</small></h3>${o.sub && !/<span class="mkl">/.test(o.sub) ? `<p class="q">${o.sub}.</p>` : ''}<div class="shd">${x.html}</div>`, opts: [...x.fix, { t: 'Back', fn: back }] }); };
     const seen = p => { delete own1(p).fresh; }, hot = p => mine(p) && !!own1(p).fresh;
 
-    return { mine, all, brings: q => all().length ? Object.keys(JOB).filter(k => JOB[k].bring === q && PARTS[k]) : [], size, has, seats, used, hands, busy, works, kit, addKit, needs, lacks, plan, quick, pace, crew, daysOf, begun, upJob, jobOf, canDo, more, weekly, day, gone: p => { delete store()[p]; }, hall, head, payroll, rows, lines, bind, tag, custom, learn, own1, newAsk, look1, custCard, growRow, growing, chips, seen, hot, isTown, forTown: p => hands(p).filter(h => h.kind !== 'team').map(h => ({ id: h.who || h.id, n: h.n, g: h.m ? h.m.g : Math.max(h.g, ...Object.values(h.best)) })) };
+    return { mine, all, brings: q => all().length ? Object.keys(JOB).filter(k => JOB[k].bring === q && PARTS[k]) : [], size, has, seats, used, hands, busy, works, kit, addKit, needs, lacks, plan, quick, pace, crew, daysOf, begun, upJob, jobOf, canDo, more, weekly, day, gone: letGo, TR, placeOpt, hire, men, recs, known, hall, head, payroll, rows, lines, bind, tag, custom, learn, own1, newAsk, look1, custCard, growRow, growing, chips, seen, hot, isTown, forTown: p => hands(p).filter(h => h.kind !== 'team').map(h => ({ id: h.who || h.id, n: h.n, g: h.m ? h.m.g : Math.max(h.g, ...Object.values(h.best)) })) };
   }
 })(window);

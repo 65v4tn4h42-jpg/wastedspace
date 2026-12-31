@@ -38,3 +38,12 @@
 .pplrow .pf{display:flex;flex:none}.pplrow .pf .face{width:36px;height:36px;margin:0 -9px 0 0;flex:none}.pplrow .pf .face:last-child{margin-right:0}
 .pnew{display:inline-block;width:9px;height:9px;margin-left:9px;border-radius:50%;background:#ffcf7a;box-shadow:0 0 7px #ffcf7a;vertical-align:middle}
 .gss.pfact{margin:0 0 4px;gap:2px 14px}.pfact b{font-weight:400;opacity:.8;min-width:6.4em}
+/* Everybody's class (CLS in recruit.js): a small sign on their picture in a list, and a line of them on a card. --k is the color of the class */
+/* Wide enough for whole names in two columns */
+body:not(.pk) .card.book:has(>.mlist){width:780px;left:calc(50% - 390px)!important;right:auto!important}
+.fcl{position:absolute;right:-5px;bottom:-4px;z-index:2;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;font-style:normal;background:#0a1216;color:rgb(var(--k));box-shadow:0 0 0 1.5px rgba(var(--k),.85);pointer-events:none}.fcl svg{display:block;width:11px;height:11px}
+.face.sm:has(>.fcl){position:relative}.opt .face .fcl{right:-4px;bottom:-3px}
+:is(.pf,.stfaces,.stmini,.stfc,.bdhr,.fnring,.bunk,.hspin,.wqp,.ymen,.picker,.fndead,.fnfate,.lcrew,.crewrow) .fcl{display:none}
+.pcls{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:2px 0 10px}.pcls span{display:inline-flex;align-items:center;gap:7px;min-height:30px;padding:2px 9px 2px 8px;border-radius:16px;font-size:16px;line-height:1.2;color:rgb(var(--k));background:rgba(var(--k),.1);box-shadow:inset 0 0 0 1px rgba(var(--k),.45)}.pcls span.c1{font-size:18px;background:rgba(var(--k),.17);box-shadow:inset 0 0 0 1.5px rgba(var(--k),.8)}
+.pcls svg{width:16px;height:16px;flex:none}.pcls .c1 svg{width:18px;height:18px}.pcls b{font-weight:400;white-space:nowrap}.pcls .stgr{margin:0;font-style:normal;font-size:.88em;min-width:20px;padding:0 5px}
+.cic{display:block;color:rgb(var(--k))}.cic svg{display:block;width:100%;height:100%}.pcls.sm{gap:5px 7px;margin:6px 0 4px}.pcls.sm span,.pcls.sm span.c1{min-height:26px;padding:1px 8px 1px 7px;font-size:15px;gap:6px}.pcls.sm svg,.pcls.sm .c1 svg{width:14px;height:14px}

@@ -17,7 +17,7 @@ window.RimDossier = api => {
     people: '<circle cx="12" cy="12" r="4.500"/><path d="M4 26c.6-6 4-8 8-8s7.400 2 8 8M20 8a4.500 4.500 0 0 1 0 8M23 18.500c3 1 4.600 3.500 5 7.500"/>',
     bars: '<path d="M6 26V17M13 26V11M20 26V15M27 26V6"/>',
   })) if (!ICON[k]) ICON[k] = line(d);
-  const has = g => g && (g.html || (g.opts || []).length);
+  const has = g => g && (g.html || (g.opts || []).length), cls = d => { const R = window.RimRecruits, c = R && R.clsRow ? R.clsRow(d.id, 'sm') : ''; return c ? d.side.replace(/<div class="pn">[\s\S]*?<\/div>/, m => m + c) : d.side; }; // their classes, under the name (recruit.js)
   function open(d) {
     const can = o => !o.dis, post = [].concat(api.post(d.id) || []).filter(Boolean).map(p => ({ icon: 'badge', ...p, g: 'work' })), front = p => (p.hot || p.up) && !p.dis, now = [...post.filter(front), ...(d.now || []).filter(can)], first = now.slice(0, 3), spare = [...now.slice(3), ...(d.now || []).filter(o => o.dis)];
     let groups = d.groups.filter(Boolean).map(g => ({ ...g, opts: [...(g.opts || [])] })); spare.push(...post.filter(p => !front(p))); const hl = window.RimHauls && RimHauls.crewOpt(d.id); if (hl) spare.push({ ...hl, g: 'work' });
@@ -28,7 +28,7 @@ window.RimDossier = api => {
     const list = g ? g.opts.filter(can) : first, menu = g ? [] : groups.map(x => {
       const one = x.opts.filter(can); return !x.html && x.opts.length === 1 && one.length ? one[0] : { t: x.t, sub: x.sub, icon: x.icon, hot: x.hot, menu: 1, off: 1, fn: () => d.again(x.k) }; });
     const back = g ? [{ t: d.first, off: 1, fn: () => d.again('') }] : [], opts = [...back, ...list, ...menu].map(o => ({ ...o, icon: o.icon || 'talk' }));
-    const el = card({ raw: 1, talk: d.talk, close: true, opts, html: `<div class="dos">${`<aside>${d.side}${busy ? `<p class="dnow">${busy}</p>` : ''}</aside>`}<main><header>${g ? `<h4>${g.t}</h4>` : d.main || ''}</header><div class="dbody">${g ? g.html || '' : ''}</div></main></div>` });
+    const el = card({ raw: 1, talk: d.talk, close: true, opts, html: `<div class="dos">${`<aside>${cls(d)}${busy ? `<p class="dnow">${busy}</p>` : ''}</aside>`}<main><header>${g ? `<h4>${g.t}</h4>` : d.main || ''}</header><div class="dbody">${g ? g.html || '' : ''}</div></main></div>` });
     if (!el.querySelector) return el; el.classList.add('dossier', 'dv', ...(d.cls || [])); if (g) el.classList.add('dpage'); el.dataset.crew = d.id;
     const b = [...el.querySelectorAll(':scope>.opt')], head = el.querySelector('.dos header'), body = el.querySelector('.dbody'), box = c => { const x = document.createElement('div'); x.className = c; return x; };
     if (g) { const x = b.shift(); x.className = 'opt dback'; x.innerHTML = `<i>‹</i>${d.first}`; head.prepend(x); }

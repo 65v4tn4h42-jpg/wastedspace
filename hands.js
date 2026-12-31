@@ -74,7 +74,7 @@
     podthorne: { n: 'Edda Thorne', at: ['haddon'], how: 'pod', wage: 16, sk: { T: 4, wear: 2, tend: 2 }, look: 'f short brown tan goggles', mind: 'J', was: 'The only one left from the Good Measure', q: '"I\'m working at a pump house," says Edda Thorne. "It\'s only water. <em>I think I could do engines again, if somebody checked my work.</em>"', past: 'Chief engineer of the freighter Good Measure. She signed for a valve she hadn\'t checked, and fourteen people died. She tells everybody she works with, on the first day.', hi: '"I\'ll check everything twice," says Edda. "And I want him to check it after me." <em>Tobiah says he was going to anyway. He wasn\'t.</em>', hello: '"Thorne. What\'s broken?"', likes: ['A second opinion', 'Lists'], hates: ['Being told it wasn\'t her fault', 'Signing things'], crew: ['T', 'She checks a bolt, and then she asks me to check it, and then she thanks me. It\'s slow. Nothing has broken since.'],
       say: ['"I say their names when I start work. It takes about a minute. Then I start."', '"I went thirty hours without sleep, and I thought that was something to be proud of. If you see me doing it, send me to bed."', '"The engine\'s fine. I\'d like you to come and look at it anyway."'] },
   };
-  if (root.RimRecruit) Object.assign(HANDS, root.RimRecruit.hands()); // 117 more in people.js. recruit.js: who recommends them, what they know, and people that the game makes up
+  if (root.RimRecruit) Object.assign(HANDS, root.RimRecruit.hands()); // 139 more in people.js. recruit.js: who recommends them, what they know, and people that the game makes up
   const RC = () => root.RimRecruits; // the same file, once there's a game
   const IDS = ['S', 'I', 'J', 'T'], LET = ['', 'D', 'C', 'B', 'A', 'S'], DAY = 24, cl = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -135,13 +135,20 @@
     const up = id => { if (!S()) return false; const h = st(), k = IDS.includes(id) && !aboard(id) ? at(id) : id; return !!k && !!h.up[k] && (aboard(k) || is(k)); };
     const learnOpt = id => up(id) ? [{ t: 'Choose a skill to improve', sub: 'Learned on the job', icon: 'star', fn: () => choose(IDS.includes(id) && !aboard(id) ? at(id) : id) }] : [];
     const who = id => HANDS[id] ? { who: [{ id }], name: HANDS[id].n } : { who: [id], name: CREW[id].name };
+    // A trade that they know nothing about yet: whoever aboard has grade B or better in it can teach them. At grade B it's a second class (CLS in recruit.js)
+    const teacher = (id, t) => people().filter(i => i !== id && i !== 'C' && grade(i, t) > 2).sort((x, y) => grade(y, t) - grade(x, t))[0] || '', newT = id => id === 'C' ? [] : Object.keys(TRADE).filter(t => t !== id && !grade(id, t) && teacher(id, t));
+    const list1 = l => l.length > 1 ? `${l.slice(0, -1).join(', ')} or ${l[l.length - 1]}` : l[0] || '';
     function choose(id) {
-      const h = st(), you = id === 'C'; if (!h.up[id]) return; if (HANDS[id]) person(id);
-      a.card({ ...who(id), close: true, q: `${you ? 'You are' : first(id) + ' is'} getting better at the job. <em>Which skill should improve?</em>`, opts: can(id).filter(x => x[3] < 5).map(([k, n, does, v]) => ({ t: n, sub: does, cost: `${LET[v] || '–'} ▸ ${LET[v + 1]}`, fn: () => {
-        const g = h.grow[id] = h.grow[id] || {}, was = IDS.map(helper).join(); g[k] = (g[k] || 0) + 1; delete h.up[id]; h.ups[id] = (h.ups[id] || 0) + 1;
-        a.travel(`${first(id)} improved a skill: ${n.toLowerCase()}`); if (IDS.includes(id)) a.jot(id, `Got better at ${n.toLowerCase()}`, 1); setMood(id, 3);
-        const now = IDS.map(helper), new1 = IDS.find((p, i) => now[i] && now[i] !== was.split(',')[i]);
-        a.outcome({ ...who(id), txt: new1 ? `${first(now[IDS.indexOf(new1)])} can now help with ${TRADE[new1][0].toLowerCase()}. ${a.name(new1)} will work a grade better.` : `${n} is now grade ${LET[v + 1]}.` }); } })) });
+      const h = st(), you = id === 'C', nt = newT(id), D1 = `– ▸ ${LET[1]}`; if (!h.up[id]) return; if (HANDS[id]) person(id);
+      const news = () => a.card({ ...who(id), close: true, q: `What should ${first(id)} learn? <em>It starts at grade D. From grade B on, it's another class.</em>`, opts: [...nt.map(t => ({ t: TRADE[t][0], sub: `${first(teacher(id, t))} teaches ${first(id)}`, icon: 'cl_' + t, cost: D1, fn: () => take(t, TRADE[t][0], 0) })), { t: 'Back', fn: () => choose(id) }] });
+      a.card({ ...who(id), close: true, q: `${you ? 'You are' : first(id) + ' is'} getting better at the job. <em>Which skill should improve?</em>`, opts: [...can(id).filter(x => x[3] < 5).map(([k, n, does, v]) => ({ t: n, sub: does, cost: `${LET[v] || '–'} ▸ ${LET[v + 1]}`, fn: () => take(k, n, v) })),
+        ...(nt.length ? [{ t: 'Learn something completely new', sub: `${list1([...new Set(nt.map(t => first(teacher(id, t))))])} could teach ${first(id)}`, icon: 'star', cost: D1, fn: news }] : [])] });
+      function take(k, n, v) {
+        const g = h.grow[id] = h.grow[id] || {}, was = IDS.map(helper), had = RC() ? RC().good2(id) : null, by = !v && TRADE[k] ? teacher(id, k) : ''; g[k] = (g[k] || 0) + 1; delete h.up[id]; h.ups[id] = (h.ups[id] || 0) + 1;
+        a.travel(by ? `${first(by)} started to teach ${first(id)}: ${n.toLowerCase()}` : `${first(id)} improved a skill: ${n.toLowerCase()}`); if (IDS.includes(id)) a.jot(id, by ? `Started to learn ${n.toLowerCase()}` : `Got better at ${n.toLowerCase()}`, 1); setMood(id, 3);
+        const now = IDS.map(helper), new1 = IDS.find((p, i) => now[i] && now[i] !== was[i]), l = [RC() ? RC().gained(id, had) : '', new1 ? `${first(now[IDS.indexOf(new1)])} can now help with ${TRADE[new1][0].toLowerCase()}. ${a.name(new1)} will work a grade better.` : ''].filter(Boolean);
+        a.outcome({ ...who(id), txt: l.join(' ') || (by ? `${first(by)} starts with the easy things. <em>${n} is grade ${LET[1]} now.</em>` : `${n} is now grade ${LET[v + 1]}.`) });
+      }
     }
     // the list on a profile: what they can do besides the bars beside their picture
     const LI = (n, v, d) => `<li><b>${n}</b><i class="${v ? '' : 'no'}">${LET[v] || '–'}</i><span>${d}</span></li>`;
@@ -167,7 +174,7 @@
     function post(k, id) { const h = st(), o = h.on[k], c = S().crew[id]; o.post = id; L().st().sub[id] = HANDS[k].n; c.gone = 0; c.c = o.c; c.wage = HANDS[k].wage; }
     function unpost(k) { const o = st().on[k], id = o && o.post; if (!id) return; o.c = S().crew[id].c; o.post = ''; delete L().st().sub[id]; delete S().crew[id].wage; if (L().away(id)) S().crew[id].gone = 1; }
     function sign(k) { const h = st(), p = fits(k); person(k); h.on[k] = { since: S().t, c: 62 }; delete h.up[k]; if (p) post(k, p); a.travel(`${HANDS[k].n} signed on as ${title(k).toLowerCase()}`); a.markNew('SHIP'); if (HANDS[k].mind && aboard(HANDS[k].mind)) a.mood(HANDS[k].mind, -4); }
-    const hireOpt = (k, then, o = {}) => { const f = o.free ? 0 : fee(k), full = bunks() < 1 && !fits(k) || bunks() < 1; return { t: o.t || 'Hire them', sub: full ? 'No free bunk. Somebody would have to leave first' : `${HANDS[k].wage} cr a day, one bunk, one more to feed`, icon: 'coin', cost: f ? `${f} cr` : '', dis: full || S().credits < f, re: HANDS[k].mind ? { [HANDS[k].mind]: -1 } : null, fn: () => { if (f) a.money(-f); sign(k); a.outcome({ ship: { gads: ['cabins'], now: first(k) }, who: [{ id: k }], name: HANDS[k].n, txt: HANDS[k].hi + (RC() ? RC().joined(k) : ''), then }); } }; };
+    const hireOpt = (k, then, o = {}) => { const f = o.free ? 0 : fee(k), full = bunks() < 1 && !fits(k) || bunks() < 1; return { t: o.t || 'Hire them', sub: full ? 'No free bunk. Somebody would have to leave first' : `${HANDS[k].wage} cr a day, one bunk, one more to feed`, icon: 'ship2', kind: 'hire', cost: f ? `${f} cr` : '', dis: full || S().credits < f, re: HANDS[k].mind ? { [HANDS[k].mind]: -1 } : null, fn: () => { if (f) a.money(-f); sign(k); a.outcome({ ship: { gads: ['cabins'], now: first(k) }, who: [{ id: k }], name: HANDS[k].n, txt: HANDS[k].hi + (RC() ? RC().joined(k) : ''), then }); } }; };
     const hello = k => { const x = S().res[k]; return x && (x.notes || []).includes('Worked aboard our ship') ? `"It's me again, captain," says ${first(k)}. "I still know where everything is. <em>I'd like to come back, if you'll have me.</em>"` : HANDS[k].q; };
     function hire(k, then) {
       if (RC()) return RC().meet(k, then || undefined);

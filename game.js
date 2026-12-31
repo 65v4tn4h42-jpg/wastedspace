@@ -1958,7 +1958,9 @@ const facePath = (id, full) => full && window.FACE_FULL && FACE_FULL[id === 'C' 
 const pic = id => PORTRAIT.has(id) ? `background-image:url(${facePath(id)});background-size:cover;background-position:center;` : '';
 // people in generated towns whom nobody has painted: a drawn picture, the same one on the board and on every card
 const drawn = id => { const p = SEC.people[id] || id === 'holloway' && { name: 'Dace Holloway', role: 'Rancher', look: { age: 'weathered', sex: 'man' } }; return p && p.look && window.RimPortrait && RimPortrait.person ? RimPortrait.person(id, p.name, p.look, p.role) : ''; };
-function face(id, o = {}) {
+// Everybody's class stands on their small picture (recruit.js), so that a list shows at once who can do what. A list where it would be in the way hides it with .fcl in its own styles
+function face(id, o = {}) { const h = face0(id, o), c = o.sm && !o.nc && S && window.RimRecruits && RimRecruits.sign ? RimRecruits.sign(String(id).replace(/^was:/, '')) : ''; return c ? h.replace(/<\/div>\s*$/, c + '</div>') : h; }
+function face0(id, o = {}) {
   if (inCard && CREW[id] && YARD && YARD.off(id)) id = LIFE && LIFE.stand(id) || 'C'; // out with the shuttle: whoever does their work
   if (acting[id]) id = acting[id];
   if (/^was:/.test(id)) { const k = id.slice(4); return `<div class="face pic ${o.sm ? 'sm' : ''}" style="--c:#9fb4b8;--p:100;${pic(k)}" title="${CREW[k].name}"></div>`; } // one of the four after leaving, under their own name
