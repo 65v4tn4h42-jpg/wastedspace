@@ -39,7 +39,7 @@ courier engines 2A lift; firstfire engines 3S lift,robots; skyscoop engines 2B c
   // The other things that a shipyard does, by the name on their row (upgrades.js, holds.js, inventions.js, fleet.js)
   const OTHER = { Greenhouse: 'rooms 2C crane', 'Animal pen': 'rooms 1D', 'Water maker': 'wires 1C', 'Deck guns': 'hull 2C weld', 'Rail gun': 'hull 2A weld,bench', 'Quickiron hull': 'hull 3A weld,crane', 'Quickiron warp drive': 'engines 3S lift,robots', 'Reserve fuel tank': 'hull 1C weld', 'Kick bottles': 'engines 1D', 'Overhead racks': 'rooms 1D', 'Bigger cold store': 'wires 1C', 'Aft shelving': 'rooms 1D', 'Second deck': 'hull 2C weld,crane', 'More parts bins': 'rooms 1D', 'Build a ship': 'hull 3B dock,crane' };
   for (const t in OTHER) OTHER[t] = job1(...OTHER[t].split(' '));
-  const SHIP = OTHER['Build a ship'], DOWN = job1('hull', '1D', 'crane'), other = o => OTHER[o.t] || (/^Shuttle:/.test(o.t) ? DOWN : /Too big to land/.test(o.sub || '') ? SHIP : null);
+  const SHIP = OTHER['Build a ship'], DOWN = job1('hull', '1D', 'crane'), other = o => OTHER[o.t] || { boat: DOWN, ship: SHIP }[o.takes] || null; // takes: a row says it itself
 
   // The 22 who have always looked for work in shipyards. They're people like everybody else, in people.js: yd is their trade, how good they are now and how good they can get, and ym the number that older saves know them by.
   // Everybody else who knows something about ships can work here as well (yard in recruit.js). What isn't their own trade they do two grades worse
@@ -335,6 +335,7 @@ a circus ship | It's going to be part of the show. | balloon ring slide figure`.
     // A row of the shop, with what is missing for it here. For everything but the parts, the row then opens a card that says what it takes
     function tag(p, o, back) {
       const J = o.J || other(o); if (!J || o.t === 'Build a ship') return o; /* that page says itself what each ship takes */ const l = lacks(p, J, o.o); if (!l.length) return { ...o, lack: 0 };
+      if (o.page) return { ...o, lack: l.length, miss: chips(l), fn: () => o.page(again => ({ ...plan(p, '', { J }, again), miss: chips(lacks(p, J, o.o)) })) }; // a ship: her own page opens, and what the yard needs stands there (fleet-view.js)
       return { ...o, lack: l.length, sub: `${o.sub || ''}<span class="mkl">${chips(l)}</span>`, ...(o.J ? {} : { dis: false, fn: () => lackCard(p, o, J, back) }) };
     }
     const lackCard = (p, o, J, back) => { const x = plan(p, '', { J }, () => lackCard(p, o, J, back)); return a.card({ close: true, cls: 'yd', html: `<h3 class="shop">${o.t}<small>What it takes</small></h3>${o.sub && !/<span class="mkl">/.test(o.sub) ? `<p class="q">${o.sub}.</p>` : ''}<div class="shd">${x.html}</div>`, opts: [...x.fix, { t: 'Back', fn: back }] }); };

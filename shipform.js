@@ -36,6 +36,12 @@ window.RimForm = (() => {
   })(), docked = launch.map(q => ({ ...q, p: q.p.map(([x, y, z]) => [x, y + 2.95, z - 1.2]), m: [q.m[0], q.m[1] + 2.95, q.m[2] - 1.2] }));
   G.sh_lander = { n: 'The landing boat', at: 'Docks on the ship\'s back', p: [0, 3.3, -1.2], view: [-.7, .32], far: 1.24, parts: () => docked, fx() {} };
   const boats = (id, down) => orbit(id) && !/^t_/.test(id) && !down ? ['sh_lander'] : [];
+  // A shuttle by herself, for her picture in the shops and on the fleet screen: the same solids that ride on the back of a ship. Like the landing boat she's a hull in no list. tender('flea') gives the name of that hull, or ''
+  const TINT = { sparrow: [[.42, .44, .43], [.10, .20, .27], .3, [.5, .3, .06]], flea: [[.42, .07, .045], [.36, .33, .28], .35, [.4, .36, .3]], brick: [[.47, .27, .05], [.10, .10, .10], .4, [.05, .05, .05]], teapot: [[.55, .50, .40], [.10, .30, .28], .12, [.42, .2, .05]], swift: [[.09, .14, .24], [.45, .46, .47], .15, [.5, .12, .04]], hornet: [[.20, .22, .15], [.09, .10, .08], .3, [.5, .33, .04]], needle: [[.60, .34, .10], [.52, .29, .085], 0, [.42, .24, .07], .2, 1] };
+  function tender(k) {
+    const id = `boat_${k}`, C = G[k === 'sparrow' ? 'shuttle' : `sh_${k}`]; if (HULLS[id] || !C) return HULLS[id] ? id : ''; const f = C.parts(0, { hull: 'hauler', still: 1 }), b = boxOf(f), c = b.map(q => (q[0] + q[1]) / 2), go = p => sub(p, c);
+    Object.defineProperty(HULLS, id, { configurable: true, value: { hull: f.map(q => ({ ...q, p: q.p.map(go), m: go(q.m) })), rods: [], paint: TINT[k], boat: 1, ...(k === 'needle' ? { smooth: 1 } : {}) } }); return id;
+  }
   function lander(id) { const k = `boat_${uid(id)}`, paint = paintOf(id); if (HULLS[k]) HULLS[k].paint = paint; else Object.defineProperty(HULLS, k, { configurable: true, value: { hull: launch, rods: [[[.45, .8, -1.6], [.45, 1.75, -1.7]]], paint, boat: 1 } }); return k; }
 
   /* ------------------------------------------------------------------ the longer main hold */
@@ -232,5 +238,5 @@ window.RimForm = (() => {
     return { st, form, w, out, warp: go, solids: f => moved(follow(setIn(f, P), w), d), at: p => { let q = P.at(p); if (P.grow) q = P.grow(q); q = go(q); return [q[0] + d[0], q[1] + d[1], q[2] + d[2]]; } };
   }
 
-  return { bulge, show, plus, outside, now, of, fits, plain, fill, copy, lander, kin, uid, orbit, paintOf, cut, long, warp, hullOf, follow, piece, volume, solids, hitY, relief, arrange, LONG, LOOK, COAT, VOL, UNIT, M3U, WALL };
+  return { bulge, show, plus, outside, now, of, fits, plain, fill, copy, lander, tender, kin, uid, orbit, paintOf, cut, long, warp, hullOf, follow, piece, volume, solids, hitY, relief, arrange, LONG, LOOK, COAT, VOL, UNIT, M3U, WALL };
 })();

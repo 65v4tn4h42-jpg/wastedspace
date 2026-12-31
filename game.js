@@ -1142,7 +1142,7 @@ function onLogClick(e) {
   else if (type === 'fix') { if (bigLog) toggleBig(); if (!inTown()) partCard(id); return; }
   else { S.detail = S.detail && !bigLog && ['kit', 'truth', 'arc', 'rig', 'yard', 'fleet', 'fitted'].includes(type) && S.detail.type === type && (S.detail.id || '') === (id || '') && a.closest('#banner') ? null : { type, id }; if (type === 'job') BOARD.read(id); }
   if (isPage(S.detail) && was !== S.detail && type !== 'back') { // a page hangs over the windshield; pressing its control again puts it away
-    if (inHolo && isPage(was)) trail.push(was); else if (!bigLog && !inTown() && isPage(was) && was.type === S.detail.type && (was.id || '') === (S.detail.id || '')) S.detail = null; }
+    if (inHolo && isPage(was)) { if (!FLEET.VIEW.sameBoard(was, S.detail)) trail.push(was); if (feedOn === 'page') S.detail.h = 1; } else if (!bigLog && !inTown() && isPage(was) && was.type === S.detail.type && (was.id || '') === (S.detail.id || '')) S.detail = null; }
   renderLog(); save();
   document.querySelectorAll(type === 'job' || type === 'back' ? '.logbig .body' : '.logbig .body, #side .body').forEach(b => b.scrollTop = 0); // the list of jobs stays where it was
 }
@@ -1184,6 +1184,10 @@ const isPage = d => !!d && d.type !== 'job' && !(d.type === 'bay' && HOLDS.H[d.i
 function lift() { if (bigLog || inTown()) return; const d = S.detail; if (isPage(d)) { if (!d.h && d.type !== 'msg') { if (feedOn === 'feed') S.msgs.forEach(m => m.read = true); trail = []; feedOn = 'page'; } d.h = 1; if (!feedOn) feedOn = 'page'; } else if (feedOn === 'page') closeFeed(); }
 const inFeed = () => !!feedOn && !bigLog && !inTown() && (!S.detail || S.detail.type === 'msg' || !!S.detail.h);
 function openFeed() { snd.click(); if (inFeed() && feedOn === 'feed') closeFeed(); else { feedOn = 'feed'; S.detail = null; } renderLog(); save(); }
+function openFleet() { // everything that we own and what it's doing: a card in a town, a hologram on the bridge. A second press closes that
+  if (inTown()) { if (canLeave()) { snd.click(); FLEET.VIEW.screen('mine'); } return; }
+  snd.click(); const was = inFeed() && S.detail && S.detail.type === 'fleet'; if (feedOn) closeFeed(); S.detail = was ? null : { type: 'fleet', id: '' }; renderLog(); save();
+}
 function openTop(id) { snd.click(); if (id.startsWith('go|')) { closeFeed(); return setCourse(id.slice(3)); } if (id === 'world|' + S.world) S.newTabs = S.newTabs.filter(x => x !== 'WORLD'); const same = feedOn === id && !S.detail; if (feedOn) closeFeed(); if (!same) { feedOn = id; S.detail = null; } renderLog(); save(); }
 function closeFeed() { if (!feedOn) return; if (feedOn === 'feed') S.msgs.forEach(m => m.read = true); feedOn = ''; trail = []; if (S.detail && (S.detail.type === 'msg' || S.detail.h)) S.detail = null; } // what came in stays marked until then
 const tp = (id, t, cls = '') => `<button class="tpr ${cls}" data-go="tp:${id}">${t}</button>`;
@@ -1487,7 +1491,8 @@ function renderPlate() {
 // The newest entries of the feed run along the strip, each behind the mark of its kind. The line only starts again when there is something new.
 const brief = x => { const t = String(x).replace(/<[^>]+>/g, ''); return t.length > 120 ? t.slice(0, 110).replace(/\s+\S*$/, '') + '…' : t; }; // tap for the rest
 function renderFeed() {
-  const el = $('#feedBar'); if (!el) return; if (!el.firstChild) { el.innerHTML = '<span class="tkr"><span class="run"></span></span><span class="tkb" aria-hidden="true"><svg viewBox="0 0 24 18"><path d="M2 3h2M8 3h14M2 9h2M8 9h14M2 15h2M8 15h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span>'; el.onclick = e => !sandy() || e.target.closest('.tkb') ? openFeed() : e.target.closest('.wta') ? canLeave() && WATCH.act() : openTop('watch|'); }
+  const el = $('#feedBar'); if (!el) return; if (!el.firstChild) { el.innerHTML = '<span class="tkr"><span class="run"></span></span><span class="tkf" title="Fleet">' + RimFleetView.sg('ship') + '</span><span class="tkb" aria-hidden="true"><svg viewBox="0 0 24 18"><path d="M2 3h2M8 3h14M2 9h2M8 9h14M2 15h2M8 15h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span>'; el.onclick = e => e.target.closest('.tkf') ? openFleet() : !sandy() || e.target.closest('.tkb') ? openFeed() : e.target.closest('.wta') ? canLeave() && WATCH.act() : openTop('watch|'); }
+  { const f = el.querySelector('.tkf'); f.classList.toggle('on', inFeed() && !!S.detail && S.detail.type === 'fleet'); f.dataset.n = FLEET.VIEW.asks() ? 1 : ''; } // the fleet screen. A dot: a captain waits for an answer
   el.classList.toggle('watch', sandy()); if (sandy()) return WATCH.strip(el, inFeed() ? feedOn : ''); // in a sandbox game the Watcher's best idea stands here. The list at the end is still the feed
   { const o = inFeed() && feedOn === 'feed'; el.classList.toggle('on', o); el.setAttribute('aria-expanded', o); }
   const feed = [...S.msgs.map((m, i) => ({ t: m.t, i: i - S.msgs.length, k: BOARD.mark(m), x: `<b>${m.from}</b> ${brief(m.txt)}` })), ...S.travel.map((e, i) => ({ t: e.t, i: i - S.travel.length, k: BOARD.mark(e), x: e.x }))].sort((a, b) => b.t - a.t || b.i - a.i).slice(0, 6), fk = feed.map(e => e.t + e.x).join('|'), run = el.querySelector('.run');
@@ -2054,6 +2059,7 @@ const gone = id => id !== 'C' && !!(S.crew[id] || {}).gone;
 const SHIP_SCENE = { patrol: 'cutter', skiffs: 'scavs', fire: 'fire', leak: 'leak', thinair: 'leak' };
 let HUSH = null; // hush.js: what may interrupt the captain
 // What kind of button an option is, so that they don't all look the same (looks.css): buy (gold), sell (green, anything that brings money), hire (blue), build (light blue, work on the ship), lack (dashed, something is missing), talk (quiet), end (red: to let somebody go).
+// tile: a row that brings its own inside, a picture with facts (fleet-view.js). Its price goes where <!--cost--> stands.
 // A row can say so itself with kind: '...'. The price then stands on a small plate in that color, with a sign. hot: 1 is for illicit goods, the only things in the game in that yellow-green. hd: a heading over the option.
 const KSIGN = { buy: 'M3 5h4l3.500 14h13L27 9H8.500M12 24.500a1.600 1.600 0 1 0 .1 0zM22 24.500a1.600 1.600 0 1 0 .1 0z', hire: 'M12 5a5 5 0 1 0 .1 0zM3 27c0-6 3.500-9 9-9s9 3 9 9M25 8v10M20 13h10', build: 'M20 4a7 7 0 0 0-6 9L4 23l5 5 10-10a7 7 0 0 0 9-6l-4 2-4-1-1-4z', lack: 'M7 14h18v14H7zM11 14v-4a5 5 0 0 1 10 0v4' };
 const kindOf = p => p.kind || (c => /^\+\d|^\+[\d,]+ cr/.test(c) ? 'sell' : /^[\d,]+ cr/.test(c) ? 'buy' : '')(String(p.cost || '').replace(/<[^>]*>/g, '').trim());
@@ -2090,8 +2096,8 @@ function card(o) {
       const dis = p.dis || missing.length;
       const oddsCls = p.odds >= 70 ? 'g' : p.odds < 45 ? 'r' : '';
       const cr = (/^(\d+) cr$/.exec(p.cost) || [])[1];
-      const kd = kindOf(p), btn = `${p.hd ? `<h5 class="ohd">${p.hd}</h5>` : ''}<button class="opt${kd ? ` k-${kd}` : ''}${p.hot ? ' k-hot' : ''}" data-i="${i}" ${p.gad ? `data-gad="${p.gad}"` : ''} ${p.need ? `data-need="${p.need.join(' ')}"` : ''} ${cr ? `data-cr="${cr}" ${p.dis && S.credits < cr ? 'data-poor="1"' : ''}` : ''} ${dis ? 'disabled' : ''}>${(p.need || []).map(id => face(gone(id) && LIFE && LIFE.stand(id) || id, { sm: 1, off: missing.includes(id) })).join('')}${p.face ? [].concat(p.face).map(id => face(id, { sm: 1 })).join('') : ''}${ICON[p.icon] ? `<span class="ic">${ICON[p.icon]}</span>` : ''}
-        <span class="lb">${p.hot ? HOT_ICO : ''}${p.t}${p.sub ? `<small>${p.sub}</small>` : ''}</span>${reacts(p.re)}${p.cost && !(o.job && o.job.pay && p.cost === `+${o.job.pay} cr`) ? `<span class="cost">${ksign(kd)}${p.cost}</span>` : ''}${p.odds != null ? `<span class="odds ${oddsCls}">${p.odds}%</span>` : ''}${p.risk != null ? `<span class="odds r">${p.risk}% fire</span>` : ''}</button>`, chip = p.vol ? volChip(p.vol) : ''; return chip ? `<div class="optw">${btn}${chip}</div>` : btn; // beside the option, not in it: it works when the option doesn't
+      const kd = kindOf(p), btn = `${p.hd ? `<h5 class="ohd">${p.hd}</h5>` : ''}<button class="opt${p.tile ? ' fvo' : ''}${kd ? ` k-${kd}` : ''}${p.hot ? ' k-hot' : ''}" data-i="${i}" ${p.gad ? `data-gad="${p.gad}"` : ''} ${p.need ? `data-need="${p.need.join(' ')}"` : ''} ${cr ? `data-cr="${cr}" ${p.dis && S.credits < cr ? 'data-poor="1"' : ''}` : ''} ${dis ? 'disabled' : ''}>${p.tile ? p.tile.replace('<!--cost-->', () => p.cost ? `<span class="cost ${p.poor ? 'poor' : ''}">${ksign(kd)}${p.cost}</span>` : '') : `${(p.need || []).map(id => face(gone(id) && LIFE && LIFE.stand(id) || id, { sm: 1, off: missing.includes(id) })).join('')}${p.face ? [].concat(p.face).map(id => face(id, { sm: 1 })).join('') : ''}${ICON[p.icon] ? `<span class="ic">${ICON[p.icon]}</span>` : ''}
+        <span class="lb">${p.hot ? HOT_ICO : ''}${p.t}${p.sub ? `<small>${p.sub}</small>` : ''}</span>${reacts(p.re)}${p.cost && !(o.job && o.job.pay && p.cost === `+${o.job.pay} cr`) ? `<span class="cost">${ksign(kd)}${p.cost}</span>` : ''}${p.odds != null ? `<span class="odds ${oddsCls}">${p.odds}%</span>` : ''}${p.risk != null ? `<span class="odds r">${p.risk}% fire</span>` : ''}`}</button>`, chip = p.vol ? volChip(p.vol) : ''; return chip ? `<div class="optw">${btn}${chip}</div>` : btn; // beside the option, not in it: it works when the option doesn't
     }).join('') + (call || hang ? `<div class="cfoot">${back ? '<button type="button" class="cback">Back</button>' : ''}<button type="button" class="cend">End call${hang ? reacts(hang.re) : ''}</button></div>` : ''));
   inCard = false;
   if (Object.keys(acting).length) { const was = el.innerHTML, h = actName(was, acting); if (h !== was) el.innerHTML = h; }
@@ -2144,7 +2150,7 @@ function roomy(el) {
   }
   const div = c => { const n = document.createElement('div'); n.className = c; return n; }, head = div('rhead'), body = div('rbody'), top = q => el.querySelector(':scope>' + q);
   for (const n of [top('h3'), el.querySelector('.herd>.hhead'), top('.stabs'), top('.x')]) if (n) head.append(n); const purse = top('.purse'); if (purse) purse.remove(); // the name plate above shows it
-  if (tabs || n > 4 && !el.matches('.pair')) body.append(...el.childNodes); else { const l = div('rtext'), r = div('rside'); for (const x of [...el.childNodes]) (x.matches && x.matches('.opt,.optw') ? r : l).append(x); body.classList.add('two'); body.append(l, r); } // one thing for sale: what it is, and beside it what you can do
+  if (tabs || n > 4 && !el.matches('.pair')) body.append(...el.childNodes); else { const l = div('rtext'), r = div('rside'); for (const x of [...el.childNodes]) (x.matches && x.matches('.opt,.optw,.ohd') ? r : l).append(x); body.classList.add('two'); body.append(l, r); } // one thing for sale: what it is, and beside it what you can do
   el.append(head, body); el.classList.add('roomy');
   Object.assign(el.style, { left: '34px', right: '34px', width: 'auto', top: t + 'px', bottom: 'auto', height: 'auto', maxHeight: H - t - 24 + 'px' });
   const k = head.textContent + S.place + ((el.querySelector('[aria-selected=true]') || {}).textContent || ''); if (shelf.k === k) body.scrollTop = shelf.y; else shelf = { k, y: 0 }; body.addEventListener('scroll', () => { shelf = { k, y: body.scrollTop }; }, { passive: true });
@@ -3193,8 +3199,8 @@ function renderScene() {
   $('#party').innerHTML = S.party.map(id => `<button data-c="${id}" aria-label="${id === 'C' ? CREW.C.name : crewName(id)}">${face(id)}</button>`).join('') + INV.chip();
   $('#party').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { if (canLeave()) crewCard(b.dataset.c); });
   $('#sTools').innerHTML = (S.job.stage === 3 ? '<button class="tool amb" id="sSerum">Serum crate: decide</button>' : '') +
-    (sandy() ? WATCH.tool() : '') + `${STAY && !STAY.no() ? `<button class="tool amb" id="sStay" title="Stay a while">Stay ${STAY.MOON}</button>` : ''}<button class="tool amb" id="sJobs">${jobsLabel()}</button><button class="tool amb" id="sLift">${p.strand ? 'Cast off' : 'Lift off'} ▲</button>`;
-  $('#sJobs').onclick = openTownJobs; if ($('#sStay')) $('#sStay').onclick = () => { if (canLeave()) { snd.click(); STAY.page(); } };
+    (sandy() ? WATCH.tool() : '') + `${STAY && !STAY.no() ? `<button class="tool amb" id="sStay" title="Stay a while">Stay ${STAY.MOON}</button>` : ''}<button class="tool amb ${FLEET.VIEW.asks() ? 'ask' : ''}" id="sFleet" title="Fleet">${RimFleetView.sg('ship')}<span>Fleet</span></button><button class="tool amb" id="sJobs">${jobsLabel()}</button><button class="tool amb" id="sLift">${p.strand ? 'Cast off' : 'Lift off'} ▲</button>`;
+  $('#sJobs').onclick = openTownJobs; $('#sFleet').onclick = openFleet; if ($('#sStay')) $('#sStay').onclick = () => { if (canLeave()) { snd.click(); STAY.page(); } };
   $('#sLift').onclick = takeOff; if ($('#sWatch')) $('#sWatch').onclick = () => { if (canLeave()) WATCH.press(); }; if ($('#sWatch2')) $('#sWatch2').onclick = () => { if (canLeave()) WATCH.card(); };
   if ($('#sSerum')) $('#sSerum').onclick = () => { if (canLeave()) decide(); };
   const spots = (GROUND[S.place] || []).filter(s => (!s.show || s.show()) && (!sandy() || SAND.keepPin(s, S.place)) && !EXPO.away(s.t) && !(SETTLE && SETTLE.away(s.t, S.place))); spots.push(...lifePins(spots)); spots.push(...solvePins(spots));
@@ -4109,6 +4115,8 @@ CONTACTS.WORDS.extra.push(id => DANGER.grief(id)); CONTACTS.WORDS.dead = () => D
 
 FLEET = window.RimFleet({ shops: () => SHOPS, inv: () => INV, knows: k => knows(k), good, stock: (k, t) => GALLEY.stock(k, t), land: w => (SEC.worlds[w] || {}).biome || (WORLDS[w] || {}).biome || '', get S() { return S; }, PLACES, WORLDS, SEC, CREW, card, outcome, mood, money, note, travel, msg, hours, markNew, alert, roll, snd, hub, sexOf, sec, row, A, day, cargoT, worldOf, name: crewName, needs: () => NEEDS, life: () => LIFEOK(), yard: () => YARD, holds: () => HOLDS,
   racing: () => !!WINF && WINF.racing(), trouble: () => S.fire || S.stranded || !!DANGER.trouble(), keep: n => SAVES.keep('backup', n), dark: id => !!PLACES[id].stl || !!(SEC.places[id] && GK(id).dark), near: w => { const c = x => (x = secOf(sysOf(x))) === 'cluster' ? 'outer' : x; return c(w) === c(S.world); }, days: (x, y) => sysOf(x) === sysOf(y) ? hopH(x, y) / 24 : jumpDays(x, y), sector: w => MAPS[secOf(sysOf(w))].title,
+  pace: () => (YARD ? YARD.warp() : 1) * (MATES ? MATES.quick() : 1), thirst: () => fuelMul() / MYSHIP.burn * (YARD ? YARD.warp() : 1) * (S.seen.laced ? .5 : 1), sand: () => SAND, back: (fn, out) => within({ src: 'fleet', keys: Object.keys(S.seen), n: 0, out }, fn), // the same sums as tripDays() and jumpFuel(), without the ship
+  course: () => { const f = S.flight; return f && { to: f.to || (f.leg === 'in' ? 'reach' : ''), from: f.from || '', p: Math.min(1, f.h / f.total), t: S.t + (f.total - f.h) * (f.step || 1) - (f.part || 0) }; },
   redraw: () => { if (app && onPlanet()) dressScene(S.place); } });
 if (CONTACTS.TALK) CONTACTS.TALK.extra.push(() => FLEET.brief());
 

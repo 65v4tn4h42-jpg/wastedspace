@@ -1,6 +1,6 @@
 // shipart.js: every picture of a ship in the game. Nothing here is a file: the ship is painted from its 3D model as it is right now (shipform.js, shippaint.js, shipscene.js),
 // so what the yard has built on, a longer hold and every gun or tank show in the towns, in the shops and on the maps. When something is fitted, the picture is painted again.
-//   RimShipPic.img(hull, o)   an <img> for a page. o.cls, o.alt, o.plain: 1 as a yard sells it, with nothing fitted. o.view: 'side' for pages, 'row' for a small one in a list, 'map' for the one on the maps
+//   RimShipPic.img(hull, o)   an <img> for a page. o.cls, o.alt, o.plain: 1 as a yard sells it, with nothing fitted. o.view: 'side' for pages, 'tile' for the ones that somebody can choose from (fleet-view.js), 'row' for a small one in a list, 'map' for the one on the maps
 //   data-ship="hull"          does the same on any <img> that gets into the page (data-plain, data-view)
 //   RimShipPic.url(hull, o)   a promise of the address of such a picture
 //   RimShipPic.where(town, scene, hull)   where it stands in the picture of a town, so that signs can keep clear of it: { x, y, w, h }, x in the middle, y the lowest point
@@ -15,20 +15,20 @@ window.RimShipPic = (() => {
   /* ------------------------------------------------------------------------- pages and maps */
   const urls = new Map(), asked = new Map(), NONE = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
   function shot(k, o = {}) { // what to paint: the ship, from where, how big
-    const map = o.view === 'map', f = F.of(state(k, o.plain)), yaw = (map ? 34 : side(k)) * Math.PI / 180, cam = P.camera(f.faces, yaw, (map ? 26 : 12) * Math.PI / 180), w = o.w || (map ? 260 : o.view === 'row' ? 240 : 860), h = Math.round(w * cam.asp), q = h > w * .62 ? w * .62 / h : 1;
+    const map = o.view === 'map', f = F.of(state(k, o.plain)), yaw = (map ? 34 : side(k)) * Math.PI / 180, cam = P.camera(f.faces, yaw, (map ? 26 : 12) * Math.PI / 180), w = o.w || (map ? 260 : o.view === 'row' ? 240 : o.view === 'tile' ? 440 : 860), h = Math.round(w * cam.asp), q = h > w * .62 ? w * .62 / h : 1;
     return { key: [f.key, map ? 'm' : 's', w].join('|'), f, yaw, cam, w: Math.round(w * q), h: Math.round(h * q) };
   }
   function url(k, o = {}) {
     if (BIG.test(k)) return Promise.resolve(`art/ships/${k}.png`); // the four transporters were rendered from their models in Blender. The painter was made to look like them
     let s; try { s = shot(k, o); } catch (e) { console.warn(e); return Promise.resolve(NONE); } if (urls.has(s.key)) { const u = urls.get(s.key); urls.delete(s.key); urls.set(s.key, u); return Promise.resolve(u); } if (asked.has(s.key)) return asked.get(s.key);
-    const t = new Promise(ok => { const end = c => { const u = c ? c.toDataURL('image/webp', .9) : NONE; asked.delete(s.key); urls.set(s.key, u); while (urls.size > 30) urls.delete(urls.keys().next().value); ok(u); };
-      if (P.ok) P.shoot({ form: s.f, cam: s.cam, light: P.studio(s.yaw), w: s.w, h: s.h, passes: o.view === 'row' ? 6 : 9, small: o.view === 'row', on: o.view === 'map' ? 'back' : 0 }, g => end(g ? g.ship : flat(s.f, s.cam, s.w, s.h).ship)); else end(flat(s.f, s.cam, s.w, s.h).ship); }); asked.set(s.key, t); return t;
+    const t = new Promise(ok => { const end = c => { const u = c ? c.toDataURL('image/webp', .9) : NONE; asked.delete(s.key); urls.set(s.key, u); while (urls.size > 70) urls.delete(urls.keys().next().value); ok(u); };
+      if (P.ok) P.shoot({ form: s.f, cam: s.cam, light: P.studio(s.yaw), w: s.w, h: s.h, passes: o.view === 'row' ? 6 : o.view === 'tile' ? 7 : 9, small: o.view === 'row' || o.view === 'tile', on: o.view === 'map' ? 'back' : 0 }, g => end(g ? g.ship : flat(s.f, s.cam, s.w, s.h).ship)); else end(flat(s.f, s.cam, s.w, s.h).ship); }); asked.set(s.key, t); return t;
   }
   const img = (k, o = {}) => `<img data-ship="${k}" ${o.plain ? 'data-plain="1"' : ''} ${o.view ? `data-view="${o.view}"` : ''} class="${o.cls || ''}" alt="${o.alt || ''}" src="${ready(k, o) || NONE}">`;
   const ready = (k, o) => { if (BIG.test(k)) return `art/ships/${k}.png`; try { return urls.get(shot(k, o).key) || ''; } catch (e) { return ''; } };
   const shown = new Set(); function fill(el) {
     if (!el || !el.querySelectorAll) return; const l = [...el.querySelectorAll('img[data-ship]')]; if (el.matches && el.matches('img[data-ship]')) l.push(el);
-    for (const x of l) { shown.add(x); const k = x.dataset.ship, o = { plain: !!x.dataset.plain, view: x.dataset.view }, r = ready(k, o); if (r) { if (x.getAttribute('src') !== r) x.src = r; continue; } if (!known(k)) continue; x.classList.add('shipwait'); url(k, o).then(u => { if (x.dataset.ship === k) { x.src = u; x.classList.remove('shipwait'); } }); }
+    for (const x of l) { shown.add(x); const k = x.dataset.ship, o = { plain: !!x.dataset.plain, view: x.dataset.view }, r = ready(k, o); if (r) { if (x.getAttribute('src') !== r) x.src = r; continue; } if (!known(k)) continue; const t = !o.view && ready(k, { ...o, view: 'tile' }); if (t) x.src = t; else x.classList.add('shipwait'); /* the small one from the list stands in for the big one until that is painted */ url(k, o).then(u => { if (x.dataset.ship === k) { x.src = u; x.classList.remove('shipwait'); } }); }
   }
   // Something was fitted or taken off: every picture on the page is looked at again
   const again = () => { for (const x of shown) if (!x.isConnected) shown.delete(x); else fill(x); };
