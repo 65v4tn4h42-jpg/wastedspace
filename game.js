@@ -2016,7 +2016,7 @@ function dismiss(el) {
     const go = el.querySelector('.go'), opts = el.querySelectorAll('.opt');
     if (go && !opts.length) return go.click(); if (!go && opts.length === 1 && !opts[0].disabled) return opts[0].click();
     ledger = []; if (go || opts.length) putAside(el); closeCard(); if (shopBack) hub();
-  } else { const exit = el.exit; ledger = []; closeCard(); if (exit) exit(); else if (shopBack) hub(); }
+  } else { const exit = el.exit, out = el.flow && el.flow.out; ledger = []; closeCard(); if (exit) exit(); else if (out) out(); else if (shopBack) hub(); } // out: every card that began in the Watcher's menu goes back to it
   refresh();
 }
 function putAside(el) {
@@ -3189,7 +3189,7 @@ function renderScene() {
   $('#sTools').innerHTML = (S.job.stage === 3 ? '<button class="tool amb" id="sSerum">Serum crate: decide</button>' : '') +
     (sandy() ? WATCH.tool() : '') + `${STAY && !STAY.no() ? `<button class="tool amb" id="sStay" title="Stay a while">Stay ${STAY.MOON}</button>` : ''}<button class="tool amb" id="sJobs">${jobsLabel()}</button><button class="tool amb" id="sLift">${p.strand ? 'Cast off' : 'Lift off'} ▲</button>`;
   $('#sJobs').onclick = openTownJobs; if ($('#sStay')) $('#sStay').onclick = () => { if (canLeave()) { snd.click(); STAY.page(); } };
-  $('#sLift').onclick = takeOff; if ($('#sWatch')) $('#sWatch').onclick = () => { if (canLeave()) WATCH.press(); };
+  $('#sLift').onclick = takeOff; if ($('#sWatch')) $('#sWatch').onclick = () => { if (canLeave()) WATCH.press(); }; if ($('#sWatch2')) $('#sWatch2').onclick = () => { if (canLeave()) WATCH.card(); };
   if ($('#sSerum')) $('#sSerum').onclick = () => { if (canLeave()) decide(); };
   const spots = (GROUND[S.place] || []).filter(s => (!s.show || s.show()) && (!sandy() || SAND.keepPin(s, S.place)) && !EXPO.away(s.t) && !(SETTLE && SETTLE.away(s.t, S.place))); spots.push(...lifePins(spots)); spots.push(...solvePins(spots));
   for (const a of asideHere()) { // what you put aside waits under its own pin, or a new one
@@ -4146,7 +4146,7 @@ SAND = window.RimSand(Object.assign(Object.create(SECTOR), { SEC, GEN, GROUND, P
 SECTOR.sand = () => SAND; EVENTS.sand = k => SAND.event(k); Object.assign(DANGER.LOST, SAND.LOST); Object.assign(DANGER.ALONE, SAND.ALONE);
 // ware: what a load of a good costs in a town, and how many there are. fuelAt: cr for a m³ of fuel. The same prices as in the markets.
 WATCH = window.RimWatch(Object.assign(Object.create(SECTOR), { SEC, GEN, CREW, PARTS, worldOf, sysOf, worlds: () => WORLDS, sand: () => SAND, board: () => BOARD, solve: () => SOLVE, haul: () => HAUL, fleet: () => FLEET, needs: () => NEEDS, danger: () => DANGER, courseState, setCourse, burnNow: () => burnNow(), land: (d, p) => descend(d, p), crew2: () => landers().slice(0, 2), hop: d => hop(d), partFix: k => k === 'leak' ? breachCard(1) : inTown() ? DANGER.check() : partCard(k), lift: () => takeOff(),
-  refresh, day, cargoT: () => cargoT(), sellersOf, buyers: g => MARKET.buyers('g-' + g), satOf, saleSum, took: (g, n) => BTY.GOODS[g] && BT.took(g, n), holdOf: g => (S.hold || {})[g] || 0, drop: (k, n) => dropGoods(k, n), sold: (...x) => TRADE.sold(...x), m3: (g, n) => vol(g ? n * RimSize.u(g) : n), gjob: id => gJob(id), gwho: () => scene('work', gwho),
+  refresh, face, globe: w => WORLDS[w] ? planetImg(WORLDS[w].art) : '', markets: () => MARKET, from: (fn, out) => within({ src: 'watch', keys: Object.keys(S.seen), n: 0, out }, fn), day, cargoT: () => cargoT(), sellersOf, buyers: g => MARKET.buyers('g-' + g), satOf, saleSum, took: (g, n) => BTY.GOODS[g] && BT.took(g, n), holdOf: g => (S.hold || {})[g] || 0, drop: (k, n) => dropGoods(k, n), sold: (...x) => TRADE.sold(...x), m3: (g, n) => vol(g ? n * RimSize.u(g) : n), gjob: id => gJob(id), gwho: () => scene('work', gwho),
   ware: (id, g) => { const p = GT(id), M1 = OWNM(); if (M1 && M1.on(id)) return M1.ware(id, g); if (!p || GEN.KINDS[p.kind].dark) return null; if (BTY.goodsAt(id, p.world).includes(g)) return { each: BTY.askAt(id, g), bulk: .92, stock: BT.left(g, id) }; const t = GEN.trade(p)[g]; return t && t.buy ? { each: t.buy, bulk: 1, stock: 1e6 } : null; },
   deliver: () => { const j = S.jobs.find(j => j.g && !j.r && !j.done && j.place === S.place); if (j) scene('Deliver', () => gdeliver(j)); else if (BOARD.here(S.place)) scene('job', () => BOARD.run(S.place)); },
   fuelAt: id => { if (SEC.places[id]) { const K = GK(id); return K.dark ? 0 : K.core ? 11 : K.fuel ? 9 : 16; } const r = ((PLACE_INFO[id] || {}).rows || []).find(r => r[0] === 'Fuel'); return r && !/once/.test(r[1]) ? parseFloat(r[1]) || 0 : 0; },
