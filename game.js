@@ -1689,9 +1689,12 @@ function runTweens() {
     if (k >= 1) { tw.done && tw.done(); return false; } return true;
   });
 }
+// A system map is painted wider than the screen, so it can be moved (RimChart.flat in starmap.js)
+const mapPad = l => isSys(l) ? [620, 320] : [0, 0];
 function paintMap(level) {
-  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), R = srand(level.length * 97 + 5 + ((MAPS[level] && MAPS[level].seed) || 0) * 131);
-  let gr = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W * .75); gr.addColorStop(0, '#0c1220'); gr.addColorStop(1, '#020306'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const [PX, PY] = mapPad(level), c = document.createElement('canvas'); c.width = W + PX * 2; c.height = H + PY * 2; const g = c.getContext('2d'); g.translate(PX, PY); const R = srand(level.length * 97 + 5 + ((MAPS[level] && MAPS[level].seed) || 0) * 131);
+  let gr = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W * .75); gr.addColorStop(0, '#0c1220'); gr.addColorStop(1, '#020306'); g.fillStyle = gr; g.fillRect(-PX, -PY, c.width, c.height);
+  if (PX) for (let i = 0; i < 1500; i++) { const x = Math.random() * c.width - PX, y = Math.random() * c.height - PY; if (x > 0 && x < W && y > 0 && y < H) continue; g.fillStyle = `rgba(220,230,255,${Math.random() * .5})`; g.fillRect(x, y, 1.5, 1.5); }
   for (let i = 0; i < 1400; i++) { g.fillStyle = `rgba(220,230,255,${R() * .5})`; const s = R() * 1.4 + .2; g.fillRect(R() * W, R() * H, s, s); }
   const blob = (x, y, r, col, a) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, col.replace('A', a)); q.addColorStop(1, col.replace('A', 0)); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
   if (level === 'galaxy') {
@@ -1737,7 +1740,7 @@ function buildMapLayer(level) {
   }
   ct.tw = [];
   const pic = MAPS[level] && MAPS[level].pic && MAPS[level].pic();
-  if (!pic) ct.addChild(new PIXI.Sprite(PIXI.Texture.from(mapCache[level])));
+  if (!pic) { const sp = new PIXI.Sprite(PIXI.Texture.from(mapCache[level])), [px, py] = mapPad(level); sp.position.set(-px, -py); ct.addChild(sp); }
   else {
     const lay = f => { const sp = new PIXI.Sprite(PIXI.Texture.from(`art/${f}.jpg`)); ct.addChild(sp); return sp; };
     if (MAPS[level].belt) { lay(pic + '-cold'); if (!SPHERE || !SPHERE.over()) { const lit = lay(pic); lit.beat = 1; ct.tw.push(lit); } // the gold goes out when the glitter stops
@@ -1836,7 +1839,8 @@ function hoursTo(id) {
   return Math.max(1, f || !S.world ? sysOf(w) !== sysOf(at) ? tripDays(at, w) * 24 : hopH(at, w) * MYSHIP.fast : tripHours(w) * tripPace(w).k);
 }
 let mapShown = null;
-function renderMap() { drawMap(); RimPocket.map(mapLevel, mapLevel === 'planet' ? mapTown : mapSel); const t = mapLevel === 'planet' ? mapTown : null; if (t && t !== mapShown && !RimPocket.on) ($('#mapPanel .town.sel [data-land]') || $('#mapPanel .town.sel'))?.scrollIntoView({ block: 'nearest' }); mapShown = t; }
+const flatMap = CH.flat({ W, H, $, pad: mapPad, sys: isSys, scale: scaleNow, phone: () => RimPocket.on, layer: () => app && L.map, get level() { return mapLevel; }, get sel() { return mapSel; }, get pins() { return MAPS[mapLevel].pins; }, sun: () => [SYS.cx, SYS.cy], shut: () => { mapSel = null; mapTown = null; renderMap(); } });
+function renderMap() { drawMap(); flatMap.sync(); RimPocket.map(mapLevel, mapLevel === 'planet' ? mapTown : mapSel); const t = mapLevel === 'planet' ? mapTown : null; if (t && t !== mapShown && !RimPocket.on) ($('#mapPanel .town.sel [data-land]') || $('#mapPanel .town.sel'))?.scrollIntoView({ block: 'nearest' }); mapShown = t; }
 function drawMap() {
   const M = MAPS[mapLevel], sysL = isSys(mapLevel) ? mapLevel : sysOf(mapWorld), secL = isSec(mapLevel) ? mapLevel : secOf(sysL);
   const order = mapLevel === 'driftless' ? inBelt() ? ['driftless'] : ['galaxy', 'driftless'] : ['galaxy', secL, sysL, 'planet'], title = l => l === 'planet' ? WORLDS[mapWorld].name : MAPS[l].title;
@@ -1873,7 +1877,7 @@ function drawMap() {
   $('#mapClose').style.display = inBelt() ? 'none' : '';
   if (mapLevel === 'driftless') return beltPanel(panel, sel);
   if (sel && SETTLE && SETTLE.map(panel, sel)) return;
-  if (!sel) { panel.className = 'mapPanel hint'; panel.innerHTML = `<p>${{ galaxy: 'Select a sector to zoom in.', outer: `Open space. Each light is a star with its own worlds.`, selvage: 'The Core closed the lane here when the war ended. It\'s open again.', windfall: 'Everybody here came to get rich. Some of them did.', acres: 'You could live on eleven of these planets, and nobody does.', middle: 'The first colonies. It\'s orderly, and there\'s a fee.', cluster: `Each light is a star. Select one to see its planets.`, calder: 'Ten planets and a moon. The <b>gold rings</b> are the nine worlds you can land on.', marrow: 'Five planets and a checkpoint, under a red dwarf. You flew through here on day 267. You can\'t land here.', wick: 'Nine planets. You set off from here on day 265. You can\'t land here.', sallow: 'Five quiet planets. You can\'t land here.' }[mapLevel] || 'The <b>gold rings</b> are the worlds you can land on.'}${SETTLE && isSys(mapLevel) && M.pins.some(p => SETTLE.free(p.id)) ? ' Nobody lives on the ones with a <b class="can">green ring</b>. You could settle them.' : ''}${SETTLE && isSys(mapLevel) && M.pins.some(p => SETTLE.own1(p.id)) ? ' A <b class="can">green house</b> means that something there is yours.' : ''}</p>${isSys(mapLevel) ? FAC.key(M.pins.map(p => p.id)) : ''}`; return; }
+  if (!sel) { panel.className = 'mapPanel hint'; panel.innerHTML = `<p>${{ galaxy: 'Select a sector to zoom in.', outer: `Open space. Each light is a star with its own worlds.`, selvage: 'The Core closed the lane here when the war ended. It\'s open again.', windfall: 'Everybody here came to get rich. Some of them did.', acres: 'You could live on eleven of these planets, and nobody does.', middle: 'The first colonies. It\'s orderly, and there\'s a fee.', cluster: `Each light is a star. Select one to see its planets.`, calder: 'Ten planets and a moon. The <b>gold rings</b> are the nine worlds you can land on.', marrow: 'Five planets and a checkpoint, under a red dwarf. You flew through here on day 267. You can\'t land here.', wick: 'Nine planets. You set off from here on day 265. You can\'t land here.', sallow: 'Five quiet planets. You can\'t land here.' }[mapLevel] || 'The <b>gold rings</b> are the worlds you can land on.'}${isSys(mapLevel) ? ' Drag to move the map. Pinch or scroll to zoom.' : ''}${SETTLE && isSys(mapLevel) && M.pins.some(p => SETTLE.free(p.id)) ? ' Nobody lives on the ones with a <b class="can">green ring</b>. You could settle them.' : ''}${SETTLE && isSys(mapLevel) && M.pins.some(p => SETTLE.own1(p.id)) ? ' A <b class="can">green house</b> means that something there is yours.' : ''}</p>${isSys(mapLevel) ? FAC.key(M.pins.map(p => p.id)) : ''}`; return; }
   if (sel.world) {
     const [ok, lab] = courseState(sel.id), W2 = WORLDS[sel.id];
     panel.className = 'mapPanel small';

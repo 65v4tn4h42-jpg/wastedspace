@@ -234,6 +234,56 @@
     }
     return { layer, render, tick, get cam() { return cur && cur.c; }, touch };
   }
-  root.RimChart = { POS, LANES, FIRST, GATE, dist, days, ly, lyT, init };
+  // The flat maps (a star system, the galaxy, the Driftless) can be moved and zoomed too.
+  // John, 2026-12-31: "menu covers part of the star system can't move anything to see". So: drag, pinch or scroll; the card has a ×; and it opens where it covers the least.
+  function flat(g) {
+    const { W, H, $ } = g, map = $('#map'), HOME = { x: 0, y: 0, k: 1 }, v = { ...HOME }, on = new Map(), still = root.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+    let lev = null, side = '', forSel = null, moved = false, from = null, gap = 0, raf = 0;
+    const is = () => !!g.level && (g.sys(g.level) || g.level === 'galaxy' || g.level === 'driftless'), cl = (n, a, b) => Math.max(a, Math.min(b, n));
+    const home = document.createElement('button'); home.id = 'flatHome'; home.hidden = true; home.title = 'Reset the view'; home.setAttribute('aria-label', 'Reset the view'); home.innerHTML = '<svg viewBox="0 0 32 32"><path d="M5 20l11-7 11 7-11 7zM16 13V5"/></svg>'; map.append(home);
+    // the picture always fills the screen
+    function hold() { const [px, py] = g.pad(g.level); v.k = cl(v.k, px ? .78 : 1, 3); v.x = cl(v.x, W - (W + px) * v.k, px * v.k); v.y = cl(v.y, H - (H + py) * v.k, py * v.k); if (!px) return; const l = [g.sun(), ...g.pins.map(p => [p.x, p.y])], X = l.map(q => q[0] * v.k), Y = l.map(q => q[1] * v.k); v.x = cl(v.x, 420 - Math.max(...X), W - 420 - Math.min(...X)); v.y = cl(v.y, 420 - Math.max(...Y), H - 420 - Math.min(...Y)); } // and there is always a planet or the star in it
+    function show() {
+      const p = $('#mapPins'), l = g.layer(), off = is() && (Math.abs(v.x) > 1 || Math.abs(v.y) > 1 || Math.abs(v.k - 1) > .01);
+      p.style.transformOrigin = '0 0'; p.style.transform = off ? `translate(${v.x}px,${v.y}px) scale(${v.k})` : ''; p.style.setProperty('--flat', off ? 1 / v.k : 1); p.classList.toggle('moved', off);
+      if (l) { l.position.set(off ? v.x : 0, off ? v.y : 0); l.scale.set(off ? v.k : 1); } home.hidden = !off; home.classList.toggle('west', side === 'east');
+    }
+    function glide(to, ms = 380) { cancelAnimationFrame(raf); const a = { ...v }, t0 = performance.now(); if (still || document.hidden) { Object.assign(v, to); return show(); } const step = () => { const q = cl((performance.now() - t0) / ms, 0, 1), e = 1 - (1 - q) ** 3; for (const n in a) v[n] = a[n] + (to[n] - a[n]) * e; show(); if (q < 1) raf = requestAnimationFrame(step); }; step(); }
+    function zoom(k, x, y) { const old = v.k; v.k = k; const [px] = g.pad(g.level); v.k = cl(k, px ? .78 : 1, 3); v.x = x - (x - v.x) * v.k / old; v.y = y - (y - v.y) * v.k / old; hold(); show(); }
+    const spot = (cx, cy) => { const r = map.getBoundingClientRect(), s = r.width / W; return [(cx - r.left) / s, (cy - r.top) / s, s]; };
+    // the corner where the card covers the least. The planet it is about counts most, then the star and the ship
+    function place(pn) {
+      const h = pn.offsetHeight + 16, w = pn.offsetWidth + 16, cost = east => { const x = east ? W - 36 - w + 8 : 28, y = H - 30 - h + 8, hit = (a, b, c, d) => a < x + w && c > x && b < y + h && d > y ? 1 : 0; let n = 0;
+        document.querySelectorAll('#mapPins .pin').forEach(b => { const q = b.getBoundingClientRect(), [l, t, s] = spot(q.left, q.top), id = b.dataset.p, m = id === 'sun' ? 3 : id === g.sel ? 40 : b.classList.contains('gp') ? 2 : 1; n += m * hit(l, t, l + q.width / s, t + q.height / s); });
+        for (const p of g.pins) { const r = Math.max(14, 130 * (p.sc || .1)), X = p.x * v.k + v.x, Y = p.y * v.k + v.y; n += (p.id === g.sel ? 40 : 1) * hit(X - r, Y - r, X + r, Y + r); }
+        if (g.sys(g.level)) { const [a, b] = g.sun(), X = a * v.k + v.x, Y = b * v.k + v.y; n += 3 * hit(X - 60, Y - 60, X + 60, Y + 60); } const s = document.querySelector('#mapPins .ship'); if (s) { const X = parseFloat(s.style.left) * v.k + v.x, Y = parseFloat(s.style.top) * v.k + v.y; n += 2 * hit(X - 42, Y - 30, X + 42, Y + 30); } return n; };
+      return cost(1) < cost(0) ? 'east' : '';
+    }
+    function sync() {
+      if (g.level !== lev) { lev = g.level; forSel = null; side = ''; cancelAnimationFrame(raf); Object.assign(v, HOME); }
+      const pn = $('#mapPanel'), card = pn.classList.contains('small') && g.sel;
+      if (card && !pn.querySelector('.mapx')) { const b = document.createElement('button'); b.className = 'mapx'; b.textContent = '×'; b.title = 'Close'; b.setAttribute('aria-label', 'Close'); b.onclick = e => { e.stopPropagation(); g.shut(); }; pn.prepend(b); }
+      if (is()) {
+        show(); if (!card) { forSel = null; side = pn.classList.contains('east') ? 'east' : ''; }
+        else if (!g.phone()) { if (forSel !== g.sel) { forSel = g.sel; side = place(pn); } pn.classList.toggle('east', side === 'east'); pn.classList.add('flat'); } home.classList.toggle('west', side === 'east');
+      } else { Object.assign(v, HOME); show(); }
+    }
+    home.onclick = () => glide(HOME);
+    map.addEventListener('pointerdown', e => { if (!is() || e.target.closest('#mapPanel,#crumbs,#mapClose,#flatHome') || e.button > 0) return; cancelAnimationFrame(raf); if (!on.size) { moved = false; from = [e.clientX, e.clientY]; } on.set(e.pointerId, [e.clientX, e.clientY]); gap = 0; });
+    addEventListener('pointermove', e => {
+      const p = on.get(e.pointerId); if (!p) return; if (!is()) return on.clear(); if (on.size === 1 && !moved && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 7) return;
+      const s = spot(0, 0)[2], mid = () => { const l = [...on.values()]; return [l.reduce((n, q) => n + q[0], 0) / l.length, l.reduce((n, q) => n + q[1], 0) / l.length]; }, a = mid(); if (!moved && on.size === 1) { p[0] = from[0]; p[1] = from[1]; } moved = true; const m0 = on.size === 1 ? [p[0], p[1]] : a; on.set(e.pointerId, [e.clientX, e.clientY]); const m1 = mid();
+      v.x += (m1[0] - m0[0]) / s; v.y += (m1[1] - m0[1]) / s; hold();
+      if (on.size > 1) { const [q, r] = [...on.values()], d = Math.hypot(q[0] - r[0], q[1] - r[1]), [x, y] = spot(...m1); if (gap) zoom(v.k * d / gap, x, y); gap = d; } show();
+    });
+    const up = e => { on.delete(e.pointerId); gap = 0; }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    // letting go after a drag is not a tap; a tap on empty space closes the card
+    map.addEventListener('click', e => { if (!is()) return; if (moved) { moved = false; if (!e.target.closest('#mapPanel,#crumbs,#mapClose,#flatHome')) { e.stopPropagation(); e.preventDefault(); } return; } if ((e.target === map || e.target.id === 'mapPins') && g.sel) g.shut(); }, true);
+    map.addEventListener('dblclick', e => { if (is() && (e.target === map || e.target.id === 'mapPins')) glide(HOME); });
+    map.addEventListener('wheel', e => { if (!is() || e.target.closest('#mapPanel')) return; e.preventDefault(); cancelAnimationFrame(raf); const [x, y] = spot(e.clientX, e.clientY); zoom(v.k * Math.exp(-e.deltaY * .0012), x, y); }, { passive: false });
+    for (const t of ['touchstart', 'touchmove']) map.addEventListener(t, e => { if (is() && e.cancelable && (t === 'touchmove' || e.touches.length > 1) && !e.target.closest('#mapPanel')) e.preventDefault(); }, { passive: false });
+    return { sync, get view() { return { ...v }; }, glide };
+  }
+  root.RimChart = { POS, LANES, FIRST, GATE, dist, days, ly, lyT, init, flat };
   if (typeof module !== 'undefined') module.exports = root.RimChart;
 })(typeof window !== 'undefined' ? window : globalThis);
