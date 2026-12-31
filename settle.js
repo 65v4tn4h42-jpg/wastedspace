@@ -188,7 +188,7 @@
     }
     // One town: its place, and what can be tapped there.
     function reg1(w) {
-      const p = pid(w), b = BODY[w]; PL[p] = { get name() { return on(w) ? at(w).n : wild(w) ? 'Open country' : 'Bare ground'; }, get short() { return on(w) ? GR.rankN(w) : 'Nobody lives here'; }, get pop() { return pop(w); }, get icon() { return on(w) ? at(w).op ? 'op_' + at(w).op : 'town' : 'dark'; }, world: wo(w), stl: 1, gen: { id: p, kind: 'settle', biome: 'rock', world: wo(w), sys: b.sys, get name() { return PL[p].name; } } };
+      const p = pid(w), b = BODY[w]; PL[p] = { get name() { return on(w) ? at(w).n : wild(w) ? 'Open country' : 'Bare ground'; }, get short() { return on(w) ? GR.rankN(w) : 'Nobody lives here'; }, get came() { return on(w) ? '' : wild(w) ? 'Landed in open country' : 'Landed on bare ground'; }, get pop() { return pop(w); }, get icon() { return on(w) ? at(w).op ? 'op_' + at(w).op : 'town' : 'dark'; }, world: wo(w), stl: 1, gen: { id: p, kind: 'settle', biome: 'rock', world: wo(w), sys: b.sys, get name() { return PL[p].name; } } };
       const G1 = a.ground(); Object.defineProperty(G1, p, { configurable: true, enumerable: true, get: () => ground(w), set: () => {} }); a.arrivals()[p] = () => landed(w);
       a.placeInfo()[p] = { mood: () => on(w) ? moodW(at(w).mood) : 'Silent', get about() { return about(w); }, get rows() { return on(w) ? [['Yours since', `Day ${a.dayOf(at(w).on)}`], ['A week', `${net(w) >= 0 ? '+' : '−'}${nn(Math.abs(net(w)))} cr`], ...(SH ? SH.rows(w) : [])] : []; } };
     }
