@@ -488,13 +488,17 @@ Write title, why, win and lose the way ordinary people talk: everyday words, not
     const QUIP = ['"That isn\'t what I asked for." They look at it again. "It\'s better."', '"I was sure it had to be {x}."', '"Please don\'t tell anybody I said it had to be {x}."', '"My father always said you had to use {x}. He was wrong about a lot of things."', '"Huh."'];
     function failed(id, r) { const x = st().tr[id]; hours(3); if (r.hazard) { good(id, -1); x.pay = Math.max(100, Math.round(x.pay * .7 / 10) * 10); att(whoOf(id), -1); return '<em>They\'ll pay less now, and they don\'t trust you as much.</em>'; } return ''; }
     // For the job's page (jobs.js): what the town asks for, and every good that would put it right for good without making it worse.
+    let ASK = {}, askD = -1; // the same for every town with this trouble, until the laboratory finds a new use for something. It's asked for each time the list of jobs is drawn, so it's kept for the day
     function asked(id) {
-      const x = open(id); if (!x) return null; const T = TROUBLE[x.k], d = defOf(id), root = T.levers.filter(l => l.root), fit = g => Math.max(...root.map(l => fitOf([props(g)], l).fit)), val = g => 23 * fit(g) - GEN.GOODS[g][1] / 30;
+      const x = open(id); if (!x) return null; const f = S().finds && S().finds.p, key = x.k + (f ? JSON.stringify(f) : ''), d = Math.floor(S().t / 24); if (askD !== d) { askD = d; ASK = {}; } return ASK[key] || (ASK[key] = asked1(id, x));
+    }
+    function asked1(id, x) {
+      const T = TROUBLE[x.k], d = defOf(id), root = T.levers.filter(l => l.root), fit = g => Math.max(...root.map(l => fitOf([props(g)], l).fit)), val = g => 23 * fit(g) - GEN.GOODS[g][1] / 30;
       return { g: T.ask[0], also: Object.keys(GEN.GOODS).filter(g => g !== T.ask[0] && !props(g).licence && !props(g).vile && !hazards(d, [{ props: props(g) }]).length && fit(g) >= 2).sort((g1, g2) => val(g2) - val(g1)) };
     }
     const pins = id => { const x = open(id); return x && PLACES[id] ? [{ t: TROUBLE[x.k].pin, hotIf: () => !x.met, fn: () => visit(id) }] : []; };
     // A town that was saved by something wants more of it.
-    const trade0 = G.trade; G.trade = p => { const o = trade0(p), b = api.S && st().buys[p.id]; if (b) for (const g of b) if (!o[g] || !o[g].sell) o[g] = { sell: Math.round(GEN.GOODS[g][1] * G.far(p.world, g) * 1.6 / 5) * 5 }; return o; };
+    const trade0 = G.trade; G.trade = p => { const b = api.S && st().buys[p.id]; if (!b) return trade0(p); const o = { ...trade0(p) }; for (const g of b) if (!o[g] || !o[g].sell) o[g] = { sell: Math.round(GEN.GOODS[g][1] * G.far(p.world, g) * 1.6 / 5) * 5 }; return o; };
     const why = (id, g) => (st().buys[id] || []).includes(g) ? 'It saved them once' : '';
 
     return { props, asked, button, bench, ready, call, things, readings, hints, daily, pins, visit, why, open, start, st, heard, judge, canAsk, fitOf, guess, KIND, TROUBLE, PROP, GOODS, addSource: f => extra.push(f), icons: { idea: '<svg viewBox="0 0 32 32" fill="none" stroke="#ffe6b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 22c-3-2-5-5-5-9a10 10 0 0 1 20 0c0 4-2 7-5 9zM12 26h8M14 29.500h4"/></svg>' } };

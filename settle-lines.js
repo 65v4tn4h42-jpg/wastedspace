@@ -40,8 +40,7 @@
     const surplus = w => off(w) ? 0 : at(w).op ? X.OP.food(w) : Math.max(0, own0(w) * .24 - eat(w)) * 7, lack = w => off(w) || at(w).op ? 0 : Math.max(0, eat(w) - own0(w) * .24) * 7;
     const price = (k, p) => { const q = k === 'food' ? 'grain' : k; let v = 0; try { v = (a.market().buyers('g-' + q).find(b => b.id === p) || {}).v || 0; } catch (e) { /* the plain price */ } return v || ((G[q] || [0, 100])[1] * .55); };
     const sells = (c, p) => Object.entries(c).reduce((n, [k, v]) => n + v / 10 / (k === 'food' ? 1 : X.SZ(k)) * price(k, p) * .75 / (1 + v / 350), 0); // the more of one thing arrives, the less they pay for it
-    // A sandbox game: a very small place can't pay more in a week than it gets together in that time (sandbox.js), however many lines go there. paid: what it pays to the other lines already.
-    const SD = () => { const d = a.sand && a.sand(); return d && d.on && d.on() && d.week ? d : null; }, most = p => SD() ? SD().week(p) : Infinity, paid = (p, but) => SD() ? Object.values(all()).flat().reduce((n, o) => n + (o.l.to === p && o.l !== but ? o.in : 0), 0) : 0;
+    const SD = () => { const d = a.sand && a.sand(); return d && d.on && d.on() ? d : null; }; // the sandbox game
     // Why a line stands still, or ''.
     function stopped(w, l) {
       if (!l.ship) return 'There\'s no ship for it at the moment'; if (off(w) || isOwn(l) && off(l.to)) return 'Nobody is there at the moment'; if (!isOwn(l) && SD() && SD().dark(l.to)) return 'Nobody lives there any more'; const last = !isOwn(l) && root.RimLast; if (last && last.off(wOf(l))) return last.gone(wOf(l)) ? 'Nobody lives there any more' : 'Everybody is leaving that planet'; if (l.late > S().t) return `${l.why || 'The ship is late'}. It goes on from day ${a.dayOf(l.late)}`;
@@ -53,16 +52,14 @@
       const own = isOwn(l), c = {}, put = (k, v) => { if (v > .05) { c[k] = v; room -= v; } }; if (!l.only) for (const k of Object.keys(left).sort((x, y) => own ? (y in USE) - (x in USE) : price(y, l.to) - price(x, l.to))) { if (own ? USE[k] && !USE[k][0](l.to) : keeps(w, k)) continue; const v = Math.min(left[k], room); put(k, v); left[k] -= v; }
       const v = Math.min(food.n, room, own ? need[l.to] || 0 : 1e9); put('food', v); food.n -= v; if (own) need[l.to] = (need[l.to] || 0) - v; return c;
     }
-    // In a sandbox game a ship only takes what the town over there can pay for. The rest stays in the yard. had: what other lines sell there already
-    function trim(l, c, left, had, food) { if (isOwn(l) || !SD()) return; const p = l.to, s = sells(c, p), m = Math.max(0, most(p) - (had[p] || 0)); had[p] = (had[p] || 0) + Math.min(s, m); if (s > m) for (const k in c) { const v = c[k] * (1 - m / s); c[k] -= v; if (k !== 'food') left[k] = (left[k] || 0) + v; else if (food) food.n += v; } }
     // Every line, with what it carries in a week. Worked out once for each hour. The food comes last, because glass that arrives lets a town grow more.
     let memo = null, key = '', ver = 0; const fresh = () => { ver++; };
     function all() {
-      const k = `${S().t}|${ver}`; if (memo && key === k) return memo; key = k; memo = {}; const T = X.every().filter(w => of(w).length), need = {}, M = memo, had = {};
-      for (const w of T) { const left = makes(w); M[w] = Object.assign(of(w).map(l => { const stop = stopped(w, l), room = stop ? 0 : able(w, l), c = load(l, room, left, { n: 0 }, {}, w); trim(l, c, left, had); return { l, c, stop, room: room - Object.values(c).reduce((n, v) => n + v, 0) }; }), { left, made: makes(w) }); }
+      const k = `${S().t}|${ver}`; if (memo && key === k) return memo; key = k; memo = {}; const T = X.every().filter(w => of(w).length), need = {}, M = memo;
+      for (const w of T) { const left = makes(w); M[w] = Object.assign(of(w).map(l => { const stop = stopped(w, l), room = stop ? 0 : able(w, l), c = load(l, room, left, { n: 0 }, {}, w); return { l, c, stop, room: room - Object.values(c).reduce((n, v) => n + v, 0) }; }), { left, made: makes(w) }); }
       for (const w of mine()) need[w] = lack(w);
       for (const w of T) { const f = { n: surplus(w) }; for (const o of [...M[w]].sort((x, y) => isOwn(y.l) - isOwn(x.l))) if (!o.stop) { const c = load({ ...o.l, only: 1 }, o.room, {}, f, need); if (c.food) o.c.food = c.food; } M[w].food = f.n; }
-      const got = {}; for (const w of T) for (const o of M[w]) { const q = ship(w, o.l), n = o.stop ? 0 : trips(w, o.l); o.v = Object.values(o.c).reduce((n, v) => n + v, 0); o.n = n; o.cost = n * q.c; const p = o.l.to; o.in = isOwn(o.l) ? 0 : Math.min(sells(o.c, p), Math.max(0, most(p) - (got[p] || 0))); got[p] = (got[p] || 0) + o.in; }
+      for (const w of T) for (const o of M[w]) { const q = ship(w, o.l), n = o.stop ? 0 : trips(w, o.l); o.v = Object.values(o.c).reduce((n, v) => n + v, 0); o.n = n; o.cost = n * q.c; o.in = isOwn(o.l) ? 0 : sells(o.c, o.l.to); }
       return M;
     }
     const to = w => { const A = all(), l = []; for (const f in A) for (const o of A[f]) if (o.l.to === w) l.push({ ...o, from: f }); return l; }, brings = (w, k) => to(w).reduce((n, o) => n + (o.c[k] || 0), 0);
@@ -70,7 +67,7 @@
     const build = w => mine().length < 2 ? 1 : 1 - (brings(w, 'ore') ? .1 : 0) - (brings(w, 'timber') ? .1 : 0), glass = w => mine().length > 1 && brings(w, 'glass') ? 1.2 : 1;
     // What one more line would do: the same sums, with what the others leave.
     function est(w, l, but) { const A = all()[w], left = {}, need = {}, back = o => { for (const k in o.c) if (k !== 'food') left[k] = (left[k] || 0) + o.c[k]; f.n += o.c.food || 0; if (isOwn(o.l)) need[o.l.to] = (need[o.l.to] || 0) + (o.c.food || 0); }, f = { n: A ? A.food : surplus(w) }; Object.assign(left, A ? A.left : makes(w)); if (isOwn(l)) need[l.to] = Math.max(0, lack(l.to) - brings(l.to, 'food')); if (but && A) A.filter(o => o.l === but).forEach(back);
-      const c = load(l, able(w, l), left, f, need, w); trim(l, c, left, SD() ? { [l.to]: paid(l.to, but) } : {}, f); const n = trips(w, l), cost = n * ship(w, l).c, v = Object.values(c).reduce((n, v) => n + v, 0); return { c, n, cost, v, in: isOwn(l) ? 0 : Math.min(sells(c, l.to), Math.max(0, most(l.to) - paid(l.to, but))), saves: isOwn(l) ? (c.food || 0) * 13 : 0, full: v / Math.max(1, able(w, l)), rest: f.n + Object.values(left).reduce((n, v) => n + v, 0) }; }
+      const c = load(l, able(w, l), left, f, need, w); const n = trips(w, l), cost = n * ship(w, l).c, v = Object.values(c).reduce((n, v) => n + v, 0); return { c, n, cost, v, in: isOwn(l) ? 0 : sells(c, l.to), saves: isOwn(l) ? (c.food || 0) * 13 : 0, full: v / Math.max(1, able(w, l)), rest: f.n + Object.values(left).reduce((n, v) => n + v, 0) }; }
 
     /* ---------------------------------------------------------------- in words */
     const words = c => and(Object.entries(c).filter(([, v]) => v >= .5).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${v3(v)} of ${gn(k)}`)), cr = n => `${n >= 0 ? '+' : '−'}${nn(Math.abs(r10(n)))} cr`;
@@ -537,7 +534,7 @@
       a.sync(); const t = l.length > 1 ? m3(l.reduce((s, [q, n]) => s + n * RS.u(q.k), 0)) : `${RS.t(l[0][0].k, l[0][1])} of ${l[0][0].name}`; a.note(`Unloaded ${t}`, 'p'); a.markNew('SHIP'); a.travel(`Unloaded ${t} in ${x.n}`); if (fed1 && !((x.used = x.used || {}).fed > S().t - 3 * D)) { x.used.fed = S().t; X.feel(w, 2); } again();
     }
     const parts = n => [...new Set([n, n >= 2 ? Math.round(n / 2) : 0, 1])].filter(m => m > 0 && m <= n); // the same steps as for selling (stores.js)
-    function pick(w, q, again) { const l = parts(q.n), go = n => unload(w, [[q, n]], again), u = useOf(w, q), has = box(w, q.k)[q.g] || 0; return l.length < 2 ? go(q.n) : a.card({ close: true, html: `${a.market().title(q.k, q.name)}<p class="sline">${[u, has >= .05 ? `${RS.t(q.k, has)} here already` : ''].filter(Boolean).join('. ') || 'They keep it here for you'}.</p>`, opts: [...l.map(n => ({ t: n === q.n ? `Unload all of it, ${RS.t(q.k, n)}` : `Unload ${RS.t(q.k, n)}`, icon: 'crate', fn: () => go(n) })), { t: 'Back', fn: again }] }); }
+    function pick(w, q, again) { const l = parts(q.n), go = n => unload(w, [[q, n]], again), u = useOf(w, q), has = box(w, q.k)[q.g] || 0; return l.length < 2 ? go(q.n) : a.card({ close: true, html: `${a.market().title(q.k, q.name)}<p class="sline">${[u, has >= .05 ? `${RS.t(q.k, has)} here already` : ''].filter(Boolean).join('. ') || 'They keep it here for you'}.</p>`, opts: [...l.map(n => ({ t: n === q.n ? `Unload all of it, ${RS.t(q.k, n)}` : `Unload ${RS.t(q.k, n)}`, icon: 'crate', fn: () => go(n) })), a.market().more(q.k, () => pick(w, q, again)), { t: 'Back', fn: again }] }); }
     // The page "Unload": everything at once, or one thing after the other. What they need comes first
     function rowsU(w, again) {
       const all = cargo(), l = all.filter(q => q.n >= .05).map(q => [q, useOf(w, q)]).sort((x, y) => !x[1] - !y[1]), o = [], N = a.market(), H = a.herd && a.herd(), barn = lv(w, 'barn');
@@ -570,7 +567,7 @@
       rows.push(...l1.filter(g => !few(p, g)).map(good), ...l1.filter(g => few(p, g)).sort((x, y) => !stock(p, x) - !stock(p, y)).map(good));
       const k = x.op ? 'the trading post' : `the ${low(type)}`, h = wanted(p);
       return a.openShop({ again, mine: 1, title: x.op ? x.n : own || type, name: `Yours${id ? `, run by ${nm(id)}` : ''}`, pays: Object.fromEntries(h.map(g => [g, a.payNow(p, g)]).filter(q => q[1])), fits: l > 1, fuel: fuel(w), crate: l > 1 ? 180 : 0, extra: [...rows, ...rowsU(w, again).map(e => ({ ...e, tab: 'put' }))], put: textU(w),
-        q: `It's yours, so everything costs you 15% less.${h.length ? ` They pay best for <em>${and(h.slice(0, 3).map(g => a.gName(g)))}</em>.` : ''}`, more: `The next traders come on ${day(w)}, with other goods.${small(w) ? ` With ${x.op ? '' : '120 people or '}a bigger trading post, there's no limit to what you can buy${a.sand && a.sand() && a.sand().on() ? ' and sell' : ''}.` : ''}`, low: 'It\'s yours, so everything costs you 15% less.', foot: [{ t: `Run ${k}`, sub: X.doing(w, 'store') ? 'It\'s getting bigger at the moment' : 'Who works here, and how to make it bigger', icon: 'town', fn: () => run(again) }] });
+        q: `It's yours, so everything costs you 15% less.${h.length ? ` They pay best for <em>${and(h.slice(0, 3).map(g => a.gName(g)))}</em>.` : ''}`, more: `The next traders come on ${day(w)}, with other goods.${small(w) ? ` With ${x.op ? '' : '120 people or '}a bigger trading post, there's no limit to what you can buy.` : ''}`, low: 'It\'s yours, so everything costs you 15% less.', foot: [{ t: `Run ${k}`, sub: X.doing(w, 'store') ? 'It\'s getting bigger at the moment' : 'Who works here, and how to make it bigger', icon: 'town', fn: () => run(again) }] });
     }
     const daily = () => { fresh(); for (const p of list()) shop(all()[p]); };
     return { OWN, on: is, list, pays, ask, base, stock, ware, few, lim, odd, tiny, sells, why, sold, food, lines, rows: rows1, go, market, open: open1, wanted, daily, fresh, key: () => `${ver}|${list().length}`, made, wants, next, turn, kept, keptT, depot, loads, larder, eat, tidy };

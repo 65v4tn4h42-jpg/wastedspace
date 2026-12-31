@@ -50,11 +50,11 @@ window.RimWatch = a => {
     barred = id => { const F = a.sides(), o = SA().of(wof(id)); return `${up1(F.the(o))} ${F.SIDE[o].many ? 'have' : 'has'} closed`; };
   // The best load to buy in A and sell in B, with this much room and money
   function load(A, B, room, cash) {
-    const t = table(), sl = t.sell[A] || {}, by = t.buy[B] || {}, out = { a: A, b: B, g: [], cost: 0, rev: 0 }; let left = SA().purse(B) * .97;
+    const t = table(), sl = t.sell[A] || {}, by = t.buy[B] || {}, out = { a: A, b: B, g: [], cost: 0, rev: 0 };
     const l = Object.keys(sl).filter(g => by[g]).map(g => [g, (by[g] * .92 - sl[g].each * .85) / size(g)]).filter(x => x[1] > 0).sort((x, y) => y[1] - x[1]);
     for (const [g] of l.slice(0, 5)) {
-      const w = sl[g], most = Math.min(Math.floor(room / size(g) + 1e-6), w.stock, 200); let best = null; for (let n = 1; n <= most; n = n < 40 || n === most ? n + 1 : Math.min(most, n + 10 - n % 10)) { const c = cost(w, n); if (c && c > cash) { if (n < 10) continue; break; } const v = brings(B, g, n); if (v > left) break; if (!best || v - c > best.v - best.c) best = { n, c, v }; }
-      if (!best || best.v - best.c < 15) continue; out.g.push([g, best.n, best.c, best.v]); out.cost += best.c; out.rev += best.v; room -= best.n * size(g); cash -= best.c; left -= best.v; if (room < .1 || left < 50) break;
+      const w = sl[g], most = Math.min(Math.floor(room / size(g) + 1e-6), w.stock, 200); let best = null; for (let n = 1; n <= most; n = n < 40 || n === most ? n + 1 : Math.min(most, n + 10 - n % 10)) { const c = cost(w, n); if (c && c > cash) { if (n < 10) continue; break; } const v = brings(B, g, n); if (!best || v - c > best.v - best.c) best = { n, c, v }; }
+      if (!best || best.v - best.c < 15) continue; out.g.push([g, best.n, best.c, best.v]); out.cost += best.c; out.rev += best.v; room -= best.n * size(g); cash -= best.c; if (room < .1) break;
     }
     if (out.g.length && sl[out.g[0][0]].own) out.own = sl[out.g[0][0]].own; return out.g.length ? out : null;
   }
@@ -93,7 +93,7 @@ window.RimWatch = a => {
   const aboard = () => a.holds().lots().filter(l => l.k.slice(0, 2) === 'g-').map(l => [l.k.slice(2), Math.floor((l.n - sum(l.parts.map(p => p.n))) * 100) / 100]).filter(x => x[1] > .05);
   function sellBest(l = aboard()) {
     if (!l.length) return null; const t = table(), s = S(), base = s.flight && s.flight.to || s.world, need = N().payroll() + 60, q = []; let best = null;
-    for (const B in t.buy) { if (closed(B)) continue; let left = SA().purse(B), v = 0; const g = []; for (const [x, n] of l) { const own = SA().apart(B, x), m = SA().canPay(B, n, k => brings(B, x, k), x), y = own ? brings(B, x, m) : Math.min(left, brings(B, x, m)); if (y > 40) { v += y; if (!own) left -= y; g.push([x, m, 0, y]); } } const d = days(base, wof(B)); if (v > 0 && d < 9) q.push([B, v, g, v - d * (need + 45)]); }
+    for (const B in t.buy) { if (closed(B)) continue; let v = 0; const g = []; for (const [x, n] of l) { const y = brings(B, x, n); if (y > 40) { v += y; g.push([x, n, 0, y]); } } const d = days(base, wof(B)); if (v > 0 && d < 9) q.push([B, v, g, v - d * (need + 45)]); }
     for (const [B, v, g] of q.sort((x, y) => y[3] - x[3]).slice(0, 8)) { const here = S().phase === 'planet' && S().place === B, w = here ? { h: 0, f: 0, legs: [{ h: 0, f: 0 }] } : way('', B, sum(g.map(x => x[1] * size(x[0])))); if (!here && (!canFly(B, w) || risky(B, w.h))) continue; const val = v - w.f * FUEL - w.h / 24 * need; if (!best || val > best.val) best = { b: B, g, rev: v, h: w.h, f: w.f, val, gain: Math.round(v - w.f * FUEL) }; }
     return best;
   }
@@ -124,7 +124,7 @@ window.RimWatch = a => {
   function follow(r) { W().run = { ...r, t0: S().t, got: r.got || 0 }; W().aim = null; const q = next(); if (q && q.act && q.auto) q.act[1](); }
   function buy() { // everything on the list, at today's prices
     const r = W().run, l = load(r.a, r.b, free(), S().credits - 40); if (!l || l.rev - l.cost < 40) { W().run = null; a.msg('Watcher', `The prices have changed, so ${short(r.g)} from ${TN(r.a)} isn't worth it any more.`); return; }
-    if (l.cost) a.money(-l.cost); for (const [g, n] of l.g) { S().hold[g] = +((S().hold[g] || 0) + n).toFixed(3); if (l.own) { const x = SE().X.at(l.own).goods; x[g] = +(x[g] - n).toFixed(3); } else a.took(g, n); } Object.assign(r, { g: l.g, cost: l.cost, rev: l.rev, got: 1 }); a.travel(l.own ? `Loaded ${goods(l.g)} in ${TN(r.a)}` : `Bought ${goods(l.g)} at ${TN(r.a)} for ${cr(l.cost)} cr`); a.markNew('SHIP'); a.dirty();
+    if (l.cost) a.money(-l.cost); for (const [g, n] of l.g) { S().hold[g] = +((S().hold[g] || 0) + n).toFixed(3); const x = l.own && SE().X.at(l.own).goods; if (x && x[g] >= n - .001) x[g] = +(x[g] - n).toFixed(3); else a.took(g, n); } Object.assign(r, { g: l.g, cost: l.cost, rev: l.rev, got: 1 }); a.travel(l.own ? `Loaded ${goods(l.g)} in ${TN(r.a)}` : `Bought ${goods(l.g)} at ${TN(r.a)} for ${cr(l.cost)} cr`); a.markNew('SHIP'); a.dirty();
   }
   function buy1() { // the one load that a town needs
     const r = W().run, g = r.g[0][0], y = (table().sell[r.a] || {})[g]; if (!y || S().credits < y.each) { W().run = null; a.msg('Watcher', `${TN(r.a)} hasn't got any ${gn(g)} left.`); return; } r.cost = y.each;
@@ -132,7 +132,7 @@ window.RimWatch = a => {
   }
   // Sell whatever this town pays for. Returns what came in.
   function sell(id, l = aboard()) {
-    let all = 0; const done = []; for (const [g, n0] of l) { const v = table().buy[id] && table().buy[id][g]; if (!v) continue; const n = Math.min(n0, a.holdOf(g)), m = SA().canPay(id, n, k => brings(id, g, k), g); if (m < .01) continue; const got = brings(id, g, m), sat = S().sat = S().sat || {}; sat[id + g] = { n: a.satOf(id, g) + m, t: S().t }; a.drop('g-' + g, m); a.sold(id, 'g-' + g, m); SA().spend(id, got, g); all += got; done.push([g, m]); T.k = ''; }
+    let all = 0; const done = []; for (const [g, n0] of l) { const v = table().buy[id] && table().buy[id][g]; if (!v) continue; const m = Math.min(n0, a.holdOf(g)); if (m < .01) continue; const got = brings(id, g, m), sat = S().sat = S().sat || {}; sat[id + g] = { n: a.satOf(id, g) + m, t: S().t }; a.drop('g-' + g, m); a.sold(id, 'g-' + g, m); SA().spend(id, got); all += got; done.push([g, m]); T.k = ''; }
     if (all) { a.money(all); a.travel(`Sold ${goods(done)} at ${TN(id)} for ${cr(all)} cr`); a.markNew('SHIP'); a.dirty(); } return all;
   }
   function next() {
@@ -188,20 +188,22 @@ window.RimWatch = a => {
       return out.map(q => ({ ...q, town: name })).sort((x, y) => y.v - x.v);
     } catch (e) { return []; }
   }
-  // Trying out every building takes a moment, so it's done once a day, or when something has changed there
-  const NX = {}, next1 = id => list1(id)[0] || null, list1 = id => { try { const K = SE().X, x = K.at(id), t = K.st().tech || {}, k = [Math.floor(S().t / D), Object.entries(x.b || {}).join(), Object.entries(x.m || {}).join(), JSON.stringify([x.add, x.team, (x.fits || []).length, fund1(x)]), K.jobs(id).length, Math.round(x.pop), Math.round(x.mood / 4), Object.keys(t).length, (K.st().ship || {}).k || '', x.off ? 1 : 0].join('|'); if (!NX[id] || NX[id].k !== k) NX[id] = { k, v: ideas(id) }; return NX[id].v; } catch (e) { return ideas(id); } };
+  // Trying out every building takes a moment, so it's done once a day, or when something has changed there. While he's flying it can wait until he arrives, unless he changes something himself.
+  // c: what was worked out last time, d: what changes by itself, r: what he can change
+  const gid = () => (S().mkt || {}).seed, still1 = (c, d, r) => !!c && c.r === r && c.g === gid() && (c.d === d || !!S().flight && S().t >= c.t && S().t - c.t < 8 * D), keep1 = (d, r, v) => ({ d, r, v, t: S().t, g: gid() });
+  const NX = {}, next1 = id => list1(id)[0] || null, list1 = id => { try { const K = SE().X, x = K.at(id), t = K.st().tech || {}, d = [Math.floor(S().t / D), Math.round(x.pop), Math.round(x.mood / 4)].join(), k = [Object.entries(x.b || {}).join(), Object.entries(x.m || {}).join(), JSON.stringify([x.add, x.team, (x.fits || []).length, fund1(x)]), K.jobs(id).length, Object.keys(t).length, (K.st().ship || {}).k || '', x.off ? 1 : 0].join('|'); if (!still1(NX[id], d, k)) NX[id] = keep1(d, k, ideas(id)); return NX[id].v; } catch (e) { return ideas(id); } };
   // The supply line that would bring in the most for a town of his (settle-lines.js): to a market, or to another town of his that has to buy food. Once a day is enough.
   // digs1: the mines and farms that stand alone (outposts), when there's something that a ship could fetch. A farm sells what nobody fetches at its gate, for a third of the price
   const LI = {}, digs1 = () => { try { const X = SE().X, OP = X.OP; return X.every().filter(v => ['dig', 'farm'].includes(OP.kd(v)) && OP.size(v) && !X.off(v) && !OP.foe(v)).map(v => ({ id: v, name: X.at(v).n, place: X.pid(v) })); } catch (e) { return []; } };
   function line1(id) {
     try {
-      const L = SE().lines, K = SE().X, x = K.at(id), gate = x.op === 'farm' ? .65 : 1, most = x.op ? 1 : K.lv(id, 'store'), have = x.lines || [], all = mine1(), k = [Math.floor(S().t / D), have.length, K.lv(id, 'store'), all.length, Object.values(x.b || {}).join('')].join(); if (LI[id] && LI[id].k === k) return LI[id].v; let v = null;
+      const L = SE().lines, K = SE().X, x = K.at(id), gate = x.op === 'farm' ? .65 : 1, most = x.op ? 1 : K.lv(id, 'store'), have = x.lines || [], all = mine1(), d = Math.floor(S().t / D), k = [have.length, K.lv(id, 'store'), all.length, Object.values(x.b || {}).join('')].join(); if (still1(LI[id], d, k)) return LI[id].v; let v = null;
       if (most > have.length && !K.off(id)) {
         const m = L.markets(id)[0], r10 = n => Math.round(n / 10) * 10, l = m ? [{ to: m.p, n: TN(m.p), gain: r10(m.e.in * gate - m.e.cost), c: m.e.c }] : [];
         for (const y of all) if (y.id !== id && !K.off(y.id) && !have.some(q => q.to === y.id)) { const e = L.est(id, { to: y.id, ship: 'hire' }); l.push({ to: y.id, n: y.name, own: 1, gain: r10(e.saves - e.cost), c: e.c }); }
         v = l.filter(q => q.gain > 80).sort((p, q) => q.gain - p.gain)[0] || null;
       }
-      LI[id] = { k, v }; return v;
+      LI[id] = keep1(d, k, v); return v;
     } catch (e) { return null; }
   }
   // People he knows who'd come and work in a town of his, for the jobs that nobody has there (settle-great.js: vacant, match), and what the town would earn with them: tried out on paper, like
@@ -209,7 +211,7 @@ window.RimWatch = a => {
   const FL = {};
   function fill1(id) {
     try {
-      const T = SE(), K = T.X, G = T.great, x = K.at(id), out = K.st().out, k = [Math.floor(S().t / D), JSON.stringify([x.post, x.team, x.b]), Object.keys(out).length].join('|'); if (FL[id] && FL[id].k === k) return FL[id].v; let v = null;
+      const T = SE(), K = T.X, G = T.great, x = K.at(id), out = K.st().out, d = Math.floor(S().t / D), k = [JSON.stringify([x.post, x.team, x.b]), Object.keys(out).length].join('|'); if (still1(FL[id], d, k)) return FL[id].v; let v = null;
       const m = K.off(id) ? [] : G.match(id, G.vacant(id)).filter(p => !/^[SIJT]$/.test(p.c.id));
       if (m.length) {
         const was = {}, post = x.post, team = x.team, paper = () => { G.fresh(); T.lines.fresh(); return [K.net(id), K.aim(id)]; }, p0 = paper(); let p1;
@@ -217,7 +219,7 @@ window.RimWatch = a => {
         finally { for (const i in was) if (was[i]) out[i] = was[i]; else delete out[i]; x.post = post; if (team) x.team = team; else delete x.team; paper(); }
         const gain = Math.round((p1[0] - p0[0]) / 10) * 10, up = p1[1] - p0[1]; if (gain >= 50 || up > 3) v = { m, n: m.length, gain, up, cr: sum(m.map(p => p.c.need === 'cr' ? K.debt(p.c.id) : 0)) };
       }
-      FL[id] = { k, v }; return v;
+      FL[id] = keep1(d, k, v); return v;
     } catch (e) { return null; }
   }
   const hired1 = (id, q) => SE().great.fillCard(id, q.m.map(p => p.q), a.close, q.m.map(p => ({ ...p, y: 1 }))), asA = p => p.q.i < 0 ? `the ${p.q.t[0].toLowerCase()}${p.q.t.slice(1)}` : an1(p.q.t), N1 = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
@@ -271,9 +273,9 @@ window.RimWatch = a => {
   function seed1() {
     try {
       const FA = a.farm && a.farm(), X = SE().X, OP = X.OP, s = S(), Q = (window.RimFarms || {}).CROP; if (!FA || !Q || !s.farm) return null; const F = X.every().filter(v => OP.kd(v) === 'farm' && OP.size(v) && !X.off(v)); if (!F.length) return null;
-      const sd = s.farm.seed, ord = s.farm.ord || [], k = [Math.floor(s.t / D), F.map(v => v + OP.size(v)), Object.keys(sd), ord.length].join('|'); if (SD1.k === k) return SD1.v; const now = () => F.map(v => OP.inc(v, 'farm', OP.size(v))), n0 = now(), l = [];
+      const sd = s.farm.seed, ord = s.farm.ord || [], d = Math.floor(s.t / D), k = [F.map(v => v + OP.size(v)), Object.keys(sd), ord.length].join('|'); if (still1(SD1.v0, d, k)) return SD1.v0.v; const now = () => F.map(v => OP.inc(v, 'farm', OP.size(v))), n0 = now(), l = [];
       for (const c in Q) if (Q[c].mail && !FA.known(c) && !ord.some(o => o.c === c)) { let n1; sd[c] = s.t; try { n1 = now(); } finally { delete sd[c]; } const g = n1.map((n, i) => n - n0[i]), n = sum(g); if (n > 40) l.push({ c, n, cr: Q[c].mail, t: Q[c].n.replace(/s$/, ''), v: F[g.indexOf(Math.max(...g))], many: g.filter(n => n > 0).length > 1 }); }
-      SD1.k = k; return SD1.v = l.sort((x, y) => y.n / y.cr - x.n / x.cr)[0] || null;
+      return (SD1.v0 = keep1(d, k, l.sort((x, y) => y.n / y.cr - x.n / x.cr)[0] || null)).v;
     } catch (e) { return null; }
   }
   // One of these in words. here: he's there already

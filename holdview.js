@@ -223,7 +223,7 @@ window.RimHoldView = (() => {
     function prices(l, c) {
       const b = a.market().buyers(l.k); if (!b.length) return row('Worth', 'No town is looking for it') + '<p class="hvm">Any market will take it, for less.</p>';
       const best = b[0], near = [...b].sort((x, y) => x.d - y.d || y.v - x.v)[0], line = (x, t) => `<div class="hvs"><span><i>${t}</i>${ADR.of(x.id)}<small>${a.dist(x)} · about ${a.sum(l.t / window.RimSize.u(l.k), x.v)} cr for all of it</small></span><em>${+(x.v / window.RimSize.of(l.k)).toFixed(1)} cr<small>a m³</small></em>${way(x.id)}</div>`;
-      return line(best, near.id === best.id ? 'Best price, and the nearest' : 'Best price') + (near.id === best.id ? '' : line(near, 'Nearest'));
+      return line(best, near.id === best.id ? 'Best price, and the nearest' : 'Best price') + (near.id === best.id ? '' : line(near, 'Nearest')) + `<div class="hvg">${go('mkts:' + l.k, `See other markets${b.length > 2 ? ` (${b.length})` : ''}`)}</div>`;
     }
     function more(l, h) {
       const c = a.manifest().find(x => x.k === l.k) || { n: l.k, buy: [] }, to = a.holds.LIST.map(x => [x, a.holds.room(l.k, x.id)]).filter(([x, n]) => n > .0005 && x.id !== h.id); let o = '';
@@ -242,12 +242,12 @@ window.RimHoldView = (() => {
       const M = Object.fromEntries(a.manifest().map(c => [c.k, c])), G = a.galley();
       return (L.length ? L.map(l => { const n = l.item ? `${l.n}${l.c > 1 ? ` ×${l.c}` : ''}` : l.food ? cap(G.FOOD[l.food][0]) : M[l.k] ? M[l.k].n : l.k, k = a.good.KIND[l.cls], on = l.id === pick;
         return `<div class="hvl ${on ? 'on' : ''}"><button data-lot="${l.id}" aria-expanded="${on}"><i class="hvw ${l.hot ? 'ctb' : ''}" style="--a:${l.c[0]};--b:${l.c[1]}"></i><span><b>${n}</b><small>${l.item ? { spare: 'For repairs', scrap: 'Scrap part', gear: 'Gadget' }[l.kind] : l.job ? l.job.short : l.food ? `${G.GROUP[l.kind]}, grade ${['', 'E', 'D', 'C', 'B', 'A'][l.q]}` : k ? k.n : 'Ours'}</small></span><em>${a.vol(l.t)}</em></button>${on ? more(l, h) : ''}</div>`; }).join('') : '<p class="hvm">It\'s empty.</p>') +
-        `<p class="hvm hvi">${h.d}${h.hid ? ` A search finds what's in here ${h.odds[a.flagged() ? 1 : 0]}% of the time.` : ''}</p><div class="hvg hvf">${L.length && !h.only ? go('restow:', 'Restow the ship') : ''}${go('bay:all', 'All cargo')}${a.holds.plans(h.id) ? go('bay:build', 'Make it bigger') : ''}</div>`;
+        `<p class="hvm hvi">${h.d}${h.hid ? ` A search finds what's in here ${h.odds[a.flagged() ? 1 : 0]}% of the time.` : ''}</p><div class="hvg hvf">${L.some(l => !l.own && !l.job && !l.item) ? go('mkts:', 'See other markets') : ''}${L.length && !h.only ? go('restow:', 'Restow the ship') : ''}${go('bay:all', 'All cargo')}${a.holds.plans(h.id) ? go('bay:build', 'Make it bigger') : ''}</div>`;
     }
     // Called whenever the left screen is drawn again. Only changes what is different.
     function render() {
       const on = open(), was = el.classList.contains('on'); el.classList.toggle('on', on); if (!on) { if (was) a.meters(); pick = bay = html = ''; return; }
-      const V0 = a.holds.view(), h = V0.find(x => x.id === S().detail.id) || V0[0], L = lots(h), full = Math.round(100 * h.used / h.cap), fresh = bay !== h.id; if (fresh) { pick = ''; bay = h.id; } if (!L.some(l => l.id === pick)) pick = '';
+      const V0 = a.holds.view(), h = V0.find(x => x.id === S().detail.id) || V0[0], L = lots(h), full = Math.round(100 * h.used / h.cap), fresh = bay !== h.id; if (fresh) { pick = (L.find(l => l.k === S().detail.pick) || { id: '' }).id; bay = h.id; } if (!L.some(l => l.id === pick)) pick = '';
       const t = `<b>${h.n}</b><span><strong>${a.M3(h.used)}</strong> / ${a.M3(h.cap)} m³</span><span>${full}%</span><span>${a.M3(h.free)} m³ left</span>`, x = a.money(side(h, L));
       if (head.innerHTML !== t) head.innerHTML = t; if (x !== html) { const top = fresh ? 0 : txt.scrollTop; txt.innerHTML = html = x; txt.scrollTop = top; } a.meters();
       view.set({ id: h.id, cap: h.cap, lots: L, pick, pieces: a.holds.pieces ? a.holds.pieces(h.id) : null }); if (fresh) el.scrollTop = 0;

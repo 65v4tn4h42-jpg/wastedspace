@@ -197,7 +197,7 @@
       const more = left(g), k = L().lead();
       a.card({ close: true, html: M().title('g-' + g, gn(g)) + about(g) + `<p class="sline">${h ? `You hold ${SZ().t(g, h)}. ` : ''}${busy ? 'Somebody is working on it now.' : more ? 'There may be more in it. A bigger team finds more.' : 'There doesn\'t seem to be anything more in it.'}</p>`, opts: [
         ...(busy || !more ? [] : TEAMS.map(t => teamOpt(t, g, me))),
-        { t: 'What every town pays for it', sub: worth(g), icon: M().icon('g-' + g), fn: () => a.card({ close: true, html: M().title('g-' + g, gn(g)) + '<h5 class="mkc">What towns pay for a m³</h5>' + M().table('g-' + g), opts: [{ t: 'Back', fn: me }] }) }, { t: 'Back', fn: b } ] });
+        { t: 'What every town pays for it', sub: worth(g), icon: M().icon('g-' + g), fn: () => M().others('g-' + g, me) }, { t: 'Back', fn: b } ] });
     }
     // who of us does it: whoever is good at what the thing is
     const SK = g => ({ metal: 'Mechanics', build: 'Mechanics', power: 'Jury-rig', tool: 'Jury-rig', tar: 'Mechanics', arms: 'Mechanics', cloth: 'Jury-rig' })[M().kind('g-' + g)] || 'Medicine';

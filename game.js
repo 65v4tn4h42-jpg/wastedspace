@@ -934,6 +934,7 @@ function logDetail(d) {
   if (d.type === 'contact') return back + CONTACTS.detail(d.id);
   if (d.type === 'core') return back + BR.coreDetail();
   if (d.type === 'cargo') return back + cargoDetail(d.id);
+  if (d.type === 'mkts') return back + MARKET.page(d.id);
   if (d.type === 'bay') return back + bagTabs(d.id) + (d.id === 'items' ? shipRows() + bagRows(belongings()) : d.id === 'make' ? INV.page() : bayDetail(d.id));
   if (d.type === 'need') return back + (d.id === 'fuel' ? fuelDetail() : NEEDS.detail(d.id));
   if (d.type === 'part') {
@@ -1081,7 +1082,7 @@ function onLogClick(e) {
   const [type, id] = a.dataset.go.split(':');
   if (type === 'tp') return openTop(id);
   if (type === 'feedx') { snd.click(); closeFeed(); renderLog(); save(); return; }
-  const inHolo = a.closest('#feedHolo'), was = S.detail; if (type !== 'back' && !inHolo) trail = [];
+  const inHolo = a.closest('#feedHolo'), was = S.detail; if (type !== 'back' && !inHolo && !/^ms_/.test(type)) trail = [];
   if (type === 'back') S.detail = trail.pop() || null;
   else if (type === 'comms') S.detail = null;
   else if (type === 'part' && !inTown()) { if (canLeave()) { if (bigLog) toggleBig(); partPress(id); } return; }
@@ -1107,6 +1108,9 @@ function onLogClick(e) {
   else if (type === 'wait') return CONTACTS.waitFor();
   else if (type === 'stay') { if (!canLeave()) return; if (bigLog) toggleBig(); snd.click(); STAY.page(); return; }
   else if (type === 'terra') { if (!canLeave()) return; if (bigLog) toggleBig(); snd.click(); TERRA.go(id); refresh(); return; }
+  else if (type === 'mkts') { // every town that buys it. Back returns to where it was opened: a hold, or a page about the cargo
+    const from = a.closest('#holdHolo') && was ? { ...was, pick: id } : isPage(was) || bigLog ? was : null; snd.click(); S.detail = { type, id }; if (!bigLog && !inTown()) { if (feedOn === 'feed') S.msgs.forEach(m => m.read = true); S.detail.h = 1; feedOn = 'page'; } trail = from ? [...(inHolo ? trail : []), from] : []; renderLog(); save(); return; }
+  else if (/^ms_/.test(type)) { MARKET.click(type.slice(3), id); renderLog(); save(); return; }
   else if (type === 'belt') return openMap('driftless');
   else if (type === 'film') { snd.click(); return ({ tape: FALL, poster: BEYOND }[id] || SPHERE).look(); } // a picture on a page that opens over the whole screen
   else if (type === 'guest') { if (canLeave()) { if (bigLog) toggleBig(); PODS.guest(id); } return; }
@@ -1223,6 +1227,7 @@ function renderFeedHolo() {
   if (el.dataset.h === h) return; const b = el.querySelector('.fhb'); const kept = b ? b.scrollTop : 0; if (b && feedWas === feedOn) el.dataset.at = b.scrollTop; else if (!feedWas || feedWas.includes('|') && feedOn.includes('|') && !one) el.dataset.at = 0; el.dataset.h = h; el.innerHTML = h ? h + '<i class="hbeam"></i>' : ''; el.classList.toggle('on', !!h);
   if (b && k === feedWas && one) { const n = el.querySelector('.fhb'); if (n) n.scrollTop = kept; } if (k && k === feedOn && feedWas) el.querySelector('.fhb').scrollTop = +el.dataset.at || 0; if (h && !feedWas) { el.classList.remove('rise'); void el.offsetWidth; el.classList.add('rise'); } feedWas = k;
 }
+let sideWas = ''; // the left screen is only written again when something on it has changed
 function renderSide() {
   const el = $('#side'); if (!el) return; lift();
   if (S.detail && S.detail.type === 'job') { if (!BOARD.find(S.detail.id)) S.detail = null; else S.side = BOARD.tabOf(S.detail.id); }
@@ -1233,7 +1238,7 @@ function renderSide() {
   if (page) body = `<p class="back">${A('back:', '◂ Back')}</p>` + sideVisual(page) + logDetail(page).replace(/^<p class="back">.*?<\/p>/, '');
   else if (S.side === 'CONTACTS') body = CONTACTS.list();
   else body = BOARD.list(0, S.side);
-  el.innerHTML = money$(tabs + `<div class="body">${body}</div>`); el.querySelector('.body').scrollTop = top; renderFeedHolo(); renderJobHolo(); HOLDVIEW.render(); RimPocket.side(inHold || inFeed() ? null : S.detail, S.side, CONTACTS.waiting());
+  const h = money$(tabs + `<div class="body">${body}</div>`); if (sideWas !== h || !el.firstChild) { sideWas = h; el.innerHTML = h; } el.querySelector('.body').scrollTop = top; renderFeedHolo(); renderJobHolo(); HOLDVIEW.render(); RimPocket.side(inHold || inFeed() ? null : S.detail, S.side, CONTACTS.waiting());
 }
 /* ------------------------------------------------------ console glass */
 // The three panes under the windshield, placed by console.css. Writing stands upright; what follows the
@@ -1307,11 +1312,11 @@ const CARGO = {
 let sellNow = 0; // MATES.sell(), while the Watcher reads all prices at once
 // The markets of the captain's own towns (settle-lines.js), and what they pay before anybody's skill counts
 const OWNM = () => SETTLE && SETTLE.mk || null, ownPays = (id, g) => Math.round(OWNM().pays(id, g) * BT.payX(worldOf(id)) * PROD.demand(g) / 5) * 5;
-// A very small place: fewer than 300 people live there, or it's a town of the captain's own that is only starting (settle-lines.js). There, and nowhere else, is a limit to what the captain can buy (bounty.js, settle-lines.js) and, in a sandbox game, sell (sandbox.js)
+// A very small place: fewer than 300 people live there, or it's a town of the captain's own that is only starting (settle-lines.js). There, and nowhere else, is a limit to what the captain can buy (bounty.js, settle-lines.js). Nowhere is one to what he can sell
 const tiny = id => { const M1 = OWNM(), p = SEC.places[id], n = p ? +String(p.pop || '').replace(/[^\d]/g, '') : 0; return !!M1 && M1.tiny(id) || n > 0 && n < 300; };
 function townPays(id, g) {
   const sell = (sellNow || (MATES ? MATES.sell() : 1)) * (SHOPS ? SHOPS.sells(g) : 1) * (SETTLE ? SETTLE.deals(id).sell : 1) * Math.max(.6, 1 - .04 * satOf(id, g)), M1 = OWNM(); if (M1 && M1.on(id)) return ownPays(id, g) * sell; if (UNDER && UNDER.good(g) && id !== 'haddon') return UNDER.pays(id, g) * sell; if (id === 'haddon' && !(HERD && HERD.lowest(id, g))) return Math.round(GEN.GOODS[g][1] * 1.2 * GEN.far('brannock', g) * (((S.mkt || {}).up || {})[g] || { x: 1 }).x / 5) * 5 * sell; // Mae buys anything
-  const p = GT(id), t = p && !GEN.KINDS[p.kind].dark && !(HERD && HERD.lowest(id, g)) && GEN.trade(p)[g]; return t && t.sell ? Math.round(t.sell * BT.payX(p.world) * PROD.demand(g) / 5) * 5 * sell : 0;
+  const p = GT(id), t = p && !GEN.KINDS[p.kind].dark && !(HERD && HERD.lowest(id, g)) && GEN.pays1(p, g); return t ? Math.round(t * BT.payX(p.world) * PROD.demand(g) / 5) * 5 * sell : 0;
 }
 const jumpDays2 = (a, b) => sysOf(a) === sysOf(b) ? 0 : jumpDays(a, b);
 const daysTo = w => sysOf(w) === sysOf(S.world || 'reach') ? 0 : jumpDays(S.world || 'reach', w);
@@ -1395,7 +1400,7 @@ function bayDetail(id) {
   const line = (c, t, x) => `<div class="hrow" data-go="cargo:${c.k}" tabindex="0">${swatch(x ? holdCol(x) : c.col, c.hot)}<span><b>${/^j-/.test(c.k) || c.k === 'pet' ? '' : c.k === 'x-kit' ? `<span class="gki">${ICO.spare}</span>` : GOOD.mini(c.k)}${c.n}</b><small>${x ? (x.job ? x.job.short : x.own ? 'For the crew' : 'Ours') : c.job ? job(c.job).short : c.own ? c.k === 'x-kit' ? 'For repairs and for building' : 'For the crew' : 'Ours'}</small></span><em>${t}</em></div>`;
   const restow = `<p>${A('restow:', 'Restow, contraband hidden first ▸')}</p>`;
   if (id === 'build') return HOLDS.plans() || sec('Cargo') + pick + '<p class="mute">The holds are as big as they can get.</p>';
-  if (!h) { const m = Object.values(M), all = cargoT(); return sec('Cargo') + pick + `<div class="bsum"><b>${M3(all)} / ${M3(CAP)} m³</b><span>${Math.round(100 * all / CAP)}%</span><span>${M3(Math.max(0, CAP - all))} m³ left</span></div>` + (m.map(c => line(c, amount(c))).join('') || '<p class="mute">Empty holds. Nothing owed, nothing to sell.</p>') + (all ? restow : '') + (HOLDS.plans() ? `<p>${A('bay:build', 'Make the holds bigger ▸')}</p>` : ''); }
+  if (!h) { const m = Object.values(M), all = cargoT(); return sec('Cargo') + pick + (MARKET.any() ? `<div class="mogo1"><button class="hvb set" data-go="mkts:">See other markets</button></div>` : '') + `<div class="bsum"><b>${M3(all)} / ${M3(CAP)} m³</b><span>${Math.round(100 * all / CAP)}%</span><span>${M3(Math.max(0, CAP - all))} m³ left</span></div>` + (m.map(c => line(c, amount(c))).join('') || '<p class="mute">Empty holds. Nothing owed, nothing to sell.</p>') + (all ? restow : '') + (HOLDS.plans() ? `<p>${A('bay:build', 'Make the holds bigger ▸')}</p>` : ''); }
   return sec(h.n) + pick + `<div class="bsum"><b>${M3(h.used)} / ${M3(h.cap)} m³</b><span>${Math.round(100 * h.used / h.cap)}%</span><span>${M3(h.free)} m³ left</span></div><div class="bbar">${h.in.map(x => `<i class="${x.hot ? 'ctb' : ''}" style="--j:${holdCol(x)};width:${100 * x.t / Math.max(h.cap, h.used)}%"></i>`).join('')}</div>` +
     h.in.map(x => line(M[x.k] || { k: x.k, n: x.k }, vol(x.t), x)).join('') + (h.in.length ? '' : '<p class="mute">Empty.</p>') +
     HOLDS.plans(id) + `<p class="hdesc">${h.d}</p>` + row(h.hid ? HIDE_ICO + ' Hidden' : 'If searched', h.hid ? `Found ${h.odds[/Flagged|Forged|Wanted/.test(S.shipDesig) ? 1 : 0]}% of the time` : 'Contraband is easy to find') + (V.some(x => x.used) ? restow : '');
@@ -1410,6 +1415,7 @@ function cargoDetail(id) {
     (w.length ? sec('Stowed') + w.map(h => `<p class="cw">${h.hid ? HIDE_ICO : ''}${A('bay:' + h.id, h.n)}<em>${vol(h.t)}</em></p>`).join('') + (to.length ? `<div class="mv"><span>Move to</span>${to.map(([h, n]) => `<button data-go="stow:${id}|${h.id}" class="${h.hid ? 'hid' : ''}">${h.s}<small>${vol(n)}</small></button>`).join('')}</div>` : '<p class="mute">None of the other holds have room for it.</p>') : '') +
     c.parts.map(p => { const j = p.job, due = j.r ? j.r.due : j.c ? j.c.due : j.g ? j.g.due : 0; return sec('Promised') + row('For', BOARD.chip(j) + A('job:' + j.id, j.short)) + (p.t < c.t - .001 ? row('Of this', vol(p.t)) : '') + (j.place ? row('To', ADR.of(j.place, { go: 1 })) : '') + (due ? row('Due', `<span class="${due - S.t < 48 ? 'bad' : ''}">Day ${day(due)}</span>`) : '') + (j.pay ? row('Pay', j.pay + ' cr') : ''); }).join('') +
     (c.buy.length ? sec('What towns pay for a m³') + MARKET.table(id)
+ + `<p>${A('mkts:' + id, 'See other markets ▸')}</p>`
       : c.own || c.job ? '' : '<p class="mute">Nobody has offered a price yet.</p>') + (c.own || c.count || c.job && c.parts.reduce((t, p) => t + p.t, 0) > c.t - .001 && c.job !== 'cores' ? '' : '<p class="mute">If you need the room, any market will take it for less.</p>');
 }
 // What each of the crew is doing right now, in place of a dot on a floor plan.
@@ -1802,17 +1808,33 @@ const tripNeed = w => { const n = INV.pace(tripLeg(w).n).main; return n < .5 ? 0
 const tripHours = w => sysOf(w) !== sysOf(S.world) ? Math.round(tripDays(S.world, w) * 24) : hopShort(w);
 // A hop inside one star system: the hours the hauler needs, which the fuel is counted by, and the hours this ship needs.
 const hopLong = w => Math.max(1, Math.ceil(hopH(S.world, w) * (S.seen.laced ? .5 : 1))), hopShort = w => Math.max(1, Math.ceil(hopLong(w) * MYSHIP.fast));
-function courseState(w) {
+function courseState(w, early) { // early: also from a town. The course waits until we have taken off, and that takes 2 m³ of fuel
   if (S.world === w && S.phase !== 'space') return [false, S.phase === 'planet' ? isGen(w) ? 'Your ship is down here' : 'Your shuttle is down here' : 'In orbit here'];
   if (S.flight) return [false, 'Under way'];
   if (S.phase === 'space') return [false, "Reach orbit over Calder's Reach first"];
-  if (S.phase === 'planet') return [false, 'Lift off first'];
+  if (S.phase === 'planet' && !early) return [false, 'Lift off first'];
   if (S.phase === 'ended') return [false, 'Run complete'];
   const fuelNeed = tripNeed(w), p = tripPace(w), h = tripHours(w) * p.k, d = +(h / 24).toFixed(1);
-  if (S.fuel < fuelNeed) return [false, `Not enough fuel · needs ${fuelNeed} m³`];
+  if (S.fuel - (S.phase === 'planet' ? 2 : 0) < fuelNeed) return [false, `Not enough fuel · needs ${fuelNeed} m³`];
   return [true, courseLabel(w, jumps(w) && h >= 24 ? `${d} day${d > 1 ? 's' : ''}` : `${Math.ceil(h - 1e-6)} h`, p)];
 }
 function setCourse(w) { const ok = courseState(w)[0]; if (!ok && !INV.helps(w)) return; mapLevel = null; $('#mapPanel').innerHTML = ''; $('#mapPins').innerHTML = ''; setView('bridge'); S.course = w; refresh(); if (!ok) INV.short(w); } // the fingerprint reader on the helm starts the burn
+// The list of every market ("See other markets", others in market.js). What the button beside a town can do from where we are: [what it says, whether it can be pressed, whether it's done]
+function wayTo(id) {
+  const w = worldOf(id); if (S.flight || S.phase === 'space' || S.phase === 'ended' || S.phase === 'planet' && S.place === id) return [''];
+  if (w === S.world) return S.phase === 'planet' ? ['Go there', 1] : ['On the map', 1]; if (S.course === w) return ['Course set', 1, 1];
+  const c = courseState(w, 1); return c[0] || INV.helps(w) ? ['Set course', 1] : [c[1].replace(/^Not enough fuel · needs (.*)$/, 'Needs $1 of fuel')];
+}
+function goTo(id) { // true: the list stays open
+  const w = worldOf(id), [, ok, set] = wayTo(id); if (!ok) return false;
+  if (w === S.world) { if (!canLeave() || S.phase === 'planet' && owed()) return false; snd.click(); if (bigLog) toggleBig(); if (S.phase === 'planet') { shopBack = null; closeCard(); hop(id); } else { closeFeed(); openMap('planet', w); mapTown = id; renderMap(); } return false; }
+  snd.click(); S.course = set ? null : w; aimed = S.course; save(); return true;
+}
+// How many hours it takes this ship to get to a town. While we are flying, it counts from where we will arrive
+function hoursTo(id) {
+  const w = worldOf(id), f = S.flight, at = f && f.leg === 'hop' && f.to || S.world || 'reach'; if (!f && S.phase === 'planet' && S.place === id) return 0; if (w === at) return 1;
+  return Math.max(1, f || !S.world ? sysOf(w) !== sysOf(at) ? tripDays(at, w) * 24 : hopH(at, w) * MYSHIP.fast : tripHours(w) * tripPace(w).k);
+}
 let mapShown = null;
 function renderMap() { drawMap(); RimPocket.map(mapLevel, mapLevel === 'planet' ? mapTown : mapSel); const t = mapLevel === 'planet' ? mapTown : null; if (t && t !== mapShown && !RimPocket.on) ($('#mapPanel .town.sel [data-land]') || $('#mapPanel .town.sel'))?.scrollIntoView({ block: 'nearest' }); mapShown = t; }
 function drawMap() {
@@ -3984,8 +4006,11 @@ TRADE = window.RimTradePlay({ get S() { return S; }, PLACES, news, addCond, trav
 CONTACTS.WORDS.extra.push(id => TRADE.rumor(id));
 TRUST = window.RimTrust({ get S() { return S; }, get CAP() { return CAP; }, contacts: CONTACTS, trade: () => TRADE, life: () => LIFE, card, outcome, money, note, travel, alert, mood, chance, roll, check, sk, CREW, SEC, GEN, WORLDS, PLACES, gName, cap, good, meet, A, sec, row, attWord, markNew, hours, day, worldOf, away: daysTo, hops: (x, y) => sysOf(x) === sysOf(y) ? 0 : jumpDays(x, y), cargoT, news, addCond, part, fuel, hub, refresh });
 if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => TRUST.brief(id));
-MARKET = GOOD.play({ hot: k => (window.RimHot || {})[k] || UNDER && UNDER.hot(String(k).replace(/^g-/, '')) ? HOT_ICO : '', purse: (id, k) => sandy() ? SAND.purse(id, k) : Infinity, found: k => FINDS ? FINDS.about(k) : '', cargo: k => CARGO[k], note, notes: x => TRADE.notes(x), get S() { return S; }, PLACES, card, money, gName, vol, worldOf, away: daysTo, fits: n => cargoT() + n <= CAP, sync: () => { ledger = []; },
-  towns: () => ['haddon', ...Object.keys(SEC.places), ...(OWNM() ? OWNM().list() : [])], price: townPays, special: k => CARGO[k] && CARGO[k].buy || [], sec: w => secOf(sysOf(w)), secName: w => MAPS[secOf(sysOf(w))].title, worldName: w => w === 'reach' ? "Calder's Reach" : WORLDS[w].name,
+MARKET = GOOD.play({ mine: () => HOLDS.lots().filter(l => !l.own && !/^j-/.test(l.k)).map(l => ({ k: l.k, n: +(l.n - l.parts.reduce((t, p) => t + (p.job.id === 'cores' ? 0 : p.n), 0)).toFixed(3) })).filter(l => l.n >= .05), // what is aboard and not promised to a job
+  all: (id, k, n, v) => /^g-/.test(k) ? saleSum(satK(id, k.slice(2)), n, v / Math.max(.6, 1 - .04 * satOf(id, k.slice(2)))) : Math.round(n * v), time: hoursTo, way: wayTo, go: goTo, clock: BOARD.marks.clock, look: money$, click: () => snd.click(), own: id => !!OWNM() && OWNM().on(id), shut: id => sandy() && SAND.closed(id) ? SAND.fee1() : 0,
+  going: () => S.flight ? S.flight.to && WORLDS[S.flight.to] ? `The travel times count from ${WORLDS[S.flight.to].name}, where you're going.` : '' : S.phase === 'planet' && S.course && S.course !== S.world && WORLDS[S.course] ? `The course is set for ${WORLDS[S.course].name}. Lift off when you're ready.` : '',
+  hot: k => (window.RimHot || {})[k] || UNDER && UNDER.hot(String(k).replace(/^g-/, '')) ? HOT_ICO : '', found: k => FINDS ? FINDS.about(k) : '', cargo: k => CARGO[k], note, notes: x => TRADE.notes(x), get S() { return S; }, PLACES, card, money, gName, vol, worldOf, away: daysTo, fits: n => cargoT() + n <= CAP, sync: () => { ledger = []; },
+  towns: g => { const w = UNDER && UNDER.good(g) ? new Set(Object.keys((window.RimUnder.BUY || {})[g] || {})) : GEN.wants(g); return ['haddon', ...Object.keys(SEC.places).filter(id => w.has(id)), ...(OWNM() ? OWNM().list() : [])]; }, price: townPays, special: k => CARGO[k] && CARGO[k].buy || [], sec: w => secOf(sysOf(w)), secName: w => MAPS[secOf(sysOf(w))].title, worldName: w => w === 'reach' ? "Calder's Reach" : WORLDS[w].name,
   boomEnd: w => { const s = BTY.strikeAt(S.t); return S.t >= 17 * 24 && s.w === w ? day(s.end) : 0; } });
 const STORES_NAME = k => k.slice(0, 2) === 'g-' ? gName(k.slice(2)) : CARGO[k] ? CARGO[k].n[0].toLowerCase() + CARGO[k].n.slice(1) : k;
 const dropGoods = (k, n) => { const w = k.slice(0, 2) === 'g-' ? S.hold : S.cargo, x = k.slice(0, 2) === 'g-' ? k.slice(2) : k; w[x] = +(w[x] - n).toFixed(3); if (w[x] < .001) { if (w === S.hold) delete w[x]; else w[x] = 0; } };
@@ -4115,7 +4140,7 @@ SECTOR.strand = () => STRAND; CONTACTS.WORDS.extra.push(id => STRAND.chat(id)); 
 CONTACTS.WORDS.extra.push(id => SETTLE.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => SETTLE.brief(id));
 // The sandbox: a game without the story (sandbox.js), and the ship's computer that reads everything for the captain (watcher.js)
 const quiet1 = () => !cardOpen && !mapLevel && !bigLog && !asideHere().length && !settling() && $('#intro').style.display === 'none';
-SAND = window.RimSand(Object.assign(Object.create(SECTOR), { tiny: id => tiny(id), SEC, GEN, GROUND, PLACE_INFO, CREW, worldOf, worlds: () => WORLDS, capt: () => CAPT, watch: () => WATCH, day, booming: w => BT.booming(w), armed: () => INV.armed(), common: commonPins, gsite, courseState, setCourse, refresh, idle: quiet1, loud: g => HUSH.loud(g), keep: n => SAVES.keep('safe', n), sysOf, solve: () => SOLVE, dropAll: g => dropGoods('g-' + g, S.hold[g]),
+SAND = window.RimSand(Object.assign(Object.create(SECTOR), { SEC, GEN, GROUND, PLACE_INFO, CREW, worldOf, worlds: () => WORLDS, capt: () => CAPT, watch: () => WATCH, day, booming: w => BT.booming(w), armed: () => INV.armed(), common: commonPins, gsite, courseState, setCourse, refresh, idle: quiet1, loud: g => HUSH.loud(g), keep: n => SAVES.keep('safe', n), sysOf, solve: () => SOLVE, dropAll: g => dropGoods('g-' + g, S.hold[g]),
   blank: () => { S = newState(); SAND.enter(); if (SETTLE) SETTLE.enter(S); if (STRAND) STRAND.enter(S); if (FSHIP) FSHIP.enter(S); aside = []; }, // nothing that the first refresh has already written into the new game
   clear: () => { ledger = []; }, dirty: () => { tradeCache = null; selling = null; }, up: () => liftOff(), portrait: id => PORTRAIT.has(id) ? `<img class="fig" src="${facePath(id)}" alt="">` : face(id), closeTop: () => closeFeed(), tripNeed, tripHours }));
 SECTOR.sand = () => SAND; EVENTS.sand = k => SAND.event(k); Object.assign(DANGER.LOST, SAND.LOST); Object.assign(DANGER.ALONE, SAND.ALONE);

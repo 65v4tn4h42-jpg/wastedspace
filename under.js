@@ -78,7 +78,7 @@
       const M = a.market(), n = S().hold[g] || 0, l = stock(id).find(x => x[0] === g), k = l ? l[1] : 0, p = ask(id, g), h = hot(g), again = () => goodCard(g, id, back), e = a.bt().effect(g), u = root.RimSize.of(g);
       const opts = k ? M.loads({ k: g, each: p, stock: k, max: k, icon: M.icon(g), own: n ? `You hold ${root.RimSize.t(g, n)}` : '', get: m => { S().hold[g] = (S().hold[g] || 0) + m; const q = key(id, g); st().sold[q] = (st().sold[q] || 0) + m; a.travel(`Bought ${root.RimSize.t(g, m)} of ${a.gName(g)} under the counter in ${PL[id].name}`); a.sync(); again(); } }) : [];
       a.card({ close: true, html: `${M.title(g, LIST[g][0])}<p class="q">${LIST[g][6]}</p>${h ? `<p class="sline warn">It's forbidden. If a patrol searches the ship and finds it, they take all of it.</p>` : ''}${e ? `<p class="sline">Use it aboard: ${e}</p>` : ''}<p class="sline">${k ? `A load is ${u < 10 ? 'only ' : ''}${root.RimSize.t(g)}, and it costs ${p.toLocaleString('en-US')} cr. They have ${root.RimSize.t(g, k)}.` : 'That was all of it. Come back in a week or two.'}</p><h5 class="mkc">What towns pay for a m³</h5>${M.table('g-' + g)}`,
-        opts: [...opts, ...(n && LIST[g][7] ? [{ t: 'Use a load aboard', sub: e, icon: M.icon(g), fn: () => a.bt().goodCard(g, { back: again }) }] : []), { t: 'Back', fn: back }] });
+        opts: [...opts, ...(n && LIST[g][7] ? [{ t: 'Use a load aboard', sub: e, icon: M.icon(g), fn: () => a.bt().goodCard(g, { back: again }) }] : []), M.more('g-' + g, again), { t: 'Back', fn: back }] });
     }
 
     /* ---------------------------------------------------------- things that exist only once

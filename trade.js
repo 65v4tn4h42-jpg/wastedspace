@@ -55,12 +55,16 @@
     for (const g of Object.keys(ECO.WHERE).sort((x, y) => late(x) - late(y))) for (const s of secs) if (!want[s + g] && s !== secAt(ECO.WHERE[g]) && !(late(g) === 5 && s === 'acres')) T.filter(p => secAt(p.world) === s).map(p => [(RARE[p.id] || []).length + G.hash('rare' + p.id + g) % 100 / 101, p.id]).sort((x, y) => x[0] - y[0]).slice(0, late(g) === 5 ? 1 : 2).forEach(([, id]) => (RARE[id] = RARE[id] || []).push(g));
     return RARE;
   }
-  G.trade = p => {
+  // The usual prices of a town never change, so they are worked out once for each town and kept in FIX: a list of all prices needs them 20,000 times. Nobody may change what comes back, only copy it.
+  // One thing can add goods to them later: what the captain grows from a kind of his own (LOCAL in kinds.js).
+  const FIX = {}, grown = () => KN && KN.LOCAL ? Object.keys(KN.LOCAL).map(g => KN.own(KN.FAMOF[g]) ? 1 : 0).join('') : ''; let grownK = '';
+  function usual(p) {
     const o = plain(p); if (G.KINDS[p.kind].dark) return o;
     for (const g of rare()[p.id] || []) if (!o[g]) o[g] = { sell: r5(G.GOODS[g][1] * (1.5 + G.hash('pay' + p.id + g) % 30 / 100)) };
     for (const g in o) if (o[g].sell) o[g] = { ...o[g], sell: r5(o[g].sell * G.far(p.world, g)) };
     return o;
-  };
+  }
+  G.trade = p => { if (p.shelf || SEC.places[p.id] !== p) return usual(p); const k = grown(), id = `${p.id}|${p.kind}|${p.world}|${p.biome}`; if (k !== grownK) { grownK = k; for (const x in FIX) delete FIX[x]; } return FIX[id] || (FIX[id] = usual(p)); };
   root.RimTrade = { ask: () => 1 };
   // a: S, news, addCond, travel, day, away (days to a world), worldOf, hours, outcome, PLACES
   root.RimTradePlay = function (a) {
@@ -141,6 +145,20 @@
       for (const e of now()) if (e.k === 'new' && e.w === p.world && !(t[e.g] && t[e.g].buy) && force(e) > .15) t[e.g] = { sell: Math.max(t[e.g] ? t[e.g].sell : 0, r5(G.GOODS[e.g][1] * (1.1 + .75 * force(e)) * G.far(p.world, e.g))) };
       for (const e of gaps()) if (e.id === p.id && !(t[e.g] && t[e.g].buy)) { const was = t[e.g] ? t[e.g].sell : 0, base = G.GOODS[e.g][1] * G.far(p.world, e.g); t[e.g] = { sell: Math.max(was, r5(base * (1.5 + (e.x - 1.5) * gforce(e)))) }; }
       return t;
+    };
+    // What a town pays for one good: the same as G.trade(p)[g].sell, without working out the rest of its list
+    G.pays1 = (p, g) => {
+      const o = fixed(p)[g]; if (!a.S || !open(p)) return o && o.sell || 0; if (o && o.buy) return 0; let v = o ? r5(o.sell * pays(p, g)) : 0;
+      for (const e of now()) if (e.g === g && e.k === 'new' && e.w === p.world && force(e) > .15) v = Math.max(v, r5(G.GOODS[g][1] * (1.1 + .75 * force(e)) * G.far(p.world, g)));
+      for (const e of gaps()) if (e.g === g && e.id === p.id) v = Math.max(v, r5(G.GOODS[g][1] * G.far(p.world, g) * (1.5 + (e.x - 1.5) * gforce(e))));
+      return v;
+    };
+    // The towns that could pay for a good: those that always want it, and those where something has happened. Then a list of buyers doesn't have to ask all 118 of them
+    let WANT = {}, wantK = '';
+    G.wants = g => {
+      const P = Object.values(SEC.places), k = grown() + P.map(p => p.kind + p.biome + p.world).join(); if (wantK !== k) { wantK = k; WANT = {}; for (const p of P) { const o = fixed(p); for (const x in o) if (o[x].sell) (WANT[x] = WANT[x] || []).push(p.id); } }
+      const l = new Set(WANT[g]), saved = (S() && S().solve || {}).buys || {}; for (const id in saved) if (saved[id].includes(g)) l.add(id); // solve.js: it saved them once
+      if (S()) { for (const e of now()) if (e.g === g && e.k === 'new') for (const p of P) if (p.world === e.w) l.add(p.id); for (const e of gaps()) if (e.g === g && e.id) l.add(e.id); } return l;
     };
     root.RimTrade.ask = (id, g) => a.S && SEC.places[id] ? asks(id, SEC.places[id].world, g) : 1;
 

@@ -8,7 +8,7 @@
 //     sides       they claim planets that belong to nobody, and they send warships to planets that do. Every move is known days before it happens
 //     swarms      the replicators eat a planet, get stronger, and fly on to the next one. A lost town goes dark on the map, in the markets and on the ground
 //     you         planets join the captain for goodwill and money. They pay every week, they need guns and guard ships, and they can leave again
-//     purse       a town can only pay for so much. It fills up again slowly
+//     spend       what a town pays the captain for his goods. After enough of it they like him more
 //   watcher.js reads all of it and tells the captain what is worth doing. Nothing here opens a card by itself, unless something reaches the ship.
 window.RimSandOpen = (() => {
   const SAVED = 13500, cr = n => Math.round(n).toLocaleString('en-US');
@@ -571,31 +571,19 @@ window.RimSand = a => {
   const ready = () => IDS.filter(id => F.worlds(id).length && !st().vas[id] && terms(id).ok);
 
   /* ==================================================================== money that a town has */
-  // Only a very small place runs out of it (a.tiny in game.js): fewer than 300 people live there, or it's a town of the captain's own that is only starting. Everybody else pays for as much as he brings, as in the story. Only the price falls when he sells a lot.
+  // Every town pays for as much as he brings, as in the story. Only the price falls when he sells a lot, never under 60%. Very small places used to run out of money for a day or two, and he was left with a full hold: don't bring that back.
   const PK = { market: 1.5, harbour: 1.5, refinery: 1.2, den: 1.1, yard: 1.1, post: 1, farm: .8, clinic: .8, camp: .7, station: .6 }, PS = { wayfarer: .8, selvage: .55, windfall: 1.5, core: 2, acres: .5, middle: 1.3, calder: 1 };
   // SETTLE.purse(town), if it's there, says what one of the captain's own towns has (settle-great.js). rich: how well off a town is, for likes() below
   const ownP = id => { const set = a.settle && a.settle(); return set && set.purse && set.purse(id) || 0; }, folk = id => { const p = SEC.places[id], w = a.worldOf(id); return p ? +String(p.pop || '').replace(/[^\d]/g, '') || pop(w) / Math.max(1, (a.worlds()[w].towns || [1]).length) : 20000; };
   const rich = id => { const own = ownP(id), p = SEC.places[id], w = a.worldOf(id), n = folk(id); return own > 0 ? r50(own) : r50((400 + 16 * Math.sqrt(Math.min(n, 4e6))) * (p ? PK[p.kind] || 1 : 1.2) * (PS[sec(w)] || 1) * (a.booming(w) ? 1.8 : 1)); };
-  // What a town can spend when it hasn't bought anything lately, and it has all of it again after three days
-  const full = id => a.tiny(id) ? r50(4000 + (ownP(id) || 20 * folk(id))) : Infinity;
-  // In such a place, somebody who asks for a good from under the counter (under.js) has put money aside for it, enough for four loads, and again after three days. The town's own money has nothing to do with it.
-  const apart = (id, k) => { const g = k ? String(k).replace(/^g-/, '') : '', U = g && a.under && a.under(), v = U && U.good(g) ? U.pays(id, g) : 0; return v > 0 ? { k: id + '~' + g, m: r50(v * 4) } : null; };
-  const purse = (id, k) => { if (!on() || !a.tiny(id)) return Infinity; const x = apart(id, k), m = x ? x.m : full(id), o = st().purse[x ? x.k : id]; return o && o.v !== undefined ? Math.round(Math.min(m, o.v + m / 3 * (now() - o.t) / D)) : m; }, spend = (id, n, k) => { if (!on() || !(n > 0)) return; const p = st(), x = a.tiny(id) ? apart(id, k) : null, o = p.purse[id] || {}, f = purse(id), q = (o.q || 0) + n, good = !!likes(id, n); if (x) p.purse[x.k] = { v: Math.max(0, purse(id, k) - n), t: now() }; p.purse[id] = { ...(f < 1e9 ? { v: Math.max(0, f - (x ? 0 : n)) } : {}), t: now(), q: good ? 0 : q, g: good ? now() : o.g }; if (good && PL[id]) a.good(id, 1); }; // q: what they've paid since the last time that it made them like the captain more
-  // What a town can pay for its supply lines in a week (settle-lines.js)
-  const week = id => Math.round(full(id) * 2);
+  // Counts what a town has paid him since the last time that it made them like the captain more
+  const spend = (id, n) => { if (!on() || !(n > 0)) return; const p = st(), o = p.purse[id] || {}, good = !!likes(id, n); p.purse[id] = { t: now(), q: good ? 0 : (o.q || 0) + n, g: good ? now() : o.g }; if (good && PL[id]) a.good(id, 1); };
   // Would a sale of n cr make them like the captain more? It takes 800 cr in a town that's well off, and less in a poor one. Once in five days.
   const likes = (id, n) => { const o = st().purse[id] || {}; return (o.q || 0) + n >= Math.min(800, rich(id) * .5) && (o.g === undefined || ago(o.g) > 5) ? 1 : 0; };
   // Freight for a town: the one that sent it is as happy as the one that gets it.
   const thanks = j => { const id = Object.keys(SEC.places).find(id => SEC.places[id].who === j.from); if (id && id !== S().place && !dark(id)) a.good(id, 1); };
-  // A transporter brings far more than a very small place can pay for, so the whole planet shares it: three times what the town can spend, and more for a bigger ship. After a month they can do it again.
-  const left3 = id => { const o = (st().deep || {})[id]; return o ? o.v * Math.max(0, 1 - ago(o.t) / 30) : 0; }, deep = (id, k) => Math.max(0, full(id) * 3 * Math.sqrt(k / 11) - left3(id));
-  const shipload = (c, k, v) => !on() ? 1 : c.pax ? .5 : v > 0 ? Math.min(1, deep(c.b, k) / (v * k)) : 1, unload = (c, k, v) => { if (!on() || c.pax || !(v > 0) || !a.tiny(c.b)) return; const p = st(), n = Math.min(v * k, deep(c.b, k)) + left3(c.b); (p.deep = p.deep || {})[c.b] = { v: Math.round(n), t: now() }; };
-  // How much of it they can still pay for, in loads. sum(m): what m loads cost them. k: the good. With k it goes down to the last cubic meter, because a load of something good can cost more than such a place ever
-  // has. It's a tenth of a cubic meter when a load is that small, or when a whole one would take more than a third of their money. Without k only whole loads count.
-  const most1 = (id, k) => { const x = apart(id, k); return x ? x.m : full(id); }, piece = (id, k, sum) => { const c = k ? window.RimSize.of(k) : 1; return k ? (c > 2 && sum(1) / c < most1(id, k) / 3 ? 1 : .1) / c : 1; };
-  const canPay = (id, n, sum, k) => { const v = purse(id, k); if (v === Infinity || sum(n) <= v) return n; const q = piece(id, k, sum); let lo = 0, hi = Math.floor(n / q + 1e-6); while (lo < hi) { const m = Math.ceil((lo + hi) / 2); if (sum(m * q) <= v) lo = m; else hi = m - 1; } return +(lo * q).toFixed(3); };
-  // What the market says when they can't even pay for the smallest piece
-  const broke = (id, k, sum) => { const m = most1(id, k); return sum(piece(id, k, sum)) > m ? 'That costs more than this town ever has' : `They have no money left. They'll have ${cr(m)} cr again in ${many(Math.max(1, Math.ceil((m - purse(id, k)) / (m / 3))), 'day')}`; };
+  // Passengers pay a transporter half of what they do in the story
+  const shipload = c => on() && c.pax ? .5 : 1;
 
   /* ==================================================================== words, and pages */
   // The story calls them the glitter. A sandbox game calls them the replicators, so "it is" becomes "they are".
@@ -635,7 +623,7 @@ window.RimSand = a => {
   // The Watcher's standing orders: a guard ship to where an attack is coming and back again, and a new one from the yard
   const post = (w, n) => { const p = st(); n = n > 0 ? Math.min(n, p.guard) : -Math.min(-n, guard(w)); if (!n) return 0; p.guard -= n; p.post[w] = guard(w) + n; if (!p.post[w]) delete p.post[w]; return n; };
   const build = () => { if (!buyAt() || S().credits < SHIP1) return false; a.money(-SHIP1); order(1); return true; };
-  return { word, yards, slotN, priceN, nextG, fee1, nestA, idleN, recall, own1, sets, towns1: () => all1().filter(x => !x.off), spots, nets, earns, doom, prey, strike, risk, danger1, stopped, shipload, unload, track, terms, giftC, wooC, big, post, build, known, buyable, likes, thanks, path, claimed, canPact, pactNow, might, on, st, begin, enter, daily, due: () => due() || won(), burn, event, closed, gate, landed, pins, planet, side, guards, threat, nest, loan, payLoan, click, sheet, threats, line1, foes, whose, lot, hot, def, guns, guard, gw, need, fund, pays, income, mine, pow, chance, swarm, purse, full, spend, week, canPay, broke, apart, rivals, threatRow, dead, lose, of, W, towns, inDays, hire, hires, wish, tracks, hunters, ready, join, LOST, ALONE, FOUR, CALDER, dark, GUN, SHIP1, buyAt, upkeep, myName,
+  return { word, yards, slotN, priceN, nextG, fee1, nestA, idleN, recall, own1, sets, towns1: () => all1().filter(x => !x.off), spots, nets, earns, doom, prey, strike, risk, danger1, stopped, shipload, track, terms, giftC, wooC, big, post, build, known, buyable, likes, thanks, path, claimed, canPact, pactNow, might, on, st, begin, enter, daily, due: () => due() || won(), burn, event, closed, gate, landed, pins, planet, side, guards, threat, nest, loan, payLoan, click, sheet, threats, line1, foes, whose, lot, hot, def, guns, guard, gw, need, fund, pays, income, mine, pow, chance, swarm, rich, spend, rivals, threatRow, dead, lose, of, W, towns, inDays, hire, hires, wish, tracks, hunters, ready, join, LOST, ALONE, FOUR, CALDER, dark, GUN, SHIP1, buyAt, upkeep, myName,
     // keepPin: in a painted town only what isn't part of a story
     keepPin: (p, id) => !!SEC.places[id] || !!(SET() && SET().is && SET().is(id)) || !!p.board || /^(Market|Core store|Old Core store|Shipyard|Hand over|Doctor|Bring )/.test(p.t), test: { hops, mates, turn, home, bribe, peace, hurtShip, wreck, act, claim, raid, eat, battle, settle, fight, word, joined, nameIt, track, poach, won, digest, swarms, dayGo, was: () => was } };
 };

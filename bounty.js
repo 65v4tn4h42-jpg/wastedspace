@@ -166,7 +166,7 @@
       if (n && e.pet) opts.push({ t: S().pet ? 'Swap it for the one aboard' : 'Keep it with the crew', sub: `Takes no hold space · ${effect(g)}`, icon: 'b_paw', fn: () => adopt(g, o.back) });
       if (KN && KN.FAMOF[g] && a.kinds && a.kinds()) opts.push({ t: `Other ${KN.FAM[KN.FAMOF[g]].all}`, sub: 'Where they come from, and how they differ', icon: a.market().icon(g), fn: () => a.kinds().family(g, again) });
       if (STOCK && STOCK.live(g) && a.herd && a.herd()) opts.push({ t: 'What they need, and where they could live', icon: a.market().icon(g), fn: () => a.herd().test.beast(g, { back: again }) });
-      opts.push({ t: 'Back', fn: o.back });
+      opts.push(a.market().more('g-' + g, again), { t: 'Back', fn: o.back });
       a.card({ close: true, html: `${a.market().title(g, GOODS[g][0])}<p class="q">${GOODS[g][3]}</p>${effect(g) ? `<p class="sline">Use it aboard: ${effect(g)}</p>` : ''}${a.farm && a.farm() && a.farm().goodLine(g) ? `<p class="sline">${a.farm().goodLine(g)}</p>` : ''}${price ? `<p class="sline">${root.RimSize.of(g) < 10 ? `A load is only ${root.RimSize.t(g)}. ` : ''}It costs ${+(price / root.RimSize.of(g)).toFixed(1)} cr a m³ here. ${spare(g)}</p>` : ''}<h5 class="mkc">What towns pay for a m³</h5>${a.market().table('g-' + g)}`, opts });
     }
     // what a rich world sells at its markets, and whether there is anything new to go out for
@@ -182,12 +182,13 @@
         bad: () => { S().seen['wild_' + w] = S().t; a.mood(i, -4); a.hours(2); return lose; } })) });
     }
     // everything in the hold that can be used or sold, one row each
+    const plain1 = g => a.card({ close: true, html: a.market().title(g, G.GOODS[g][0]) + a.market().what(g) + '<h5 class="mkc">What towns pay for a m³</h5>' + a.market().table('g-' + g), opts: [a.market().more('g-' + g, () => plain1(g)), { t: 'Back', fn: hold }] });
     function hold() {
       const gs = Object.keys(S().hold), p = S().pet, rich = gs.filter(g => GOODS[g]), plain = gs.filter(g => !GOODS[g]);
       a.card({ close: true, html: `<p class="q">${M3(a.cargoT())} of ${M3(CAP)} m³ aboard.</p>`, opts: [
         ...(p ? [{ t: cap(GOODS[p][0]), sub: `With the crew · ${effect(p)}`, icon: 'b_paw', vol: { t: 1, g: p }, dis: a.cargoT() + root.RimSize.u(p) > CAP, cost: 'To the hold', fn: () => { S().hold[p] = (S().hold[p] || 0) + 1; S().pet = null; hold(); } }] : []),
         ...rich.map(g => ({ t: cap(GOODS[g][0]), sub: effect(g) || KIND[kind(g)].n, icon: a.market().icon(g), cost: root.RimSize.t(g, held(g)), fn: () => goodCard(g, { back: hold }) })),
-        ...plain.map(g => ({ t: cap(G.GOODS[g][0]), sub: KIND[a.market().kind(g)] ? KIND[a.market().kind(g)].n : '', icon: a.market().icon(g), cost: root.RimSize.t(g, S().hold[g]), fn: () => a.card({ close: true, html: a.market().title(g, G.GOODS[g][0]) + a.market().what(g) + '<h5 class="mkc">What towns pay for a m³</h5>' + a.market().table('g-' + g), opts: [{ t: 'Back', fn: hold }] }) })),
+        ...plain.map(g => ({ t: cap(G.GOODS[g][0]), sub: KIND[a.market().kind(g)] ? KIND[a.market().kind(g)].n : '', icon: a.market().icon(g), cost: root.RimSize.t(g, S().hold[g]), fn: () => plain1(g) })), ...(rich.length + plain.length ? [a.market().more('', hold)] : []),
       ] });
     }
     // once a day: fresh food, good company, and news of the latest strike
