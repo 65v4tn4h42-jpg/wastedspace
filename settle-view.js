@@ -5,6 +5,7 @@
 //   globe(w, stage)  the planet from space. It gets greener with every stage: globeTex() paints two of the green planets over it through a pattern of its own.
 //   pin, spot, spots what can be tapped, and where.
 //   plots, place(...) the sixteen plots of a town, and which of them is best for one more building.
+// The ground is a picture of that planet (lands.js, LA(w)). Lands that have none use one picture for each kind of land and each stage.
 // settle-art.js (RimSettleArt) says where everything is in the pictures. It's written by art-source/blender/src/compS.py, never by hand.
 (function (root) {
   const W = 1696, H = 1168, DIR = 'art/settle/', ART = () => root.RimSettleArt || {}, rnd = (a, b) => a + Math.random() * (b - a), still = () => root.matchMedia && root.matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -18,6 +19,11 @@
   // Ice has two sets of buildings: with snow on the roofs, and without.
   const setOf = (land, stage, s = '') => SIDE(s) && SIDE(s).sheet ? one(SIDE(s).sheet, land, stage) : (land === 'ice' && stage < 2 && ART()['ice1' + s] ? 'ice1' : (ART()[land] || {}).as || land) + s, // as: a land that has its own ground pictures and the buildings of another land
     kit = (land, stage, s = '') => ART()[setOf(land, stage, s)] || !s && ART()[land] || NOKIT;
+
+  // The planet has a landscape of its own. Its light changes the colors of everything that stands there, compared with the light at stage 3, in which the buildings were painted
+  const LA = w => w && root.RimLands && root.RimLands.has(w) ? root.RimLands : null, tintOf = (q, stage, w) => { const l = LA(w), t = (q.tint || [])[l ? 3 : stage]; return l ? l.tint(w).map((v, i) => +(v * (t ? t[i] : 1)).toFixed(3)) : t; };
+  // Its yard and its path have the color of the ground there. c: the building n of the kit q, s: the letter of its sheet (c is what grows there)
+  const onSoil = (w, c, q, n, s) => { const l = LA(w), r = q.p[n]; if (!l || s === 'c' || !r || /^(folk|suit)/.test(n)) return c; if (n === 'x_pad') return l.earth(w, c, 0, 0, 0, -1); const b = (q.b || {})[n] || [0, r[3]], m = ((q.s[n] || [r[4] + r[2] / 2])[0]) - r[4], h = ((q.bw || {})[n] || r[2]) / 2; try { return l.earth(w, c, m - h, m + h, b[0], b[1]); } catch (e) { return c; } };
 
   /* ================================================================ where the buildings of a town stand */
   // Sixteen plots on every land, in the order of KP: x and y of the ground on the picture, and how far away it is. After them, twenty more spots toward the horizon. Those are for towns that already had more than sixteen buildings on 2026-12-30, and for a building that would be too big or too small on any plot that is free.
@@ -121,7 +127,7 @@
   }
 
   // The same, but large and sharp: a piece of the ground with the building on it, cut out of the pictures of the town. paint(card) draws it once the card is there.
-  const imgs = {}, load = u => imgs[u] || (imgs[u] = root.RimPacks && root.RimPacks.has(u) ? root.RimPacks.image(u).catch(e => { delete imgs[u]; throw e; }) : new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { delete imgs[u]; no(new Error(u)); }; i.src = u; }));
+  const imgs = {}, load = u => /^art\/lands\//.test(u) ? root.RimPacks.image(u) /* lands.js keeps the last ones itself */ : imgs[u] || (imgs[u] = root.RimPacks && root.RimPacks.has(u) ? root.RimPacks.image(u).catch(e => { delete imgs[u]; throw e; }) : new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { delete imgs[u]; no(new Error(u)); }; i.src = u; }));
   const has = (land, k, l, stage) => !!kit(land, stage, sd(k)).p[k + l];
   const big = (land, w, k, l, stage, pct) => has(land, k, l, stage) ? `<canvas class="stbig" width="1040" height="548" data-b='${JSON.stringify([land, w, k + l, stage, pct == null ? 1 : pct])}'></canvas>` : '';
   function lit(sheet, r, t) { // one piece of the kit in the light of this stage
@@ -133,7 +139,7 @@
     el.querySelectorAll('canvas.stbig').forEach(async c => {
       const [land, w, n, stage, pct] = JSON.parse(c.dataset.b), e = sd(n), q = kit(land, stage, e), r = q.p[n], b = (q.b || {})[n] || [0, r[3]], s = q.s[n], A = c.width / c.height, bh = b[1] - b[0], cw = Math.min(W, Math.max(270, bh * 1.55 * A, ((q.bw || {})[n] || 0) * 1.3)), ch = cw / A, cx = Math.max(0, Math.min(W - cw, s[0] - cw / 2)), cy = Math.max(0, Math.min(H - ch, r[5] + b[0] + bh / 2 - ch * .53)), z = c.width / cw;
       try {
-        const [g, sh] = await Promise.all([load(plate(land, stage, e)), load(DIR + setOf(land, stage, e) + '.webp')]), t = c.getContext('2d'), o = lit(sh, r, (q.tint || [])[stage]), x = (r[4] - cx) * z, y = (r[5] - cy) * z; t.imageSmoothingQuality = 'high'; if (mir(w, e)) { t.translate(c.width, 0); t.scale(-1, 1); }
+        const [g, sh] = await Promise.all([load(plate(land, stage, e, w)), load(DIR + setOf(land, stage, e) + '.webp')]), t = c.getContext('2d'), o = onSoil(w, lit(sh, r, tintOf(q, stage, w)), q, n, e), x = (r[4] - cx) * z, y = (r[5] - cy) * z; t.imageSmoothingQuality = 'high'; if (mir(w, e)) { t.translate(c.width, 0); t.scale(-1, 1); }
         t.drawImage(g, cx, cy, cw, ch, 0, 0, c.width, c.height); if (pct < 1) { t.globalAlpha = .25; t.drawImage(o, x, y, r[2] * z, r[3] * z); t.globalAlpha = 1; const f = Math.round(b[1] - bh * Math.max(.12, pct)); t.drawImage(o, 0, f, r[2], r[3] - f, x, y + f * z, r[2] * z, (r[3] - f) * z); } else t.drawImage(o, x, y, r[2] * z, r[3] * z);
       } catch (e) { c.remove(); }
     });
@@ -141,8 +147,8 @@
 
   /* ================================================================ the whole town */
   // plate: which picture of the ground: shipscene.js knows the camera and the light of each one. at: the ship lands where the small settlement says. other: that settlement has its own picture
-  const plate = (land, stage, s) => (SIDE(s) && SIDE(s).plate || (() => 0))(land, stage) || `${DIR}${land}${stage}.jpg`, scene = (land, w, stage, e = '') => { const q = kit(land, stage), o = SIDE(e), s = o && one(o.ship, land, stage) || q.ship, p = o && o.plate && o.plate(land, stage); return { ship: { x: flip(w, s.x, e), y: s.y, w: s.w }, plate: land + stage, at: o ? 1 : 0, other: p ? String(p).split('/').pop().replace(/\.\w+$/, '') : '', spots: [], flip: mir(w, e) }; };
-  let last = null; const keyOf = q => JSON.stringify([q.land, q.stage, q.side || '', q.parts]);
+  const plate = (land, stage, s, w) => { const o = SIDE(s), l = LA(w); return l && (!o || s === 'd') ? l.name(w, o && [land, stage]) : (o && o.plate || (() => 0))(land, stage) || `${DIR}${land}${stage}.jpg`; }, scene = (land, w, stage, e = '') => { const q = kit(land, stage), o = SIDE(e), s = o && one(o.ship, land, stage) || q.ship, p = o && o.plate && o.plate(land, stage), l = LA(w); return { ship: { x: flip(w, s.x, e), y: s.y, w: s.w }, plate: l ? l.key(w) : land + stage, at: o ? 1 : 0, other: l && e === 'd' ? l.key(w, 1) : p ? String(p).split('/').pop().replace(/\.\w+$/, '') : '', spots: [], flip: mir(w, e) }; };
+  const RING = /^(?!pit|camp|skim|press|seed|chart).*1$/; let last = null; const keyOf = q => JSON.stringify([q.land, q.stage, q.side || '', LA(q.w) ? LA(q.w).name(q.w) : '', q.parts]);
   // Which sheet a part of the picture comes from, and how it was moved. A picture of another file (side) has only one sheet.
   const from1 = (q, o) => { const s = q.side && SIDE(q.side) ? q.side : o.s || sd(o.n), k = kit(q.land, q.stage, s); return { s, k, m: q.side ? null : o.mv || (o.at ? moved(q.land, kd(o.n), o.at) : null) }; };
   // Only the building itself, without the path that leads to it: that path ends somewhere else when the building stands on another plot.
@@ -155,8 +161,8 @@
   // Everything is painted on one canvas. Only that goes to the graphics card, not three big sheets.
   async function picture(app, q) {
     const P = root.PIXI, key = keyOf(q); if (last && last.key === key && last.rt.baseTexture) return last.rt;
-    const l = q.parts.filter(o => o.n && !o.url).map(o => ({ ...o, ...from1(q, o) })).filter(o => o.k.p[o.n]), names = [...new Set(l.map(o => setOf(q.land, q.stage, o.s)))], [ground, ...got] = await Promise.all([load(plate(q.land, q.stage, q.side)), ...names.map(n => load(`${DIR}${n}.webp`).catch(() => null))]), sheets = Object.fromEntries(names.map((n, i) => [n, got[i]]));
-    const c = document.createElement('canvas'), t = c.getContext('2d'), HURT = [.541, .498, .471], mul = (...v) => v.filter(Boolean).reduce((a, b) => a.map((n, i) => n * b[i]), [1, 1, 1]), main = (kit(q.land, q.stage, q.side).tint || [])[q.stage]; c.width = W; c.height = H; t.drawImage(ground, 0, 0, W, H); t.imageSmoothingQuality = 'high';
+    const l = q.parts.filter(o => o.n && !o.url).map(o => ({ ...o, ...from1(q, o) })).filter(o => o.k.p[o.n]), names = [...new Set(l.map(o => setOf(q.land, q.stage, o.s)))], [ground, ...got] = await Promise.all([load(plate(q.land, q.stage, q.side, q.w)), ...names.map(n => load(`${DIR}${n}.webp`).catch(() => null))]), sheets = Object.fromEntries(names.map((n, i) => [n, got[i]]));
+    const c = document.createElement('canvas'), t = c.getContext('2d'), HURT = [.541, .498, .471], mul = (...v) => v.filter(Boolean).reduce((a, b) => a.map((n, i) => n * b[i]), [1, 1, 1]), main = tintOf(kit(q.land, q.stage, q.side), q.stage, q.w); c.width = W; c.height = H; t.drawImage(ground, 0, 0, W, H); t.imageSmoothingQuality = 'high';
     // Pictures of other files and the animals in their pens: { url, x, y (where the feet are), w (how wide), far, flip }. They already stand where they are seen, so a mirrored town mirrors them back. raw: 1 if they don't.
     // img: a function that gives a promise of the picture, for one that's put together while the game runs (scaper.js). Its url is only a name then, and it has to change when the picture does.
     // back: 1 far away, behind all the buildings. pct: how much of it stands. hurt. smoke: [[x, y, far], ...] on the picture
@@ -166,7 +172,8 @@
     };
     for (const o of q.parts.filter(o => o.url && o.back).sort((a, b) => a.y - b.y)) await photo(o);
     for (const o of l.sort((a, b) => (b.m ? b.m.far : b.k.p[b.n][6]) - (a.m ? a.m.far : a.k.p[a.n][6]))) {
-      const sh = sheets[setOf(q.land, q.stage, o.s)]; if (!sh) continue; const r = o.k.p[o.n], [, , w, h] = r, b = (o.k.b || {})[o.n] || [0, h], m = o.m || { z: 1, dx: 0, dy: 0 }, s = lit(sh, r, mul((o.k.tint || [])[q.stage], o.hurt && HURT)), x = r[4] * m.z + m.dx, y = r[5] * m.z + m.dy; if (o.m && !o.mv) alone(s, r[4], b, (o.k.bw || {})[o.n] || w, (o.k.s[o.n] || [r[4] + w / 2])[0]);
+      const sh = sheets[setOf(q.land, q.stage, o.s)]; if (!sh) continue; const r = o.k.p[o.n], [, , w, h] = r, b = (o.k.b || {})[o.n] || [0, h], m = o.m || { z: 1, dx: 0, dy: 0 }, s = onSoil(q.w, lit(sh, r, mul(tintOf(o.k, q.stage, q.w), o.hurt && HURT)), o.k, o.n, o.s), x = r[4] * m.z + m.dx, y = r[5] * m.z + m.dy; if (o.m && !o.mv) alone(s, r[4], b, (o.k.bw || {})[o.n] || w, (o.k.s[o.n] || [r[4] + w / 2])[0]);
+      if (LA(q.w) && o.s === 'c' && !o.m && RING.test(o.n)) { const g = await LA(q.w).shore(q.w, s, r[4], r[5]).catch(() => null); if (g) { t.globalAlpha = o.a || 1; t.drawImage(g.c, g.x, g.y); t.globalAlpha = 1; continue; } } // what grows round the lake, in the shape of the lake of this planet
       const piece = (from, al) => { t.globalAlpha = al; if (o.m && !r[5] && y > 0 && !from) t.drawImage(s, 0, 0, w, 2, x, 0, w * m.z, y + 1); t.drawImage(s, 0, from, w, h - from, x, y + from * m.z, w * m.z, (h - from) * m.z); }; // the sky lift goes up to the top of the picture, wherever it stands
       if (o.pct == null || o.pct >= 1) piece(0, o.a || 1); else { piece(0, .16); piece(Math.max(0, Math.min(h - 4, Math.round(b[1] - (b[1] - b[0]) * Math.max(.12, o.pct)))), 1); } t.globalAlpha = 1;
     }
@@ -203,5 +210,5 @@
   }
 
   const ready = land => !!ART()[land]; // a land without pictures can't be settled yet
-  root.RimSettleView = { ready, icons: { crew: ico('people'), eye: ico('eye'), flag: ico('flag'), orbit: ico('orbit'), talk: ico('talk'), home: ico('homes'), drop: ico('water'), strong: ico('fort'), post: ico('flag'), people: ico('people') }, ico, pin, spot, roof, spots, box, pens, plots, nat, place, grows, apart, thumb, has, big, paint, plate, scene, picture, smoke, globe, isGlobe, globeTex, url: art => urls[art] || '', kit, KEYS, mirror: mir, icon: (k, d) => { if (d) D[k] = d; }, set flip(f) { flipOf = f; }, set side(f) { sideOf = f; }, set plot(f) { plotOf = f; } };
+  root.RimSettleView = { ready, icons: { crew: ico('people'), eye: ico('eye'), flag: ico('flag'), orbit: ico('orbit'), talk: ico('talk'), home: ico('homes'), drop: ico('water'), strong: ico('fort'), post: ico('flag'), people: ico('people') }, ico, pin, spot, roof, spots, box, pens, plots, nat, place, grows, apart, thumb, has, big, paint, plate, scene, picture, smoke, globe, isGlobe, globeTex, url: art => urls[art] || '', kit, tint: (land, stage, w) => tintOf(kit(land, stage), stage, w) || [1, 1, 1], KEYS, mirror: mir, icon: (k, d) => { if (d) D[k] = d; }, set flip(f) { flipOf = f; }, set side(f) { sideOf = f; }, set plot(f) { plotOf = f; } };
 })(window);

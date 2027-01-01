@@ -441,7 +441,7 @@ function fitSave(s) {
 let app, L = {}, tex = {};
 let SETTLE = null, BIOME = null, FARM = null, SCAPER = null; // settle.js: planets that the captain has settled
 const ownThere = w => SETTLE && SETTLE.guests ? SETTLE.guests(w) : []; // the captain's own towns on a planet where other people live (settle-lines.js)
-const lands = p => isGen(worldOf(p)) || !!(SETTLE && SETTLE.is(p)), byBoat = () => RimForm.orbit(MYSHIP.id); // lands: the picture of that town has room for the ship. In the old painted towns of Calder she stands outside the picture. A ship that's too big to land (orbit on her model, shipform.js) stays up, and her boat goes down (L.boat)
+const lands = p => !!GEN_ART.towns[p] || isGen(worldOf(p)) || !!(SETTLE && SETTLE.is(p)), byBoat = () => RimForm.orbit(MYSHIP.id); // lands: the picture of that town has room for the ship, and every town has one. A ship that's too big to land (orbit on her model, shipform.js) stays up, and her boat goes down (L.boat)
 const ownTag = k => SETTLE && SETTLE.is(k) ? '<span class="st own">Yours</span>' : S.good[k] ? `<span class="st">${standing(k)}</span>` : '', ownBtn = k => SETTLE && SETTLE.is(k) && SETTLE.own(k) ? `<button class="go ghost" data-office="${SETTLE.wof(k)}">${SETTLE.op(SETTLE.wof(k)) ? 'Manage it' : 'Town office'}</button>` : '';
 let STRAND = null; // strand.js: settler ships that never arrived
 let FSHIP = null; // factoryship.js: the factory ship that takes the air of planets
@@ -589,247 +589,29 @@ function tick(dt) {
   L.grain.tilePosition.set(rnd(0, 256), rnd(0, 256));
 }
 
-/* ----------------------------------------------------- painted scenes */
-// Placeholder paintings, drawn in code. Each landing can be swapped for one of John's
-// paintings by putting art/<place>.jpg beside index.html and listing it in ART below.
-const ART = { saltmere: 'art/saltmere.jpg', ferrow: 'art/ferrow.jpg', flats: 'art/flats.jpg', kettle: 'art/kettle.jpg', wreckers: 'art/wreckers.jpg', glasslight: 'art/glasslight.jpg', rookstack: 'art/rookstack.jpg', haddon: 'art/haddon.jpg', weep: 'art/weep.jpg' };
+/* ------------------------------------------------ the pictures of the towns */
+// Every town has one picture, art/gen/town-<place>.webp, rendered from a 3D model of it (art-source/blender/TOWNS.txt). No ship is in it: the game paints her (shipscene.js).
+// art/gen/manifest.js says where she lands and where there's room for signs. Several pictures lie in one file, see packs.js.
+const ART = {}; for (const k in GEN_ART.towns) ART[k] = `art/gen/town-${k}.webp`;
 function srand(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
-function lerpCol(a, b, t) { const pa = a.match(/\w\w/g).map(h => parseInt(h, 16)), pb = b.match(/\w\w/g).map(h => parseInt(h, 16)); return '#' + pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
-const LOOK = {
-  saltmere: { seed: 7, sky: ['#120f24', '#5a3450', '#e88a5a', '#ffd29a'], horizon: 610, sun: [1230, 560, '#ffd6a0', 520], ridge: ['#7a5a6a', '#4e3646', '#2c1e2a'], ground: ['#e6d6c2', '#b9a08e', '#4a3a36'], haze: '#f3b88a' },
-  ferrow:   { seed: 11, sky: ['#07101e', '#1b2a48', '#5a4a6a', '#d0806a'], horizon: 640, sun: [420, 600, '#ffb08a', 380], ridge: ['#3a3a58', '#262640', '#15152a'], ground: ['#3a3040', '#241c28', '#0e0a10'], haze: '#b07080', stars: true },
-  ashby:     { seed: 21, sky: ['#0a1424', '#1d3550', '#4f7a86', '#e8b48a'], horizon: 640, sun: [1380, 600, '#ffc89a', 420], ridge: ['#3c5a58', '#29403e', '#18282a'], ground: ['#2a3a34', '#1a2622', '#0a0f0d'], haze: '#9fc4b8', stars: true, style: 'city', trees: 1 },
-  millbrook: { seed: 23, sky: ['#2a4a6a', '#6a9ab8', '#e8d0a0', '#ffe6b8'], horizon: 560, sun: [1250, 470, '#fff0c8', 380], ridge: ['#6a8a6a', '#4a6a4a', '#2e4a30'], ground: ['#8aa050', '#5a7a34', '#2a3a18'], haze: '#d8e4c0', style: 'farm', trees: 1 },
-  tessel:    { seed: 29, sky: ['#141a34', '#3a3a6a', '#c07a8a', '#ffc8a0'], horizon: 620, sun: [300, 560, '#ffd0a8', 380], ridge: ['#4a4a6a', '#34344e', '#202036'], ground: ['#3a4a3a', '#243024', '#101810'], haze: '#d8a8b0', style: 'resort', trees: 1 },
-  greyhaven: { seed: 31, sky: ['#1a1e24', '#3a4048', '#7a7a70', '#b8a888'], horizon: 610, sun: [1300, 560, '#e0d0b0', 300], ridge: ['#4a5048', '#383e38', '#262a26'], ground: ['#4a4a3e', '#30302a', '#141410'], haze: '#a8a898', style: 'town', trees: 1 },
-  orrin:     { seed: 37, sky: ['#1a2a3a', '#3a6070', '#c0a070', '#ffd8a0'], horizon: 590, sun: [420, 540, '#ffe0a8', 360], ridge: ['#4a6a5a', '#36503f', '#22382a'], ground: ['#4a6a3a', '#2e4626', '#141f10'], haze: '#c8d0a8', style: 'mill', trees: 1 },
-  lantern:   { seed: 41, sky: ['#0a1020', '#1a2a48', '#4a5a7a', '#e0907a'], horizon: 600, sun: [1200, 560, '#ffb090', 360], ridge: ['#2e3a4e', '#202a3a', '#121a26'], ground: ['#1a2a3a', '#0e1a26', '#060a10'], haze: '#8090a8', stars: true, style: 'harbor' },
-  copse:     { seed: 43, sky: ['#101a14', '#24382a', '#5a6a48', '#a8a070'], horizon: 640, sun: [1100, 600, '#d8d0a0', 260], ridge: ['#2a3a2a', '#1c2a1c', '#101a10'], ground: ['#1e2a1a', '#121a10', '#060a06'], haze: '#7a8a6a', stars: true, style: 'hamlet', trees: 3 },
-  deep:      { seed: 47, sky: ['#050a14', '#14243a', '#4a6a8a', '#a8c8e0'], horizon: 620, sun: [1250, 560, '#d8e8ff', 300], ridge: ['#a8b8c8', '#8898a8', '#687888'], ground: ['#e8f0f8', '#b8c8d8', '#6a7a8a'], haze: '#c8d8e8', stars: true, style: 'ice' },
-  nine:      { seed: 53, sky: ['#04161c', '#0c3a44', '#3a8a8a', '#bfe8d8'], horizon: 700, sun: [1300, 640, '#e8fff0', 360], ridge: ['#5a9a98', '#3e7a7a', '#2a5a5c'], ground: ['#4e8a88', '#2e5e60', '#123034'], haze: '#a8e0d8', stars: true, style: 'skim' },
-  ringhold:  { seed: 59, sky: ['#02040a', '#060c18', '#101a2a', '#2a3448'], horizon: 760, sun: [260, 300, '#f0f4ff', 220], ridge: ['#4a5262', '#363c4a', '#22262e'], ground: ['#5a6272', '#3a404c', '#161a20'], haze: '#8a94a8', stars: true, style: 'ring' },
-  kelp:      { seed: 61, sky: ['#0a1418', '#1e3438', '#4e6a66', '#a8b8a0'], horizon: 600, sun: [1240, 520, '#e8f0d0', 260], ridge: ['#2e4a4a', '#22393a', '#162a2a'], ground: ['#1e3a3c', '#102628', '#04100f'], haze: '#8aa8a0', style: 'ranch' },
-  seam7:     { seed: 67, sky: ['#020306', '#07090e', '#12141c', '#2a2622'], horizon: 560, sun: [1350, 200, '#f8f0e0', 120], ridge: ['#3a342e', '#2a2622', '#1a1714'], ground: ['#2e2924', '#1c1916', '#0a0908'], haze: '#4a3e30', stars: true, style: 'pit' },
-  flats:    { seed: 3, sky: ['#2a2622', '#5c5044', '#9c8468', '#c9a882'], horizon: 600, sun: [1300, 380, '#f0d0a0', 260], ridge: ['#8a7660', '#6a5a4a', '#4a3e34'], ground: ['#d8cab4', '#a8967e', '#5a4c40'], haze: '#c8ae8c', storm: true },
-};
-function paintScene(kind) {
-  const P = LOOK[kind], R = srand(P.seed), c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d'), hz = P.horizon, lights = [];
-  let gr = g.createLinearGradient(0, 0, 0, hz);
-  P.sky.forEach((col, i) => gr.addColorStop(i / (P.sky.length - 1), col)); g.fillStyle = gr; g.fillRect(0, 0, W, hz + 2);
-  if (P.stars) for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(255,255,255,${R() * .7})`; const s = R() * 1.6 + .3; g.fillRect(R() * W, R() * hz * .7, s, s); }
-  // the gas giant hanging in every sky of Calder's Reach
-  const [sx, sy, scol, sr] = P.sun;
-  gr = g.createRadialGradient(sx, sy, 0, sx, sy, sr); gr.addColorStop(0, scol); gr.addColorStop(.2, scol + 'aa'); gr.addColorStop(1, scol + '00');
-  g.fillStyle = gr; g.fillRect(0, 0, W, hz);
-  if (!P.style) { const cx = kind === 'ferrow' ? 1320 : 360, cy = kind === 'ferrow' ? 230 : 210, rr = kind === 'ferrow' ? 120 : 80;
-    const pg = g.createRadialGradient(cx - rr * .45, cy - rr * .4, rr * .1, cx, cy, rr * 1.05); pg.addColorStop(0, '#ffc690'); pg.addColorStop(.5, '#c8643a'); pg.addColorStop(1, '#2a1018');
-    g.save(); g.globalAlpha = kind === 'flats' ? .35 : .8; g.fillStyle = pg; g.beginPath(); g.arc(cx, cy, rr, 0, 7); g.fill(); g.restore(); }
-  if (P.style && P.style !== 'ice') { const mg = g.createRadialGradient(1480, 150, 4, 1490, 160, 46); mg.addColorStop(0, 'rgba(240,244,250,.85)'); mg.addColorStop(1, 'rgba(200,210,230,0)'); g.fillStyle = mg; g.beginPath(); g.arc(1490, 160, 46, 0, 7); g.fill(); }
-  if (P.style === 'ice') { const pg = g.createRadialGradient(330, 200, 10, 360, 230, 150); pg.addColorStop(0, '#9fe0e0'); pg.addColorStop(.6, '#3a7a8a'); pg.addColorStop(1, 'rgba(10,30,40,0)'); g.save(); g.globalAlpha = .55; g.fillStyle = pg; g.beginPath(); g.arc(360, 230, 140, 0, 7); g.fill(); g.restore(); }
-  g.save(); g.globalAlpha = 0;
-  g.globalAlpha = P.style ? 0 : .16; g.strokeStyle = '#ffd0a0'; g.lineWidth = 5; for (let i = -3; i <= 3; i++) { g.beginPath(); const cx = kind === 'ferrow' ? 1320 : 360, cy = kind === 'ferrow' ? 230 : 210, rr = kind === 'ferrow' ? 120 : 80; g.ellipse(cx, cy + i * rr * .25, rr * Math.sqrt(1 - (i * .25) ** 2), 3, 0, 0, 7); g.stroke(); } g.restore();
-  // ridges, far to near
-  P.ridge.forEach((col, li) => {
-    const base = hz - 70 + li * 38, amp = 90 - li * 22;
-    g.fillStyle = col; g.beginPath(); g.moveTo(0, H);
-    const f1 = R() * 3 + 2, f2 = R() * 9 + 6, ph = R() * 9;
-    for (let x = 0; x <= W; x += 8) {
-      const mesa = Math.max(0, Math.sin(x / W * f1 * 3.14 + ph)) ** .4;
-      const y = base - amp * mesa * .9 - Math.sin(x / W * f2 * 3.14 + ph) * amp * .18 - R() * 4;
-      g.lineTo(x, y);
-    }
-    g.lineTo(W, H); g.fill();
-    gr = g.createLinearGradient(0, base - amp, 0, base + 40); gr.addColorStop(0, P.haze + '00'); gr.addColorStop(1, P.haze + (li === 0 ? '88' : '33'));
-    g.fillStyle = gr; g.fillRect(0, base - amp, W, amp + 40);
-  });
-  // ground
-  gr = g.createLinearGradient(0, hz, 0, H); P.ground.forEach((col, i) => gr.addColorStop(i / (P.ground.length - 1), col));
-  g.fillStyle = gr; g.fillRect(0, hz + 20, W, H);
-  if (P.trees) for (let i = 0; i < 70 * P.trees; i++) { // tree lines along the horizon
-    const x = R() * W, y = hz - 6 + R() * 40, r = 8 + R() * 18; g.fillStyle = lerpCol(P.ridge[2], '#000000', .25 + R() * .3);
-    for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(x + (R() - .5) * r, y - R() * r * 1.4, r * (.5 + R() * .5), 0, 7); g.fill(); }
-  }
-  if (!P.style && kind !== 'ferrow') { // salt crust: perspective cracks
-    g.strokeStyle = 'rgba(80,60,50,.22)'; g.lineWidth = 1.2;
-    for (let i = 0; i < 260; i++) { const y = hz + 30 + (R() ** 1.8) * (H - hz); const x = R() * W, len = 20 + (y - hz) * .25; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (R() - .5) * len, y + (R() - .3) * len * .25); g.stroke(); }
-    // evaporation ponds reflecting the sky
-    if (kind === 'saltmere') for (let i = 0; i < 6; i++) { const y = hz + 50 + i * 26, x = 200 + R() * 900; g.fillStyle = `rgba(255,190,140,${.22 + R() * .2})`; g.fillRect(x, y, 160 + R() * 260, 6 + i * 2); }
-  }
-  // structures
-  const lit = (x, y, r = 1) => { g.fillStyle = '#ffcf80'; g.fillRect(x, y, 3 * r, 4 * r); lights.push([x + 1, y + 2, r]); };
-  if (kind === 'saltmere') {
-    for (let i = 0; i < 7; i++) {
-      const x = 120 + i * 92 + R() * 30, h = 150 + R() * 170, w = 34 + R() * 20, y = hz + 40 - h;
-      g.fillStyle = '#2a1c24'; g.fillRect(x, y, w, h); g.beginPath(); g.ellipse(x + w / 2, y, w / 2, 12, 0, 0, 7); g.fill();
-      for (let k = 0; k < 4; k++) if (R() < .6) lit(x + 6 + R() * (w - 12), y + 20 + R() * (h - 40));
-      if (i % 2) { g.fillRect(x + w, y + h * .5, 92, 6); }
-    }
-    g.fillStyle = '#1d141a'; g.fillRect(820, hz - 210, 14, 250); lights.push([827, hz - 214, 2.2, 0xff3020]);
-    for (let i = 0; i < 9; i++) { const x = 880 + i * 70 + R() * 20, h = 40 + R() * 40; g.fillStyle = '#2e2028'; g.fillRect(x, hz + 40 - h, 60, h); if (R() < .7) lit(x + 20, hz + 40 - h + 14, 1.3); }
-  }
-  if (kind === 'ferrow') {
-    for (let i = 0; i < 40; i++) {
-      const x = i * 46 + R() * 20 - 20, h = 50 + R() * 150 * (1 - Math.abs(i - 20) / 26), y = hz + 50 - h;
-      g.fillStyle = lerpCol('#1a1622', '#2a2232', R()); g.fillRect(x, y, 40 + R() * 20, h + 4);
-      if (R() < .4) { g.beginPath(); g.moveTo(x - 4, y); g.lineTo(x + 25, y - 22); g.lineTo(x + 60, y); g.fill(); }
-      for (let k = 0; k < 3; k++) if (R() < .55) lit(x + 6 + R() * 30, y + 10 + R() * (h - 20), 1.2);
-    }
-    g.fillStyle = '#16121c'; g.fillRect(1150, hz - 190, 12, 200); g.fillRect(1100, hz - 250, 110, 66);
-    // clinic lamp
-    lights.push([560, hz - 90, 2.4, 0x60ff90]); g.fillStyle = '#60ff90'; g.fillRect(552, hz - 98, 16, 6); g.fillRect(557, hz - 103, 6, 16);
-    // rails converging to the crossing
-    g.strokeStyle = 'rgba(200,170,190,.35)'; g.lineWidth = 3;
-    for (const o of [-1, 1]) { g.beginPath(); g.moveTo(848 + o * 20, hz + 60); g.lineTo(848 + o * 520, H); g.stroke(); }
-    g.lineWidth = 2; for (let i = 0; i < 18; i++) { const t = (i / 18) ** 2, y = hz + 60 + t * (H - hz - 60), hw = 20 + t * 500; g.beginPath(); g.moveTo(848 - hw - 20 * t, y); g.lineTo(848 + hw + 20 * t, y); g.stroke(); }
-    // lantern strings
-    for (const [x0, x1, y0, sag] of [[0, 640, hz - 40, 70], [1040, W, hz - 60, 80], [120, 1500, hz + 120, 150]]) {
-      g.strokeStyle = 'rgba(30,20,20,.9)'; g.lineWidth = 2; g.beginPath();
-      for (let k = 0; k <= 30; k++) { const t = k / 30, x = x0 + (x1 - x0) * t, y = y0 + Math.sin(t * Math.PI) * sag; k ? g.lineTo(x, y) : g.moveTo(x, y); if (k % 2 === 1) lights.push([x, y + 6, 1.6, R() < .5 ? 0xffb060 : 0xff7050]); }
-      g.stroke();
-    }
-  }
-  if (kind === 'flats') {
-    // the downed skiff, half buried
-    g.save(); g.translate(1080, hz + 150); g.rotate(-.16);
-    g.fillStyle = '#2c2724'; g.beginPath(); g.moveTo(-260, 40); g.lineTo(-180, -40); g.lineTo(140, -60); g.lineTo(260, -10); g.lineTo(230, 50); g.closePath(); g.fill();
-    g.fillStyle = '#3e3732'; g.fillRect(-150, -36, 220, 18); g.fillStyle = '#1a1614'; g.fillRect(60, -58, 26, 60);
-    g.fillStyle = '#d8cab4'; g.beginPath(); g.moveTo(-300, 60); g.quadraticCurveTo(0, 0, 300, 60); g.lineTo(300, 90); g.lineTo(-300, 90); g.fill();
-    g.restore(); lights.push([1180, hz + 102, 2.2, 0xff2a1a]);
-    g.strokeStyle = 'rgba(60,50,40,.5)'; g.lineWidth = 4; g.beginPath(); g.moveTo(200, H); g.quadraticCurveTo(700, hz + 220, 980, hz + 180); g.stroke();
-  }
-  if (P.style) paintStyle(g, P, R, hz, lights, lit);
-  // haze at the horizon, vignette and a little paper grain
-  gr = g.createLinearGradient(0, hz - 60, 0, hz + 90); gr.addColorStop(0, P.haze + '00'); gr.addColorStop(.5, P.haze + '55'); gr.addColorStop(1, P.haze + '00');
-  g.fillStyle = gr; g.fillRect(0, hz - 60, W, 150);
-  if (P.storm) { gr = g.createLinearGradient(0, 0, 700, 0); gr.addColorStop(0, 'rgba(150,120,90,.85)'); gr.addColorStop(1, 'rgba(150,120,90,0)'); g.fillStyle = gr; g.fillRect(0, 0, 700, H); }
-  gr = g.createRadialGradient(W / 2, H * .45, H * .3, W / 2, H * .5, H * .95); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.72)');
-  g.fillStyle = gr; g.fillRect(0, 0, W, H);
-  const id = g.getImageData(0, 0, W, H), d = id.data;
-  for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - .5) * 14; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
-  g.putImageData(id, 0, 0);
-  return { canvas: c, lights };
-}
-// Placeholder towns for Brannock and Hollin, drawn in code until John's paintings arrive.
-function paintStyle(g, P, R, hz, lights, lit) {
-  const box = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
-  const roof = (x, y, w, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(x - 8, y); g.lineTo(x + w / 2, y - w * .38); g.lineTo(x + w + 8, y); g.fill(); };
-  if (P.style === 'city') {
-    for (let i = 0; i < 46; i++) { const x = i * 38 + R() * 14 - 10, h = 80 + R() * 320 * (1 - Math.abs(i - 23) / 30), w = 26 + R() * 22, y = hz + 40 - h;
-      box(x, y, w, h + 4, lerpCol('#121a26', '#243044', R())); for (let k = 0; k < 7; k++) if (R() < .6) lit(x + 4 + R() * (w - 8), y + 8 + R() * (h - 16), .9); }
-    box(1240, hz - 330, 18, 370, '#0e121c'); box(1196, hz - 362, 106, 42, '#0e121c'); lights.push([1249, hz - 368, 2.4, 0xff3020]);
-    for (let i = 0; i < 9; i++) lights.push([1206 + i * 11, hz - 340, .9, 0x9fe8ff]);
-    const pad = g.createLinearGradient(0, hz + 60, 0, H); pad.addColorStop(0, 'rgba(40,60,70,.9)'); pad.addColorStop(1, 'rgba(10,16,20,1)'); g.fillStyle = pad; g.fillRect(0, hz + 60, W, H);
-    for (let r2 = 0; r2 < 3; r2++) for (let i = 0; i < 16; i++) lights.push([140 + i * 95 + r2 * 20, hz + 110 + r2 * 120, 1 + r2 * .4, 0x9fe8ff]);
-    g.fillStyle = '#0a0d14'; g.beginPath(); g.moveTo(560, 250); g.lineTo(720, 228); g.lineTo(744, 254); g.lineTo(572, 272); g.fill(); lights.push([566, 272, 2, 0xffb060]);
-  }
-  if (P.style === 'farm') {
-    for (let i = 0; i < 16; i++) { const t = i / 16, t2 = (i + 1) / 16, y = hz + 20 + t * t * (H - hz), y2 = hz + 20 + t2 * t2 * (H - hz); g.fillStyle = i % 2 ? 'rgba(170,190,80,.3)' : 'rgba(230,200,110,.22)'; g.fillRect(0, y, W, y2 - y); }
-    g.strokeStyle = 'rgba(50,70,30,.35)'; g.lineWidth = 2; for (let i = -14; i <= 14; i++) { g.beginPath(); g.moveTo(848 + i * 12, hz + 24); g.lineTo(848 + i * 160, H); g.stroke(); }
-    for (const [x, h] of [[250, 210], [300, 250], [350, 196]]) { box(x, hz + 30 - h, 46, h, '#3a3a30'); g.beginPath(); g.ellipse(x + 23, hz + 30 - h, 23, 10, 0, 0, 7); g.fill(); }
-    for (const x of [540, 1180, 1440]) { box(x, hz - 40, 120, 72, '#4a2e24'); roof(x, hz - 40, 120, '#2e1c16'); lit(x + 50, hz - 8, 1.4); }
-    g.strokeStyle = 'rgba(150,200,230,.6)'; g.lineWidth = 10; g.beginPath(); g.moveTo(900, hz + 30); g.quadraticCurveTo(1100, hz + 150, 1400, H); g.stroke();
-  }
-  if (P.style === 'resort') {
-    let fg = g.createLinearGradient(0, hz - 300, 0, H); fg.addColorStop(0, '#4a4262'); fg.addColorStop(.5, '#241f34'); fg.addColorStop(1, '#0e0c16'); g.fillStyle = fg;
-    g.beginPath(); g.moveTo(930, H); [[950, -170], [990, -240], [1040, -262], [1085, -300], [1120, -288], [1170, -270], [1220, -230], [1262, -180], [1290, -110], [1310, -40]].forEach(([x, y]) => g.lineTo(x, hz + y)); g.lineTo(1330, H); g.fill();
-    fg = g.createLinearGradient(0, hz - 290, 0, hz + 260); fg.addColorStop(0, 'rgba(225,240,255,.95)'); fg.addColorStop(1, 'rgba(225,240,255,.1)'); g.fillStyle = fg;
-    g.beginPath(); g.moveTo(1092, hz - 296); g.lineTo(1126, hz - 290); g.lineTo(1150, hz + 260); g.lineTo(1070, hz + 260); g.fill();
-    fg = g.createRadialGradient(1097, hz + 200, 10, 1097, hz + 200, 260); fg.addColorStop(0, 'rgba(230,240,255,.5)'); fg.addColorStop(1, 'rgba(230,240,255,0)'); g.fillStyle = fg; g.fillRect(800, hz - 60, 600, 520);
-    for (let i = 0; i < 9; i++) { const x = 110 + i * 88 + R() * 26, y = hz - 50 + (i % 3) * 46; box(x, y, 72, 34, '#e6dfd2'); box(x - 6, y - 6, 84, 8, '#2a2622'); lit(x + 12, y + 12, 1.6); lit(x + 46, y + 12, 1.6); }
-    for (let i = 0; i < 20; i++) lights.push([80 + i * 42, hz + 150 + Math.sin(i) * 10, 1, 0xffd090]);
-  }
-  if (P.style === 'town') {
-    for (let row = 0; row < 3; row++) for (let i = 0; i < 18; i++) { const x = i * 100 + R() * 40 - 30 + row * 30, w = 64 + R() * 30, y = hz + 10 + row * 60; box(x, y - 40, w, 52, lerpCol('#2a2a26', '#3a3a32', R())); roof(x, y - 40, w, '#1c1c1a'); if (R() < .5) lit(x + 14 + R() * (w - 30), y - 24, 1.2); }
-    box(846, hz - 220, 28, 240, '#d8d2c0'); g.fillStyle = '#d8d2c0'; g.beginPath(); g.moveTo(846, hz - 220); g.lineTo(860, hz - 260); g.lineTo(874, hz - 220); g.fill();
-    for (let i = 0; i < 9; i++) lights.push([830 + i * 7, hz + 14, .7, 0xffc070]);
-  }
-  if (P.style === 'mill') {
-    g.fillStyle = 'rgba(140,180,200,.55)'; g.beginPath(); g.moveTo(700, hz + 20); g.lineTo(1000, hz + 20); g.lineTo(1700, H); g.lineTo(700, H); g.fill();
-    box(300, hz - 120, 220, 160, '#4a3a2e'); roof(300, hz - 120, 220, '#2a1e18'); lit(340, hz - 60, 1.6); lit(440, hz - 60, 1.6);
-    g.strokeStyle = '#2a1e18'; g.lineWidth = 8; g.beginPath(); g.arc(560, hz + 10, 70, 0, 7); g.stroke(); for (let a = 0; a < 6.28; a += .52) { g.beginPath(); g.moveTo(560, hz + 10); g.lineTo(560 + 70 * Math.cos(a), hz + 10 + 70 * Math.sin(a)); g.stroke(); }
-    g.strokeStyle = 'rgba(40,30,20,.9)'; g.lineWidth = 3; g.beginPath(); g.moveTo(900, hz - 40); g.lineTo(1500, hz + 160); g.stroke();
-    g.fillStyle = '#3a2a1e'; g.beginPath(); g.moveTo(1060, hz + 120); g.lineTo(1260, hz + 120); g.lineTo(1240, hz + 150); g.lineTo(1080, hz + 150); g.fill(); lights.push([1160, hz + 110, 1.6, 0xffb060]);
-  }
-  if (P.style === 'harbor') {
-    let wg = g.createLinearGradient(0, hz + 10, 0, H); wg.addColorStop(0, '#3a4a66'); wg.addColorStop(1, '#05080e'); g.fillStyle = wg; g.fillRect(0, hz + 10, W, H);
-    g.strokeStyle = 'rgba(200,170,160,.12)'; g.lineWidth = 2; for (let i = 0; i < 70; i++) { const y = hz + 20 + R() ** 1.6 * (H - hz), x = R() * W; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 40 + (y - hz) * .3, y); g.stroke(); }
-    for (let i = 0; i < 30; i++) { const x = i * 40 + 40 + R() * 20, h = 40 + R() * 90; box(x, hz - h, 34, h + 12, lerpCol('#141a26', '#202838', R())); if (R() < .5) lit(x + 10, hz - h + 16, 1.2); }
-    for (const [x0, x1, y] of [[60, 700, hz + 120], [1260, 1700, hz + 70]]) { box(x0, y, x1 - x0, 14, '#1a1410'); for (let x = x0; x < x1; x += 48) { box(x, y, 6, 70, '#120e0a'); lights.push([x + 3, y - 10, 1.4, 0xffb060]); } }
-    for (const [x, y, w] of [[780, hz + 230, 220], [400, hz + 330, 260], [1250, hz + 260, 200]]) { g.fillStyle = '#0c0a0a'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y); g.lineTo(x + w - 30, y + 34); g.lineTo(x + 20, y + 34); g.fill(); box(x + w * .45, y - 90, 5, 90, '#0c0a0a'); lights.push([x + w * .45 + 2, y - 94, 1.2, 0xffc070]); }
-    box(1400, hz - 60, 150, 70, '#10141c'); g.fillStyle = '#05070a'; g.beginPath(); g.ellipse(1460, hz + 40, 90, 50, 0, Math.PI, 0); g.fill();
-  }
-  if (P.style === 'hamlet') {
-    for (const [x, w] of [[380, 120], [560, 90], [740, 110]]) { box(x, P.horizon - 50, w, 64, '#2e2218'); roof(x, P.horizon - 50, w, '#1a120c'); lit(x + w / 2 - 6, P.horizon - 28, 1.4); }
-    g.save(); g.filter = 'blur(10px)';
-    for (let i = 0; i < 46; i++) { const x = (i % 2 ? -60 : W - 220) + R() * 280, y = 120 + R() * 760, r = 30 + R() * 70; g.fillStyle = lerpCol('#050805', '#1a2616', R() * .6); g.beginPath(); g.ellipse(x, y, r * 1.3, r, R(), 0, 7); g.fill(); }
-    g.restore();
-    for (let i = 0; i < 24; i++) lights.push([1150 + R() * 360, P.horizon - 120 + R() * 220, .5 + R() * .6, 0xdfeaff]);
-  }
-  if (P.style === 'skim') { // a platform hanging over a sea of cloud on its scoop pipe
-    for (let i = 0; i < 40; i++) { const x = R() * W, y = P.horizon - 40 + R() * 500, r = 60 + R() * 160; const cg = g.createRadialGradient(x, y, 4, x, y, r); cg.addColorStop(0, 'rgba(200,240,230,.35)'); cg.addColorStop(1, 'rgba(200,240,230,0)'); g.fillStyle = cg; g.beginPath(); g.ellipse(x, y, r * 1.8, r * .5, 0, 0, 7); g.fill(); }
-    g.strokeStyle = '#142226'; g.lineWidth = 16; g.beginPath(); g.moveTo(860, 520); g.lineTo(820, H); g.stroke(); g.lineWidth = 4; g.beginPath(); g.moveTo(900, 520); g.lineTo(980, H); g.stroke();
-    g.fillStyle = '#16262a'; g.beginPath(); g.ellipse(860, 470, 430, 70, 0, 0, 7); g.fill(); g.fillStyle = '#21363a'; g.beginPath(); g.ellipse(860, 455, 410, 56, 0, 0, 7); g.fill();
-    for (let i = 0; i < 6; i++) { const x = 560 + i * 110; box(x, 330 - (i % 2) * 40, 70, 130 + (i % 2) * 40, '#1a2c30'); g.fillStyle = '#2a4448'; g.beginPath(); g.ellipse(x + 35, 330 - (i % 2) * 40, 35, 12, 0, 0, 7); g.fill(); lit(x + 30, 380, 1.2); }
-    box(1180, 200, 14, 260, '#122024'); lights.push([1187, 196, 2.4, 0xff3020]); for (let i = 0; i < 18; i++) lights.push([470 + i * 46, 470 + Math.sin(i / 17 * Math.PI) * 52, 1, 0x9fffe8]);
-    box(640, 470, 440, 34, '#0e1a1c'); for (let i = 0; i < 6; i++) lights.push([680 + i * 70, 500, 1.3, 0xffb050]);
-  }
-  if (P.style === 'ring') { // the ring as a road of ice across the sky, harvesters cutting it
-    g.save(); g.translate(848, 980); g.rotate(-.18); for (let k = 0; k < 5; k++) { g.strokeStyle = `rgba(${200 - k * 20},${210 - k * 20},${230 - k * 15},${.35 - k * .05})`; g.lineWidth = 40 - k * 6; g.beginPath(); g.ellipse(0, 0, 1400 - k * 60, 520 - k * 30, 0, Math.PI * 1.05, Math.PI * 1.95); g.stroke(); } g.restore();
-    for (let i = 0; i < 90; i++) { const x = R() * W, y = 300 + R() * (H - 300), r = 6 + R() * 50 * (y / H); g.fillStyle = lerpCol('#c8d4e4', '#4a5464', R()); g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y - r * .2); g.lineTo(x + r * .6, y + r * .7); g.lineTo(x - r * .8, y + r * .5); g.fill(); }
-    g.fillStyle = '#1a1e26'; g.fillRect(380, 520, 260, 90); g.fillRect(470, 450, 80, 70); g.fillRect(250, 555, 520, 20); lit(420, 545, 1.4); lit(500, 470, 1.2); lit(600, 560, 1.2); lights.push([510, 444, 2.2, 0xff3020]);
-    g.fillStyle = '#5a6272'; g.beginPath(); g.moveTo(1050, 700); g.lineTo(1500, 640); g.lineTo(1560, 860); g.lineTo(1080, 900); g.fill(); g.fillStyle = '#20242c'; g.fillRect(1180, 600, 120, 50); lights.push([1240, 650, 2, 0xffd080]); lights.push([1300, 700, 1.6, 0x9fe8ff]);
-  }
-  if (P.style === 'ranch') { // a floating town of rafts, and the backs of mirebacks in the swell
-    for (let i = 0; i < 26; i++) { const y = P.horizon + 30 + (i / 26) ** 1.6 * (H - P.horizon), w2 = 200 + i * 40; g.strokeStyle = `rgba(150,190,180,${.12 + i * .006})`; g.lineWidth = 1 + i * .12; g.beginPath(); for (let x = 0; x <= W; x += 20) g.lineTo(x, y + Math.sin(x / w2 * 9 + i) * (2 + i * .4)); g.stroke(); }
-    for (let i = 0; i < 9; i++) { const x = 380 + i * 110 + R() * 30, h = 40 + R() * 70; box(x, P.horizon + 30 - h, 90, h, lerpCol('#1a2626', '#2a3a36', R())); roof(x, P.horizon + 30 - h, 90, '#141e1e'); if (R() < .7) lit(x + 30, P.horizon + 30 - h + 16, 1.2); }
-    box(340, P.horizon + 30, 1100, 16, '#101818');
-    for (const [x, y, r] of [[300, 900, 160], [760, 820, 120], [1300, 960, 220], [1050, 760, 80]]) { g.fillStyle = '#16302e'; g.beginPath(); g.ellipse(x, y, r, r * .28, 0, Math.PI, 0); g.fill(); g.fillStyle = 'rgba(150,230,200,.25)'; for (let k = 0; k < 6; k++) { g.beginPath(); g.arc(x - r * .6 + k * r * .24, y - r * .16, 4 + r * .02, 0, 7); g.fill(); } lights.push([x, y - r * .22, 1.4, 0x8fffd8]); }
-    for (let i = 0; i < 5; i++) { g.strokeStyle = 'rgba(30,50,48,.9)'; g.lineWidth = 3; g.beginPath(); g.ellipse(560 + i * 200, P.horizon + 150 + (i % 2) * 40, 80, 18, 0, 0, 7); g.stroke(); }
-  }
-  if (P.style === 'pit') { // a terraced pit lit gold by its kessit walls
-    for (let k = 0; k < 8; k++) { const rx = 700 - k * 70, ry = 240 - k * 26, cy = 760 + k * 14; g.fillStyle = lerpCol('#3a3029', '#0c0a08', k / 8); g.beginPath(); g.ellipse(848, cy, rx, ry, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(120,100,80,.35)'; g.lineWidth = 2; g.stroke(); }
-    const kg = g.createLinearGradient(0, 470, 0, 560); kg.addColorStop(0, 'rgba(255,200,90,0)'); kg.addColorStop(1, 'rgba(255,190,80,.55)'); g.fillStyle = kg; g.fillRect(100, 470, 1500, 90);
-    g.fillStyle = '#c8902a'; g.fillRect(100, 540, 1500, 22); for (let i = 0; i < 30; i++) lights.push([120 + i * 50, 550, 1.1, 0xffc060]);
-    for (let i = 0; i < 4; i++) { const x = 300 + i * 360; g.strokeStyle = '#1a1612'; g.lineWidth = 6; g.beginPath(); g.moveTo(x, 560); g.lineTo(x + 120, 760); g.stroke(); g.beginPath(); g.moveTo(x, 420); g.lineTo(x, 560); g.stroke(); lights.push([x, 416, 2, 0xffffff]); }
-    box(1300, 400, 180, 140, '#16130f'); lit(1330, 440, 1.3); lit(1400, 440, 1.3); lights.push([1390, 392, 2.4, 0xff3020]);
-    for (let i = 0; i < 40; i++) lights.push([848 + (R() - .5) * 600, 780 + (R() - .5) * 200, .6, 0xdfeaff]);
-  }
-  if (P.style === 'ice') {
-    for (const [x, r] of [[380, 90], [560, 130], [740, 80]]) { const dg = g.createLinearGradient(0, hz - r, 0, hz + 20); dg.addColorStop(0, '#5a6a7a'); dg.addColorStop(1, '#2a3440'); g.fillStyle = dg; g.beginPath(); g.ellipse(x, hz + 30, r, r * .8, 0, Math.PI, 0); g.fill(); lit(x - 10, hz + 2, 1.6); }
-    g.strokeStyle = '#2a3440'; g.lineWidth = 8; g.beginPath(); g.moveTo(1150, hz + 30); g.lineTo(1150, hz - 140); g.stroke();
-    g.fillStyle = '#3a4656'; g.beginPath(); g.ellipse(1150, hz - 170, 120, 60, -.5, 0, 7); g.fill(); g.fillStyle = '#5a6a7a'; g.beginPath(); g.ellipse(1150, hz - 170, 100, 46, -.5, 0, 7); g.fill(); lights.push([1150, hz - 230, 1.8, 0xff3020]);
-    g.fillStyle = '#1a1e24'; g.save(); g.translate(1420, hz + 230); g.rotate(-.35); g.fillRect(-14, -150, 28, 160); g.restore();
-    for (let i = 0; i < 6; i++) lights.push([300 + i * 90, hz + 60, 1, 0x9fe8ff]);
-  }
-}
 /* ------------------------------------------------ the ship, in every scene */
 // The ship stands in every town as big as it really is, painted from its 3D model with everything that is built on it (shipart.js, shipscene.js). A scene only says where the landing place is.
-// The towns that were rendered have their camera and their light in shipsky.js. STANDIN: a landing place in the nine paintings, for a town that has no picture of its own. w: how wide 20.5 meters are there, hz: how high the eye is
-const STANDIN = { saltmere: { x: 1010, y: 850, w: 430, hz: 530 }, ferrow: { x: 860, y: 1040, w: 560, hz: 640 }, flats: { x: 1230, y: 930, w: 600, hz: 745 }, kettle: { x: 1210, y: 1030, w: 520, hz: 760 }, wreckers: { x: 1130, y: 1010, w: 600, hz: 757 }, glasslight: { x: 1080, y: 1050, w: 560, hz: 866 }, rookstack: { x: 1190, y: 1020, w: 560, hz: 490 }, haddon: { x: 1010, y: 1050, w: 540, hz: 620 }, weep: { x: 1130, y: 1050, w: 520, hz: 400 } };
+// The camera and the light of every picture are in shipsky.js.
 const GRADE_M = { warm: [1.07, 1, .9], red: [1.12, .94, .86], cold: [.88, .97, 1.12], sea: [.9, 1.02, 1.06], green: [.93, 1.06, .88], gold: [1.08, 1.03, .86], ember: [1.14, .92, .8], grey: [.98, .98, 1], violet: [1, .9, 1.14] };
-const SPOTS = { saltmere: [[256, 470], [560, 800], [1219, 520]], ferrow: [[230, 460], [180, 760], [1500, 560]], flats: [[380, 640], [560, 900], [760, 520]], kettle: [[0, 0], [0, 0], [570, 780]],
-  wreckers: [[220, 660], [560, 790], [1270, 470]], glasslight: [[190, 480], [560, 900], [1050, 400]], rookstack: [[270, 830], [620, 900], [1470, 560]], haddon: [[830, 610], [440, 900], [1230, 560]], weep: [[1380, 540], [620, 1000], [420, 560]] };
 function genScene(id) {
   if (STRAND && STRAND.is(id)) return STRAND.scene(id);
   if (SETTLE && SETTLE.drawn(id)) return SETTLE.scene(id);
-  const p = SEC.places[id], own = GEN_ART.towns[id];
-  if (own) return { ship: own.ship, spots: own.spots };
-  const s = STANDIN[p.scene], fx = x => p.flip ? W - x : x;
-  return { ship: { ...s, x: fx(s.x) }, hz: s.hz, spots: SPOTS[p.scene].map(([x, y]) => [clamp(fx(x), 150, W - 150), y]), flip: p.flip, grade: GRADE_M[GEN.BIOMES[p.biome].grade] };
+  const own = GEN_ART.towns[id]; if (own) return { ship: own.ship, spots: own.spots };
+  const p = SEC.places[id], s = GEN_ART.towns[p.scene], fx = x => p.flip ? W - x : x; // a new town without a picture of its own borrows one from the first map
+  return { ship: { ...s.ship, x: fx(s.ship.x) }, hz: (window.RimTownLight[p.scene] || [])[2], spots: s.spots.map(([x, y]) => [clamp(fx(x), 150, W - 150), y]), flip: p.flip, grade: GRADE_M[GEN.BIOMES[p.biome].grade] };
 }
-for (const p of Object.values(SEC.places)) ART[p.id] = GEN_ART.towns[p.id] ? `art/gen/town-${p.id}.jpg` : ART[p.scene];
-for (const w of window.RimAcres ? RimAcres.wild : []) if (GEN_ART.towns[w + 's0']) ART[w + 's0'] = `art/gen/town-${w}s0.jpg`; // the empty planets of Far Acres
-for (const k in GEN_ART.story || {}) ART[k] = `art/gen/story-${k}.jpg`;
-let lastGen = null;
+for (const p of Object.values(SEC.places)) if (!ART[p.id]) ART[p.id] = ART[p.scene];
 async function dressScene(kind) {
-  const sp = L.sceneSprite, p = SEC.places[kind], g = p || SETTLE && SETTLE.is(kind) || STRAND && STRAND.is(kind) ? genScene(kind) : null;
+  const sp = L.sceneSprite, p = SEC.places[kind], g = p || GEN_ART.towns[kind] || SETTLE && SETTLE.is(kind) || STRAND && STRAND.is(kind) ? genScene(kind) : null;
   sp.scale.x = g && g.flip ? -1 : 1; sp.x = g && g.flip ? W : 0;
   if (g && g.grade) { const f = new PIXI.ColorMatrixFilter(), [r, gg, b] = g.grade; f.matrix = [r, 0, 0, 0, 0, 0, gg, 0, 0, 0, 0, 0, b, 0, 0, 0, 0, 0, 1, 0]; L.sceneBase.filters = [f]; L.sceneBase.filterArea = new PIXI.Rectangle(0, 0, W, H); } else L.sceneBase.filters = null;
   // A ship that already stands here doesn't land again. When something was built on, the new picture comes up over the old one
   const n = L.shipN = (L.shipN || 0) + 1, high = RimForm.orbit(MYSHIP.id), old = high ? L.boat : L.ship, was = old && old.kind === kind && old.all && old.t >= 1 && !old.up ? old : null; L.shipC.removeChildren().forEach(c => { if (!was || c !== was.all) c.destroy({ children: true }); }); if (was) L.shipC.addChild(was.all); L.ship = high ? null : was; L.boat = high ? was : null;
-  if (lastGen && lastGen !== ART[kind] && /art\/gen\//.test(lastGen)) PIXI.Assets.unload(lastGen);
-  lastGen = ART[kind];
   if (!g) return;
   const id = MYSHIP.id, q = await RimShipPic.land({ PIXI, kind, g, hull: id, box: L.shipC, glow, W, still: matchMedia('(prefers-reduced-motion:reduce)').matches, res: app.renderer.resolution, was });
   if (S.place !== kind || L.shipN !== n || MYSHIP.id !== id) { if (q && q.all && down1() !== q) q.all.destroy({ children: true }); return; }
@@ -842,20 +624,17 @@ function shipTick(dt) {
 }
 // Where the ship is in this town, so that signs keep clear of it
 const shipSpot = () => { const g = genScene(S.place); return RimShipPic.where(S.place, g, MYSHIP.id) || g.ship; };
-const sceneCache = {};
 async function showScene(kind) {
   if (!app || !L.map) return; const turn = L.sceneN = (L.sceneN || 0) + 1;
   L.sceneTick = null; for (const b of [L.sceneFx, L.smokeC]) b.removeChildren().forEach(c => c.destroyed || c.destroy()); // the fields of a farm (farms.js) have taken themselves away by then
   const town = SETTLE && SETTLE.drawn(kind);
   if (town) L.sceneSprite.texture = await SETTLE.picture(app, kind);
   else if (STRAND && STRAND.is(kind)) { const t = await STRAND.picture(kind); if (turn !== L.sceneN) return; L.sceneSprite.texture = t; }
-  else if (ART[kind]) L.sceneSprite.texture = await PIXI.Assets.load(ART[kind]);
-  else { if (!sceneCache[kind]) sceneCache[kind] = paintScene(kind); L.sceneSprite.texture = PIXI.Texture.from(sceneCache[kind].canvas); }
+  else { const t = await PIXI.Assets.load(ART[kind]); if (turn !== L.sceneN) return; L.sceneSprite.texture = t; }
   await dressScene(kind);
-  const lights = ART[kind] || town ? [] : sceneCache[kind].lights, puff = town ? SETTLE.smoke(kind, glow, L.smokeC) : null;
-  const gl = lights.map(([x, y, r, tint]) => Object.assign(glow(x, y, tint || 0xffb050, .25 * r, .6, L.sceneFx), { ph: rnd(0, 6), blinky: tint === 0xff2a1a || tint === 0xff3020 }));
+  const puff = town ? SETTLE.smoke(kind, glow, L.smokeC) : null;
   const motes = [];
-  if (kind === 'kettle') for (let i = 0; i < 90; i++) { const s = glow(rnd(520, 640), rnd(150, 420), 0xdfeaff, rnd(.02, .05), 0, L.sceneFx); s.vx = rnd(-.15, .15); s.vy = rnd(-.6, -.2); s.base = rnd(.4, .9); s.ph = rnd(0, 6); s.glit = 1; motes.push(s); }
+  if (kind === 'kettle') for (let i = 0; i < 90; i++) { const s = glow(rnd(545, 615), rnd(20, 400), 0xdfeaff, rnd(.02, .05), 0, L.sceneFx); s.vx = rnd(-.15, .15); s.vy = rnd(-.6, -.2); s.base = rnd(.4, .9); s.ph = rnd(0, 6); s.glit = 1; motes.push(s); }
   if (kind === 'deep') for (let i = 0; i < 220; i++) { const s = glow(rnd(0, W), rnd(0, H), 0xffffff, rnd(.03, .07), 0, L.sceneFx); s.vx = rnd(3, 7); s.vy = rnd(1, 2.5); s.base = rnd(.3, .8); s.ph = rnd(0, 6); motes.push(s); }
   const n = kind === 'flats' ? 160 : kind === 'kettle' || kind === 'deep' ? 30 : 70;
   for (let i = 0; i < n; i++) {
@@ -864,8 +643,7 @@ async function showScene(kind) {
   }
   L.sceneTick = dt => {
     if (puff) puff(dt);
-    for (const l of gl) l.alpha = l.blinky ? (Math.sin(T * 4 + l.ph) > .3 ? 1 : .1) : .55 + .25 * Math.sin(T * 2 + l.ph) * (Math.random() < .02 ? 0 : 1);
-    for (const m of motes) { m.x += m.vx * dt; m.y += m.vy * dt; if (m.glit && m.y < 120) { m.y = rnd(360, 430); m.x = rnd(540, 620); } if (m.x > W + 20) m.x = -20; if (m.y < -20) m.y = H + 10; if (m.y > H + 20) m.y = -10; m.alpha = m.base * (.6 + .4 * Math.sin(T + m.ph)); }
+    for (const m of motes) { m.x += m.vx * dt; m.y += m.vy * dt; if (m.glit && m.y < 0) { m.y = rnd(380, 415); m.x = rnd(565, 595); } if (m.x > W + 20) m.x = -20; if (m.y < -20) m.y = H + 10; if (m.y > H + 20) m.y = -10; m.alpha = m.base * (.6 + .4 * Math.sin(T + m.ph)); }
   };
 }
 function setView(v) {
@@ -1167,8 +945,7 @@ function sideVisual(d) {
   if (d.type === 'crew') return `<div class="vis big">${face(d.id)}</div>`;
   const drawn = d.type === 'person' && (GALLEY.figure(d.id) || MATES.figure(d.id) || RANGE.figure(d.id)); if (drawn) return `<div class="vis fig"><img src="${drawn.url}" alt=""></div>`;
   if (d.type === 'person') return `<div class="vis big">${face(d.id)}</div>`;
-  if (d.type === 'place' && ART[d.id]) return `<div class="vis pic" style="background-image:url(${ART[d.id]})"></div>`;
-  if (d.type === 'place' && sceneCache[d.id]) return `<div class="vis pic" style="background-image:url(${sceneCache[d.id].url || (sceneCache[d.id].url = sceneCache[d.id].canvas.toDataURL('image/jpeg', .7))})"></div>`;
+  if (d.type === 'place' && ART[d.id]) return `<div class="vis pic" data-pack="${ART[d.id]}"></div>`;
   if (d.type === 'planet') return `<div class="vis planet">${planetImg(WORLDS[d.id || 'reach'].art)}</div>`;
   return '';
 }
@@ -2562,17 +2339,17 @@ function liftOff() {
 const MK = n => `Market<small>${n}</small>`;
 const GROUND = {
   saltmere: [
-    { t: "Pike's office", x: 256, y: 440, show: () => S.job.stage < 2, hotIf: () => S.job.stage < 2, fn: () => pikeMeet() },
-    { t: MK('Brine exchange'), x: 1219, y: 560, hotIf: () => S.cargo.cores > 0, fn: () => exchange() },
+    { t: "Pike's office", x: 553, y: 316, show: () => S.job.stage < 2, hotIf: () => S.job.stage < 2, fn: () => pikeMeet() },
+    { t: MK('Brine exchange'), x: 301, y: 628, hotIf: () => S.cargo.cores > 0, fn: () => exchange() },
   ],
   ferrow: [
-    { t: "Nell's clinic", x: 398, y: 430, hotIf: () => S.job.stage >= 3 || !S.seen.clinic, fn: () => clinic() },
-    { t: 'Market', x: 175, y: 700, fn: () => market() },
-    { t: 'Core store', x: 1450, y: 690, fn: () => ferrowCore() },
-    { t: 'Customs post', x: 1513, y: 600, fn: () => customsVisit() },
+    { t: "Nell's clinic", x: 172, y: 529, hotIf: () => S.job.stage >= 3 || !S.seen.clinic, fn: () => clinic() },
+    { t: 'Market', x: 190, y: 722, fn: () => market() },
+    { t: 'Core store', x: 1150, y: 500, fn: () => ferrowCore() },
+    { t: 'Customs post', x: 1475, y: 482, fn: () => customsVisit() },
   ],
-  flats: [{ t: 'The wreck', x: 640, y: 650, show: () => S.job.stage === 2, hotIf: () => true, fn: () => crashSite() }],
-  kettle: [{ t: 'The open door', x: 570, y: 800, hotIf: () => !S.seen.kettle, fn: () => kettleDoor() }],
+  flats: [{ t: 'The wreck', x: 620, y: 545, show: () => S.job.stage === 2, hotIf: () => true, fn: () => crashSite() }],
+  kettle: [{ t: 'The open door', x: 478, y: 694, hotIf: () => !S.seen.kettle, fn: () => kettleDoor() }],
 };
 const pumpLog = () => 'The last line in the pump log is from day 265: "Glitter coming up through the intake. It\'s almost pretty."';
 function kettleDoor() {
@@ -2954,10 +2731,10 @@ const kWall = () => S.seen.kwallS ? seenCard('The wall glows gold. Something is 
   { id: 'I', t: 'Ines treats the convicts', odds: chance(40, 8, sk('I', 'Medicine')), ok: () => { mood('I', 5); att('rusk', 2); return 'They have burns from the kessit and scars from the glitter. <em>They aren\'t really criminals.</em> Most of them are rim prisoners from the war.'; }, bad: () => 'The guards send her back to the ship.' },
 ] });
 Object.assign(GROUND, {
-  nine: [{ t: MK('Gas bay'), x: 760, y: 420, fn: gasBay }, { t: 'The scoop', x: 900, y: 620, hotIf: () => !S.seen.scoop, fn: scoop }, { t: 'Lower deck', x: 1180, y: 520, hotIf: () => !S.seen.deck, fn: lowerDeck }],
-  ringhold: [{ t: MK('Ice yard'), x: 500, y: 640, fn: iceYard }, { t: 'Ma Ostry', x: 300, y: 520, hotIf: () => !S.seen.feud, fn: feud }, { t: 'Drifting wrecks', x: 1300, y: 760, hotIf: () => !S.seen.drift, fn: drift }],
-  kelp: [{ t: MK('Rendering raft'), x: 700, y: 560, fn: oilRaft }, { t: 'Calving pens', x: 960, y: 760, hotIf: () => !S.seen.pens, fn: pens }, { t: 'The far herd', x: 1300, y: 900, hotIf: () => !S.seen.herd, fn: farHerd }],
-  seam7: [{ t: 'Overseer Quill', x: 1390, y: 470, show: () => !EXPO.isLeft('hob'), fn: quill }, { t: 'Convict barracks', x: 400, y: 640, show: () => !EXPO.isLeft('hob'), hotIf: () => !S.seen.rusk, fn: convicts }, { t: 'The kessit wall', x: 848, y: 560, hotIf: () => !S.seen.kwallS, fn: kWall }],
+  nine: [{ t: MK('Gas bay'), x: 520, y: 560, fn: gasBay }, { t: 'The scoop', x: 1600, y: 790, hotIf: () => !S.seen.scoop, fn: scoop }, { t: 'Lower deck', x: 1400, y: 640, hotIf: () => !S.seen.deck, fn: lowerDeck }],
+  ringhold: [{ t: MK('Ice yard'), x: 826, y: 722, fn: iceYard }, { t: 'Ma Ostry', x: 211, y: 788, hotIf: () => !S.seen.feud, fn: feud }, { t: 'Drifting wrecks', x: 1420, y: 580, hotIf: () => !S.seen.drift, fn: drift }],
+  kelp: [{ t: MK('Rendering raft'), x: 1090, y: 608, fn: oilRaft }, { t: 'Calving pens', x: 1370, y: 806, hotIf: () => !S.seen.pens, fn: pens }, { t: 'The far herd', x: 1540, y: 598, hotIf: () => !S.seen.herd, fn: farHerd }],
+  seam7: [{ t: 'Overseer Quill', x: 1512, y: 690, show: () => !EXPO.isLeft('hob'), fn: quill }, { t: 'Convict barracks', x: 205, y: 845, show: () => !EXPO.isLeft('hob'), hotIf: () => !S.seen.rusk, fn: convicts }, { t: 'The kessit wall', x: 560, y: 735, hotIf: () => !S.seen.kwallS, fn: kWall }],
 });
 Object.assign(PLACE_INFO, {
   nine: { mood: () => 'Busy and cheerful', rows: [['Sells', 'Fuel 4.5 cr/m³, brightgas 30 cr/m³'], ['Buyers', 'Port Ashby 110 cr/m³']], about: 'A platform on a mile of pipe in Aster\'s upper clouds. There\'s nothing below it but cloud, and the pressure down there would crush the ship.' },
@@ -3085,16 +2862,16 @@ const seam = () => S.seen.seam ? seenCard('The Guild has closed off the deep sea
   { id: 'C', t: 'Follow the drone tracks', odds: chance(30, 10, sk('C', 'Read')), ok: () => { money(500); return 'You find a crashed Guild drone with a full tank, and sell it to a dock worker for 500.'; }, bad: () => 'You find nothing, and it\'s a long climb back up.' },
 ] });
 Object.assign(GROUND, {
-  weep: [{ t: MK('Guild exchange'), x: 1270, y: 560, fn: kessitShop }, { t: 'The wall', x: 500, y: 520, hotIf: () => ['S', 'T', 'J'].some(i => !S.seen['wall' + i]), fn: wall },
-    { t: 'Odell Crane', x: 1160, y: 800, hotIf: () => !job('kessit'), fn: crane }, { t: 'Deep seam', x: 700, y: 960, hotIf: () => !S.seen.seam, fn: seam }],
+  weep: [{ t: MK('Guild exchange'), x: 1210, y: 584, fn: kessitShop }, { t: 'The wall', x: 226, y: 570, hotIf: () => ['S', 'T', 'J'].some(i => !S.seen['wall' + i]), fn: wall },
+    { t: 'Odell Crane', x: 560, y: 905, hotIf: () => !job('kessit'), fn: crane }, { t: 'Deep seam', x: 330, y: 990, hotIf: () => !S.seen.seam, fn: seam }],
 });
 PLACE_INFO.weep = { mood: () => 'Rich and nervous', rows: [['Sells', 'Kessit 70 cr/m³, fuel'], ['Buyers', 'Port Ashby 160 cr/m³'], ['Law', 'The Harvest Guild']], about: 'A port at the bottom of a huge crack in the rock. The walls ooze kessit, a golden resin that\'s worth a fortune. The Guild owns the walls, and runs everything here.' };
 
 Object.assign(GROUND, {
-  wreckers: [{ t: 'Market', x: 760, y: 880, fn: smallMarket('') }, { t: "Gage's crew", x: 300, y: 640, hotIf: () => !S.seen.gage, fn: gageDeal }, { t: 'The wreck', x: 1250, y: 560, hotIf: () => !S.seen.wreck, fn: wreck }, { t: 'Core outpost', x: 1500, y: 760, hotIf: () => !S.seen.outpost, fn: outpost }],
-  glasslight: [{ t: MK('Scrap market'), x: 230, y: 760, fn: scrapMarket }, { t: 'The blockhouse', x: 1200, y: 760, hotIf: () => !S.seen.block, fn: blockhouse }],
-  rookstack: [{ t: 'Core store', x: 500, y: 560, fn: depot }, { t: 'Market', x: 260, y: 880, fn: rookMarket }, { t: 'The strike', x: 790, y: 760, hotIf: () => !S.seen.strike, fn: strike }, { t: 'Core fortress', x: 1480, y: 560, hotIf: () => !S.seen.fortress, fn: fortress }],
-  haddon: [{ t: MK('Trading post'), x: 860, y: 700, fn: tradingPost }, { t: 'Mae Haddon', x: 560, y: 830, hotIf: () => !S.seen.caravan, fn: caravan }, { t: 'Crawler yard', x: 1520, y: 860, hotIf: () => !S.seen.caravan, fn: caravan }],
+  wreckers: [{ t: 'Market', x: 566, y: 732, fn: smallMarket('') }, { t: "Gage's crew", x: 330, y: 552, hotIf: () => !S.seen.gage, fn: gageDeal }, { t: 'The wreck', x: 1218, y: 448, hotIf: () => !S.seen.wreck, fn: wreck }, { t: 'Core outpost', x: 1436, y: 556, hotIf: () => !S.seen.outpost, fn: outpost }],
+  glasslight: [{ t: MK('Scrap market'), x: 640, y: 722, fn: scrapMarket }, { t: 'The blockhouse', x: 1474, y: 636, hotIf: () => !S.seen.block, fn: blockhouse }],
+  rookstack: [{ t: 'Core store', x: 185, y: 712, fn: depot }, { t: 'Market', x: 150, y: 896, fn: rookMarket }, { t: 'The strike', x: 760, y: 800, hotIf: () => !S.seen.strike, fn: strike }, { t: 'Core fortress', x: 1371, y: 366, hotIf: () => !S.seen.fortress, fn: fortress }],
+  haddon: [{ t: MK('Trading post'), x: 956, y: 562, fn: tradingPost }, { t: 'Mae Haddon', x: 1319, y: 420, hotIf: () => !S.seen.caravan, fn: caravan }, { t: 'Crawler yard', x: 1451, y: 600, hotIf: () => !S.seen.caravan, fn: caravan }],
 });
 Object.assign(PLACE_INFO, {
   wreckers: { mood: () => 'Tough. Everyone has a gun', rows: [['Who', 'Scav miners'], ['Sells', 'Salvage']], about: 'A mining camp that grew up round a Core cruiser that crashed in the war. The miners are taking it apart bit by bit.' },
@@ -3111,15 +2888,15 @@ const ashbyCore = () => shop({ again: ashbyCore, core: 1, fuel: 100, crate: 200,
 const ashbyMarket = () => shop({ again: ashbyMarket, name: 'Port market', q: 'Farmers and dock workers sell here.', svc: false, fits: 1, fuel: 130, crate: 230, cores: 250, extra: [...(job('kessit') && !job('kessit').done && S.cargo.kessit >= 2 ? [{ t: "Deliver Crane's kessit", icon: 'crate', cost: `+${S.crane.pay} cr`, fn: deliverKessit }] : []),
   ...(S.cargo.crystal ? [{ k: 'crystal', tab: 'sell', t: 'Sell the glowcrystal', sub: RimSize.t('crystal', S.cargo.crystal) + '. Rich people here put it in their gardens', icon: 'coin', cost: `+${S.cargo.crystal * 900} cr`, fn: () => { money(S.cargo.crystal * 900); S.cargo.crystal = 0; travel('Sold glowcrystal at Port Ashby'); outcome({ txt: 'A garden designer buys all of it and doesn\'t even haggle.', then: hub }); } }] : [])] });
 Object.assign(GROUND, {
-  ashby: [{ t: 'Core store', x: 330, y: 650, fn: () => ashbyCore() }, { t: MK('Port market'), x: 560, y: 800, hotIf: () => S.cargo.crystal || (job('kessit') && !job('kessit').done && S.cargo.kessit >= 2), fn: () => ashbyMarket() },
-    { t: 'Dockside fixer', x: 860, y: 720, hotIf: () => !S.seen.vask, fn: vaskDeal }, { t: 'Cargo yards', x: 1330, y: 770, hotIf: () => !S.seen.yards, fn: yards }],
-  millbrook: [{ t: MK('Grain co-op'), x: 330, y: 470, fn: coop }, { t: "Hesper's farm", x: 600, y: 560, hotIf: () => !S.seen.pim, fn: hesper }, { t: 'The canal', x: 1150, y: 800, hotIf: () => !S.seen.thresher, fn: thresher }],
-  tessel: [{ t: 'Falls lounge', x: 260, y: 640, hotIf: () => !S.seen.cardgame, fn: cardGame }, { t: MK('Falls arcade'), x: 1280, y: 700, hotIf: () => S.cargo.pearl || S.cargo.oil, fn: tesselMarket }, { t: 'Villas', x: 720, y: 520, hotIf: () => !S.seen.villas, fn: villas }],
-  greyhaven: [{ t: 'Market', x: 900, y: 760, fn: smallMarket('') }, { t: 'Widow Marn', x: 380, y: 640, hotIf: () => !S.seen.letter, fn: marn }, { t: 'War memorial', x: 860, y: 500, hotIf: () => !S.seen.memorial, fn: memorial }, { t: 'Print shop', x: 1340, y: 660, hotIf: () => !S.seen.raid, fn: raid }],
-  orrin: [{ t: MK('River market'), x: 700, y: 760, fn: riverMarket }, { t: 'The ferry', x: 1150, y: 780, hotIf: () => !S.seen.ferry, fn: ferry }],
-  lantern: [{ t: MK('Fish market'), x: 300, y: 600, fn: lanternMarket }, { t: "Teo's boat", x: 880, y: 800, hotIf: () => !S.seen.frigate || (job('sample') && !job('sample').done), fn: teo }, { t: 'Sea caves', x: 1450, y: 640, hotIf: () => !S.seen.caves, fn: caves }],
-  copse: [{ t: 'Market', x: 900, y: 860, fn: smallMarket('') }, { t: 'Old orchard', x: 480, y: 760, hotIf: () => !S.seen.bunkerDone, fn: orchard }, { t: 'East wood', x: 1320, y: 620, hotIf: () => !S.seen.lights, fn: eastWood }],
-  deep: [{ t: MK('Common stores'), x: 700, y: 820, fn: smallMarket('Common stores') }, { t: 'Mother Kesh', x: 520, y: 660, hotIf: () => !S.seen.keshTrust || S.pass || S.cargo.seed || S.cargo.arms, fn: kesh }, { t: 'Listening dish', x: 1150, y: 430, hotIf: () => S.seen.keshTrust && (!S.seen.dish || (proven() && S.seen.told !== 'rim' && !FALL.fallen())), fn: dish }, { t: 'The ice field', x: 1380, y: 860, hotIf: () => S.seen.frigate && !S.seen.frT, fn: iceField }],
+  ashby: [{ t: 'Core store', x: 1110, y: 668, fn: () => ashbyCore() }, { t: MK('Port market'), x: 748, y: 996, hotIf: () => S.cargo.crystal || (job('kessit') && !job('kessit').done && S.cargo.kessit >= 2), fn: () => ashbyMarket() },
+    { t: 'Dockside fixer', x: 832, y: 790, hotIf: () => !S.seen.vask, fn: vaskDeal }, { t: 'Cargo yards', x: 1394, y: 670, hotIf: () => !S.seen.yards, fn: yards }],
+  millbrook: [{ t: MK('Grain co-op'), x: 530, y: 348, fn: coop }, { t: "Hesper's farm", x: 1360, y: 538, hotIf: () => !S.seen.pim, fn: hesper }, { t: 'The canal', x: 1420, y: 842, hotIf: () => !S.seen.thresher, fn: thresher }],
+  tessel: [{ t: 'Falls lounge', x: 488, y: 704, hotIf: () => !S.seen.cardgame, fn: cardGame }, { t: MK('Falls arcade'), x: 1399, y: 655, hotIf: () => S.cargo.pearl || S.cargo.oil, fn: tesselMarket }, { t: 'Villas', x: 1330, y: 452, hotIf: () => !S.seen.villas, fn: villas }],
+  greyhaven: [{ t: 'Market', x: 728, y: 835, fn: smallMarket('') }, { t: 'Widow Marn', x: 250, y: 830, hotIf: () => !S.seen.letter, fn: marn }, { t: 'War memorial', x: 770, y: 672, hotIf: () => !S.seen.memorial, fn: memorial }, { t: 'Print shop', x: 1150, y: 658, hotIf: () => !S.seen.raid, fn: raid }],
+  orrin: [{ t: MK('River market'), x: 880, y: 745, fn: riverMarket }, { t: 'The ferry', x: 420, y: 755, hotIf: () => !S.seen.ferry, fn: ferry }],
+  lantern: [{ t: MK('Fish market'), x: 735, y: 608, fn: lanternMarket }, { t: "Teo's boat", x: 440, y: 900, hotIf: () => !S.seen.frigate || (job('sample') && !job('sample').done), fn: teo }, { t: 'Sea caves', x: 1480, y: 480, hotIf: () => !S.seen.caves, fn: caves }],
+  copse: [{ t: 'Market', x: 830, y: 690, fn: smallMarket('') }, { t: 'Old orchard', x: 1240, y: 690, hotIf: () => !S.seen.bunkerDone, fn: orchard }, { t: 'East wood', x: 1310, y: 560, hotIf: () => !S.seen.lights, fn: eastWood }],
+  deep: [{ t: MK('Common stores'), x: 826, y: 690, fn: smallMarket('Common stores') }, { t: 'Mother Kesh', x: 352, y: 742, hotIf: () => !S.seen.keshTrust || S.pass || S.cargo.seed || S.cargo.arms, fn: kesh }, { t: 'Listening dish', x: 1045, y: 558, hotIf: () => S.seen.keshTrust && (!S.seen.dish || (proven() && S.seen.told !== 'rim' && !FALL.fallen())), fn: dish }, { t: 'The ice field', x: 1330, y: 985, hotIf: () => S.seen.frigate && !S.seen.frT, fn: iceField }],
 });
 Object.assign(PLACE_INFO, {
   ashby: { mood: () => !CW.lawful('') ? 'Loud. Nobody is watching, and nobody is used to it' : 'Orderly. The Core watches everyone', get rows() { return [['Fuel', '10 cr/m³'], ['Parts', '200 cr a crate'], ['Law', !CW.lawful('') ? 'Whoever is there' : 'Core Agents']]; }, get about() { return !CW.lawful('') ? 'Brannock\'s spaceport. It has glass towers, and streets that used to be clean. There are still cameras on every corner. People wave at them.' : this.core; }, core: 'Brannock\'s spaceport. It has glass towers and clean streets, and the Core Agents photograph everyone who comes in.' },
@@ -3154,7 +2931,6 @@ let stepping = 0;
 function step(where, then) { if (stepping || !canLeave()) return; stepping = 1; snd.door(); closeCard(); shopBack = null; till = ''; ledger = []; S.detail = null; hidePeek(); const p = S.place; fadeTo(() => { stepping = 0; if (!onPlanet() || S.place !== p) return; aboard = where; setView('bridge'); refresh(); if (then) then(); }); }
 const goIn = () => step(S.place), goOut = then => step(null, then);
 // The ship itself can be tapped. Its pin stands on the hull, as far from the other pins as it can; the pins stay on top, so they are never covered.
-// Where the picture has no room for the ship (the old painted towns of Calder) the pin stands on open ground.
 function shipPin() {
   if (!onPlanet()) return; const q = down1(), hit = $('#sShip'), box = $('#spots'), old = box.querySelector('.sship'); if (old) old.remove();
   const near = [...box.querySelectorAll('.spot')].map(b => [parseFloat(b.style.left), parseFloat(b.style.top), b.offsetWidth || 220]), room = (x, y) => Math.min(400, ...near.map(([a, b, w]) => Math.max(Math.abs(a - x) - w / 2 - 60, (Math.abs(b - y) - 40) * 2.2)));
@@ -3570,7 +3346,7 @@ function garrive() {
   S.seen[key] = 1; if (DEEP_IN[id] || !CONTACTS.ASKS.door(k, Object.keys(S.seen).filter(x => x !== key && /^a_/.test(x) && (GT(x.slice(2)) || {}).kind === k).length)) (DEEP_IN[id] || FIRST_IN[k])(id);
 }
 // The Shipyard of a painted town, where it stands in the painting. In every other town SHOPS.pins finds it a place (shops-yard.js)
-for (const [id, x, y] of [['ferrow', 1282, 800], ['orrin', 420, 560], ...['lantern', 'ashby', 'wreckers'].map(k => [k, SHIPYARDS[k].x, SHIPYARDS[k].y])]) GROUND[id].push({ get t() { return SHOPS.yardPin(id).t; }, x, y, hotIf: () => id === 'ferrow' && S.cargo.parts > 0 || SHOPS.yardPin(id).hotIf(), fn: () => SHOPS.yard() });
+for (const [id, x, y] of [['ferrow', 1548, 905], ['orrin', 940, 522], ...['lantern', 'ashby', 'wreckers'].map(k => [k, SHIPYARDS[k].x, SHIPYARDS[k].y])]) GROUND[id].push({ get t() { return SHOPS.yardPin(id).t; }, x, y, hotIf: () => id === 'ferrow' && S.cargo.parts > 0 || SHOPS.yardPin(id).hotIf(), fn: () => SHOPS.yard() });
 for (const p of Object.values(SEC.places)) {
   const id = p.id, K = GEN.KINDS[p.kind], sp = genScene(id).spots, tr = GEN.trade(p);
   GROUND[id] = K.dark ? [{ t: 'The open door', x: sp[2][0], y: sp[2][1], hotIf: () => !S.seen['s_' + id], fn: gsite }] : [
@@ -4109,7 +3885,7 @@ OLDCREW = window.RimOld(Object.assign(Object.create(SECTOR), { CREW, PARTS, day,
 if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => BONDS.brief(id));
 LATER = window.RimLater(Object.assign(Object.create(SECTOR), { still: glitterOver, GROUND, ARRIVE, PLACE_INFO, PLACES, WORLDS, SEC, ROWS: PLANET_ROWS, worldOf, search, learn, uncover, meet, addCond, news, has, proven, survey: surveyFile, pumpLog })); // after everything that puts a scene of its own in a town
 Object.assign(EVENTS, DANGER.events); for (const k in PARTS) PARTS[k].fails = DANGER.FAILS[k];
-for (const k in PLACES) (GROUND[k] = GROUND[k] || []).push({ t: 'Doctor', x: 1010, y: 1010, show: () => DANGER.pin(k), hotIf: () => true, fn: () => DANGER.clinic(k) }, { get t() { const d = DANGER.homePin(k); return d ? `Bring ${CREW[d].name} home` : ''; }, x: 560, y: 1000, show: () => !!DANGER.homePin(k), hotIf: () => true, fn: () => DANGER.takeHome(k) });
+for (const k in PLACES) (GROUND[k] = GROUND[k] || []).push({ t: 'Doctor', x: ((GEN_ART.towns[k] || {}).doc || [1010])[0], y: ((GEN_ART.towns[k] || {}).doc || [0, 1010])[1], show: () => DANGER.pin(k), hotIf: () => true, fn: () => DANGER.clinic(k) }, { get t() { const d = DANGER.homePin(k); return d ? `Bring ${CREW[d].name} home` : ''; }, x: 560, y: 1000, show: () => !!DANGER.homePin(k), hotIf: () => true, fn: () => DANGER.takeHome(k) });
 CONTACTS.WORDS.extra.push(id => DANGER.grief(id)); CONTACTS.WORDS.dead = () => DANGER.deadNames(); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(() => DANGER.brief());
 
 FLEET = window.RimFleet({ settle: () => typeof SETTLE !== 'undefined' ? SETTLE : null, sys: sysOf, close: () => { ledger = []; closeCard(); refresh(); }, shops: () => SHOPS, inv: () => INV, knows: k => knows(k), good, stock: (k, t) => GALLEY.stock(k, t), land: w => (SEC.worlds[w] || {}).biome || (WORLDS[w] || {}).biome || '', get S() { return S; }, PLACES, WORLDS, SEC, CREW, card, outcome, mood, money, note, travel, msg, hours, markNew, alert, roll, snd, hub, sexOf, sec, row, A, day, cargoT, worldOf, name: crewName, needs: () => NEEDS, life: () => LIFEOK(), yard: () => YARD, holds: () => HOLDS,

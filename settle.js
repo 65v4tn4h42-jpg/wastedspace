@@ -58,6 +58,9 @@
     const at = w => has() ? st().w[w] : null, on = w => { const x = at(w); return !!(x && x.on); }, every = () => has() ? Object.keys(st().w).filter(on) : [], mine = () => every().filter(w => !at(w).op) /* the towns. every: with the outposts (settle-lines.js) */, P = w => PL[pid(w)] || { name: '' }, W = w => a.worldName(wo(w)) || BODY[w].was, here = () => S().phase === 'planet' && is(S().place) ? wof(S().place) : '';
     const avg = w => SG.reduce((n, k) => n + at(w).c[k], 0) / 4, stage = w => { const x = at(w); if (!x || !x.c) return 0; const v = avg(w); return v < 28 ? 0 : v < 52 ? 1 : v < 78 ? 2 : 3; }, mask = w => at(w).c.air < 40, near = w => S().world === wo(w) && !S().flight && S().phase !== 'space', hops = (x, y) => a.hops(wo(x), wo(y)), popW = w => ons(w).reduce((n, v) => n + at(v).pop, 0);
 
+    if (root.RimLands) root.RimLands.land = p => BODY[p] ? land(p) : '';
+    if (root.RimLands) root.RimLands.good = w => { const o = wo(w), c = (at(w) || {}).c || (at(o) || {}).c, m = l => SG.reduce((n, k) => n + l[k], 0) / 4; return BODY[o] && c ? [m(c), m(start(o))] : null; }; // the landscape of a planet gets greener with every step (lands.js)
+
     // The full address with its icons (address.js). Without that file only the planet's name stands there. adr: under the name of a town. adrT: with the town. adrP: planet, star system, sector. adrS: under the name of a planet.
     const AD = () => root.ADR, adr = (w, old) => AD() ? AD().of(PL[pid(w)] ? pid(w) : BODY[w].sys, { up: 1 }) : old === undefined ? W(w) : old, adrT = w => AD() ? AD().of(pid(w)) : `${at(w).n}, on ${W(w)}`, adrP = w => AD() ? AD().of((a.worlds() || {})[wo(w)] ? wo(w) : BODY[w].sys) : W(w), adrS = (w, t) => AD() ? `${t} ${AD().of(BODY[w].sys)}` : t, sig = (k, t) => AD() ? AD().sign(k, t) : t;
 
@@ -325,7 +328,7 @@
     const findOf = w => /^A survey team left flags/.test(BODY[w].info) ? 'flags' : /^Damaged in the war/.test(BODY[w].info) ? 'ruin' : /^There's a beacon here/.test(BODY[w].info) ? 'beacon' : w === 'g34p3' ? 'grave' : '';
     // What stands there, for settle-view.js: every building in its size, the people on the roads, and what was lying on the planet before.
     function look(w) {
-      const x = at(w), l = [], q = { land: land(w), stage: stage(w), flip: BODY[w].flip, parts: l }, f = findOf(w); if (f && !(on(w) && lv(w, { flags: 'store', beacon: 'radio', ruin: 'yard', grave: 'inn' }[f])) && (f === 'grave' || !(x && x.find && f === 'flags' && on(w)))) l.push({ n: 'x_' + f });
+      const x = at(w), l = [], q = { land: land(w), stage: stage(w), w, flip: BODY[w].flip, parts: l }, f = findOf(w); if (f && !(on(w) && lv(w, { flags: 'store', beacon: 'radio', ruin: 'yard', grave: 'inn' }[f])) && (f === 'grave' || !(x && x.find && f === 'flags' && on(w)))) l.push({ n: 'x_' + f });
       if (!on(w)) return q; if (x.op) { OP.look(w, l, q); if (q.side) q.flip = V.mirror(w, q.side) ? 1 : 0; return q; } l.push({ n: 'x_pad' }, { n: (n => mask(w) || n < 60 ? 'suit11' : n < 160 ? 'folk13' : 'folk24')(x.pop) });
       plots(w); const up2 = []; for (const k of standing(w)) { const j = doing(w, k), v = lv(w, k), g = v || j ? null : DR.grows(w, k), pl = (x.pl || {})[k], e = { n: k + (v || 1), ...(pl ? { at: pl } : {}) }; if (v) l.push({ ...e, ...(hurt(w, k) ? { hurt: 1 } : {}) }); else if (j || g != null) l.push({ ...e, pct: Math.round((j ? pctOf(j) : g) * 12) / 12 }); up2.push([k, v || 1]); }
       const grown = []; for (const p of listX('parts', w)) { const m = p && p.n && V.grows(q.land, w, p.n, q.stage, up2, grown); if (m) l.push({ n: p.n, s: 'c', ...(m === 1 ? {} : { mv: m }), ...(p.pct != null && p.pct < 1 ? { [p.grow ? 'a' : 'pct']: Math.round(p.pct * 12) / 12 } : {}) }); } // what grows there, wherever no building stands

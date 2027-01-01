@@ -8,8 +8,8 @@
 window.RimShipScene = (() => {
   const P = window.RimPaint, U = 2, W = 1696, H = 1168, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   // A record as numbers: h eye height over the ground, f focal length in pixels, cy where the eye level is, x and z where the ship stands (right of the middle, and how far away), all in meters. s toward the sun, c its light, sky [name, tint], e exposure, air [colour, thickness], g how the open ground looks, flip
-  const read = a => ({ h: a[0], f: a[1], cy: a[2], x: a[3], z: a[4], s: a.slice(5, 8), c: a.slice(8, 11), sky: [window.RimTownSkies[a[11]], a.slice(12, 15)], e: a[15], air: a[19] ? [a[19], a.slice(16, 19)] : null, g: a.slice(20, 23), flip: a[23], wet: a[24] });
-  const of = id => window.RimTownLight && window.RimTownLight[id] ? read(window.RimTownLight[id]) : null;
+  const read = a => ({ h: a[0], f: a[1], cy: a[2], x: a[3], z: a[4], s: a.slice(5, 8), c: a.slice(8, 11), sky: [typeof a[11] === 'string' ? a[11] : window.RimTownSkies[a[11]], a.slice(12, 15)], e: a[15], air: a[19] ? [a[19], a.slice(16, 19)] : null, g: a.slice(20, 23), flip: a[23], wet: a[24] });
+  const of = id => { const a = window.RimTownLight && window.RimTownLight[id] || window.RimLands && window.RimLands.light(id); return a ? read(a) : null; }; // the captain's own towns: every planet has its own light (lands.js)
   // The same picture seen in a mirror
   const mirror = r => ({ ...r, x: -r.x, s: [-r.s[0], r.s[1], r.s[2]], flip: r.flip ? 0 : 1, turned: 1 });
   const own = (id, turned) => { const r = of(id); return r && turned ? mirror(r) : r; };
@@ -41,8 +41,8 @@ window.RimShipScene = (() => {
     // the light, turned with the ship. A photographed sky keeps its own sun: it is brighter than the small sky map can hold, so it comes as a lamp of its own
     const w3 = d => [d[0] * X[0] + d[2] * Z[0], d[1], d[0] * X[2] + d[2] * Z[2]]; let sky, suns;
     if (r.env) { sky = d => r.env(w3(d)); suns = r.lamps.map(l => ({ d: loc(l.d), c: l.c, a: l.a })); } else {
-      const [name, tint] = r.sky, D = window.RimSkies[name], m = r.flip ? -1 : 1, hs = Math.hypot(r.s[0], r.s[2]) || 1, sk = P.dome(name, [m * r.s[0] / hs, 0, r.s[2] / hs], 1, tint); sky = d => { const q = w3(d); return sk([m * q[0], q[1], q[2]]); };
-      suns = [{ d: S, c: r.c, a: .018 }]; const ce = Math.cos(D.e), sun = D.s.map((v, i) => v * tint[i]); if (sun[0] + sun[1] + sun[2] > .05) suns.push({ d: loc([r.s[0] / hs * ce, Math.sin(D.e), r.s[2] / hs * ce]), c: sun, a: .03 });
+      const [name, tint] = r.sky, D = window.RimSkies[name], m = r.flip ? -1 : 1, hs = Math.hypot(r.s[0], r.s[2]) || 1, el = D.e * Math.PI / 180, sk = P.dome(name, [m * r.s[0] / hs, 0, r.s[2] / hs], 1, tint); sky = d => { const q = w3(d); return sk([m * q[0], q[1], q[2]]); };
+      suns = [{ d: S, c: r.c, a: .018 }]; const ce = Math.cos(el), sun = D.s.map((v, i) => v * tint[i]); if (sun[0] + sun[1] + sun[2] > .05) suns.push({ d: loc([r.s[0] / hs * ce, Math.sin(el), r.s[2] / hs * ce]), c: sun, a: .03 });
     }
     if (suns[1] && suns[1].c.reduce((x, y) => x + y) > r.c.reduce((x, y) => x + y)) suns.reverse(); const map = P.skyMap(sky); let E = [0, 0, 0]; for (let y = 0; y < map.h / 2; y++) for (let x = 0; x < map.w; x++) { const e = (y + .5) / map.h * Math.PI, k = Math.cos(e) * Math.sin(e) * (Math.PI / map.h) * (2 * Math.PI / map.w); for (let j = 0; j < 3; j++) E[j] += map.d[(y * map.w + x) * 3 + j] * k; }
     const ground = [0, 1, 2].map(j => Math.max(.02, Math.min(.65, r.g[j] * Math.PI / Math.max(.02, suns.reduce((s, q) => s + q.c[j] * Math.max(0, q.d[1]), 0) + E[j])))), mid = at([0, 0, 0]), q = Math.min(1, Math.max(0, (Math.hypot((mid[0] - W / 2) / W * 1.25, (mid[1] - (r.H || H) / 2) / (r.H || H) * 1.25) - .45) / .6));

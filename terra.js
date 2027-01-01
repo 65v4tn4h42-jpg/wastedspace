@@ -206,7 +206,7 @@
       const I = inside(w), V = root.RimSettleView; if (!I.length || !V) return []; const X = SE().X, x1 = SE().bank(w), land = X.land(w), sg1 = X.stage(w), q = V.kit(land, sg1), foot = k => q.p[k] ? q.p[k][5] + ((q.b || {})[k] || [0, q.p[k][3]])[1] : 0, y = Math.round((foot('warm1') + foot('water1')) / 2 || 478) + 4;
       const all = [...Object.keys(x1.b), ...Object.keys(x1.m)].map(k => ({ k, l: X.lv(w, k), b: X.lv(w, k) && V.box(land, w, k, X.lv(w, k), sg1) })).filter(o => o.b), put = [], tall = Math.max(...I.map(c => FARW[c.id] * TALL[c.id]));
       const signs = all.map(o => { const [rx, ry] = V.roof(land, w, o.k, o.l, sg1), h = 46 + 11 * SE().nameOf(w, o.k, o.l).length * .5; return ry - 40 > y - tall && ry - 40 < y + 10 ? [rx - h, rx + h, 1] : null; }).concat(all.map(o => o.b.far > 400 ? [o.b.x, o.b.x + o.b.w, 3] : null)).filter(Boolean); // what would stand in front of it: names, and the machines out there
-      const m = V.scene(land, w, sg1).ship.m, hue = [0, 5, 10].map(i => m[i] + m[i + 1] + m[i + 2] + m[i + 4]), top = Math.max(...hue), tint = hue.reduce((n, v) => n * 256 + Math.round(cl(v / top * .97, 0, 1) * 255), 0);
+      const tint = 0xf2ede4; // the light of the place comes on top of this, like on everything else (settle-view.js)
       return I.map(c => { const W0 = FARW[c.id], over = (x, l, r) => Math.max(0, Math.min(x + W0 / 2, r) - Math.max(x - W0 / 2, l)); let best = null; for (let x = Math.round(W0 / 2) + 20; x <= 1676 - W0 / 2; x += 16) { const v = signs.reduce((n, [l, r, z]) => n + over(x, l, r) * z, 0) + put.reduce((n, p) => n + over(x, p[0], p[1]) * 6, 0) + Math.abs(x - 960) * .12; if (!best || v < best[0]) best = [v, x]; } put.push([best[1] - W0 / 2, best[1] + W0 / 2]); return { c, x: best[1], y, w: W0, tint }; });
     }
     const pics = w => stand(w).map(q => ({ url: PIC(q.c.id, 1), x: q.x, y: q.y, w: q.w, back: 1, tint: q.tint }));
@@ -216,10 +216,10 @@
     async function paint(el) {
       const [id, w, land, sg1] = el.dataset.cw.split(','), V = root.RimSettleView, cv = root.document.createElement('canvas');
       try {
-        const [g, s] = await Promise.all([pic1(V.plate(land, +sg1)), pic1(PIC(id))]); if (!el.isConnected) return; const A = Math.max(.3, el.clientHeight / Math.max(1, el.clientWidth)), z0 = Math.min(2, root.devicePixelRatio || 1); cv.width = Math.round(cl(el.clientWidth * z0, 600, 1500)); cv.height = Math.round(cv.width * A);
+        const [g, s] = await Promise.all([pic1(V.plate(land, +sg1, '', w)), pic1(PIC(id))]); if (!el.isConnected) return; const A = Math.max(.3, el.clientHeight / Math.max(1, el.clientWidth)), z0 = Math.min(2, root.devicePixelRatio || 1); cv.width = Math.round(cl(el.clientWidth * z0, 600, 1500)); cv.height = Math.round(cv.width * A);
         const h0 = s.height / s.width, t = cv.getContext('2d'), sw = Math.min(cv.width * .8, cv.height * .9 / h0), sh = sw * h0, gw = Math.min(1696, 1168 / A, { early: 1120, house: 1180, barn: 1240, monday: 1480, bones: 1500 }[id]), gh = gw * A, gy = cl(330 - gh * .12, 0, 1168 - gh); t.imageSmoothingQuality = 'high'; t.drawImage(g, (1696 - gw) / 2, gy, gw, gh, 0, 0, cv.width, cv.height);
         const c = root.document.createElement('canvas'), u = c.getContext('2d', { willReadFrequently: true }); c.width = Math.round(sw); c.height = Math.round(sh); u.imageSmoothingQuality = 'high'; u.drawImage(s, 0, 0, c.width, c.height);
-        const m0 = V.scene(land, w, +sg1).ship.m, I = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0], m = I.map((v, i) => v + (m0[i] - v) * .5), d = u.getImageData(0, 0, c.width, c.height), p = d.data; for (let i = 0; i < p.length; i += 4) if (p[i + 3]) { const r = p[i], e = p[i + 1], b = p[i + 2]; p[i] = r * m[0] + e * m[1] + b * m[2] + m[4] * 255; p[i + 1] = r * m[5] + e * m[6] + b * m[7] + m[9] * 255; p[i + 2] = r * m[10] + e * m[11] + b * m[12] + m[14] * 255; } u.putImageData(d, 0, 0);
+        const m = V.tint(land, +sg1, w).map(v => 1 + (v - 1) * .6), d = u.getImageData(0, 0, c.width, c.height), p = d.data; for (let i = 0; i < p.length; i += 4) if (p[i + 3]) { p[i] *= m[0]; p[i + 1] *= m[1]; p[i + 2] *= m[2]; } u.putImageData(d, 0, 0); // in the light of that planet
         t.drawImage(c, Math.round((cv.width - sw) / 2), Math.round(cv.height - sh - cv.height * .02)); el.prepend(cv); el.classList.add('on');
       } catch (e) { el.classList.add('off'); }
     }
