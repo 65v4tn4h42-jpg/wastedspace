@@ -255,7 +255,7 @@
 
     /* ------------------------------------------------- what is said about somebody */
     const chips = (l, t) => `<div class="gss pfact">${t ? `<b>${t}</b>` : ''}${l.map(([n, g]) => `<span class="gs"><small>${n}</small><i>${LET[g]}</i></span>`).join('')}</div>`;
-    const JN = j => SX() ? SX().JOB(j) : j, towns = () => SE() ? SE().mine().filter(w => !SX().off(w)) : [];
+    const JN = j => !SX() ? j : j === 'line' ? 'Pilot' : SX().JOB(j), towns = () => SE() ? SE().mine().filter(w => !SX().off(w)) : [];
     function facts(k) {
       const h = H()[k], m = MT(), e = info(k), sk = Object.keys(h.sk).filter(x => m.grade(k, x)).map(x => [m.TRADE[x] ? m.TRADE[x][0] : m.CRAFT[x][0], m.grade(k, x)]), t = towns().length, b = !t ? [] : Object.keys({ ...(e && e.best || {}), ...((SE() && SE().story.PEOPLE[k] || {}).best || {}) }).map(j => [JN(j), gradeIn(k, j)]).filter(x => x[1] > 1).sort((x, y) => y[1] - x[1]).slice(0, 3);
       const OW = a.shops && a.shops() && a.shops().OW, y = OW && OW.all().length ? yard(k) : null, yt = y ? chips([[OW.TR[y.tr], y.g]], 'In a shipyard') : '';

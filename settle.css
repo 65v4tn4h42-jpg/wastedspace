@@ -206,3 +206,4 @@ button.whr{cursor:pointer;box-shadow:inset 0 0 0 1px rgba(var(--a),.28)}button.w
 .drln{display:flex;align-items:center;gap:10px}.drln .powi.sm{width:30px;height:30px}.drln b{font-weight:400}
 .pk .drst{grid-template-columns:44px minmax(0,1fr);gap:0 11px}.pk .drsi .face,.pk .drsi .stq{width:44px;height:44px}.pk .drsb{grid-column:1/3;margin-top:8px}.pk .drsb>*{flex:1 1 0;min-width:0}.pk .drsb>.drno{max-width:none;text-align:center}.pk .drall{grid-template-columns:1fr;padding:11px 12px 12px 14px}.pk .drall em{grid-column:1;grid-row:3;margin-top:8px;text-align:center}.pk .drpl{grid-template-columns:1fr}
 @media (min-width:640px){.pk.wide .drst{grid-template-columns:44px minmax(0,1fr) auto}.pk.wide .drsb{grid-column:3;margin:0}.pk.wide .drsb>*{flex:none}.pk.wide .drpl{grid-template-columns:1fr 1fr}}
+.pk .drpage h3.shop small{display:block;margin:2px 0 0}
