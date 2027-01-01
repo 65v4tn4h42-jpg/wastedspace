@@ -141,7 +141,7 @@ window.RimRange = api => {
   /* ------------------------------------------------------ who is near us */
   const h01 = s => (GEN.hash(s) % 9973) / 9973;
   // Every ship keeps to its round: a day or so over one world, a few hours between, then the next.
-  function where(id, t = S().t) { const s = ship(id); if (s.over) return { at: s.at, to: s.to || s.at, from: s.at }; const L = 16 + Math.floor(h01(id) * 14), x = (t + h01(id + 'o') * L) / L, k = Math.floor(x), at = i => s.r[Math.floor(h01(id + 'r' + i) * s.r.length)]; return { at: x - k < .74 ? at(k) : null, to: at(k + 1), from: at(k) }; }
+  function where(id, t = S().t) { const s = ship(id); if (s.over) return { at: s.at, to: s.to || s.at, from: s.at }; const L = 16 + Math.floor(h01(id) * 14), x = (t + h01(id + 'o') * L) / L, k = Math.floor(x), at = i => s.r[Math.floor(h01(id + 'r' + i) * s.r.length)]; return { at: x - k < .74 ? at(k) : null, to: at(k + 1), from: at(k), p: Math.max(0, (x - k - .74) / .26) }; } // p: how far it is between two worlds, for the map
   // Over a world, ships drift past each other: closer, further, round the far side, and back.
   const drift = id => { const P = 95 + h01(id + 'p') * 120, a = .34 + h01(id + 'a') * .3; return cl(.62 + a * Math.sin(2 * Math.PI * (st().c / P + h01(id + 'f'))), .03, 2); };
   const under = w => (WORLDS[w] || {}).under || w, off = (id, w) => { const s = ship(id); return s.over ? Math.max(.004, s.over(w) + (s.drift || 0) * (drift(id) - .62)) : drift(id) + (under(w) === w ? 0 : .12); }; // off: how far away while we are over w
@@ -314,5 +314,5 @@ window.RimRange = api => {
   const again = id => { const c = api.cardOpen(); return !!c && c.classList.contains('dossier') && !c.dataset.prof && c.dataset.crew === id; };
 
   const figure = pid => isHand(pid) ? { url: img(pid), full: false } : null;
-  return { MORE, own, voice, far, face1: img, card1: id => FLEET[id] && { n: FLEET[id].n, svg: SH.icon(FLEET[id], 34) }, FLEET, fleetOf, where, over, inRange, near, paint, render, mark, live, tapHand, tapShip, profile, shipCard, call, intercom, again, asks, pic, figure, isHand, shown, ship, souls, crewIds, passIds, person };
+  return { MORE, kindOf, lineOf, own, voice, far, face1: img, card1: id => FLEET[id] && { n: FLEET[id].n, svg: SH.icon(FLEET[id], 34) }, FLEET, fleetOf, where, over, inRange, near, paint, render, mark, live, tapHand, tapShip, profile, shipCard, call, intercom, again, asks, pic, figure, isHand, shown, ship, souls, crewIds, passIds, person };
 };

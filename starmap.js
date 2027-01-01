@@ -272,7 +272,7 @@
       const h = pn.offsetHeight + 16, w = pn.offsetWidth + 16, cost = east => { const x = east ? W - 36 - w + 8 : 28, y = H - 30 - h + 8, hit = (a, b, c, d) => a < x + w && c > x && b < y + h && d > y ? 1 : 0; let n = 0;
         document.querySelectorAll('#mapPins .pin').forEach(b => { const q = b.getBoundingClientRect(), [l, t, s] = spot(q.left, q.top), id = b.dataset.p, m = id === 'sun' ? 3 : id === g.sel ? 40 : b.classList.contains('gp') ? 2 : 1; n += m * hit(l, t, l + q.width / s, t + q.height / s); });
         for (const p of g.pins) { const r = Math.max(14, 130 * (p.sc || .1)), X = p.x * v.k + v.x, Y = p.y * v.k + v.y; n += (p.id === g.sel ? 40 : 1) * hit(X - r, Y - r, X + r, Y + r); }
-        if (g.sys(g.level)) { const [a, b] = g.sun(), X = a * v.k + v.x, Y = b * v.k + v.y; n += 3 * hit(X - 60, Y - 60, X + 60, Y + 60); } const s = document.querySelector('#mapPins .ship'); if (s) { const X = parseFloat(s.style.left) * v.k + v.x, Y = parseFloat(s.style.top) * v.k + v.y; n += 2 * hit(X - 42, Y - 30, X + 42, Y + 30); } return n; };
+        if (g.sys(g.level)) { const [a, b] = g.sun(), X = a * v.k + v.x, Y = b * v.k + v.y; n += 3 * hit(X - 60, Y - 60, X + 60, Y + 60); } for (const s of document.querySelectorAll('#mapPins .ship')) { const X = parseFloat(s.style.left) * v.k + v.x, Y = parseFloat(s.style.top) * v.k + v.y; n += (s.classList.contains('sel') ? 40 : .5) * hit(X - 42, Y - 30, X + 42, Y + 30); } return n; };
       return cost(1) < cost(0) ? 'east' : '';
     }
     function sync() {
