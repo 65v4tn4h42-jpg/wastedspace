@@ -212,7 +212,7 @@
     map.addEventListener('pointerdown', e => { if (!live() || e.target.closest('#mapPanel,#crumbs,#mapClose,#chartBtns')) return; if (!drag.on.size) drag.moved = false; drag.on.set(e.pointerId, [e.clientX, e.clientY]); drag.from = [e.clientX, e.clientY]; drag.gap = 0; });
     addEventListener('pointermove', e => {
       const p = drag.on.get(e.pointerId); if (!p || !live()) return; const dx = e.clientX - p[0], dy = e.clientY - p[1], c = cur.c;
-      if (!drag.moved && drag.on.size === 1 && Math.hypot(e.clientX - drag.from[0], e.clientY - drag.from[1]) < 6) return;
+      if (!drag.moved && drag.on.size === 1 && Math.hypot(e.clientX - drag.from[0], e.clientY - drag.from[1]) < SLIP(e)) return;
       drag.moved = true; glide = null; cur.sweep = false; drag.on.set(e.pointerId, [e.clientX, e.clientY]);
       if (drag.on.size === 1) { c.yaw += dx * .006; c.pitch = clamp(c.pitch + dy * .005, -.35, 1.5); }
       else { const [a, b] = [...drag.on.values()], gap = Math.hypot(a[0] - b[0], a[1] - b[1]); if (drag.gap) c.zoom = clamp(c.zoom * gap / drag.gap, .6, 3); drag.gap = gap; }
@@ -233,6 +233,22 @@
       if (n.dirty || line) { draw(n, T); last = T; } if (n.dirty) { if (g.level === n.level) names(n); n.dirty = false; }
     }
     return { layer, render, tick, get cam() { return cur && cur.c; }, touch };
+  }
+  // A ring around a sector: every side gets as much of it as it has of the planets there. The captain's own part begins at the top, and is thicker.
+  function ring(l) {
+    const R = 40, at = (r, t) => `${(50 + r * Math.sin(t * 2 * Math.PI)).toFixed(2)} ${(50 - r * Math.cos(t * 2 * Math.PI)).toFixed(2)}`, gap = l.length > 1 ? Math.min(.006, ...l.map(x => x.part * .2)) : 0; let t = 0;
+    return `<svg class="pring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${R}" fill="none" stroke="rgba(2,8,12,.78)" stroke-width="19"/>${l.map(x => { const a = t + gap, b = t + x.part - gap, w = x.id === 'you' ? 15 : x.id ? 10 : 6, q = `stroke="${x.col}" stroke-width="${w}" fill="none"${x.id === 'you' ? ' class="me"' : ''}`; t += x.part; return x.part > .999 ? `<circle cx="50" cy="50" r="${R}" ${q}/>` : `<path d="M${at(R, a)}A${R} ${R} 0 ${b - a > .5 ? 1 : 0} 1 ${at(R, b)}" ${q}/>`; }).join('')}</svg>`;
+  }
+  // A finger always slides a little. iPads drop the click when it does, so the maps make their own tap: under 14 pixels it is one, and the browser's own click is ignored after it.
+  const SLIP = e => e.pointerType === 'mouse' ? 6 : 14;
+  function taps(map) {
+    let d = null, quiet = 0; const two = new Set();
+    map.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; two.add(e.pointerId); const b = e.target.closest('#mapPins button'); d = b && two.size === 1 ? { b, x: e.clientX, y: e.clientY, id: e.pointerId, t: performance.now() } : null; });
+    addEventListener('pointercancel', e => { two.delete(e.pointerId); d = null; });
+    addEventListener('pointermove', e => { if (d && e.pointerId === d.id && Math.hypot(e.clientX - d.x, e.clientY - d.y) >= 14) d = null; });
+    addEventListener('pointerup', e => { two.delete(e.pointerId); const q = d; d = null; if (!q || q.id !== e.pointerId || performance.now() - q.t > 1200) return;
+      const at = q.b.isConnected ? q.b : [...map.querySelectorAll('#mapPins button')].find(b => ['p', 'tp', 's'].some(k => q.b.dataset[k] && b.dataset[k] === q.b.dataset[k])); if (!at) return; quiet = performance.now() + 450; at.click(); });
+    addEventListener('click', e => { if (e.isTrusted && performance.now() < quiet && map.contains(e.target)) { quiet = 0; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
   }
   // The flat maps (a star system, the galaxy, the Driftless) can be moved and zoomed too.
   // John, 2026-12-31: "menu covers part of the star system can't move anything to see". So: drag, pinch or scroll; the card has a ×; and it opens where it covers the least.
@@ -268,10 +284,10 @@
         else if (!g.phone()) { if (forSel !== g.sel) { forSel = g.sel; side = place(pn); } pn.classList.toggle('east', side === 'east'); pn.classList.add('flat'); } home.classList.toggle('west', side === 'east');
       } else { Object.assign(v, HOME); show(); }
     }
-    home.onclick = () => glide(HOME);
+    home.onclick = () => glide(HOME); taps(map);
     map.addEventListener('pointerdown', e => { if (!is() || e.target.closest('#mapPanel,#crumbs,#mapClose,#flatHome') || e.button > 0) return; cancelAnimationFrame(raf); if (!on.size) { moved = false; from = [e.clientX, e.clientY]; } on.set(e.pointerId, [e.clientX, e.clientY]); gap = 0; });
     addEventListener('pointermove', e => {
-      const p = on.get(e.pointerId); if (!p) return; if (!is()) return on.clear(); if (on.size === 1 && !moved && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 7) return;
+      const p = on.get(e.pointerId); if (!p) return; if (!is()) return on.clear(); if (on.size === 1 && !moved && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < SLIP(e)) return;
       const s = spot(0, 0)[2], mid = () => { const l = [...on.values()]; return [l.reduce((n, q) => n + q[0], 0) / l.length, l.reduce((n, q) => n + q[1], 0) / l.length]; }, a = mid(); if (!moved && on.size === 1) { p[0] = from[0]; p[1] = from[1]; } moved = true; const m0 = on.size === 1 ? [p[0], p[1]] : a; on.set(e.pointerId, [e.clientX, e.clientY]); const m1 = mid();
       v.x += (m1[0] - m0[0]) / s; v.y += (m1[1] - m0[1]) / s; hold();
       if (on.size > 1) { const [q, r] = [...on.values()], d = Math.hypot(q[0] - r[0], q[1] - r[1]), [x, y] = spot(...m1); if (gap) zoom(v.k * d / gap, x, y); gap = d; } show();
@@ -284,6 +300,6 @@
     for (const t of ['touchstart', 'touchmove']) map.addEventListener(t, e => { if (is() && e.cancelable && (t === 'touchmove' || e.touches.length > 1) && !e.target.closest('#mapPanel')) e.preventDefault(); }, { passive: false });
     return { sync, get view() { return { ...v }; }, glide };
   }
-  root.RimChart = { POS, LANES, FIRST, GATE, dist, days, ly, lyT, init, flat };
+  root.RimChart = { POS, LANES, FIRST, GATE, dist, days, ly, lyT, init, flat, ring };
   if (typeof module !== 'undefined') module.exports = root.RimChart;
 })(typeof window !== 'undefined' ? window : globalThis);

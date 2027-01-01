@@ -484,6 +484,12 @@
     // For the plate at the bottom left of the bridge, which used to be the Core's.
     let turn = 0;
     const plate = () => { const A = A0(), l = [...EXTRA.flatMap(m => m.lines ? m.lines() : []), ...(A ? [[`${W(A.w)} is waiting for you, ${left()} days`, 'w']] : []), ...[...IDS].sort((x, y) => worlds(y).length - worlds(x).length).map(id => [`${name(id)}: ${pct(worlds(id).length)}`]), ...st().log.slice(0, 2).map(x => [x.x ? x.x : `${W(x.w)} ${x.id === 'you' ? 'looks to you' : x.id ? `is with ${nm(x.id)}` : `left ${nm(x.was)}`}`])], x = l[turn++ % l.length], w = st().with; return { bar: bar(), who: HOOK.who && HOOK.who() || (w ? name(w) : 'Nobody\'s ship'), col: w ? col(w) : HOOK.who && HOOK.who() ? col('you') : '#a9c6d6', line: x }; };
+    // How a sector is shared out, for the rings on the galaxy map: [{ id, n, col, name }], the captain first. Before there are sides, it is the Core, the captain, and everybody else.
+    const holder = w => is() ? of(w) : own(w) ? 'you' : /^Core/.test(((a.worlds()[w].rows || []).find(x => x[0] === 'Rule') || [])[1] || '') && root.RimCore.lawful(w) ? 'core' : '';
+    const shares = s => {
+      const n = {}, l = [...new Set([...peopled(), ...mineToo()])].filter(w => a.worlds()[w] && !a.worlds()[w].strand && (!s || sector(w) === s)); for (const w of l) { const h = holder(w); n[h] = (n[h] || 0) + 1; }
+      return ['you', ...IDS, ''].filter(h => n[h]).map(h => ({ id: h, n: n[h], part: n[h] / l.length, col: h ? col(h) : '#8b9aa3', name: h === 'core' && !is() ? 'The Core' : h ? name(h) : 'Independent' }));
+    };
     const mark = w => { const id = of(w); return id ? { id, col: col(id), hex: SIDE[id].hex, n: name(id) } : null; };
     const key = l => !is() ? '' : `<p class="sdkey">${all5().filter(k => worlds(k).some(w => !l || l.includes(w))).map(k => `<span>${dot(k)}${name(k)}</span>`).join('')}</p>`; // the colours, for the maps
     // The facts about a planet or a town were written before there were sides.
@@ -507,7 +513,7 @@
     const HOOK = { danger: () => null, busy: () => '', hide: () => null, safe: () => false, stop: () => false, calm: () => false, note: () => '' }; // war.js answers these, and final.js the last three: stop (the living world is coming), calm (it's over), note(world)
     const busy = id => { const k = is() && IDS.find(k => head(k) === id); return k ? `${S().res[id] ? S().res[id].name : bossName(k)} leads ${nm(k)}` : HOOK.busy(id) || ''; };
     const joinSide = (w, id) => { if (!is()) return false; const was1 = of(w); setOwn(w, id); if (IDS.includes(id)) warm(id, 1.5, `${W(w)} joined them`); if (IDS.includes(was1)) warm(was1, -2, `${W(w)} left them`); return true; };
-    return { on: is, st, of, name: id => isFace(id) ? NPC[id.slice(3)][0] : name(id), the: nm, col, head, bossName, hall, seat, like, liked: LIKE, warm, danger: w => HOOK.danger(w), busy, join: joinSide, rename, canName, raw, was, worlds, str, fort: id => st().fort[id] || 1, kinds, KIND, towns, sector, own, setOwn, sign, gift, peopled, seats, HOOK, MORE, EXTRA, IDS, SIDE, NPC, HEAD, isFace, face, landed, plan, pins, moment, event, daily, page, sheet, plate, mark, chip, key, rows, facts, chat, brief, sync, filter, nameIt, later, pace, with: () => is() ? st().with : '',
+    return { on: is, st, of, shares, name: id => isFace(id) ? NPC[id.slice(3)][0] : name(id), the: nm, col, head, bossName, hall, seat, like, liked: LIKE, warm, danger: w => HOOK.danger(w), busy, join: joinSide, rename, canName, raw, was, worlds, str, fort: id => st().fort[id] || 1, kinds, KIND, towns, sector, own, setOwn, sign, gift, peopled, seats, HOOK, MORE, EXTRA, IDS, SIDE, NPC, HEAD, isFace, face, landed, plan, pins, moment, event, daily, page, sheet, plate, mark, chip, key, rows, facts, chat, brief, sync, filter, nameIt, later, pace, with: () => is() ? st().with : '',
       kit: { S, PL, D, cl, pick, IDS, FALL, X, on, md, alive, met, att, weave, rule, W, at, home, dayOf, N, P, crew, one, anyone, X0, say, tell, test, try1, openJob, newJob, endJob, have, take, near, HEAD, hallIn, LEAD, sector, seats, fort, gift, fresh, pct, days1, dot, tp, pikeOn, line, own, boat, COLOUR, PRICE, visit, collect },
       test: { share, form, first, firstMeeting, visit, room, navy, nextAsk, late, ASK, STOP, hunt, KINDLY, stop, drift, newName, ada, INV, A0, fits, mail, legend, FIRST } };
   };

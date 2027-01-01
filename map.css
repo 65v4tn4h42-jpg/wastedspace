@@ -123,3 +123,13 @@ body:not(.pk) #sTools{flex-wrap:wrap;justify-content:flex-end}body:not(.pk) #sTo
 .mapPanel.small{z-index:2;max-height:calc(100% - 130px)}.mapPanel.small.flat.east{bottom:30px}
 .mapPanel .mapx{position:sticky;top:-8px;float:right;z-index:1;width:48px;height:48px;margin:-12px -14px 4px 10px;border-radius:5px;font-size:32px;line-height:1;color:#c4f3f8;background:rgba(5,17,20,.6);border:1px solid rgba(127,230,240,.35)}.mapPanel .mapx:is(:hover,:focus-visible){color:#fff;border-color:#7fe6f0;outline:none}
 .pk .mapPanel .mapx{display:none}
+
+/* a label keeps its dark ground while it is pressed: a pale one made the name unreadable over the bright parts of the galaxy */
+.pin:hover{background:rgba(8,42,48,.9)}.pin.sel,.pin.sel:hover{background:rgba(52,38,12,.9)}.pin:active{border-color:#eafcff}
+/* rings on the galaxy map: who holds how much of a sector */
+.pin.pw{transform:translate(-43px,-50%);padding:0;gap:6px;background:none;border:0}.pin.pw>i{display:none}.pring{width:86px;height:86px;flex:none;overflow:visible}.pring .me{filter:drop-shadow(0 0 4px #8fe6ff)}
+.pin.pw>span{padding:5px 12px;border-radius:4px;background:rgba(5,17,20,.8);border:1px solid rgba(255,198,90,.45)}.pin.pw:hover>span{background:rgba(8,42,48,.92)}.pin.pw:active>span{border-color:#eafcff}.pin small.mine{color:#8fe6ff}
+.pwk{display:flex;flex-wrap:wrap;gap:6px 20px;margin:10px 0 0}.pwk span{display:flex;align-items:center;gap:8px;white-space:nowrap}.pwk i{width:20px;height:9px;border-radius:2px;background:var(--c)}.pwk i.you{height:14px;box-shadow:0 0 8px var(--c)}.pwk i.no{height:5px}.pwk b{font-weight:400;color:var(--c)}
+.pk #mapPins .pin.pw{transform:translate(-60px,-50%)}.pk .pring{width:120px;height:120px}.pk .pin.pw>span{background:none!important;border:0;padding:0}.pk .pin.pw .mine{display:none}
+.pk #mapPins .pin.pw:is([data-p=wayfarer],[data-p=middle]){flex-direction:row-reverse;transform:translate(calc(-100% + 60px),-50%)}.pk #mapPins .pin.pw[data-p=sector]{flex-direction:column-reverse;gap:0;transform:translate(-50%,calc(-100% + 60px))}
+#pkPins .pring{width:34px;height:34px;margin:-4px 2px -4px -6px}#pkPins .mine{color:#8fe6ff}
