@@ -103,7 +103,7 @@ window.RimWords = api => {
     return out;
   }
   // Nobody talks about the dead as if they were alive. Lines about losing them have keys that start with 'dead'.
-  const all = id => { const l = out.dead ? out.dead() : []; return l.length ? all0(id).filter(x => /^dead/.test(x[0]) || !l.some(n => new RegExp(`\\b${n}\\b`).test(x[1]))) : all0(id); };
+  const all = id => { const own = out.own && out.own(id); if (own) return own; const l = out.dead ? out.dead() : []; return l.length ? all0(id).filter(x => /^dead/.test(x[0]) || !l.some(n => new RegExp(`\\b${n}\\b`).test(x[1]))) : all0(id); };
   function all0(id) { // everything they could say now, in the order they would say it
     const s = S(), crew = ABOARD[id] ? id : api.cook(id) ? ABOARD['m_' + id] ? 'm_' + id : 'cook' : ''; let more = []; for (const f of extra) try { more = more.concat(f(id) || []); } catch (e) {}
     if (crew) return [...(crew === id ? ours(id) : []), ...more, ...ABOARD[crew].filter(x => !x[1] || x[1]()).map((x, i) => ['a' + ABOARD[crew].indexOf(x), x[0], 0])];

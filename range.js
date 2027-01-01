@@ -7,6 +7,14 @@
 //   S.rng     { c: seconds on the bridge, lane: ships passed on this burn, know: what the crew said and when }
 //   A ship's crew become S.res people only once you open their picture. hand: which ship they are on. live: in range now.
 //   A ship with its ID off is never listed. Scavs, lures and held liners are not on this screen, and that is the clue.
+//   SHIPS OF A STORY join the list through root.RimShipsMore[id], like the factory ship in fair-weather.js. Each is like a ship in FLEET, and has also
+//     over(w)   how far away it is when we are over that world: 0 is right next to us, 1 is as far as an ID can be read. undefined: it isn't there
+//     at, to    the world it is over, and the next one.   count: how many are aboard.   kd: what stands under its name.   also: one more line about it
+//     people(t) everybody who isn't in crew, made once (t: names and faces from ships.js).   out(n): 1 for somebody who isn't aboard any more
+//     tabs      [[words, n => is this one of them]] for a long register.   about(n): { from, time, file } for the page of a person.   seed(n): the face of somebody who is drawn elsewhere too
+//     cast(n), sheet(n), brief(n)   how they answer a call (CAST in contacts.js, SHEET in talk.js).   asks(n): two questions of their own, [words, answer or function].   says(n): what's new, like the lists in words.js
+//     low       its name in the middle of a sentence, if that isn't n.   drift: how far it moves about   where(n, on): the line in the contact list
+//   A world with ids: 1 is a hall inside a big ship, where the screen still reads IDs (WORLDS.fw). under: the planet below a ship that is a world of its own.
 window.RimRange = api => {
   const $ = s => document.querySelector(s), S = () => api.S, cl = (v, a, b) => Math.max(a, Math.min(b, v)), pick = a => a[Math.floor(Math.random() * a.length)];
   const st = () => S().rng || (S().rng = { c: 0, know: {} }), { sec, row, CREW, PLACES, WORLDS, SEC, GEN } = api;
@@ -17,8 +25,8 @@ window.RimRange = api => {
   // crew: [name, role, kind of contact, home town, how they look, a line about them, what one of ours says about them]
   // souls: everyone working aboard. pass: passengers. z: size 1 to 5, when it is not the usual one for its sort. len: length in metres
   const gone = () => !!(window.RimCore && !window.RimCore.lawful('')), KIND = {}; // gone(): the Core has fallen. Its ships are still about, but they don't work for it any more
-  for (const [k, v] of Object.entries(SH.KIND)) Object.defineProperty(KIND, k, { enumerable: true, get: () => gone() && v[1] === 'core' ? `Old ${v[0]}` : v[0] });
-  const WAS = { core: ['It used to board ships for the Core. Nobody knows what its crew lives on now.', ''], frig: ['It used to be a warship of the Core. It still has the same guns.', 'Guns'], supply: ['It used to fill the shelves in the Core stores. Now it sells what is left.', 'Whatever is left'], jail: ['It used to carry people to the levy. It\'s empty now.', ''] }, was = s => gone() && WAS[s.k], lineOf = s => was(s) ? was(s)[0] : s.line, loadOf = s => was(s) ? was(s)[1] : s.load;
+  for (const [k, v] of Object.entries(SH.KIND)) Object.defineProperty(KIND, k, { enumerable: true, get: () => gone() && v[1] === 'core' && !v[3] ? `Old ${v[0]}` : v[0] });
+  const WAS = { core: ['It used to board ships for the Core. Nobody knows what its crew lives on now.', ''], frig: ['It used to be a warship of the Core. It still has the same guns.', 'Guns'], supply: ['It used to fill the shelves in the Core stores. Now it sells what is left.', 'Whatever is left'], jail: ['It used to carry people to the levy. It\'s empty now.', ''] }, was = s => gone() && !s.over && WAS[s.k], kindOf = s => s.kd || KIND[s.k], lineOf = s => was(s) ? was(s)[0] : s.line, loadOf = s => was(s) ? was(s)[1] : s.load;
   const FLEET = {
     mags: { n: "Mag's Fortune", reg: 'IH-2207', k: 'haul', r: ['reach', 'pell', 'brannock'], line: 'Travels around selling whatever other ships have run out of.', load: 'Fuel and gadgets', crew: [
       ['Magda Oriel', 'Captain', 'trade', 'haddon', 'f old bun goggles pale grey', 'Says the ship is named after her. It already had that name when she bought it.', ['S', 'She charges less if she likes you, so be nice to her.']],
@@ -124,18 +132,20 @@ window.RimRange = api => {
   const BIG = { frig: ['Lawful Purpose', 'Final Warning', 'Steady Hand'], supply: ['Next Delivery', 'Full Shelves', 'On Schedule'], liner: ['Evening Star', 'Grand Tour', 'Pleasant Journey'], bulk: ['Heavy Weather', 'Slow And Steady', 'Big Appetite'], ferry: ['Fresh Start', 'Somewhere Better', 'Room For More'], farm: ['Early Harvest', 'Green Thumb', 'Long Summer'] };
   const BIGLINE = { frig: 'A Core warship. Other ships go quiet when it comes near.', supply: 'Fills the shelves in the Core stores.', liner: 'Takes people on long trips round the stars.', bulk: 'Carries more than ten freighters could, and takes a day to stop.', ferry: 'Takes families out to new towns. It\'s always full.', farm: 'A farm that flies. The crops grow all year.' };
   const POD = { n: 'Lifepod', get reg() { return api.pod().reg || 'NO ID'; }, k: 'pod', r: [], get line() { return api.pod().line || 'An old beacon with its battery nearly dead.'; }, get load() { return api.pod().load || 'One aboard'; }, crew: [] }; // who is inside: pods.js
-  const sysOfShip = id => /^rg\d/.test(id) ? id.slice(1).split('_')[0] : 'calder', ship = id => id === 'pod' ? POD : fleetOf(sysOfShip(id))[id];
+  const sysOfShip = id => /^rg\d/.test(id) ? id.slice(1).split('_')[0] : 'calder', MORE = () => window.RimShipsMore || {}, ship = id => id === 'pod' ? POD : MORE()[id] || fleetOf(sysOfShip(id))[id], numOf = pid => +pid.slice(pid.lastIndexOf('_') + 1);
   const shipOf = pid => pid.slice(0, pid.lastIndexOf('_')), person = pid => { const id = shipOf(pid), s = ship(id), n = +pid.slice(pid.lastIndexOf('_') + 1); return !s ? undefined : n < 100 ? s.crew[n] : SH.people(id, s)[n < 1000 ? 'crew' : 'pass'][n < 1000 ? n - 100 : n - 1000]; }, isHand = pid => /_\d+$/.test(pid) && !!person(pid), guest = pid => +pid.slice(pid.lastIndexOf('_') + 1) >= 1000;
   // Everyone on the register, as ids: the people who run the ship, then their crew, then the passengers
-  const crewIds = id => { const s = ship(id); return [...s.crew.map((_, i) => `${id}_${i}`), ...SH.people(id, s).crew.map((_, i) => `${id}_${100 + i}`)]; }, passIds = id => SH.people(id, ship(id)).pass.map((_, i) => `${id}_${1000 + i}`), souls = id => { const s = ship(id); return Math.max(s.crew.length, s.souls || 0) + (s.pass || 0); };
+  const staying = (s, l) => s.out ? l.filter(p => !s.out(numOf(p))) : l;
+  const crewIds = id => { const s = ship(id); return staying(s, [...s.crew.map((_, i) => `${id}_${i}`), ...SH.people(id, s).crew.map((_, i) => `${id}_${100 + i}`)]); }, passIds = id => staying(ship(id), SH.people(id, ship(id)).pass.map((_, i) => `${id}_${1000 + i}`)), souls = id => { const s = ship(id); return s.count !== undefined ? s.count : Math.max(s.crew.length, s.souls || 0) + (s.pass || 0); };
 
   /* ------------------------------------------------------ who is near us */
   const h01 = s => (GEN.hash(s) % 9973) / 9973;
   // Every ship keeps to its round: a day or so over one world, a few hours between, then the next.
-  function where(id, t = S().t) { const s = ship(id), L = 16 + Math.floor(h01(id) * 14), x = (t + h01(id + 'o') * L) / L, k = Math.floor(x), at = i => s.r[Math.floor(h01(id + 'r' + i) * s.r.length)]; return { at: x - k < .74 ? at(k) : null, to: at(k + 1), from: at(k) }; }
+  function where(id, t = S().t) { const s = ship(id); if (s.over) return { at: s.at, to: s.to || s.at, from: s.at }; const L = 16 + Math.floor(h01(id) * 14), x = (t + h01(id + 'o') * L) / L, k = Math.floor(x), at = i => s.r[Math.floor(h01(id + 'r' + i) * s.r.length)]; return { at: x - k < .74 ? at(k) : null, to: at(k + 1), from: at(k) }; }
   // Over a world, ships drift past each other: closer, further, round the far side, and back.
   const drift = id => { const P = 95 + h01(id + 'p') * 120, a = .34 + h01(id + 'a') * .3; return cl(.62 + a * Math.sin(2 * Math.PI * (st().c / P + h01(id + 'f'))), .03, 2); };
-  const over = w => Object.keys(fleetOf(api.sysOf(w))).filter(id => where(id).at === w && !(gone() && ship(id).k === 'jail'));
+  const under = w => (WORLDS[w] || {}).under || w, off = (id, w) => { const s = ship(id); return s.over ? Math.max(.004, s.over(w) + (s.drift || 0) * (drift(id) - .62)) : drift(id) + (under(w) === w ? 0 : .12); }; // off: how far away while we are over w
+  const over = w => [...Object.keys(MORE()).filter(id => MORE()[id].over(w) !== undefined), ...Object.keys(fleetOf(api.sysOf(w))).filter(id => where(id).at === under(w) && !(gone() && ship(id).k === 'jail'))];
   function lanes(f) { // ships that will pass us on this burn
     if (f.pass) return f.pass; const near = f.leg === 'in' ? ['calder'] : [...new Set([api.sysOf(f.from), ...(f.to ? [api.sysOf(f.to)] : [])])], ends = [f.from, f.to || (f.leg === 'in' ? 'reach' : '')];
     const pool = near.flatMap(y => Object.keys(fleetOf(y))).filter(id => !ends.includes(where(id).at) && !isCore(ship(id))).sort(() => Math.random() - .5), n = f.jump ? f.far ? 0 : 1 : cl(Math.round(f.total * .55), 1, 3); // between the stars there is nobody
@@ -143,39 +153,41 @@ window.RimRange = api => {
   }
   function inRange() { // [ship, distance], where 1 is as far as an ID can be read
     const s = S(), f = s.flight, m = {}, put = (id, d) => { if (d < 1 && !(m[id] < d)) m[id] = d; };
-    if (s.phase === 'ended' || api.onPlanet() || api.inBelt()) return [];
+    if (s.phase === 'ended' || api.inBelt()) return [];
+    if (api.onPlanet()) { if ((WORLDS[s.world] || {}).ids) over(s.world).forEach(id => put(id, off(id, s.world))); return Object.entries(m); }
     if (f) {
       const x = f.h + Math.min(1, f.acc / api.HOUR), dest = f.to || (f.leg === 'in' ? 'reach' : '');
-      if (f.from && f.leg !== 'in') over(f.from).forEach(id => put(id, drift(id) + x * (f.jump ? Math.max(.7, (f.step || 1) * .1) : .7)));
-      if (dest) over(dest).forEach(id => put(id, drift(id) + (f.total - x) * (f.jump ? Math.max(.6, (f.step || 1) * .1) : .6)));
+      if (f.from && f.leg !== 'in') over(f.from).forEach(id => put(id, off(id, f.from) + x * (f.jump ? Math.max(.7, (f.step || 1) * .1) : .7)));
+      if (dest) over(dest).forEach(id => put(id, off(id, dest) + (f.total - x) * (f.jump ? Math.max(.6, (f.step || 1) * .1) : .6)));
       lanes(f).forEach(p => put(p.id, Math.abs(x - p.h) / p.w));
       const cutter = f.cut || (f.cut = Object.keys(fleetOf(api.sysOf(dest || f.from || 'reach'))).find(id => ship(id).k === 'core') || 'process');
       for (const h in f.plan) for (const e of f.plan[h]) { const id = { patrol: cutter, trader: 'mags', pod: 'pod' }[e.split(':')[0]]; if (id && !(id === 'pod' && x > +h)) put(id, Math.max(.05, Math.abs(x - h) / (f.jump ? .5 : 1.5))); }
     } else if (s.phase === 'space') ['patience', 'dawn', 'regards', 'supper'].forEach(id => put(id, drift(id)));
-    else if (s.world) over(s.world).forEach(id => put(id, drift(id)));
+    else if (s.world) over(s.world).forEach(id => put(id, off(id, s.world)));
     return Object.entries(m);
   }
-  const near = id => shown.has(id), km = d => { const n = d * REACH; return `${(n < 300 ? Math.round(n / 5) * 5 : Math.round(n / 20) * 20).toLocaleString('en-US')} km`; };
+  const near = id => shown.has(id), km = d => { const n = d * REACH; return `${(n < 300 ? Math.round(n / 5) * 5 : Math.round(n / 20) * 20).toLocaleString('en-US')} km`; }, far = d => api.onPlanet() && d < .01 ? 'here' : km(d);
 
   /* ------------------------------------------------------------- the window */
   const HEADS = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="5" r="3.200"/><path d="M2 15c0-4 2.500-6 6-6s6 2 6 6z"/></svg>';
   const PHONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3.500h3.200l1.600 4.300-2.200 1.700a12 12 0 0 0 5.900 5.900l1.700-2.200 4.300 1.600V18a2.500 2.500 0 0 1-2.700 2.500C10.200 20 4 13.800 3.500 6.200A2.500 2.500 0 0 1 6 3.500z"/></svg>';
-  const img = pid => window.RimPortrait.uri(pid, person(pid)[4]), pic = pid => isHand(pid) ? `background-image:url(${img(pid)});background-size:142%;background-position:50% 34%;` : '';
+  const img = pid => { const s = ship(shipOf(pid)); return window.RimPortrait.uri(s.seed && s.seed(numOf(pid)) || pid, person(pid)[4]); }, pic = pid => isHand(pid) ? `background-image:url(${img(pid)});background-size:142%;background-position:50% 34%;` : '';
   const ring = pid => { const r = S().res[pid]; if (person(pid)[2] === 'core') return SH.GROUP.core; return !r || !r.known ? 'rgba(142,245,154,.35)' : r.att > 0 ? '#7ff0a8' : r.att < 0 ? '#ff7d63' : '#ffc65a'; };
   const chip = pid => { const p = person(pid), t = `${p[0]}, ${p[1].toLowerCase()}`; return `<button data-go="hand:${pid}" data-hand="${pid}" title="${t}" aria-label="${t}"><i style="${pic(pid)}--c:${ring(pid)}"></i>${p[2] === 'core' ? SH.seal : ''}</button>`; };
   const shown = new Map(); let sound = 0;
   // A ship: its picture, name, sort and length, how far off it is and how many are aboard. Four faces, and a number for the rest.
-  const rowOf = id => { const s = ship(id), t = KIND[s.k], n = souls(id), l = [...crewIds(id).slice(0, 4)], one = l.length < 4 ? [...l, ...passIds(id).slice(0, 4 - l.length)] : l;
-    return `<button class="rs" data-go="ship:${id}" style="--sc:${SH.tint(s)}" title="Everyone aboard the ${s.n}" aria-label="${s.n}, ${t.toLowerCase()}, ${n} aboard"><span class="ri">${SH.icon(s)}</span><span class="rt"><b>${s.n}</b><small>${t}</small></span><span class="rd"><em></em>${n ? `<u>${HEADS}${n}</u>` : ''}</span></button><div class="rc">${one.map(chip).join('') || `<span>${loadOf(s)}</span>`}${n > one.length && one.length ? `<button class="rmore" data-go="ship:${id}" title="Everyone aboard" aria-label="${n - one.length} more aboard">+${n - one.length}</button>` : ''}</div>`; };
-  const quietWhy = () => api.inBelt() ? 'No signal' : 'No IDs in range';
+  const nn = n => n.toLocaleString('en-US'), look = id => { const s = ship(id); return s.over ? [s.n, s.kd, s.count, SH.tint(s)].join() : KIND[s.k]; }; // look: when this changes, the row is drawn again
+  const rowOf = id => { const s = ship(id), t = kindOf(s), n = souls(id), l = [...crewIds(id).slice(0, 4)], one = l.length < 4 ? [...l, ...passIds(id).slice(0, 4 - l.length)] : l;
+    return `<button class="rs" data-go="ship:${id}" style="--sc:${SH.tint(s)}" title="Everyone aboard the ${s.low || s.n}" aria-label="${s.n}, ${t.toLowerCase()}, ${n} aboard"><span class="ri">${SH.icon(s)}</span><span class="rt"><b>${s.n}</b><small>${t}</small></span><span class="rd"><em></em>${n ? `<u>${HEADS}${nn(n)}</u>` : ''}</span></button><div class="rc">${one.map(chip).join('') || `<span>${loadOf(s)}</span>`}${n > one.length && one.length ? `<button class="rmore" data-go="ship:${id}" title="Everyone aboard" aria-label="${n - one.length} more aboard">+${nn(n - one.length)}</button>` : ''}</div>`; };
+  const quietWhy = () => api.inBelt() ? 'No signal' : (!S().flight && WORLDS[S().world] || {}).quiet || 'No IDs in range';
   // Keeps the rows it has, adds the new ones with a flash, and lets the ones that have gone fall away.
   function paint(still) {
     const el = $('#range'); if (!el || !S()) return; const now = new Map(inRange());
     for (const [id, d] of now) {
       let r = el.querySelector(`[data-ship="${id}"]:not(.out)`);
-      const kd = KIND[ship(id).k]; if (r && r.dataset.kd !== kd) { r.innerHTML = rowOf(id); r.dataset.kd = kd; }
+      const kd = look(id); if (r && r.dataset.kd !== kd) { r.innerHTML = rowOf(id); r.dataset.kd = kd; r.classList.toggle('corps', isCore(ship(id))); }
       if (!r) { r = document.createElement('div'); r.dataset.kd = kd; r.className = 'rg ' + ship(id).k + (isCore(ship(id)) ? ' corps' : '') + (still || calm ? '' : ' in'); r.dataset.ship = id; r.innerHTML = rowOf(id); el.appendChild(r); if (!still && !sound) { sound = 1; api.snd.ping(); setTimeout(() => sound = 0, 900); } }
-      const e = r.querySelector('em'), k = km(d); if (e.textContent !== k) e.textContent = k; r.classList.toggle('far', d > .86);
+      const e = r.querySelector('em'), k = far(d); if (e.textContent !== k) e.textContent = k; r.classList.toggle('far', d > .86);
     }
     el.querySelectorAll('.rg:not(.out)').forEach(r => { if (now.has(r.dataset.ship)) return; if (still || calm) return r.remove(); r.classList.remove('in'); r.classList.add('out'); setTimeout(() => r.remove(), 620); });
     let lost = [...shown.keys()].some(k => !now.has(k)) || [...now.keys()].some(k => !shown.has(k)); shown.clear(); now.forEach((d, id) => shown.set(id, d));
@@ -187,7 +199,10 @@ window.RimRange = api => {
     document.querySelectorAll('#range [data-hand],#log .crewrow [data-crew]').forEach(b => { const id = b.dataset.hand || b.dataset.crew, a = id === p || id === me; b.classList.toggle('again', a); if (b.dataset.hand) b.classList.toggle('talk', id === l && !c.classList.contains('ringing')); if (a && !b.querySelector('.ph')) b.insertAdjacentHTML('beforeend', `<u class="ph">${PHONE}</u>`); });
     document.querySelectorAll('#range .rg').forEach(r => r.classList.toggle('open', r.dataset.ship === sh));
   }
-  function live() { for (const id in S().res) { const r = S().res[id]; if (!r.hand) continue; const on = near(r.hand); r.live = on ? 1 : 0; r.where = `Aboard the ${ship(r.hand).n}${on ? '' : ', out of range'}`; } }
+  function live() { for (const id in S().res) { const r = S().res[id]; if (!r.hand) continue; const s = ship(r.hand), on = near(r.hand) && !(s.out && s.out(numOf(id))); voice(id); r.live = on ? 1 : 0; r.where = s.where ? s.where(numOf(id), on) : `Aboard the ${s.n}${on ? '' : ', out of range'}`; } }
+  // People on a ship of a story have a voice of their own. It isn't saved, so it's put back whenever it is missing.
+  function voice(pid) { const s = ship(shipOf(pid)), C = api.contacts(); if (!s || !s.cast || !C || C.CAST[pid]) return; C.CAST[pid] = s.cast(numOf(pid)); if (C.TALK && C.TALK.SHEET && s.sheet) C.TALK.SHEET[pid] = s.sheet(numOf(pid)); }
+  const own = pid => { const r = S().res[pid], s = r && r.hand && ship(r.hand); return s && s.asks ? s.asks(numOf(pid)) : null; };
   // The clock of the drift: it runs while you are looking, and stops while somebody is talking.
   let last = performance.now();
   setInterval(() => { const n = performance.now(), dt = Math.min(1, (n - last) / 1000); last = n; if (document.hidden || !S() || api.view() !== 'bridge' || api.cardOpen()) return; if (!(S().flight && S().flight.hold)) st().c += dt; paint(); }, 400);
@@ -197,40 +212,43 @@ window.RimRange = api => {
 
   /* ----------------------------------------------------------- who they are */
   function enrol(pid) { // the register gives a name and a face. What they think of us starts at nothing
-    const p = person(pid), id = shipOf(pid), r = S().res[pid] || (S().res[pid] = { name: p[0], role: p[1], place: p[3], known: false, att: 0, notes: [], hand: id, k: p[2] }); live(); return r;
+    const p = person(pid), id = shipOf(pid), r = S().res[pid] || (S().res[pid] = { name: p[0], role: p[1], place: p[3], known: false, att: 0, notes: [], hand: id, k: ship(id).over ? 'guest' : p[2] }); live(); return r;
   }
-  const bound = id => { const w = where(id), s = ship(id); const there = w.at && S().flight === null; return s.r.length < 2 ? '' : `<p class="lo1 bnd"><i>${there ? w.to === w.at ? 'Working' : 'Next' : 'Bound for'}</i>${ADR.of(there && w.to === w.at ? w.at : w.to)}</p>`; };
+  const bound = id => { const w = where(id), s = ship(id); const there = w.at && S().flight === null; return s.over ? s.to && s.to !== s.at ? `<p class="lo1 bnd"><i>Next</i>${ADR.of(s.to)}</p>` : '' : s.r.length < 2 ? '' : `<p class="lo1 bnd"><i>${there ? w.to === w.at ? 'Working' : 'Next' : 'Bound for'}</i>${ADR.of(there && w.to === w.at ? w.at : w.to)}</p>`; };
   const S5 = (t, b) => `<section><h5>${t}</h5>${b}</section>`;
   function tapHand(pid) {
     if (!api.canLeave()) return; const c = api.cardOpen(); if (c && c.dataset.prof === pid) return call(pid); profile(pid);
   }
   function profile(pid) {
-    const r = enrol(pid), p = person(pid), id = shipOf(pid), s = ship(id), says = p[6] && api.aboard(p[6][0]) ? p[6] : null, q = near(id) ? api.quiet() : 'Out of range', years = 1 + Math.floor(h01(pid + 'y') * 14), pass = guest(pid), agent = p[2] === 'core' && !gone(), all = souls(id), fine = Math.floor(h01(pid + 'q') * 5);
-    const el = api.card({ raw: 1, close: true, html: `<div class="dos"><aside><img class="fig" src="${img(pid)}" alt=""><div class="pn"><b>${p[0]}</b><span>${p[1]}</span>${agent ? `<span class="cbadge">${SH.seal}Core</span>` : ''}</div><p class="dnow">${s.n} · ${s.reg}</p><p class="dnow lo1"><i>From</i>${ADR.of(p[3])}</p><p class="dnow">${pass ? `${s.k === 'med' ? 'Bed' : s.k === 'jail' ? 'Bunk' : 'Cabin'} ${1 + +pid.slice(pid.lastIndexOf('_') + 1) - 1000}` : `${years} year${years > 1 ? 's' : ''} aboard`}</p><p class="dfile">File: ${agent ? 'Core service' : s.k === 'jail' && pass && !gone() ? 'Labour levy' : p[2] === 'fix' ? 'Clean. Very clean' : fine > 3 ? 'Two unpaid fines' : fine > 2 ? 'One old fine' : 'Clear'}</p></aside><main><p class="past">${p[5]}</p>`
+    const r = enrol(pid), p = person(pid), id = shipOf(pid), s = ship(id), says = p[6] && api.aboard(p[6][0]) ? p[6] : null, q = near(id) ? api.quiet() : 'Out of range', years = 1 + Math.floor(h01(pid + 'y') * 14), pass = guest(pid), agent = p[2] === 'core' && !gone(), all = souls(id), info = s.about ? s.about(numOf(pid)) : null, fine = Math.floor(h01(pid + 'q') * 5);
+    const el = api.card({ raw: 1, close: true, html: `<div class="dos"><aside><img class="fig" src="${img(pid)}" alt=""><div class="pn"><b>${p[0]}</b><span>${p[1]}</span>${agent ? `<span class="cbadge">${SH.seal}Core</span>` : ''}</div><p class="dnow">${s.n} · ${s.reg}</p>${info && !info.from ? '' : `<p class="dnow lo1"><i>From</i>${info ? info.from : ADR.of(p[3])}</p>`}<p class="dnow">${info ? info.time : pass ? `${s.k === 'med' ? 'Bed' : s.k === 'jail' ? 'Bunk' : 'Cabin'} ${1 + +pid.slice(pid.lastIndexOf('_') + 1) - 1000}` : `${years} year${years > 1 ? 's' : ''} aboard`}</p><p class="dfile">File: ${info ? info.file : agent ? 'Core service' : s.k === 'jail' && pass && !gone() ? 'Labour levy' : p[2] === 'fix' ? 'Clean. Very clean' : fine > 3 ? 'Two unpaid fines' : fine > 2 ? 'One old fine' : 'Clear'}</p></aside><main><p class="past">${p[5]}</p>`
       + (says ? S5(`${CREW[says[0]].name} says`, `<p>"${says[1]}"</p>`) : '')
       + S5('Between you', r.known ? `<p>${api.attWord(r.att)}</p>${r.notes.length ? `<p class="dim">${r.notes.slice(-3).join('. ')}.</p>` : ''}` : '<p class="dim">You have never spoken.</p>')
-      + S5('The ship', `<p>${lineOf(s) || KIND[s.k] + '.'}</p>${bound(id)}<p class="dim">${loadOf(s) || ''}</p>`) + '</main></div>',
-      opts: [{ t: 'Call', sub: q, icon: 'talk', dis: !!q, fn: () => call(pid) }, ...(all > 1 ? [{ t: `See the ${s.n}`, sub: `${all} aboard`, fn: () => shipCard(id) }] : [])] });
+      + S5('The ship', `<p>${lineOf(s) || kindOf(s) + '.'}</p>${bound(id)}<p class="dim">${loadOf(s) || ''}</p>`) + '</main></div>',
+      opts: [{ t: 'Call', sub: q, icon: 'talk', dis: !!q, fn: () => call(pid) }, ...(all > 1 ? [{ t: `See the ${s.low || s.n}`, sub: `${nn(all)} aboard`, fn: () => shipCard(id) }] : [])] });
     el.classList.add('dossier', 'reg'); if (agent) el.classList.add('corps'); el.dataset.prof = pid; mark(); return el;
   }
-  function tapShip(id) { if (!api.canLeave()) return; const c = api.cardOpen(); if (c && c.dataset.shipcard === id && ship(id).crew.length) return call(`${id}_0`); shipCard(id); }
+  function tapShip(id) { if (!api.canLeave()) return; const c = api.cardOpen(); if (c && c.dataset.shipcard === id && crewIds(id).length) return call(crewIds(id)[0]); shipCard(id); }
   // The register of a ship: what it is, how big, and everybody aboard. A name opens the person, the handset calls them.
   let page = { id: '', tab: 'crew', top: 0 };
   const OURS = 40; // metres, our own ship
-  const bigger = (id, s) => { const n = SH.length(id, s), x = n / OURS; return `${n} m long, ${x < .75 ? 'smaller than us' : x < 1.4 ? 'about our size' : `${x < 3 ? Math.round(x * 2) / 2 : Math.round(x)} times our size`}`; };
+  const bigger = (id, s) => { const n = SH.length(id, s), x = n / OURS; return `${n < 1000 ? `${n} m` : `${+(n / 1000).toFixed(1)} km`} long, ${x < .75 ? 'smaller than us' : x < 1.4 ? 'about our size' : `${x < 3 ? Math.round(x * 2) / 2 : Math.round(x)} times our size`}`; };
   function shipCard(id) {
     const s = ship(id), crew = crewIds(id), pass = passIds(id).map(p => [p, person(p)[0]]).sort((a, b) => a[1].split(' ').pop().localeCompare(b[1].split(' ').pop()) || 0).map(x => x[0]), q = near(id) ? api.quiet() : 'Out of range';
     if (page.id !== id) page = { id, tab: 'crew', top: 0 }; const what = s.k === 'med' ? 'Patients' : s.k === 'jail' ? 'Levy workers' : s.k === 'ferry' ? 'Settlers' : 'Passengers';
+    const tabs = (s.tabs ? s.tabs.map(([t, f], i) => ['t' + i, t, [...crew, ...pass].filter(p => f(numOf(p)))]) : [['crew', 'Crew', crew], ['pass', what, pass]]).filter((t, i) => t[2].length || !i), tab = k => tabs.find(t => t[0] === k) || tabs[0];
     const row = p => { const m = person(p); return `<div class="mr"><button class="mp" data-p="${p}"><i class="mug" data-m="${p}" style="--c:${ring(p)}"></i><span><b>${m[0]}</b><small ${m[2] === 'core' ? 'class="cs"' : ''}>${m[1] === 'Passenger' || m[1] === 'Patient' || m[1] === 'Settler' || m[1] === 'Levy worker' ? ADR.of(m[3], { to: 'town' }) : m[1]}</small></span></button><button class="mc ${q ? 'no' : ''}" data-c="${p}" aria-label="Call ${m[0]}" title="Call">${PHONE}</button></div>`; };
-    const el = api.card({ raw: 1, close: true, html: `<div class="shipc" style="--sc:${SH.tint(s)}"><span class="big">${SH.icon(s, 80 + SH.size(s) * 18)}</span><div><b>${s.n}</b><small class="kd">${KIND[s.k]}</small><small>${s.reg}${shown.has(id) ? ' · ' + km(shown.get(id)) : ''} · ${bigger(id, s)}</small></div></div><p class="shipl">${lineOf(s) ? `${lineOf(s)}<br>` : ''}<span>${loadOf(s) || ''}</span></p>${bound(id)}`
-      + (crew.length ? `${pass.length ? `<div class="mtabs"><button data-t="crew">Crew ${crew.length}</button><button data-t="pass">${what} ${pass.length}</button></div>` : `<div class="mtabs one"><span>Crew ${crew.length}</span></div>`}<div class="mlist"></div>` : '') + (window.RimHauls && RimHauls.KINDS[s.k] ? `<p class="hlbuy"><button data-haul="${RimHauls.KINDS[s.k]}">${RimHauls.own()[RimHauls.KINDS[s.k]] ? 'Your own ship like this one' : 'Buy a ship like this one'} ▸</button></p>` : '') });
+    const el = api.card({ raw: 1, close: true, html: `<div class="shipc" style="--sc:${SH.tint(s)}"><span class="big">${SH.icon(s, 80 + SH.size(s) * 18)}</span><div><b>${s.n}</b><small class="kd">${kindOf(s)}</small><small>${s.reg}${shown.has(id) ? ' · ' + far(shown.get(id)) : ''} · ${bigger(id, s)}</small></div></div><p class="shipl">${lineOf(s) ? `${lineOf(s)}<br>` : ''}<span>${loadOf(s) || ''}</span>${s.also ? `<br><span>${s.also}</span>` : ''}</p>${bound(id)}`
+      + (crew.length ? `${tabs.length > 1 ? `<div class="mtabs">${tabs.map(t => `<button data-t="${t[0]}">${t[1]} ${nn(t[2].length)}</button>`).join('')}</div>` : `<div class="mtabs one"><span>${tabs[0][1]} ${nn(tabs[0][2].length)}</span></div>`}<div class="mlist"></div>` : '') + (window.RimHauls && RimHauls.KINDS[s.k] && !s.over ? `<p class="hlbuy"><button data-haul="${RimHauls.KINDS[s.k]}">${RimHauls.own()[RimHauls.KINDS[s.k]] ? 'Your own ship like this one' : 'Buy a ship like this one'} ▸</button></p>` : '') });
     const hb = el.querySelector('[data-haul]'); if (hb) hb.onclick = e => { e.stopPropagation(); api.snd.click(); RimHauls.ship(hb.dataset.haul, () => shipCard(id)); };
     el.classList.add('shipm'); el.dataset.shipcard = id; const list = el.querySelector('.mlist');
     if (list) {
-      const eye = new IntersectionObserver(l => l.forEach(x => { if (!x.isIntersecting) return; const m = x.target; eye.unobserve(m); m.style.cssText = `${pic(m.dataset.m)}--c:${ring(m.dataset.m)}`; }), { rootMargin: '200px' }); // faces are drawn as they scroll into view
+      const eye = new IntersectionObserver(l => l.forEach(x => { if (!x.isIntersecting) return; const m = x.target; eye.unobserve(m); if (m.className === 'mend') return put(); m.style.cssText = `${pic(m.dataset.m)}--c:${ring(m.dataset.m)}`; }), { rootMargin: '200px' }); // faces are drawn as they scroll into view
       const roll = () => document.body.classList.contains('pk') ? el : list; // on a phone the whole card scrolls
-      const fill = (t, top = 0) => { page.tab = t; page.top = top; el.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t)); list.innerHTML = (t === 'pass' ? pass : crew).map(row).join(''); roll().scrollTop = top; list.querySelectorAll('.mug').forEach(m => eye.observe(m)); };
-      fill(page.tab === 'pass' && pass.length ? 'pass' : 'crew', page.top); list.onscroll = el.onscroll = () => { page.top = roll().scrollTop; };
+      // Two thousand names at once would take a moment, so they come in parts, as you scroll down
+      let at = 0; const PART = 120, put = (n = PART) => { const l = tab(page.tab)[2], end = list.querySelector('.mend'); if (end) end.remove(); list.insertAdjacentHTML('beforeend', l.slice(at, at + n).map(row).join('') + (at + n < l.length ? '<i class="mend"></i>' : '')); at += n; list.querySelectorAll('.mug:not([data-on]),.mend').forEach(m => { m.dataset.on = 1; eye.observe(m); }); };
+      const fill = (t, top = 0) => { page.tab = tab(t)[0]; page.top = top; el.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === page.tab)); list.innerHTML = ''; at = 0; put(PART + Math.ceil(top / 30)); roll().scrollTop = top; };
+      fill(page.tab, page.top); list.onscroll = el.onscroll = () => { page.top = roll().scrollTop; };
       el.addEventListener('click', e => { const t = e.target.closest('[data-t]'), p = e.target.closest('[data-p]'), c = e.target.closest('[data-c]'); if (t) fill(t.dataset.t, list === roll() ? 0 : el.scrollTop); else if (c) { const no = near(id) ? api.quiet() : 'Out of range'; if (no) api.alert(no, 3000); else call(c.dataset.c); } else if (p) profile(p.dataset.p); });
     }
     mark(); return el;
@@ -238,6 +256,7 @@ window.RimRange = api => {
   function call(pid) {
     const q = api.quiet(); if (q) return api.alert(q, 3000); const id = shipOf(pid), r = enrol(pid);
     if (!near(id) && !r.known) return api.alert('Out of range', 2500);
+    const c = api.contacts().st().c; if (own(pid)) (c[pid] = c[pid] || { fav: 0, cd: {} }).tie = 1; // in a story, nobody else ever answers in their voice
     if (!r.known) { r.known = true; r.notes.push(`First spoke on day ${api.day(S().t)}`); } api.ring(pid, () => profile(pid));
   }
 
@@ -263,12 +282,13 @@ window.RimRange = api => {
     say(id, '"Nothing at all. It\'s been very quiet."');
   }
   function asks() { // adds the two questions to the contact list's own
-    const A = api.contacts().ASK;
-    A.trip = { t: () => 'Ask about their trip', icon: 'talk', live: 1, top: 1, cd: 24, when: id => here(id) && guest(id), run: id => { const r = S().res[id]; if (!r.att) { r.att = 1; api.note(`${r.name} likes you`, 'p'); } say(id, `"${person(id)[7]}"`); } };
-    A.side = { t: () => 'Trade while you are close', icon: 'coin', live: 1, top: 1, when: id => here(id) && +id.slice(id.lastIndexOf('_') + 1) < 100 && ['trade', 'yard', 'works', 'fuel', 'farm', 'fix'].includes(S().res[id].k), run: trade };
-    A.road = { t: () => 'Ask what they\'ve seen on the way', icon: 'eye', live: 1, top: 1, cd: 5, when: here, run: road };
+    const A = api.contacts().ASK, mine = i => id => { const q = (own(id) || [])[i]; return q || null; }, tell1 = (id, i) => { const q = mine(i)(id), x = typeof q[1] === 'function' ? q[1]() : q[1]; if (x) say(id, x); }, W = A.ask.when; A.ask.when = id => !own(id) && W(id); // they can't be sent goods, because the ship moves
+    A.trip = { t: id => (mine(0)(id) || ['Ask about their trip'])[0], icon: 'talk', live: 1, top: 1, cd: 24, when: id => here(id) && (own(id) ? !!mine(0)(id) : guest(id)), run: id => { if (own(id)) return tell1(id, 0); const r = S().res[id]; if (!r.att) { r.att = 1; api.note(`${r.name} likes you`, 'p'); } say(id, `"${person(id)[7]}"`); } };
+    A.side = { t: () => 'Trade while you are close', icon: 'coin', live: 1, top: 1, when: id => here(id) && !own(id) && +id.slice(id.lastIndexOf('_') + 1) < 100 && ['trade', 'yard', 'works', 'fuel', 'farm', 'fix'].includes(S().res[id].k), run: trade };
+    A.road = { t: id => (mine(1)(id) || ['Ask what they\'ve seen on the way'])[0], icon: 'eye', live: 1, top: 1, cd: 5, when: id => here(id) && (!own(id) || !!mine(1)(id)), run: id => own(id) ? tell1(id, 1) : road(id) };
+    api.contacts().WORDS.own = id => { const r = S().res[id], s = r && r.hand && ship(r.hand); return s && s.says ? s.says(numOf(id)) : null; }; // people on a ship of a story have news of their own, and nothing else
     api.contacts().WORDS.extra.push(id => { const r = S().res[id], p = r && r.hand && person(id); return p && p[7] ? [['trip', `"${String(p[7]).replace(/^"|"$/g, '')}"`, 0]] : []; });
-    const T = api.contacts().TALK; if (T && T.extra) T.extra.push(id => { const r = S().res[id]; return r && r.hand ? `You ${guest(id) ? ship(r.hand).k === 'jail' ? gone() ? 'were carried as a levy worker, until the Core fell, on' : 'are being carried as a levy worker on' : ship(r.hand).k === 'med' ? 'are a patient on' : 'are travelling as a passenger on' : 'work aboard'} the ship ${ship(r.hand).n} (${KIND[ship(r.hand).k].toLowerCase()}). ${lineOf(ship(r.hand))} ${PLACES[r.place].name} is only where you come from. You are on the ship now, ${r.live ? 'close enough to see the captain\'s running lights' : 'a long way off'}. About you: ${person(id)[5]} ${person(id)[7] ? `Your reason for the trip, in your words: ${person(id)[7]} ` : ''}Cargo: ${loadOf(ship(r.hand)) || 'nothing'}.` : ''; });
+    const T = api.contacts().TALK; if (T && T.extra) T.extra.push(id => { const r = S().res[id]; return r && r.hand && ship(r.hand).brief ? ship(r.hand).brief(numOf(id)) : r && r.hand ? `You ${guest(id) ? ship(r.hand).k === 'jail' ? gone() ? 'were carried as a levy worker, until the Core fell, on' : 'are being carried as a levy worker on' : ship(r.hand).k === 'med' ? 'are a patient on' : 'are travelling as a passenger on' : 'work aboard'} the ship ${ship(r.hand).n} (${KIND[ship(r.hand).k].toLowerCase()}). ${lineOf(ship(r.hand))} ${PLACES[r.place].name} is only where you come from. You are on the ship now, ${r.live ? 'close enough to see the captain\'s running lights' : 'a long way off'}. About you: ${person(id)[5]} ${person(id)[7] ? `Your reason for the trip, in your words: ${person(id)[7]} ` : ''}Cargo: ${loadOf(ship(r.hand)) || 'nothing'}.` : ''; });
   }
 
   /* ------------------------------------------------ our own crew, on the intercom */
@@ -281,7 +301,7 @@ window.RimRange = api => {
       S: { t: 'What\'s out there?', sub: 'Sol looks out of the window, so he can spot ships that radar can\'t', run: () => { const f = s.flight, dark = f && Object.entries(f.plan).filter(([h, l]) => h > f.h && h - f.h <= 3 && l.some(e => ['lure', 'held', 'tail'].includes(e))).map(([h]) => h - f.h)[0], c = [...shown.keys()].find(k => ['core', 'frig'].includes(ship(k).k));
         return dark ? `"There's something ahead, about ${dark} hour${dark > 1 ? 's' : ''} away. I can see it blocking the stars, but it isn't on your screen. <em>Whoever it is has switched their ID off.</em>"` : c ? `"The ${ship(c).n}. They've been pointing at us for a while. <em>I'd be careful.</em>"` : shown.size ? `"The ${ship([...shown.keys()][0]).n}. Everything I can see is on your screen too. I checked."` : '"I can\'t see anybody out there, with lights or without."'; } },
       I: { t: 'How is everyone?', run: () => { const l = ['S', 'J', 'T', 'I'].filter(i => api.aboard(i)).sort((a, b) => s.crew[a].c - s.crew[b].c)[0]; return s.o2 < 80 ? '"We\'re running out of air. Fix that first, and then ask me again."' : l === 'I' ? '"The others are fine. <em>I\'m not, though, and nobody\'s asked.</em>"' : s.crew[l].c < 50 ? `"I'm worried about ${CREW[l].name}. ${api.moodWord(s.crew[l].c)}, I'd say. <em>Go and sit with ${l === 'I' ? 'me' : 'him'} for a while.</em>"` : '"They\'re tired and a bit rude to each other, but they\'re eating. They\'re fine."'; } },
-      J: { t: 'Could we beat them in a fight?', sub: () => shown.size ? ship([...shown.keys()][0]).n : 'Nothing in range', dis: () => !shown.size, run: () => ({ core: '"There are nine of them, and this is all they do. <em>No.</em>"', haul: '"With that much cargo they can\'t even turn round. We\'d win. But they\'re nice people, and I\'d feel bad."', tank: '"They\'re full of gas. One shot and we\'d all blow up. Let\'s be very nice to them."', liner: '"It\'s a cruise ship, captain. They\'ve got a string quartet."', tug: '"They\'ve got a saw as long as our ship. I don\'t want to fight that."', mail: '"No. You never rob the mail. <em>Nobody robs the mail.</em>"', med: '"It\'s a hospital. I\'ll pretend you didn\'t ask."', skiff: '"Easily. But why would we?"', pod: '"There\'s somebody in trouble in there. We should pick them up."', frig: '"That\'s a warship. If they shoot at us, I won\'t even have time to swear."', jail: '"I\'d like to. There are people locked up in there. But the guards have more guns than we do."', supply: '"There are thirty of them, and the Core counts every crate. We\'d be on every list by dinner."', bulk: '"We could shoot at it all day and they wouldn\'t notice."', stock: '"And then what? We\'d have to look after the animals."', farm: '"They\'re farmers. They\'d probably just give us lunch if we asked."', ferry: '"There are kids on that ship. No."', show: '"They\'re actors. They\'d love it. They\'d never stop talking about it."', survey: '"They\'d probably thank us for the data."' })[ship([...shown.keys()][0]).k] },
+      J: { t: 'Could we beat them in a fight?', sub: () => shown.size ? ship([...shown.keys()][0]).n : 'Nothing in range', dis: () => !shown.size, run: () => ({ core: '"There are nine of them, and this is all they do. <em>No.</em>"', haul: '"With that much cargo they can\'t even turn round. We\'d win. But they\'re nice people, and I\'d feel bad."', tank: '"They\'re full of gas. One shot and we\'d all blow up. Let\'s be very nice to them."', liner: '"It\'s a cruise ship, captain. They\'ve got a string quartet."', tug: '"They\'ve got a saw as long as our ship. I don\'t want to fight that."', mail: '"No. You never rob the mail. <em>Nobody robs the mail.</em>"', med: '"It\'s a hospital. I\'ll pretend you didn\'t ask."', skiff: '"Easily. But why would we?"', pod: '"There\'s somebody in trouble in there. We should pick them up."', frig: '"That\'s a warship. If they shoot at us, I won\'t even have time to swear."', jail: '"I\'d like to. There are people locked up in there. But the guards have more guns than we do."', supply: '"There are thirty of them, and the Core counts every crate. We\'d be on every list by dinner."', bulk: '"We could shoot at it all day and they wouldn\'t notice."', stock: '"And then what? We\'d have to look after the animals."', farm: '"They\'re farmers. They\'d probably just give us lunch if we asked."', ferry: '"There are kids on that ship. No."', show: '"They\'re actors. They\'d love it. They\'d never stop talking about it."', survey: '"They\'d probably thank us for the data."', mill: '"It\'s four kilometers long, captain, and there are children on it. <em>No.</em>"' })[ship([...shown.keys()][0]).k] },
       T: { t: 'What\'s going to break next?', run: () => { const k = Object.keys(api.PARTS).sort((a, b) => s.parts[a] - s.parts[b])[0]; return s.parts[k] > 70 ? '"Nothing. Everything\'s working. It makes me nervous."' : `"${api.PARTS[k].name}. It's down to ${s.parts[k]} percent, and I don't like the sound of it. If it goes: <em>${api.PARTS[k].fails.toLowerCase()}.</em>"`; }, more: () => { const k = Object.keys(api.PARTS).sort((a, b) => s.parts[a] - s.parts[b])[0]; return s.parts[k] > 70 ? null : { t: `Work on the ${api.PARTS[k].name.toLowerCase()}`, icon: 'wrench', cost: `${s.parts[k]}%`, off: 1, fn: () => api.partCard(k) }; } },
     }, a = ASKS[id], v = x => typeof x === 'function' ? x() : x, m = a.more && a.more();
     api.card({ call: {}, back: () => api.life().profile(id), leave: 1, who: [id], name: n, sub: `Intercom · ${api.doing(id).toLowerCase()}`, q: bad ? SOUR[id] : again ? pick(['"Anything else?"', '"Yes, captain?"']) : W.join(pick(HELLO[id]), W.opener(id)), close: true, opts: [
@@ -294,5 +314,5 @@ window.RimRange = api => {
   const again = id => { const c = api.cardOpen(); return !!c && c.classList.contains('dossier') && !c.dataset.prof && c.dataset.crew === id; };
 
   const figure = pid => isHand(pid) ? { url: img(pid), full: false } : null;
-  return { face1: img, card1: id => FLEET[id] && { n: FLEET[id].n, svg: SH.icon(FLEET[id], 34) }, FLEET, fleetOf, where, over, inRange, near, paint, render, mark, live, tapHand, tapShip, profile, shipCard, call, intercom, again, asks, pic, figure, isHand, shown, ship, souls, crewIds, passIds, person };
+  return { MORE, own, voice, far, face1: img, card1: id => FLEET[id] && { n: FLEET[id].n, svg: SH.icon(FLEET[id], 34) }, FLEET, fleetOf, where, over, inRange, near, paint, render, mark, live, tapHand, tapShip, profile, shipCard, call, intercom, again, asks, pic, figure, isHand, shown, ship, souls, crewIds, passIds, person };
 };

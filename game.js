@@ -2547,7 +2547,7 @@ function descend(dest, pick) {
   fadeTo(async () => { await showScene(dest); setView('scene'); snd.land(settling()); closeCard(); refresh(); touchDown(dest); });
 }
 // Let the ship settle before anyone walks up to it.
-const settling = () => !!down1() && down1().t < 1;
+const settling = () => inTown() && !!down1() && down1().t < 1; // if somebody leaves before it has landed, it never gets to 1
 let onPad = ''; // the town where the scene on the landing pad has not opened yet
 const padScene = () => { const k = onPad; onPad = ''; if (k && S.place === k) HUSH.by(() => scene('pad', arrive)); };
 function touchDown(dest) { onPad = dest; if (!settling()) return padScene(); const look = () => { if (onPad !== dest || S.place !== dest) return; if (cardOpen) return setTimeout(look, 600); padScene(); refresh(); }; setTimeout(look, 3300); }

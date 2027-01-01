@@ -1,11 +1,12 @@
 // Ship pictures and passenger registers for the ships in range (range.js).
 //   RimShips.KIND   what sorts of ship there are: name, colour group, usual size
 //   RimShips.icon   a side view, nose to the right. Bigger ships are drawn bigger. Every Core ship carries the Core diamond
-//   RimShips.people everyone aboard who is not written out by hand. Made from the ship's id, so they are the same people every time
+//   RimShips.people everyone aboard who is not written out by hand. Made from the ship's id, so they are the same people every time.
+//                   A ship of a story makes its own people: people(tools) on the ship itself. tools: the names and faces from here
 // Colour says who a ship belongs to: blue Core, green cargo, yellow passengers, white hospital, mail and survey, orange salvage and mining, red distress.
 window.RimShips = (() => {
   const GROUP = { core: '#6fb8ff', cargo: '#8ef59a', people: '#ffd166', help: '#f1f6f2', work: '#ff9a57', sos: '#ff5f4a' };
-  // [name, colour group, size 1 to 5]
+  // [name, colour group, size 1 to 6, 1 when it keeps its name after the Core has gone]. g on a ship itself: another colour group than the usual one
   const KIND = {
     haul: ['Freighter', 'cargo', 2], bulk: ['Bulk carrier', 'cargo', 4], tank: ['Tanker', 'cargo', 3], stock: ['Livestock carrier', 'cargo', 3], farm: ['Farm ship', 'cargo', 4],
     liner: ['Liner', 'people', 5], ferry: ['Settler ship', 'people', 5], show: ['Theatre ship', 'people', 3],
@@ -13,6 +14,7 @@ window.RimShips = (() => {
     tug: ['Salvage tug', 'work', 2], skiff: ['Prospector', 'work', 1],
     core: ['Core cutter', 'core', 2], frig: ['Core warship', 'core', 5], jail: ['Core labour transport', 'core', 4], supply: ['Core supply ship', 'core', 4],
     pod: ['Lifepod', 'sos', 1],
+    mill: ['Factory ship', 'core', 6, 1],
   };
   const r = (x, y, w, h, o = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" ${o}/>`, c = (x, y, q, o = '') => `<circle cx="${x}" cy="${y}" r="${q}" ${o}/>`, p = (d, o = '') => `<path d="${d}" ${o}/>`, S = 'class="s"', L = 'fill="none"';
   const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join(''), seal = (x, y, q = 4) => p(`M${x} ${y - q}l${q} ${q}-${q} ${q}-${q}-${q}z`, S), engine = r(2, 9, 6, 12, S), cab = p('M56 8h5l8 7-8 7h-5z');
@@ -34,16 +36,17 @@ window.RimShips = (() => {
     frig: p('M2 3h13l12 5h20l23 7-23 7H27l-12 5H2l6-12z') + seal(20, 15, 5) + p('M32 8V4h9M32 22v4h9', 'fill="none" stroke-width="2.200"') + r(46, 13, 12, 4, S),
     jail: engine + r(8, 5, 34, 20) + many(6, i => p(`M${12 + i * 5.2} 5v20`, L)) + p('M42 7h10l18 8-18 8H42z') + seal(51, 15, 4),
     supply: engine + p('M8 23h46', L) + many(3, i => r(11 + i * 14.5, 6, 12, 15) + seal(17 + i * 14.500, 13.500, 3.200)) + p('M54 6l16 9-16 9z'),
+    mill: r(0, 11, 4, 10, S) + p('M4 11h57l10 5-7 6H4z') + p('M6 11V6h4V3h5v5h4V4h4v4h5V1h4v7h5V5h4v3h5V3h4v5h4V6h4v5z') + many(6, i => p(`M${8 + i * 9} 22h6l-1.500 6h-3z`, S)) + many(9, i => r(8 + i * 5, 14.500, 2.200, 2.600, S)),
     pod: p('M18 15a16 11 0 0 1 32 0 16 11 0 0 1-32 0z') + c(38, 15, 4.500, S) + p('M26 6v18', L) + p('M56 8q5 7 0 14M62 5q7 10 0 20', L),
   };
-  const WIDE = [0, 40, 46, 52, 58, 64];
-  const size = s => s.z || KIND[s.k][2], tint = s => GROUP[KIND[s.k][1]], isCore = s => !!s && KIND[s.k][1] === 'core';
-  const icon = (s, w) => `<svg class="shi" viewBox="0 0 72 30" style="width:${w || WIDE[size(s)]}px;color:${tint(s)}" aria-hidden="true">${ART[s.k]}</svg>`;
+  const WIDE = [0, 40, 46, 52, 58, 64, 66], side = s => s.g || KIND[s.k][1];
+  const size = s => s.z || KIND[s.k][2], tint = s => GROUP[side(s)], isCore = s => !!s && side(s) === 'core';
+  const icon = (s, w) => `<svg class="shi" viewBox="0 0 72 30" style="width:${w || WIDE[size(s)]}px;color:${tint(s)}" aria-hidden="true">${ART[s.k]}${s.k === 'mill' && isCore(s) ? seal(60, 16.400, 3.600) : ''}</svg>`;
 
   /* --------------------------------------------------------- the register */
   const hash = s => [...s].reduce((a, ch) => Math.imul(a ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261);
   const rng = s => { let a = hash(s); return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
-  const LEN = [0, 16, 45, 95, 190, 390], length = (id, s) => s.len || Math.round(LEN[size(s)] * (.82 + hash(id + 'len') % 50 / 100));
+  const LEN = [0, 16, 45, 95, 190, 390, 4000], length = (id, s) => s.len || Math.round(LEN[size(s)] * (.82 + hash(id + 'len') % 50 / 100));
   const F = 'Ada Alma Bea Carla Cora Dalia Della Edith Elsa Esme Etta Farah Freya Greta Hana Hattie Ida Ines-Marie Iris Jana Joan Kamila Leda Leila Lottie Mabel Maeve Marta Mina Nadia Nell Noor Olive Opal Paula Petra Priya Rhea Rosa Ruby Sadie Salma Senna Tess Thea Una Vida Willa Yara Zora'.split(' ');
   const M = 'Abel Amos Anton Arlo Ben Bruno Caleb Cyrus Dario Davor Eben Elias Emil Ezra Felix Frank Gus Hamid Hank Hugo Idris Ivan Jonas Josef Kiran Lars Leo Levi Luca Marek Milan Nadir Noah Omar Oskar Otis Pavel Quinn Rafe Ravi Rory Samir Silas Stefan Theo Tomas Victor Walt Yusuf Zane'.split(' ');
   const N = 'Abbott Achterberg Adeyemi Alvarez Arden-Hale Baptiste Barlow Beck Bianchi Boone Brandt Cardoso Castell Chaudhry Coyle Crane-Ito Dahl Danso Delgado Dietz Doyle Drummond Egede Eklund Farrow Fenn Fuentes Galloway Garza Gorski Grady Haas Haddad Hale Horvat Hussain Ibsen Ivers Jansen Joshi Kaplan Keane Kimura Kowal Laird Larsen Levin Lowe Maddox Malik Marsh Mbeki Mendes Moreau Nakai Nolan Novak Obi Okafor Olsen Osei Palmer Park Petrov Pike-Shaw Quill Rahman Reyes Rossi Rourke Sato Schell Sharma Silva Solberg Stark Strand Tanaka Teller Tran Ueda Vargo Vogel Walsh Weiss Whitlock Wren Yates Yilmaz Zeller'.split(' ');
@@ -111,12 +114,14 @@ window.RimShips = (() => {
   };
   const HABIT = ['Is good at cards.', 'Snores, according to everybody nearby.', 'Has read the same book three times on this trip.', 'Is always first in the queue for dinner.', 'Knows everybody\'s name already.', 'Writes a letter home every night.', 'Doesn\'t like the engine noise.', 'Has made friends with the cook.', 'Plays the harmonica, a bit too often.', 'Is afraid of the dark side of planets.', 'Is teaching the others a dance.', 'Lost a glove and is still looking for it.', 'Gives sweets to people who look sad.', 'Always sits by the window.', 'Collects stamps from every port.', 'Asks a lot of questions.', 'Keeps a small plant in a tin.', 'Hums without noticing.', 'Was in the war, and doesn\'t talk about it.', 'Has a very loud laugh.', 'Is learning to juggle.', 'Walks round the ship every morning.', 'Repairs other people\'s shoes for free.', 'Complains about the coffee, and drinks six cups a day.', 'Wins every argument about the war.', 'Has never been late for anything.', 'Borrows things and does bring them back.', 'Can fall asleep anywhere.', 'Tells the same joke every day.', 'Misses the rain.', 'Counts the stars that have names.', 'Is saving up for something and won\'t say what.', 'Cuts everybody\'s hair.', 'Is good with engines.', 'Is good with animals.', 'Cooks better than the cook does.', 'Has six brothers.', 'Is shy on the radio.', 'Wants to see a mireback before going home.', 'Sends most of the pay home.'];
   const LOOK = { hair: ['short', 'long', 'bun', 'curly', 'crop', 'braid', 'bald'], top: ['', '', '', '', 'cap', 'scarf', 'brim', 'hood', 'glasses', 'glasses'], work: ['', '', 'cap', 'goggles', 'scarf', 'glasses'], face: ['', '', 'beard', 'tache', 'stubble', 'scar'], skin: ['pale', 'tan', 'brown', 'dark'], col: ['black', 'brown', 'fair', 'red', 'black', 'grey'] };
-  const made = {};
+  const made = {}, pickR = (R, a) => a[Math.floor(R() * a.length)];
+  const look = (R, g, set, core) => { let top = core ? 'peak' : pickR(R, set), hair = pickR(R, LOOK.hair); if (g === 'f' && hair === 'bald') hair = 'curly'; if (top === 'hood') hair = 'short'; const age = R(); return [g, age < .24 ? 'old' : age < .5 ? 'young' : '', hair, top, g === 'm' ? pickR(R, LOOK.face) : R() < .1 ? 'scar' : '', pickR(R, LOOK.skin), pickR(R, LOOK.col)].filter(Boolean).join(' '); };
   // { crew: [...], pass: [...] }, each one like the crew in FLEET: [name, role, kind of contact, home town, look, a line], and for passengers [7] what they say about the trip
   function people(id, s) {
-    if (made[id]) return made[id]; const R = rng('register' + id), P = a => a[Math.floor(R() * a.length)], o = made[id] = { crew: [], pass: [] }, homes = s.towns || ['ferrow'], g0 = KIND[s.k][1];
+    if (made[id]) return made[id]; if (s.people) return made[id] = s.people({ rng, hash, look, pick: pickR, F, M, N, LOOK });
+    const R = rng('register' + id), P = a => pickR(R, a), o = made[id] = { crew: [], pass: [] }, homes = s.towns || ['ferrow'], g0 = KIND[s.k][1];
     const jobs = JOBS[s.k] || JOBS[g0 === 'core' ? 'core' : g0] || JOBS.cargo, bag = jobs.flatMap(j => Array(j[2]).fill(j)), pack = s.k === 'liner' ? 'liner' : s.k === 'ferry' ? 'ferry' : WHY[s.k] ? s.k : 'other';
-    const face = (g, set, core) => { let top = core ? 'peak' : P(set), hair = P(LOOK.hair); if (g === 'f' && hair === 'bald') hair = 'curly'; if (top === 'hood') hair = 'short'; const age = R(); return [g, age < .24 ? 'old' : age < .5 ? 'young' : '', hair, top, g === 'm' ? P(LOOK.face) : R() < .1 ? 'scar' : '', P(LOOK.skin), P(LOOK.col)].filter(Boolean).join(' '); };
+    const face = (g, set, core) => look(R, g, set, core);
     for (let i = s.crew.length; i < (s.souls || 0); i++) { const g = R() < .5 ? 'f' : 'm', j = P(bag); o.crew.push([`${P(g === 'f' ? F : M)} ${P(N)}`, j[0], j[1], P(homes), face(g, LOOK.work, isCore(s)), P(HABIT)]); }
     let kin = '', home = '', left = 0; const [role, why] = WHY[pack];
     for (let i = 0; i < (s.pass || 0); i++) {
