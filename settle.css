@@ -209,3 +209,17 @@ button.whr{cursor:pointer;box-shadow:inset 0 0 0 1px rgba(var(--a),.28)}button.w
 .pk .drst{grid-template-columns:44px minmax(0,1fr);gap:0 11px}.pk .drsi .face,.pk .drsi .stq{width:44px;height:44px}.pk .drsb{grid-column:1/3;margin-top:8px}.pk .drsb>*{flex:1 1 0;min-width:0}.pk .drsb>.drno{max-width:none;text-align:center}.pk .drall{grid-template-columns:1fr;padding:11px 12px 12px 14px}.pk .drall em{grid-column:1;grid-row:3;margin-top:8px;text-align:center}.pk .drpl{grid-template-columns:1fr}
 @media (min-width:640px){.pk.wide .drst{grid-template-columns:44px minmax(0,1fr) auto}.pk.wide .drsb{grid-column:3;margin:0}.pk.wide .drsb>*{flex:none}.pk.wide .drpl{grid-template-columns:1fr 1fr}}
 .pk .drpage h3.shop small{display:block;margin:2px 0 0}
+
+/* The tabs of every page in a town: together they fill the header, and each one is big enough for a thumb. --k: how small the picture is drawn */
+.card.card .stabs:not(.wtt){clear:both;gap:0;align-items:stretch}
+.card.card .stabs:not(.wtt) button{flex:1 1 auto;display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:calc(50px/min(1,var(--k,1)));padding:4px 10px 2px;margin:0 0 -1px;font-size:20px;line-height:1.15;text-align:center;white-space:nowrap;border-bottom-width:3px;background:rgba(var(--tb,255,207,122),.035);box-shadow:inset -1px 0 rgba(var(--tb,255,207,122),.12)}
+.card.card .stabs:not(.wtt) button:last-child{box-shadow:none}.card.holo .stabs{--tb:127,230,240}
+.card.card .stabs:not(.wtt) button:hover{background:rgba(var(--tb,255,207,122),.1)}.card.card .stabs:not(.wtt) button[aria-selected=true]{background:linear-gradient(0deg,rgba(var(--tb,255,207,122),.2),rgba(var(--tb,255,207,122),.05))}
+.card.card .stabs:not(.wtt) button:focus-visible{outline-offset:-3px}
+.card.card .stabs .stct{position:static;flex:none;margin-left:8px}
+.card.card.roomy .rhead .stabs:not(.wtt){gap:0}.card.card.roomy .stabs:not(.wtt) button{font-size:21px}.card.card.roomy .stabs:has(button:nth-child(9)) button{padding-left:5px;padding-right:5px;font-size:19px}
+.pk #deck .card.card .stabs:not(.wtt){flex-wrap:wrap}.pk #deck .card.card .stabs:not(.wtt) button{min-height:48px;padding:3px 7px 1px;font-size:16px}
+.pk #deck .card.card .stabs:not(.wtt) button:has(>.tsg){flex-direction:column;gap:3px;min-height:54px;padding:6px 7px 4px;font-size:15px}.pk #deck .card.card .stabs:not(.wtt) button>.tsg{width:20px;height:20px;margin:0;vertical-align:0}
+body:not(.pk) .ap-over .fvhead .fvtabs{gap:0}body:not(.pk) .ap-over .fvhead .fvtabs button{flex:1 1 auto;justify-content:center;background:rgba(var(--h),.035);box-shadow:inset -1px 0 rgba(var(--h),.12)}body:not(.pk) .ap-over .fvhead .fvtabs button[aria-selected=true]{background:linear-gradient(0deg,rgba(var(--h),.2),rgba(var(--h),.05))}
+.pk #deck .card.card.stpage .stabs{flex-wrap:nowrap}.pk #deck .card.card.stpage .stabs button{padding:3px 2px 1px;font-size:15px}.pk #deck .card.card .stabs .stct{position:absolute;top:3px;right:3px;min-width:16px;height:16px;margin:0;padding:0 4px;font-size:11px;line-height:16px}
+.pk:not(.wide) #deck .card.card .stabs:not(.wtt):has(button:nth-child(9)){display:grid;grid-template-columns:repeat(5,auto)}.pk:not(.wide) #deck .card.card .stabs:not(.wtt):has(button:nth-child(9)) button{padding-left:0;padding-right:0;font-size:13px;min-width:0}
