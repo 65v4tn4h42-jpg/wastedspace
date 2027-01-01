@@ -4,6 +4,9 @@
 // KIND: it has a name, a color and an icon, used everywhere the good is shown. A good with no class shows a plain crate.
 // Special cargo (S.cargo) has a class here too, and the towns that pay well for it are listed in CARGO in game.js.
 //
+// How far is a good worth carrying? reach(k) says it in three steps, and sign(k) draws them: near, a few stars, anywhere. It comes from the price of a m³, so a new good needs nothing for it.
+// The sign with its words is in the title of every card about a good, and the sign alone is in the rows of a market and of a warehouse.
+//
 // Prices are not set here, and what moves them is in trade.js. quote() reads the same numbers the stores pay: the town's own price, booms, Core orders, and how much of it
 // the town has bought lately. Loads after bounty.js and before game.js.
 (function (root) {
@@ -47,7 +50,11 @@
   for (const k in KIND) B.icons['b_' + k] = svgOf(k); for (const k in TONE) B.icons['b_t_' + k] = svgOf(kind(k), TONE[k]); B.icons.b_ = CRATE; // the names used for an option's icon in card()
   const STOCK = root.RimStock, own = k => STOCK && root.RimHerdArt && root.RimHerdArt.has(bare(k)) ? bare(k) : ''; // animals and what they give have color pictures of their own (herd-art.js)
   if (STOCK && root.RimHerdArt) for (const g of root.RimHerdArt.keys) B.icons['b_g_' + g] = root.RimHerdArt.pic(g);
-  const icon = k => own(k) ? 'b_g_' + own(k) : TONE[bare(k)] ? 'b_t_' + bare(k) : 'b_' + kind(k), mini = k => `<span class="gki ${own(k) ? 'gkp' : ''}" title="${(KIND[kind(k)] || { n: 'Goods' }).n}">${own(k) ? root.RimHerdArt.pic(own(k)) : svgOf(kind(k), TONE[bare(k)])}</span>`;
+  const cls = k => bare(k) === 'feblock' ? 'Metal' : (KIND[kind(k)] || { n: 'Goods' }).n; // what kind of thing it is, in words. Iron bars have the prices and the look of a block, but nobody presses them
+  // 1 near, 2 a few stars, 3 anywhere. What only one planet makes gets dearer with every star (G.far), and a block is small for what's in it, so they are always 3. 0: special cargo, and whatever else has no price of its own
+  const REACH = ['', 'Only pays nearby', 'Pays a few stars away', 'Worth a long trip'], reach = k => { const g = bare(k), q = G.GOODS[g], p = q ? q[1] / root.RimSize.of(g) : 0; return !q || !q[1] ? 0 : !G.common(g) || kind(g) === 'block' ? 3 : p < 16 ? 1 : p < 48 ? 2 : 3; };
+  const ARC = ['M9.800 7.500a7 7 0 0 1 0 9', 'M14 4.500a12.500 12.500 0 0 1 0 15', 'M18.300 1.800a18 18 0 0 1 0 20.400'], sign = (k, say) => { const n = reach(k); return n ? `<span class="rch" title="${REACH[n]}"><svg viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" ${say ? 'aria-hidden="true"' : `role="img" aria-label="${REACH[n]}"`}><circle cx="4.500" cy="12" r="2.600" fill="currentColor" stroke="none"/>${ARC.map((d, i) => `<path d="${d}"${i < n ? '' : ' opacity=".22"'}/>`).join('')}</svg>${say ? REACH[n] : ''}</span>` : ''; };
+  const icon = k => own(k) ? 'b_g_' + own(k) : TONE[bare(k)] ? 'b_t_' + bare(k) : 'b_' + kind(k), mini = k => `<span class="gki ${own(k) ? 'gkp' : ''}" title="${cls(k)}">${own(k) ? root.RimHerdArt.pic(own(k)) : svgOf(kind(k), TONE[bare(k)])}</span>`;
 
   const PINS = '<svg class="gk" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M10 4a6 6 0 0 1 6 6c0 4-6 10-6 10S4 14 4 10a6 6 0 0 1 6-6zM10 8.500a1.500 1.500 0 1 0 .1 0zM23 13a5 5 0 0 1 5 5c0 3.500-5 9-5 9s-5-5.500-5-9a5 5 0 0 1 5-5zM23 16.800a1.200 1.200 0 1 0 .1 0z"/></svg>', STAR = '<svg class="mos1" viewBox="0 0 32 32" role="img" aria-label="Good choice"><path fill="currentColor" d="M16 3l4 9 9.500 1-7 6.500 2 9.500-8.500-5-8.500 5 2-9.500-7-6.500 9.500-1z"/></svg>'; B.icons.b_pins = PINS; // two places on a map, and a good choice in a list
   // a: what game.js hands over
@@ -69,16 +76,16 @@
     const mean = l => l.length ? l.reduce((n, x) => n + x.v, 0) / l.length : 0;
     // the average of the towns that want it, in this cluster if there are any
     function average(k) { const l = buyers(k), me = l.filter(x => x.sec === secOf(home())); return { v: mean(me.length ? me : l), near: !!me.length }; }
-    const sign = (v, avg) => !avg ? '' : v > avg * 1.03 ? 'up' : v < avg * .97 ? 'dn' : 'eq';
-    const tag = (v, avg, k) => { const s = sign(v, avg); return `<b class="mk ${s}">${{ up: '▲ ', dn: '▼ ', eq: '= ' }[s] || ''}${per(v, k)}</b>`; };
+    const way1 = (v, avg) => !avg ? '' : v > avg * 1.03 ? 'up' : v < avg * .97 ? 'dn' : 'eq';
+    const tag = (v, avg, k) => { const s = way1(v, avg); return `<b class="mk ${s}">${{ up: '▲ ', dn: '▼ ', eq: '= ' }[s] || ''}${per(v, k)}</b>`; };
     const dist = x => x.id === S().place && S().phase === 'planet' ? 'here' : x.w === home() ? 'this planet' : hrs(a.time(x.id)); // the same time as on the page with all markets: what it takes this ship
     const L = t => `<span class="mkl">${t}</span>`;
     const avgTxt = (A, k) => `average ${per(A.v, k)}${A.near ? '' : ' elsewhere'}`;
     const bestTxt = (x, k) => `Best ${per(x.v, k)}${x.d >= 1 ? `, ${Math.max(1, Math.round(a.time(x.id) / 24))} d` : ''} ${ADR.of(x.id)}`;
     // the two short lines under a good you could sell here for v
-    function sellLine(k, v) { const l = buyers(k), A = average(k); if (!l.length) return L(`${per(v, k)} a m³. Nobody is looking for it`); return L(`${tag(v, A.v, k)} a m³, ${avgTxt(A, k)}`) + L(v >= l[0].v - .5 ? 'Best price today' : bestTxt(l[0], k)); }
+    function sellLine(k, v) { const l = buyers(k), A = average(k); if (!l.length) return L(`${per(v, k)} a m³. Nobody is looking for it`); return L(`${tag(v, A.v, k)} a m³, ${avgTxt(A, k)}`) + L(sign(k) + (v >= l[0].v - .5 ? 'Best price today' : bestTxt(l[0], k))); }
     // and under a good you could buy here for v: green when towns pay more for it than it costs
-    function buyLine(k, v) { const l = buyers(k), A = average(k); return l.length ? L(`${per(v, k)} a m³. Sells for about <b class="mk ${A.v > v ? 'up' : 'dn'}">${per(A.v, k)}</b>${A.near ? '' : ' elsewhere'}`) + L(bestTxt(l[0], k)) : L(`${per(v, k)} a m³. Nobody is looking for it`); }
+    function buyLine(k, v) { const l = buyers(k), A = average(k); return l.length ? L(`${per(v, k)} a m³. Sells for about <b class="mk ${A.v > v ? 'up' : 'dn'}">${per(A.v, k)}</b>${A.near ? '' : ' elsewhere'}`) + L(sign(k) + bestTxt(l[0], k)) : L(`${per(v, k)} a m³. Nobody is looking for it`); }
     // the whole picture, one block for each cluster: the average, and the town that pays the most
     function table(k) {
       const l = buyers(k), me = secOf(home()), secs = [...new Set([me, ...l.map(x => x.sec)])]; if (!l.length) return '<p class="mute">No town is looking for this. Any market will take it, but they won\'t pay much.</p>' + notes(k);
@@ -86,7 +93,7 @@
         return `<div class="${x && x === l[0] ? 'top' : ''}"><p class="mkh">${ADR.of(s)}<em>${x ? `average ${per(mean(q), k)}` : 'nobody wants it'}</em></p>` + (x ? `<p class="mkb">${ADR.of(x.id, { to: 'star' })}<em><span>${per(x.v, k)}</span><small>${dist(x)}</small></em></p>${x === l[0] || boom ? `<p class="mkn">${[x === l[0] ? 'Highest price today' : '', boom ? `booming until day ${boom}` : ''].filter(Boolean).join(', ')}</p>` : ''}` : '') + '</div>'; }).join('')}</div>${notes(k)}`;
     }
     const notes = k => a.notes ? a.notes(bare(k)) : '';
-    const title = (k, name) => `<h3 class="shop mkt1${a.hot && a.hot(k) ? ' k-hot' : ''}">${mini(k)}<span>${a.hot ? a.hot(k) : ''}${name[0].toUpperCase() + name.slice(1)}<small>${(KIND[kind(k)] || { n: 'Goods' }).n}</small></span></h3>`;
+    const title = (k, name) => `<h3 class="shop mkt1${a.hot && a.hot(k) ? ' k-hot' : ''}">${mini(k)}<span>${a.hot ? a.hot(k) : ''}${name[0].toUpperCase() + name.slice(1)}<small>${cls(k)}${sign(k, 1)}</small></span></h3>`;
     const what = k => (ECO.HOW[bare(k)] ? `<p class="q">${ECO.HOW[bare(k)]}</p>` : '') + (a.found ? a.found(k) : '');
     const loadTxt = k => SZ.of(k) < 10 ? `A load is only ${SZ.t(k)}. ` : '';
     // A card with a price list has two halves: the good and its buttons, and the prices beside them, so that all of it is on the screen at once.
@@ -144,7 +151,7 @@
       const chip = (id, t, s, i) => `<button data-go="ms_see:${id}" aria-pressed="${id === k}">${i}<span>${t}<small>${s}</small></span></button>`, chips = mine.length > 1 && (m || !k) ? `<div class="moc">${chip('', 'Everything', `${mine.length} goods`, `<span class="gki">${PINS}</span>`)}${mine.map(l => chip(l.k, nameOf(l.k), SZ.t(l.k, l.n), mini(l.k))).join('')}</div>` : '';
       const head = !mine.length && !k ? '<p class="mor">There is nothing aboard to sell.</p>' : !L.length ? '<p class="mor">No town is looking for it. Any market will take it, but they won\'t pay much.</p>'
         : `<p class="mor">${k ? `${m ? `You hold ${SZ.t(k, m.n)}. ` : ''}${towns1(L.length)}, for ${per(A.v, k)} a m³ on average${here ? `. Here they pay ${tag(here.v, A.v, k)}` : ''}.` : `${L.length} towns want some of it. This is what they pay for the goods that they want.`} <span class="mol1">${STAR}Best price for the distance</span></p>${go ? `<p class="mor mogo2">${go}</p>` : ''}`, notes1 = k ? notes(k) : '';
-      const row = x => { const w = a.way(x.id), s = k ? sign(x.v, A.v) : '', fee = a.shut(x.id);
+      const row = x => { const w = a.way(x.id), s = k ? way1(x.v, A.v) : '', fee = a.shut(x.id);
         return `<div class="mo ${s && 'mo-' + s}${x.top ? ' mo-fav' : ''}${x.h ? '' : ' mo-here'}"><span class="moa">${x.top ? STAR : ''}${ADR.of(x.id)}${a.own(x.id) ? '<i>Yours</i>' : ''}${fee ? `<i class="bad">They have closed this port to you. Landing costs ${nn(fee)} cr</i>` : ''}</span><span class="mon">${k ? `<span class="mop">${tag(x.v, A.v, k)}<small>a m³</small></span>` : ''}${x.all ? `<span class="mom">+${nn(x.all)} cr${k ? `<small>for all of it</small>` : ''}</span>` : ''}${k ? '' : `<span class="moi">${x.g.map(mini).join('')}</span>`}<span class="mot${x.h <= 24 ? ' near' : ''}">${x.h ? a.clock + hrs(x.h) : 'here'}</span></span><span class="mog">${w[1] ? `<button data-go="ms_go:${x.id}" aria-pressed="${!!w[2]}">${w[2] ? '✓ ' : ''}${w[0]}</button>` : x.h && w[0] ? `<small>${w[0]}</small>` : ''}</span></div>`; };
       return `${chips}${head}<div class="mol">${L.map(row).join('')}</div>${L.length && k ? '<p class="mor">Any other market takes it too, but for a lot less.</p>' : ''}${notes1}`;
     }
@@ -157,7 +164,7 @@
     }
     const any = () => a.mine().length > 0;
     const click = (v, id) => { if (v === 'see') { a.click(); S().detail = { ...S().detail, type: 'mkts', id }; } else if (v === 'sort') { a.click(); order = id; } else if (v === 'go') a.go(id); };
-    return { per, buyers, average, sellLine, buyLine, table, title, what, loads, lay, goodCard, cargoCard, mini, icon, kind, tag, more, others, page, click, any, pins: PINS };
+    return { per, buyers, average, sellLine, buyLine, table, title, what, loads, lay, goodCard, cargoCard, mini, icon, kind, tag, more, others, page, click, any, sign, pins: PINS };
   }
-  root.RimMarket = { KIND, CLASS, tone: k => TONE[bare(k)], kind, icon, mini, svg: svgOf, play };
+  root.RimMarket = { KIND, CLASS, tone: k => TONE[bare(k)], kind, icon, mini, reach, sign, svg: svgOf, play };
 })(window);

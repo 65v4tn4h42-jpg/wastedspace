@@ -122,12 +122,12 @@
       const lab = P1 => mine().some(v => lv(v, 'lab') >= P1[2] && !at(v).res) || P1[2] < 2 && a.lab && a.lab() && a.lab().has && a.lab().has(), busyP = k => mine().some(v => (at(v).res || {}).k === k) || (st().ship || {}).k === k;
       try {
         const b0 = later(), put = (k, ad, q, n, b1, plan) => {
-          const gain = r10(b1.n - b0.n), beds = b1.r - b0.r, food = b1.f - b0.f, mood = b1.m - b0.m, mach = X.MM(k), eats = food > 5 && (['green', 'pond', 'barn'].includes(k) || !!(ad && adOf(k, ad).fx.food)), why = eats && short > 60 ? 'food' : beds > 5 && pop0 >= b0.r * .94 ? 'beds' : eats && b0.p < b0.r * .95 ? 'grow' : mach ? 'planet' : mood > 3 && mood0 < 45 ? 'mood' : 'pay', v = gain / Math.max(1, q.cr) * 100;
+          const gain = r10(b1.n - b0.n), beds = b1.r - b0.r, food = b1.f - b0.f, mood = b1.m - b0.m, mach = X.MM(k) && !(k === 'water' && c0.water >= 90), eats = food > 5 && (['green', 'pond', 'barn'].includes(k) || !!(ad && adOf(k, ad).fx.food)), why = eats && short > 60 ? 'food' : beds > 5 && pop0 >= b0.r * .94 ? 'beds' : eats && b0.p < b0.r * .95 ? 'grow' : mach ? 'planet' : mood > 3 && mood0 < 45 ? 'mood' : 'pay', v = gain / Math.max(1, q.cr) * 100;
           if (why === 'pay' && (gain < 20 || q.cr / gain > 26)) return; const need = { food: 40, beds: 9, grow: 9, mood: 11, planet: 2, pay: 0 }[why];
           out1.push({ id: w, town: x.n, k: plan ? plan : k, ad: ad || '', cr: q.cr, d: q.d, n, why, gain: why === 'food' ? r10(Math.min(short, food * .24 * 7 * 13)) : gain, v: r1(Math.max(v, need + Math.max(0, v) / 10)) * (plan ? .8 : 1), ...(plan ? { plan: 1 } : {}) });
         };
         if (!full1) for (const k of [...MK, ...X.BL()]) {
-          const l = lv(w, k) + 1; if (l > 3 || l === 1 && X.left(w) < 1 || X.doing(w, k) || hands < X.fromOf(k, l) || X.tooDry(w, k, l) || k === 'own' || X.MM(k) && (x.c[k] >= 90 || l > 1 && x.c[k] < X.TOP[l - 1] - 1)) continue; const np = X.noPlan(k, l), P1 = np && X.PLANS[np]; if (np && (!P1 || busyP(np))) continue;
+          const l = lv(w, k) + 1; if (l > 3 || l === 1 && X.left(w) < 1 || X.doing(w, k) || hands < X.fromOf(k, l) || X.tooDry(w, k, l) || k === 'own' || X.MM(k) && (x.c[k] >= 90 && k !== 'water' || l > 1 && x.c[k] < X.TOP[l - 1] - 1)) continue; const np = X.noPlan(k, l), P1 = np && X.PLANS[np]; if (np && (!P1 || busyP(np))) continue;
           const o = box(k), was = o[k]; let b1; try { o[k] = l; if (X.MM(k)) x.c = { ...c0, [k]: Math.max(c0[k], X.TOP[l]) }; b1 = later(); } finally { set(o, k, was); x.c = c0; clean(); }
           const q = X.quote(w, k); if (!q) continue; if (np) put(k, '', { cr: P1[lab(P1) ? 4 : 5], d: P1[3] }, P1[0], b1, np); else put(k, '', q, nameOf(w, k, l), b1);
         }
@@ -235,7 +235,7 @@
     // One day of it. For a town with a fund, and for one that runs itself.
     function fundDay(w) {
       const x = at(w), f = pot(w); if (!f || off(w) || f.own ? !f || off(w) : f.cr < 200) return; const max = f.own ? (x.pop > 700 ? 3 : x.pop > 160 ? 2 : 1) : X.slots(w); let tries = 0;
-      if (X.left(w) < 1) { const k = MK.find(k => lv(w, k) && x.c[k] >= 98 && !X.doing(w, k) && !fits(w).some(q => q.k === k)); if (k) X.down(w, k, 1); } // a machine that has done its work makes room for something new
+      if (X.left(w) < 1) { const k = [...MK].sort((p, q) => (p === 'water') - (q === 'water')).find(k => lv(w, k) && x.c[k] >= 98 && !X.doing(w, k) && !fits(w).some(q => q.k === k)); if (k) X.down(w, k, 1); } // a machine that has done its work makes room for something new. The waterworks goes last, because it still fills the warehouse
       for (const q of wish(w, f.aim, f.own)) {
         if (tries++ > 14) break; if (q.id) { if (fits(w).length >= fitMax(w)) continue; const d = adOf(q.k, q.id), c = priceA(w, q.k, d, f.own); if (f.cr < c.cr) { if (q.v > 5) break; continue; } f.cr -= c.cr; took(w, c, f.own); if (f.own) x.worth = (x.worth || 0) + c.cr; (x.fits = x.fits || []).push({ k: q.k, id: d.id, t0: x.last, t1: x.last + c.d * D }); if (!f.own) f.n = (f.n || 0) + 1; return; }
         if (jobs(w).length >= max) continue; const c = price1(w, q.k, f.own); if (f.cr < c.cr) { if (q.v > 5) break; continue; } f.cr -= c.cr; took(w, c, f.own); if (f.own) x.worth = (x.worth || 0) + c.cr; else f.n = (f.n || 0) + 1; jobs(w).push({ k: q.k, l: c.l, t0: x.last, t1: x.last + c.d * D }); return;

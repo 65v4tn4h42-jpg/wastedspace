@@ -7,6 +7,8 @@ svg.gk{display:block;box-sizing:border-box;width:100%;height:100%;padding:3px;bo
 .opt .lb .mkl{display:block}
 .mk{font-weight:600}.mk.up{color:#7ff0a0}.mk.dn{color:#ff9280}.mk.eq{color:#ffd98a}
 h3.shop.mkt1{display:flex;align-items:center;gap:12px}.mkt1 .gki{width:44px;height:44px;margin:0}.mkt1 .gki svg.gk{padding:6px;border-radius:9px}h3.shop.mkt1 small{display:block;margin:2px 0 0!important}
+/* how far a good is worth carrying (sign in market.js) */
+.rch{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}.rch svg{flex:none;width:1.4em;height:1.3em;color:#ffe6b8}h3.shop.mkt1 small:has(.rch){display:flex;flex-wrap:wrap;align-items:center;gap:0 14px}.mkl>.rch{margin-right:6px;vertical-align:-.26em}
 .mkc{margin:12px 0 6px;font-size:16px;font-weight:500;letter-spacing:0;text-transform:none;opacity:.75}
 .mkt{display:grid;gap:6px;margin:0 0 12px}.mkt>div{padding:8px 12px;border-radius:5px;background:rgba(255,230,190,.06);box-shadow:inset 0 0 0 1px rgba(255,230,190,.12)}
 .mkt>.top{background:rgba(110,240,150,.09);box-shadow:inset 0 0 0 1px rgba(127,240,160,.42)}

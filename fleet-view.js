@@ -66,7 +66,7 @@
         { s: pax ? 'people' : 'box', t: pax ? 'Passengers' : 'Cargo', v, u: pax ? 'passengers' : 'm³ cargo', w: pax ? v : s.m3 }, s.fl ? { s: 'crew', t: 'To run', v: nn(wages), u: 'cr a week', w: `${nn(wages)} cr a week` } : { s: 'crew', t: 'Crew', v: n, u: 'crew', w: `${n} people, ${nn(wages)} cr a week` }, { s: 'fast', t: 'Speed', v: f1(ly), u: 'ly a day', w: `${f1(ly)} light-years a day` },
         ...(o ? [...(o.runs ? [{ s: 'coin', t: 'Earned', v: week, u: 'a week', w: `${nn(o.sum)} cr, ${o.runs} job${o.runs > 1 ? 's' : ''}`, c: wk > 0 ? 'gain' : '' }] : []), fit1] : [{ s: 'coin', t: 'Usually earns', v: wk > 0 ? week : '–', u: 'a week', w: wk > 0 ? `${week} a week` : 'Nothing pays well', c: wk > 0 ? 'gain' : '' }]),
         ...(!o && wk > 0 ? [{ s: 'back', t: 'Pays for herself', w: `In about ${nn(Math.max(1, s.cr / wk))} weeks` }] : []),
-        ...(kinds ? [{ s: 'box', l: 1, t: 'Can carry', w: kinds.map(x => `<span class="fvg">${root.RimMarket ? root.RimMarket.svg(x) : ''}${(KIND[x] || { n: x }).n}</span>`).join('') }] : [])];
+        ...(kinds ? [{ s: 'box', l: 1, t: 'Can carry', w: kinds.map(x => `<span class="fvg">${root.RimMarket ? root.RimMarket.svg(x) : ''}${(KIND[x] || { n: x }).n}</span>`).join('') }] : []), ...(pax ? [] : [{ s: 'coin', l: 1, t: 'Carrying', w: (B => `1 cr a day for each m³${B ? `, a third for ${B.n}` : ''}`)((h.BUILT || {})[base(k)]) }])];
     }
     // The shuttles: what each of them does when somebody stops or attacks the ship (MODEL in upgrades.js). sh: one of ours
     function boat(k, sh) {

@@ -18,7 +18,7 @@
 
   /* ================================================================ the blocks that the press makes out of the ground */
   const GOODS = {
-    feblock: ['iron blocks', 'block', 260, 'Gray, heavy, and still warm when they come out of the press. Nearly everything that people build starts with iron.', { use: 'Weld plates onto the hull', part: ['hull', 10] },
+    feblock: ['iron bars', 'block', 360, 'Gray, heavy, and still warm when they leave the furnace. Nearly everything that people build starts with iron.', { use: 'Weld plates onto the hull', part: ['hull', 10] },
       { g3p6: 'for the ships that they build there', g5p1: 'for the bridge', g10p4: 'for the frames of the domes', g40p4: 'for water pipes', g22p0: 'for the furnaces' }],
     siblock: ['silicon blocks', 'block', 320, 'They look like dark glass. Every computer and every solar panel is made of it.', { use: 'Mend the nav computer with it', part: ['nav', 12] },
       { g40p2: 'for computers', g40p3: 'for the telescope', g33p1: 'for the machines that count the money', g64p1: 'for new solar panels' }],

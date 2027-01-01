@@ -7,7 +7,9 @@
 //                   RimOwnMarkets) is the captain's own business, so ships leave it alone. What lies in a hideout is a secret, so it isn't counted at all.
 //   ROOM            in m³. Every settlement adds some, a store or a mine a lot more. When it's full, the cheapest things are sold to whoever comes by, for very little (OVER), and that money comes with the next payment (x.wh).
 //   SHARING         Food goes from the settlements that have too much to those that have too little, the nearest first, on every planet (share). Ore, timber, glass and water help the other settlements as soon as one of them makes it.
-//                   Nobody has to order that, and it costs nothing. Only a war can stop it.
+//                   Nobody has to order that. It costs nothing inside a star system. Food from another star costs the town that eats it a little: CARRY for each m³ and day, as in haul.js for a ship that was built for it. Only a war can stop it.
+//   WATER           A waterworks fills a tank of its own, with room for four weeks (TANK). That's more room for the whole warehouse. When there's that much water, it stops, so nothing is sold for next to nothing, and water alone never fills the warehouse.
+//                   The others don't get a share of it (wet counts only what the ice mines dig), because a town that needs water can build a waterworks of its own.
 //   for other files, w is a settlement ('g3p3~1') or its planet, n always loads
 //     all()             { planet: { goods: { good: { n, at: the place where a ship loads it } } } }    on(planet) is one of our settlements there    own(place) is it one of ours    any() is there anything at all    key() changes when something does
 //     take(planet, good, n), put(planet, good, n)    a ship fetches it, or brings it back. take gives back how much it was
@@ -20,9 +22,9 @@
 //   And for the screens: window.RimWare = { list(), open(w, then), send(w, then) }, at the end of this part.
 (function (root) {
   const ROOM = { base: 300, store: [0, 500, 1500, 4500], works: [0, 600, 2000, 6000], dig: [0, 400, 1200, 3500], forge: [0, 60, 200, 600], port: [0, 300, 1000, 3000], keep: 100 }; // m³. keep: for each step of an add-on like the cold cellar. Other files add their own with EXT: { store: w => m³ }, like the yard of a press (eco.js). full: w => 0 to 1, when a part of it has its own limit
-  const OVER = .2, GREEN = [0, 40, 150, 400], WOOD = [30, 170], MADE = { ore: 'Everything that\'s built here costs a tenth less', timber: 'Everything that\'s built here costs a tenth less', glass: 'The greenhouses here feed a fifth more people', water: 'The water here gets better' };
+  const CARRY = 1 / 3, TANK = 4, OVER = .2, GREEN = [0, 40, 150, 400], WOOD = [30, 170], MADE = { ore: 'Everything that\'s built here costs a tenth less', timber: 'Everything that\'s built here costs a tenth less', glass: 'The greenhouses here feed a fifth more people', water: 'The water here gets better' };
   root.RimWares = (a, X) => {
-    const { S, D, at, on, lv, g, cl, and, nn, low, up1, mine, every, wo, W, pid, ons, near, land, stage, eat, sides, off, own0, staff, PRODUCT, SHARE, EXT, tryX, SZ } = X, G = a.GEN.GOODS, PL = a.PLACES, GR = () => X.GR(), FM = () => a.farm && a.farm(), HL = () => root.RimHauls;
+    const { S, D, at, on, lv, g, cl, and, nn, low, up1, mine, every, wo, W, pid, ons, near, land, stage, eat, sides, off, own0, staff, mined, SHARE, EXT, tryX, SZ } = X, G = a.GEN.GOODS, PL = a.PLACES, GR = () => X.GR(), FM = () => a.farm && a.farm(), HL = () => root.RimHauls;
     const r1 = n => Math.round(n * 10) / 10, r3 = n => +n.toFixed(3), sum = l => l.reduce((n, x) => n + x, 0), v3 = n => `${nn(n < 10 ? r1(n) : n)}\u2060 m³`, MK = () => a.market(), gn = k => k === 'food' ? 'food' : a.gName(k), dark = k => !!(root.RimUnder && root.RimUnder.good && root.RimUnder.good(k));
     const M3 = (k, n) => n * 10 * SZ(k), dear = k => G[k][1] / 10 / SZ(k); // m³ of n loads, and what one m³ of it is worth anywhere
 
@@ -64,10 +66,12 @@
     }
 
     /* ---------------------------------------------------------------- who makes what, and who shares it */
-    // Loads a week, without the food and without what a farm harvests
-    function loads(w) {
+    // What the waterworks pumps, in loads a week, and how many loads its tank holds
+    const pumped = w => { const l = off(w) || at(w).op ? 0 : lv(w, 'water'); return l ? SHARE[l] * GR().F.rate(GR().tg(w, 'water')) * GR().rateX(w, 'water') * staff(w, 'water') : 0; }, tank = w => at(w).op ? 0 : SHARE[lv(w, 'water')] * TANK || 0;
+    // Loads a week, without the food and without what a farm harvests. dug: without what the waterworks pumps
+    function loads(w, dug) {
       const o = {}, x = at(w), put1 = (k, n) => { if (n > 0 && G[k]) o[k] = (o[k] || 0) + n; }, l = lv(w, 'works'); if (off(w)) return o; if (x.op) { for (const [k, m] of Object.entries(X.OP.makes(w))) put1(k, m / 10 / SZ(k)); return o; }
-      if (l) put1(PRODUCT[land(w)], SHARE[l] * GR().F.inc(GR().tg(w, 'works')) * staff(w, 'works')); put1('timber', wood(w)); for (const [k, n] of Object.entries(GR().makes(w))) put1(k, n); for (const e of EXT) if (e.goods) for (const [k, n] of Object.entries(tryX(e, 'goods', w) || {})) put1(k, n); return o;
+      if (l) for (const [k, n] of Object.entries(mined(w))) put1(k, n * GR().F.inc(GR().tg(w, 'works')) * staff(w, 'works')); if (!dug) put1('water', pumped(w)); put1('timber', wood(w)); for (const [k, n] of Object.entries(GR().makes(w))) put1(k, n); for (const e of EXT) if (e.goods) for (const [k, n] of Object.entries(tryX(e, 'goods', w) || {})) put1(k, n); return o;
     }
     const wood = w => stage(w) === 3 ? (WOOD[0] + Math.min(WOOD[1], at(w).pop / 4)) / 10 : 0; // a green planet has enough wood for everybody
     const makes = w => Object.fromEntries(Object.entries(loads(w)).map(([k, n]) => [k, M3(k, n)]));
@@ -75,7 +79,7 @@
     const value = w => { const H = HL() && HL().mine ? HL().mine().length : 0; return sum(Object.entries(loads(w)).map(([k, n]) => n * (H ? Math.max(G[k][1] * OVER, top(k).v * .3) : G[k][1] * OVER))); };
     // Both are kept for the hour. share() asks the farms how much they can spare, and they ask how much is missing, so it must be there before anybody asks
     let memo = null, mk = '', ms = null; const fresh = () => { memo = null; }, M = () => { const k = `${S().t}|${ver}`; if (!memo || mk !== k || ms !== S()) { memo = {}; mk = k; ms = S(); } return memo; };
-    const who = k => { const m = M(); if (!m.who) { m.who = {}; for (const w of every()) if (!off(w)) for (const q in loads(w)) (m.who[q] = m.who[q] || []).push(w); } return m.who[k] || []; };
+    const who = k => { const m = M(); if (!m.who) { m.who = {}; for (const w of every()) if (!off(w)) for (const q in loads(w, 1)) (m.who[q] = m.who[q] || []).push(w); } return m.who[k] || []; };
     const shut = w => { const s = sides(), c = s && s.danger && s.danger(wo(w)); return !!c && ['siege', 'cut', 'landing'].includes(c.k); }; // nobody gets through to that planet because of the war
     const held = w => { const m = M(), o = wo(w); m.held = m.held || {}; if (!(o in m.held)) m.held[o] = X.OP && X.OP.foe ? X.OP.foe(o) || '' : ''; return m.held[o]; }; // the side that holds the planet and lets nobody in or out, because it doesn't like the captain
     const cut = w => shut(w) || !!held(w), reach = (v, w) => wo(v) === wo(w) || !cut(v) && !cut(w); // on one planet they can always help each other
@@ -86,15 +90,16 @@
       for (const q of need) for (const h of have1) if (h.w !== q.w && reach(h.w, q.w)) way.push([X.hops(h.w, q.w) || 0, q, h]); way.sort((x, y) => x[0] - y[0]);
       for (const [d, q, h] of way) { const n = Math.min(q.n, h.n); if (n < .05) continue; q.n -= n; h.n -= n; o.in[q.w] = (o.in[q.w] || 0) + n; o.out[h.w] = (o.out[h.w] || 0) + n; o.by.push({ from: h.w, to: q.w, n, d }); } return o;
     }
+    const bringF = w => sum(share().by.filter(q => q.to === w).map(q => q.n * q.d * CARRY)); // credits a week: what it costs to bring them food from other stars
     const food = w => (share().in[w] || 0) / 7, sent = w => (share().out[w] || 0) / 7, from1 = (w, k) => who(k).filter(v => v !== w && reach(v, w)), else1 = (w, k) => mine().length > 1 && from1(w, k).length > 0;
     const build = w => 1 - (else1(w, 'ore') ? .1 : 0) - (else1(w, 'timber') ? .1 : 0), glass = w => else1(w, 'glass') ? 1.2 : 1;
     // Water comes from wherever there's enough of it, and all the dry planets get some. Points a day
-    const wet = w => { if (at(w).c.water >= 90 || cut(w)) return 0; const m = M(); if (m.wet === undefined) { const dry = new Set(mine().filter(v => at(v).c.water < 90).map(wo)).size; m.wet = {}; for (const v of who('water')) if (!cut(v)) m.wet[wo(v)] = (m.wet[wo(v)] || 0) + makes(v).water; m.dry = Math.max(1, dry); } const n = sum(Object.keys(m.wet).filter(o => o !== wo(w)).map(o => m.wet[o])) / m.dry; return n > 0 ? +(.2 * Math.sqrt(Math.min(60, n))).toFixed(2) : 0; };
-    EXT.push({ id: 'ware', water: wet, mood: w => share().in[w] > .5 ? 2 : 0, money: w => { const v = weekly(w); return v > 20 ? [['Sold, because the warehouse is full', v]] : []; }, help: w => share().out[w] > 5 ? [{ k: 'ships', n: 1, t: `The freighters from ${at(w).n}` }] : [], day });
+    const wet = w => { if (at(w).c.water >= 90 || cut(w)) return 0; const m = M(); if (m.wet === undefined) { const dry = new Set(mine().filter(v => at(v).c.water < 90).map(wo)).size; m.wet = {}; for (const v of who('water')) if (!cut(v)) m.wet[wo(v)] = (m.wet[wo(v)] || 0) + M3('water', loads(v, 1).water); m.dry = Math.max(1, dry); } const n = sum(Object.keys(m.wet).filter(o => o !== wo(w)).map(o => m.wet[o])) / m.dry; return n > 0 ? +(.2 * Math.sqrt(Math.min(60, n))).toFixed(2) : 0; };
+    EXT.push({ id: 'ware', store: w => tank(w) * 10, water: wet, mood: w => share().in[w] > .5 ? 2 : 0, money: w => { const v = weekly(w), c = bringF(w); return [...(v > 20 ? [['Sold, because the warehouse is full', v]] : []), ...(c >= 5 ? [['Food from another star', -c]] : [])]; }, help: w => share().out[w] > 5 ? [{ k: 'ships', n: 1, t: `The freighters from ${at(w).n}` }] : [], day });
     const extra = w => { const l = at(w).op || off(w) ? 0 : lv(w, 'green'); return l ? Math.max(0, Math.min(GREEN[l], surplus(w) - (share().out[w] || 0))) : 0; }; // m³ of food a week that the greenhouses grow and nobody eats
     // One day of one settlement. That food is kept too, as long as there's room
     function day(w) {
-      const x = at(w); if (!x.op) { add(w, 'timber', wood(w) / 7); const n = extra(w); if (n > 1) add(w, 'grain', n / 70, 1); }
+      const x = at(w); if (!x.op) { add(w, 'water', Math.min(pumped(w) / 7, tank(w) - free(w, 'water')), 1); add(w, 'timber', wood(w) / 7); const n = extra(w); if (n > 1) add(w, 'grain', n / 70, 1); }
       const q = x.wh; if (q && q.nx !== x.next) { q.l = Math.round(weekly(w)); q.n = 0; q.t = x.last; q.nx = x.next; } if (src(w)[0] === w) full(w);
     }
 
@@ -110,18 +115,18 @@
     const KC = k => (root.RimMarket.KIND[root.RimMarket.kind(k)] || { c: '#a99f8c' }).c, mini = k => MK().mini('g-' + k), HOUSE = '<svg class="hlh" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.500 8L8 2.500 14.500 8M4 7v6.500h8V7"/></svg>';
     const bar = (l, of) => `<span class="hlbar whbar" role="img" aria-label="${Math.round(sum(l.map(q => q[1])) / Math.max(1, of) * 100)}% full">${l.map(([k, m]) => `<i style="width:${Math.max(.6, m / Math.max(1, of) * 100).toFixed(1)}%;background:${KC(k)}"></i>`).join('')}</span>`;
     // The best market for all of it together, and the ship that could take it there
-    const go = (w, i, T) => { if (!i.l.length) return ''; const by = held(w), F = by && sides(); if (by) return `<p class="sttip bad">${up1(F && F.the ? F.the(by) : 'the people who hold this planet')} won't let anybody in or out, because they don't like you. Your ships can fetch it again when that changes.</p>`; const R = HL(), none = !T || !R.freight().length; return `<div class="whgo"><span>${i.to && PL[i.to] ? `<small>The best market for it now</small>${PL[i.to].name}, for about <em>${k2(i.worth)} cr</em>` : 'Nobody pays for it today'}${T ? `<small>${T.sub}</small>` : ''}</span>${T && T.no && !none ? '' : `<button type="button" data-fetch>${none ? 'See the ships' : R.fetching(wo(w)) ? 'Change' : 'Send a ship'}</button>`}</div>`; };
+    const go = (w, i, T) => { if (!i.l.length) return ''; const by = held(w), F = by && sides(); if (by) return `<p class="sttip bad">${up1(F && F.the ? F.the(by) : 'the people who hold this planet')} won't let anybody in or out, because they don't like you. Your ships can fetch it again when that changes.</p>`; const R = HL(), none = !T || !R.freight().length; return `<div class="whgo"><span>${i.to && PL[i.to] ? `<small>The best market for it now</small>${PL[i.to].name}, for about <em>${k2(i.worth)} cr</em> after carrying` : 'Nobody pays for it today'}${T ? `<small>${T.sub}</small>` : ''}</span>${T && T.no && !none ? '' : `<button type="button" data-fetch>${none ? 'See the ships' : R.fetching(wo(w)) ? 'Change' : 'Send a ship'}</button>`}</div>`; };
     const stays = i => { const l = i.of ? i.l.filter(k => !(i.of[k] > 0)) : []; return l.length && i.to ? `<p class="sline">${up1(and(l.slice(0, 3).map(gn).concat(l.length > 3 ? ['the rest'] : [])))} ${l.length > 1 || /s$/.test(gn(l[0])) ? 'stay' : 'stays'} here, because nobody there wants ${l.length > 1 || /s$/.test(gn(l[0])) ? 'them' : 'it'}. Another trip could take ${l.length > 1 || /s$/.test(gn(l[0])) ? 'them' : 'it'} somewhere else.</p>` : ''; };
     function html(w) {
       const q = goodsOf(w), i0 = info(w), T = i0.l.length && HL() && HL().fetchT ? HL().fetchT(wo(w)) : null, i = T && T.to ? { ...i0, to: T.to, worth: T.cr, of: T.of } : i0, s = silos(w), C = new Set(src(w).flatMap(crops)), mk1 = {}, l1 = Object.keys(q).filter(k => !C.has(k)).sort((x, y) => dear(y) - dear(x)).map(k => [k, M3(k, q[k])]), l2 = Object.keys(q).filter(k => C.has(k)).map(k => [k, M3(k, q[k])]).sort((x, y) => y[1] - x[1]);
       for (const v of src(w)) { for (const [k, m] of Object.entries(makes(v))) mk1[k] = (mk1[k] || 0) + m; if (extra(v) > 1) mk1.grain = (mk1.grain || 0) + extra(v); } const K = [...i.l, ...Object.keys(mk1).filter(k => !(k in q) && mk1[k] >= .5)], load1 = near(w), many = src(w).length > 1;
-      const row = k => { const n = q[k] || 0, m = mk1[k], in1 = `${mini(k)}<b>${up1(gn(k))}${m >= .5 ? `<small>+${v3(m)} a week</small>` : ''}</b><span>${n ? v3(M3(k, n)) : ''}</span><em>${!n ? '' : i.of && !(i.of[k] > 0) ? '<i>stays</i>' : `${k2(i.of ? i.of[k] : brings(k, n))} cr`}</em>`; return load1 && n ? `<button class="whr" data-wh="${k}" style="--kc:${KC(k)}">${in1}</button>` : `<div class="whr ${n ? '' : 'no'}" style="--kc:${KC(k)}">${in1}</div>`; };
+      const row = k => { const n = q[k] || 0, m = mk1[k], in1 = `${mini(k)}<b>${up1(gn(k))}${MK().sign(k)}${m >= .5 ? `<small>+${v3(m)} a week</small>` : ''}</b><span>${n ? v3(M3(k, n)) : ''}</span><em>${!n ? '' : i.of && !(i.of[k] > 0) ? '<i>stays</i>' : `${k2(i.of ? i.of[k] : brings(k, n))} cr`}</em>`; return load1 && n ? `<button class="whr" data-wh="${k}" style="--kc:${KC(k)}">${in1}</button>` : `<div class="whr ${n ? '' : 'no'}" style="--kc:${KC(k)}">${in1}</div>`; };
       return `${room(w) ? `<p class="whn"><b>${v3(used(w))}</b> of ${v3(room(w))}</p>${bar(l1, room(w))}` : ''}${s.of ? `<p class="whn"><b>${v3(s.m)}</b> of ${v3(s.of)} in the silo${src(w).filter(farm).length > 1 ? 's' : ''}</p>${bar(l2, s.of)}` : ''}${go(w, i, T)}${i.full > .97 ? `<p class="sttip bad">It's full. ${s.of && s.m / s.of > .97 && used(w) / room(w) < .97 ? 'The next harvest goes for half of what it\'s worth' : used(w) / room(w) < .97 && yards(w) > .97 ? 'There\'s no more room in the yard, so new blocks are sold for a third of the price' : 'What doesn\'t fit any more is sold for very little'}.</p>` : ''}${K.length ? `<div class="whl">${K.map(row).join('')}</div>${stays(i)}${load1 && i.l.length ? '<p class="sline">Tap something to load it into your ship.</p>' : ''}` : `<p class="sline">Nothing yet. ${s.of ? 'The next harvest goes in here' : 'A mine, a workshop, animals or a farm would fill it'}.</p>`}${many && K.length ? `<p class="sline">It comes from ${and(src(w).map(v => at(v).n))}, and it's all loaded in ${at(site(w)).n}.</p>` : ''}`;
     }
     // What this town gets from the others, and what it gives them
     function given(w) {
       if (at(w).op && at(w).op !== 'farm') return ''; const o = share(), l = [], r = (ic, t, s) => l.push(`<div class="whr got" style="--kc:${ic ? KC(ic) : '#8fdcff'}">${ic ? mini(ic) : ''}<b>${t}<small>${s}</small></b></div>`), gap = lack(w) - (o.in[w] || 0), n1 = q => and(q.map(v => at(v).n));
-      if (o.in[w] > .5) r('grain', `${v3(o.in[w])} of food a week`, `From ${n1(o.by.filter(q => q.to === w).map(q => q.from))}`); if (o.out[w] > .5) r('grain', `${v3(o.out[w])} of food a week`, `To ${n1(o.by.filter(q => q.from === w).map(q => q.to))}`);
+      if (o.in[w] > .5) r('grain', `${v3(o.in[w])} of food a week`, `From ${n1(o.by.filter(q => q.to === w).map(q => q.from))}${bringF(w) >= 5 ? `. Carrying it costs about ${nn(Math.max(10, Math.round(bringF(w) / 10) * 10))} cr` : ''}`); if (o.out[w] > .5) r('grain', `${v3(o.out[w])} of food a week`, `To ${n1(o.by.filter(q => q.from === w).map(q => q.to))}`);
       if (!at(w).op) { for (const k of ['ore', 'timber', 'glass']) if (else1(w, k) && (k !== 'glass' || lv(w, 'green'))) r(k, MADE[k], `${up1(gn(k))} from ${n1(from1(w, k).slice(0, 2))}`); if (wet(w) > .05) r('water', MADE.water, `Water from ${n1(who('water').filter(v => wo(v) !== wo(w) && !cut(v)).slice(0, 2))}`); }
       return `${l.length ? `<p class="sthead">${at(w).op ? 'For your other settlements' : 'Between your settlements'}</p><div class="whl">${l.join('')}</div>` : ''}${gap > 1 ? `<p class="sttip">They eat ${v3(gap)} more every week than they grow. You buy that, for about ${k2(gap * 13)} cr.</p>` : ''}`;
     }
@@ -501,7 +506,7 @@
     const open1 = w => on(w) && !off(w) && size(w) > 0 && !hurt(w, 'store') && (!at(w).op || at(w).op === 'trade' && !OP().foe(w)), all = () => M('all', () => S() && S().stl ? Object.fromEntries(every().filter(open1).map(w => [pid(w), w])) : {}), is = p => !!all()[p], list = () => Object.keys(all());
 
     /* ---------------------------------------------------------------- what they sell, and what they want */
-    const made = w => { const l = lv(w, 'green'), o = []; if (off(w)) return o; if (lv(w, 'works')) o.push(X.PRODUCT[land(w)]); if (l > 1) o.push('grain'); if (lv(w, 'forge')) o.push('tools'); if (lv(w, 'barn') > 1) o.push('hides'); if (lv(w, 'clinic') > 2) o.push('meds'); if (stage(w) > 2) o.push('timber'); return [...new Set(o)].filter(g => G[g]); };
+    const made = w => { const l = lv(w, 'green'), o = []; if (off(w)) return o; if (lv(w, 'works')) o.push(...Object.keys(X.mined(w))); if (lv(w, 'water') && !at(w).op) o.push('water'); if (l > 1) o.push('grain'); if (lv(w, 'forge')) o.push('tools'); if (lv(w, 'barn') > 1) o.push('hides'); if (lv(w, 'clinic') > 2) o.push('meds'); if (stage(w) > 2) o.push('timber'); return [...new Set(o)].filter(g => G[g]); };
     // A planet: what its towns make, the captain's and the others, and what the others want. In one town they buy anything (any)
     const planet = o => M('o' + o, () => {
       const buy = new Set(ons(o).flatMap(made)), sell = new Set(), H = a.herd && a.herd(), B = root.RimBounty, any = live(o) && HM.towns(o).includes('haddon');

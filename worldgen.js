@@ -121,6 +121,10 @@
     return o;
   }
 
-  const api = { SEED, STARS, GOODS, BIOMES, KINDS, build, trade, rng, hash, days, sector: build(SEED, STARS) };
+  // What the towns on a kind of planet sell and need, for every page that shows it. Where tools are made, they melt all the ore that they dig and still need more, so they buy ore and iron bars (usual() in trade.js puts the prices in).
+  // BIOMES still says that they make ore, and trade() too, because the events and gaps in trade.js are drawn from those lists: a saved game must not wake up with other news.
+  const MELT = ['ore', 'feblock'], melts = b => !!(BIOMES[b] && BIOMES[b].makes && BIOMES[b].makes.includes('tools')), makes = b => BIOMES[b].makes.filter(g => g !== 'ore' || !melts(b)), needs = b => [...BIOMES[b].wants, ...(melts(b) ? MELT : [])];
+
+  const api = { SEED, STARS, GOODS, BIOMES, KINDS, build, trade, rng, hash, days, MELT, melts, makes, needs, sector: build(SEED, STARS) };
   root.RimGen = api; if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

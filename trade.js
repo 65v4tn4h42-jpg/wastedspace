@@ -9,6 +9,8 @@
 //   A new cause: add a line to WHY. Classes are those of market.js.
 // Distance: a good made on one planet costs more the farther it is from there. G.far(world, good) is how many times more, and every price a town pays goes through it.
 //   In a cluster where nobody wanted a good, two towns buy it as a rarity (rare()), so the far side of the galaxy has a price for everything.
+//   Animal feed and eggs (COMMON) are on Earth's list, but plenty of farms make them, so they cost about the same everywhere.
+// Ore: towns that make tools (G.melts in worldgen.js) buy it, and iron bars too. The other towns with mines sell it.
 // Gaps: in each cluster one opens about every two weeks and stays for 20 to 35 days. A town pays 3.5 to 5.5 times the price for something made close by, or a planet
 //   sells its own good for less than half. They are never on the news. The player sees them in the price lists, or hears of them. A town that pays too much stops after GAPQ loads.
 //   S.mkt.gap { key: 1 } = the player knows why, S.mkt.sold { key: loads }.
@@ -46,7 +48,8 @@
   const cap = s => s[0].toUpperCase() + s.slice(1), r5 = n => Math.round(n / 5) * 5, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const sysAt = w => SEC.worlds[w] ? SEC.worlds[w].sys : (/^(g\d+)p\d+$/.exec(w) || [])[1] || 'calder', secAt = w => { const y = SEC.systems.find(s => s.id === sysAt(w)); return y ? y.sec || 'outer' : 'cluster'; };
   const daysOff = (w, v) => sysAt(w) === sysAt(v) ? 0 : root.RimChart.days(sysAt(w), sysAt(v));
-  G.far = (w, g) => ECO.WHERE[g] ? 1 + STEEP * Math.max(0, daysOff(w, ECO.WHERE[g]) - 1) : 1;
+  const COMMON = new Set(['feedcorn', 'egg']); G.common = g => !ECO.WHERE[g] || COMMON.has(g); // is it an ordinary good, which is made in many places?
+  G.far = (w, g) => G.common(g) ? 1 : 1 + STEEP * Math.max(0, daysOff(w, ECO.WHERE[g]) - 1);
   const C = root.RimCore, X = root.RimStock, A5 = root.RimAcres, M6 = root.RimMiddle, N7 = [root.RimKilns, root.RimOldSuns], KN = root.RimKinds, late = g => root.RimUnder && root.RimUnder.good(g) ? 6 : KN && KN.good(g) ? 5 : N7.some(X => X && X.good(g)) ? 4.5 : M6 && M6.good(g) ? 4 : A5 && A5.good(g) ? 3 : X && X.good(g) ? 2 : C && C.good(g) ? 1 : 0, inCore = w => /^g[4-8]\d/.test(w); // the Core Sector came last (core.js). What it added must not move the prices, the news and the gaps that a saved game already has
   const plain = G.trade; let RARE = null;
   function rare() { // { town: [goods] }
@@ -62,6 +65,7 @@
     const o = plain(p); if (G.KINDS[p.kind].dark) return o;
     for (const g of rare()[p.id] || []) if (!o[g]) o[g] = { sell: r5(G.GOODS[g][1] * (1.5 + G.hash('pay' + p.id + g) % 30 / 100)) };
     for (const g in o) if (o[g].sell) o[g] = { ...o[g], sell: r5(o[g].sell * G.far(p.world, g)) };
+    if (!p.shelf && G.melts(p.biome)) for (const g of G.MELT) if (G.GOODS[g] && !(o[g] && o[g].sell)) o[g] = { sell: r5(G.GOODS[g][1] * (1.35 + G.hash(g + p.id) % 30 / 100)) };
     return o;
   }
   G.trade = p => { if (p.shelf || SEC.places[p.id] !== p) return usual(p); const k = grown(), id = `${p.id}|${p.kind}|${p.world}|${p.biome}`; if (k !== grownK) { grownK = k; for (const x in FIX) delete FIX[x]; } return FIX[id] || (FIX[id] = usual(p)); };
@@ -78,6 +82,8 @@
       for (const w in W) if (B.isRich(w)) B.goodsOf(w).forEach(g => { W[w].buy.add(g); W[w].sell.delete(g); });
       return W;
     }
+    // These lists say that towns which make tools sell ore, as they did once (see worldgen.js). Whatever is drawn from them goes through one of these two
+    const sells = (w, g) => worlds()[w].buy.has(g) && !(g === 'ore' && G.melts(SEC.worlds[w].biome)), real = (w, g) => g === 'ore' && !sells(w, g) ? 'tools' : g;
     let memo = {}, mseed = 0;
     function ev(n) { // the event that begins in the two days after n * EVERY
       const seed = st().seed; if (seed !== mseed) { mseed = seed; memo = {}; now.key = ''; } if (memo[n] !== undefined) return memo[n];
@@ -88,8 +94,8 @@
       else if (beast) { const g = pick(Object.keys(X.GOODS).filter(g => ECO.WHERE[g] !== w && !all[w].buy.has(g) && G.GOODS[g][1] <= 1000 && (WHY.own[g] || WHY.need[M.kind(g)]))), had = all[w].sell.has(g); Object.assign(e, { k: had ? 'need' : 'new', g, x: had ? pick([1.35, 1.5, 1.65]) : 1.8 }); e.why = line('need', g); }
       else if (x < .36) { const g = pick(old([...all[w].sell])); Object.assign(e, { k: 'need', g, x: pick([1.35, 1.5, 1.65]) }); e.why = line('need', g); }
       else if (x < .54) { const l = old(Object.keys(G.GOODS)).filter(g => G.GOODS[g][1] <= 420 && !all[w].buy.has(g) && !all[w].sell.has(g) && WHY.need[M.kind(g)]), g = pick(l); Object.assign(e, { k: 'new', g, x: 1.8 }); e.why = line('need', g); }
-      else if (x < .7) { const g = pick([...all[w].buy]); Object.assign(e, { k: 'fail', g, x: 1.25 }); e.why = line('fail', g); }
-      else if (x < .88) { const g = pick([...all[w].buy]); Object.assign(e, { k: 'glut', g, x: .72 }); e.why = line('glut', g); }
+      else if (x < .7) { const g = real(w, pick([...all[w].buy])); Object.assign(e, { k: 'fail', g, x: 1.25 }); e.why = line('fail', g); }
+      else if (x < .88) { const g = real(w, pick([...all[w].buy])); Object.assign(e, { k: 'glut', g, x: .72 }); e.why = line('glut', g); }
       else { const g = pick(old([...all[w].sell])); Object.assign(e, { k: 'full', g, x: .65 }); e.why = pick(WHY.full).replace('{w}', name(w)); }
       return memo[n] = e.g ? e : null;
     }
@@ -103,9 +109,9 @@
     function gapAt(sec, n) {
       const seed = st().seed, key = sec + n; if (seed !== gseed) { gseed = seed; gmemo = {}; } if (gmemo[key] !== undefined) return gmemo[key];
       const r = G.rng(G.hash('gap' + seed + key)), all = worlds(), pick = l => l[Math.floor(r() * l.length)], T = towns().filter(p => secAt(p.world) === sec), start = (n + r() * .6) * GAPS, e = { key, sec, start, end: start + (20 + r() * 15) * D };
-      const made = [...new Set(T.flatMap(p => [...all[p.world].buy]))].sort(), g = pick(made), src = [...new Set(T.filter(p => all[p.world].buy.has(g)).map(p => p.world))];
+      const made = [...new Set(T.flatMap(p => [...all[p.world].buy]))].sort(), g = pick(made), src = [...new Set(T.filter(p => sells(p.world, g)).map(p => p.world))];
       if (r() < .7) { const l = T.filter(p => !all[p.world].buy.has(g)).map(p => [Math.min(...src.map(w => daysOff(w, p.world))), p]).filter(x => x[0] <= 3), p = (pick(l) || [])[1]; if (p) Object.assign(e, { k: 'high', g, id: p.id, w: p.world, x: pick([3.5, 4.5, 5.5]) }); }
-      else Object.assign(e, { k: 'low', g, w: pick(src), x: .4 });
+      else if (src.length) Object.assign(e, { k: 'low', g, w: pick(src), x: .4 });
       if (!e.k) return gmemo[key] = null; e.why = pick(GAPWHY[e.k]).replace('{w}', name(e.w)).replace('{t}', e.id ? SEC.places[e.id].name : ''); return gmemo[key] = e;
     }
     const soldTo = e => (st().sold || {})[e.key] || 0;
@@ -119,7 +125,7 @@
     const gapNear = id => { const w = a.worldOf(id), s = secAt(w); return gaps().filter(e => e.sec === s && !gapsKnown(e) && e.end - S().t > (daysOff(w, e.w) + 2) * D && gforce(e) > .5); };
     // Deals that only the captain's close friends know about (trust.js). They work like any other gap, in S.mkt.own, and are known from the start.
     // o: { x, days } a town that pays x times the price, or { low: 1, days } a planet that sells for a fifth of it
-    const source = (g, id) => { const w = a.worldOf(id), all = worlds(); return Object.keys(all).filter(v => all[v].buy.has(g)).sort((x, y) => daysOff(w, x) - daysOff(w, y))[0]; };
+    const source = (g, id) => { const w = a.worldOf(id), all = worlds(); return Object.keys(all).filter(v => sells(v, g)).sort((x, y) => daysOff(w, x) - daysOff(w, y))[0]; };
     const townX = (p, g) => { const t = G.trade(p)[g]; return t && t.sell || 0; };
     function open2(o) {
       const all = worlds(), t = S().t, m = st(); m.own = (m.own || []).filter(e => e.end > t); const near = w => a.away(w) <= 6 && secAt(w) !== 'selvage' && (!inCore(w) || inCore(S().world || '')), busy = new Set(gaps().map(e => e.g + (e.id || e.w))), T = towns().filter(p => near(p.world)), l = [];
@@ -188,12 +194,12 @@
     // what is known about one good: shown under its prices
     function notes(g) {
       const l = now().filter(e => e.g === g && knowsOf(e.w)).map(e => `${cap(e.why)}. ${effect(e)}, ${until(e)}.`), c = coming().filter(e => e.g === g && st().heard[e.n]).map(e => `You heard ${early(e)}. ${soon(e)}.`);
-      const p = gaps().filter(e => e.g === g && gapsKnown(e)).map(e => `${cap(e.why)}. ${gapTxt(e)}.${e.k === 'high' && soldTo(e) > GAPQ / 2 ? ' They have nearly all they need now, so the price is dropping.' : ''}`), m = [...((st().up || {})[g] ? [st().up[g].why] : []), ...((st().mul || {})[g] && st().mul[g].why ? [st().mul[g].why] : []), ...(ECO.WHERE[g] ? [X && X.about(g) ? X.about(g).replace('{h}', name(ECO.WHERE[g])) : `Made only on ${ECO.whereMade(g)}. The farther away you sell it, the more it's worth.`] : [])];
+      const p = gaps().filter(e => e.g === g && gapsKnown(e)).map(e => `${cap(e.why)}. ${gapTxt(e)}.${e.k === 'high' && soldTo(e) > GAPQ / 2 ? ' They have nearly all they need now, so the price is dropping.' : ''}`), m = [...((st().up || {})[g] ? [st().up[g].why] : []), ...((st().mul || {})[g] && st().mul[g].why ? [st().mul[g].why] : []), ...(COMMON.has(g) ? ['Plenty of farms make it, so it costs about the same everywhere.'] : ECO.WHERE[g] ? [X && X.about(g) ? X.about(g).replace('{h}', name(ECO.WHERE[g])) : `Made only on ${ECO.whereMade(g)}. The farther away you sell it, the more it's worth.`] : [])];
       return [...p, ...l, ...c, ...m].map(x => `<p class="mkw">${x}</p>`).join('');
     }
     // why this town wants it, when that is news
     const why = (id, g) => { const p = SEC.places[id], e = p && now().find(e => e.g === g && e.w === p.world && (e.k === 'need' || e.k === 'new')); if (e) return cap(e.why); const h = gaps().find(e => e.id === id && e.g === g); return h ? cap(h.why) : ''; };
-    const odd = (id, g) => (rare()[id] || []).includes(g) ? X && X.odd(g) || `It comes from ${ECO.whereMade(g)}, and it's hard to get here` : '';
+    const odd = (id, g) => (rare()[id] || []).includes(g) ? COMMON.has(g) ? g === 'egg' ? 'Hardly anybody keeps hens here' : 'Not enough grows here to feed the animals' : X && X.odd(g) || `It comes from ${ECO.whereMade(g)}, and it's hard to get here` : '';
     // called on every refresh: the news, and the line on the planet's page
     function daily() {
       const s = S(), k = st(); if (s.phase === 'ended') return;
