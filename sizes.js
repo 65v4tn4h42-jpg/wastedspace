@@ -20,6 +20,8 @@
     // light, heat, inks and cloth
     heliumdust: 2, signink: 2, corewax: 3, stormglass: 4, firework: 4, sunsalt: 4, nightglass: 5, emberstone: 5, splicevine: 5, ashsoap: 5, mockpaint: 5, burnlac: 5, cloudsilk: 5, memcloth: 5, coldweld: 6,
     shipcat: 1,
+    // the Kilns and the Old Suns
+    sunplate: 4, mooncrumb: 2, lampoil: 4, shipseed: 1, starglass: 2, loadstone: 4, bridgestone: 5, greenglass: 5, firstfern: 3, summerpeach: 5, warmmoss: 4, noonpepper: 3, duskshell: 3, stillmoss: 3, lampfish: 5,
   };
   if (root.RimUnder) Object.assign(LOAD, root.RimUnder.LOAD); // sold under the counter (under.js)
   if (root.RimKinds) Object.assign(LOAD, root.RimKinds.LOAD); // teas, dyes, opals and so on (kinds.js)

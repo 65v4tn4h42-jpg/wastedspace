@@ -30,6 +30,15 @@ window.RimSkies = {
 // The towns. How each rendered town picture was taken, read from the render scripts (art-source/blender: views.py, worlds.py, town5.py; the captain's own towns red0 to slate3: settle/setlooks.py; the farmland farm-red1 to farm-slate3: art-source/farms) by art-source/shippaint/towns/towns.py, sets.py and farmset.py. The order is in read() in shipscene.js.
 window.RimTownSkies = ["belfast_sunset", "evening_road_01", "farm_field", "industrial_sunset", "industrial_sunset_02", "kloofendal_misty_morning", "kloofendal_overcast", "kloppenheim_06", "kloppenheim_07", "overcast_soil", "quarry_04", "qwantani_dusk_1", "qwantani_dusk_2", "qwantani_moonrise", "qwantani_sunset", "snow_field", "sunflowers", "table_mountain_1", "wasteland_clouds", "mud_road", "qwantani_morning", "autumn_field", "qwantani_late_afternoon", "kloppenheim_02"];
 window.RimTownLight = {
+g71p1t0:[12.89,1366,634.9,20,62,.936,.352,-.028,4.6,3.31,2.21,18,.46,.386,.359,.42,.24,.12,.073,.00091,.185,.111,.08,0],
+g80p1t0:[11.88,1461,567,24,70,.669,.11,-.735,2.6,1.3,.73,0,.44,.264,.224,.54,.336,.131,.076,.00091,.083,.039,.037,0],
+g80p1t1:[12.87,1461,584,25,72,.844,.055,.534,.9,.45,.36,12,.096,.07,.099,.86,.177,.065,.069,.00111,.048,.026,.033,0],
+g81p0t0:[6.9,1272,685.8,24.77,58,.979,.174,.108,4.4,2.82,1.85,4,.458,.343,.308,.44,.365,.177,.113,.00077,.107,.069,.061,0],
+g70p1t0:[14.88,1413,601,25,72,.966,.237,.107,2.6,1.46,.78,4,.306,.198,.162,.6,.275,.109,.041,.00111,.075,.044,.031,0],
+g71p1t1:[16.86,1272,685.8,26,76,.948,.315,.038,3.6,2.59,1.73,18,.5,.43,.39,.5,.24,.12,.073,.00091,.161,.095,.068,0],
+g72p1t0:[11.89,1413,634.9,23,70,.531,.11,-.84,7.5,6.3,4.2,14,.707,.595,.471,.3,.502,.386,.235,.00028,.08,.075,.071,0],
+g73p1t0:[12.9,1366,685.8,25,68,.93,.352,.103,6.2,5.7,4.96,13,.048,.051,.06,.1,0,0,0,0,.127,.115,.102,0],
+g82p0t0:[16.86,1272,533.1,27,74,.966,.257,.039,4.2,2.6,1.68,2,.57,.37,.31,.44,.383,.195,.138,.00059,.263,.111,.078,0],
 saltmere:[24.86,1555,456.8,22,80,.965,.195,.175,3.6,2.02,1.37,11,.594,.29,.29,.34,.425,.213,.177,.00042,.358,.183,.224,0],
 ferrow:[9.89,1508,550.1,13,66,.978,.206,.039,5.8,3.71,1.86,1,.61,.4,.25,.34,.395,.241,.104,.00077,.252,.141,.068,0],
 haddon:[10.86,1508,533.1,-19,64,.914,.405,-.027,3.4,2.86,2.11,6,.66,.576,.48,.38,.286,.248,.196,.00111,.251,.2,.164,0],

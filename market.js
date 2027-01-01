@@ -38,6 +38,7 @@
   put('cloth', 'cloudsilk queueknit'); put('food', 'blackearth rustpotato nightprawn'); put('gem', 'moondust'); put('tar', 'lakegas'); put('tool', 'corewax schoolbook goodrubbish'); // the Core Sector (core.js)
 
   put('food', 'quickbean shipwheat prizemarrow plumbrandy seasiderock'); put('leaf', 'smoketea'); put('cloth', 'tentcloth'); put('tool', 'truepaper copyink'); put('power', 'monthcandle'); put('metal', 'bladesteel greytin'); put('build', 'belloak cliffwax'); // Windfall and the Middle Worlds
+  put('metal', 'pourmetal rainiron'); put('power', 'sunplate lampoil'); put('gem', 'mooncrumb greenglass loadstone bridgestone starglass duskshell'); put('leaf', 'warmmoss firstfern stillmoss'); put('food', 'walkbarley shipseed summerpeach noonpepper lampfish'); put('build', 'darkwood'); // the Kilns and the Old Suns
 
   const bare = k => k.slice(0, 2) === 'g-' ? k.slice(2) : k; // 'g-grain' (holds.js) or 'grain'
   const kind = k => { const g = bare(k); return B.GOODS[g] ? B.GOODS[g][1] : CLASS[g] || ''; };

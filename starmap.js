@@ -18,18 +18,18 @@
   const LANES = { cluster: [['wick', 'marrow'], ['marrow', 'calder'], ['wick', 'sallow'], ['calder', 'veil', 1], ['calder', 'corran', 1], ['calder', FIRST]], outer: [['calder', FIRST]] };
   { const inn = [FIRST], rest = OUT.map(s => s.id).filter(k => k !== FIRST);
     while (rest.length) { let b = null; for (const p of inn) for (const q of rest) if (!b || dist(p, q) < b[2]) b = [p, q, dist(p, q)]; LANES.outer.push([b[0], b[1]]); inn.push(b[1]); rest.splice(rest.indexOf(b[1]), 1); } }
-  // One lane leads into each sector past Wayfarer (selvage.js, windfall.js). It joins the two nearest stars. The Core Sector (core.js) hangs on Wick, on the other side of Tamber, and the Middle Worlds (middle.js) hang on Sallow.
+  // One lane leads into each sector past Wayfarer (selvage.js, windfall.js). It joins the two nearest stars. The Core Sector (core.js) hangs on Wick, on the other side of Tamber, and the Middle Worlds (middle.js) hang on Sallow. Two sectors lie behind another one: the Kilns (kilns.js) behind Windfall, the Old Suns (oldsuns.js) behind the Middle Worlds.
   const GATE = {};
-  for (const sec of ['selvage', 'windfall', 'core', 'acres', 'middle']) {
+  for (const sec of ['selvage', 'windfall', 'core', 'acres', 'middle', 'kilns', 'olds']) {
     const IN = SEC.systems.filter(s => s.sec === sec); if (!IN.length) continue;
-    const [near, door] = (sec === 'core' ? [{ id: 'wick' }] : sec === 'middle' ? [{ id: 'sallow' }] : OUT).flatMap(a => IN.map(b => [a.id, b.id])).sort((p, q) => dist(...p) - dist(...q))[0];
-    GATE[sec] = door; GATE['back' + sec] = near; LANES[sec === 'core' || sec === 'middle' ? 'cluster' : 'outer'].push([near, door]); LANES[sec] = [[near, door]];
+    const [near, door] = (sec === 'core' ? [{ id: 'wick' }] : sec === 'middle' ? [{ id: 'sallow' }] : sec === 'kilns' || sec === 'olds' ? SEC.systems.filter(s => s.sec === (sec === 'kilns' ? 'windfall' : 'middle')) : OUT).flatMap(a => IN.map(b => [a.id, b.id])).sort((p, q) => dist(...p) - dist(...q))[0];
+    GATE[sec] = door; GATE['back' + sec] = near; LANES[sec === 'kilns' ? 'windfall' : sec === 'olds' ? 'middle' : sec === 'core' || sec === 'middle' ? 'cluster' : 'outer'].push([near, door]); LANES[sec] = [[near, door]];
     const inn = [door], rest = IN.map(s => s.id).filter(k => k !== door);
     while (rest.length) { let b = null; for (const p of inn) for (const q of rest) if (!b || dist(p, q) < b[2]) b = [p, q, dist(p, q)]; LANES[sec].push([b[0], b[1]]); inn.push(b[1]); rest.splice(rest.indexOf(b[1]), 1); }
   }
   // A pin's place on the chart. Gates to the next sector sit on the real star they lead to.
   const at = id => POS[id === 'tamber' ? 'calder' : id === 'wayfarer' ? FIRST : GATE[id] || id];
-  const SIZE = { 'Red dwarf': .62, 'Old red giant': 1.35, 'Blue-white star': 1.12, 'Orange star': .85, 'Pale yellow star': .92, 'Yellow star': 1, 'White star': 1 };
+  const SIZE = { 'Red dwarf': .62, 'Old red giant': 1.35, 'Blue-white star': 1.12, 'Orange star': .85, 'Pale yellow star': .92, 'Yellow star': 1, 'White star': 1, 'Young blue star': 1.2, 'Young white star': 1.1, 'Newborn yellow star': 1.05, 'Small red star': .6 };
 
   // g: what the chart needs from the game. See the call in game.js.
   function init(g) {
@@ -171,7 +171,7 @@
     // John, 2026-12-28: under each star, the planets people live on and one dot for each settlement. The number is the one the planet's own page shows.
     // Worlds in Wick and Sallow can't be landed on: their pages give no number, except Tinder's, so the others have no dots.
     const HOMES = { wick: [['Harrow', 0], ['Tinder', 2], ['Moss', 0], ['Lark', 0]], sallow: [['Lowmoor', 0], ['Fallow', 0], ['Reed', 0]] };
-    const homes = id => { const far = root.RimAcres && root.RimAcres.is(id) ? root.RimAcres.wild.filter(w => w.startsWith(id + 'p') && !((((g.S.stl || {}).w || {})[w] || {}).on)) : [], fn = far.map(w => root.RimAcres.WILD[w].name), l = [...(HOMES[id] || g.settled(id)).filter(x => !fn.includes(x[0])), ...fn.map(n => [n, 0])]; /* empty planets that you could live on, without a dot */ return l.length ? `<small class="wl ${l.length > 4 ? 'two' : ''}">${l.map(([t, k, w]) => `<span>${w && g.sides && g.sides() && g.sides().mark(w) ? `<i class="sddot" style="--c:${g.sides().mark(w).col}"></i>` : ''}${t}${k ? `<i aria-label="${k} settlement${k > 1 ? 's' : ''}">${'<u></u>'.repeat(k)}</i>` : ''}</span>`).join('')}</small>` : ''; };
+    const homes = id => { const far3 = [root.RimAcres, root.RimKilns, root.RimOldSuns].find(X => X && X.is(id)), far = far3 ? far3.wild.filter(w => w.startsWith(id + 'p') && !((((g.S.stl || {}).w || {})[w] || {}).on)) : [], fn = far.map(w => far3.WILD[w].name), l = [...(HOMES[id] || g.settled(id)).filter(x => !fn.includes(x[0])), ...fn.map(n => [n, 0])]; /* empty planets that you could live on, without a dot */ return l.length ? `<small class="wl ${l.length > 4 ? 'two' : ''}">${l.map(([t, k, w]) => `<span>${w && g.sides && g.sides() && g.sides().mark(w) ? `<i class="sddot" style="--c:${g.sides().mark(w).col}"></i>` : ''}${t}${k ? `<i aria-label="${k} settlement${k > 1 ? 's' : ''}">${'<u></u>'.repeat(k)}</i>` : ''}</span>`).join('')}</small>` : ''; };
     const rowTime = a => a.here ? 'You are here' : `${a.days} d<em>${lyT(a.ly)} ly</em>`;
     function render(level) {
       const box = $('#mapPins'), n = cur, sel = g.sel;

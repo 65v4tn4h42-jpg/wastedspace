@@ -171,7 +171,7 @@
     /* ================================================================ where to find it all */
     function pins(p) {
       if (!S() || !PL[p] || gone(PL[p].world || '')) return []; const o = [], add = (t, fn, hot) => o.push({ t, hotIf: () => !!hot, fn }), fam = LEAD[p], met = been(p) || !!S().seen['g_' + p] || !!(S().res[p + 'w'] || {}).known;
-      if (fam && aboard(fam).length && (met || !/^g[2-6]\d/.test(p))) { const l = aboard(fam); add(got(fam).length ? `Bring ${first(p)} the ${l.length > 1 ? FAM[fam].all : gn(l[0])}` : `Show ${first(p)} the ${gn(l[0])}`, () => show(fam), 1); }
+      if (fam && aboard(fam).length && (met || !/^g[2-8]\d/.test(p))) { const l = aboard(fam); add(got(fam).length ? `Bring ${first(p)} the ${l.length > 1 ? FAM[fam].all : gn(l[0])}` : `Show ${first(p)} the ${gn(l[0])}`, () => show(fam), 1); }
       if (p === 'g31p2t0' && (f().glass === 'due' || inG())) add('The broken opal', glass, inG() !== 1); if (p === 'g33p2t0' && inG() === 1) add('Ask about the glass opal', copy, 1);
       if (p === 'g4p1t0' && !quiet() && (f().bush === 1 || !f().bush && got('tea').includes('redtea'))) add('The tea ledge', bushes, 1);
       if (bushOn() && p === 'g61p1t0') add('Give Ichiro the tea bushes', () => bushTo('ichiro'), 1); if (bushOn() && p === 'g60p2t0') add('Give Lucian the tea bushes', () => bushTo('lucian'), 1);

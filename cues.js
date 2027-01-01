@@ -247,6 +247,11 @@ window.RimCues = (() => {
     g52p3s0: 'fields river:.3 | stomp moan bird bird2 leaves', g53p0s0: 'lava wind:.35 | dome dome flame rocks', g53p2s0: 'stonehum:.45 wind:.5 | gust drip rocks', g53p3s0: 'wind:.5 surf:.3 | crabs plop gust crabs',
     g50p1t0: 'camp:.9 wind:.25 | tent rope hammer laugh song kettle dog steps', g51p1t0: 'fields | jingle jingle bell hen school hammer', g52p1t0: 'wind:.4 indoor:.4 | pages pen page stamp type steps', g53p1t0: 'fields | leaves hen dog bees laugh bird axe static',
   };
+  Object.assign(TOWN, { // the Kilns and the Old Suns
+    g70p1t0: 'wind works:.5 | clank steam hammer winch', g71p1t0: 'wind | tin clank gust dig', g71p1t1: 'hall:.5 | steps stamp laugh type pages', g72p1t0: 'wind | tin type steps gust', g73p1t0: 'tavern:.4 | laugh clink rocks cheer',
+    g80p1t0: 'camp:.7 | laugh kettle dog bell axe', g80p1t1: 'frost | boat ice steps', g81p0t0: 'works:.5 wind:.5 | stomp creak clank bell', g82p0t0: 'hall:.4 fields:.5 | creak school hen laugh',
+    g70p2s0: 'wind:.5 | steam drip leaves', g71p0s0: 'wind | gust ice', g71p2s0: 'wind | tin gust rocks', g72p2s0: 'surf jungle:.4 | bird leaves splash', g73p2s0: 'spring:.7 | drip rocks', g73p3s0: 'wind | rocks gust rocks',
+    g80p2s0: 'wind:.6 | gust bees', g81p1s0: 'night | leaves critter leaves', g82p1s0: 'frost | splash ice gust', g83p0s0: 'surf | splash bird', g83p1s0: 'night:.4 | leaves' });
   // What a foot treads on, where it isn't gravel, a floor or the snow of an ice planet. HERE: on that planet another sound stands in for the usual one. ROCKY: places where a sound comes back from the other side.
   const WALK = { g50p3s0: 'wade', g51p5s0: 'snow', g50p2s0: 'leaves' }, HERE = { g50p2s0: { cow: 'lowing', beast: 'lowing', gravel: 'leaves' }, g50p3s0: { gravel: 'wade', skitter: 'crabs' }, g51p5s0: { gravel: 'snow' }, g52p3s0: { beast: 'moan', cow: 'moan' }, g53p3s0: { skitter: 'crabs' } }, ROCKY = ['g52p2s0', 'g53p2s0'];
   // Nobody is out at night, so these are left out then.

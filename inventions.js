@@ -239,11 +239,12 @@ window.RimInv = api => {
   const drive = k => { const o = st().on; o.bypass = o.coast = o.reserve = 0; if (k) o[k] = 1; }, saver = () => good('coast') ? .8 : .88;
   // What a trip takes with the switches as they are. n: the fuel it needs at normal speed. used: reserve already spoken for by an earlier leg.
   // Gives main and res (m³ from each tank) and k (how many times as long it takes).
+  const lean = () => api.lean ? api.lean() : 1; // the slow burner from the Old Suns saves a fifth (newlands.js)
   function pace(n, used = 0) {
-    if (on('hush')) n *= 1.2; if (on('bypass')) return { main: n * 1.35, res: 0, k: .5 }; if (on('coast')) return { main: n * saver(), res: 0, k: 1.2 };
+    n *= lean();     if (on('hush')) n *= 1.2; if (on('bypass')) return { main: n * 1.35, res: 0, k: .5 }; if (on('coast')) return { main: n * saver(), res: 0, k: 1.2 };
     if (!on('reserve') || !(n > 0)) return { main: n, res: 0, k: 1 }; const far = Math.min(n, 2 * Math.max(0, resNow() - used)); return { main: n - far, res: far / 2, k: 1 + far / n };
   }
-  const hourly = () => (on('hush') ? 1.2 : 1) * (on('bypass') ? 2.7 : on('reserve') ? .25 : on('coast') ? saver() * 5 / 6 : 1);
+  const hourly = () => lean() * (on('hush') ? 1.2 : 1) * (on('bypass') ? 2.7 : on('reserve') ? .25 : on('coast') ? saver() * 5 / 6 : 1);
   function drain(n) { const s = st(); s.res = Math.max(0, resNow() - n); if (s.res < .05) { s.res = 0; drive(); snd.click(); travel('The reserve ran out. Back on the main tank'); alert('Reserve empty · back on the main tank', 4000); } }
   // Called after the hour has moved on.
   function ticked(f) {

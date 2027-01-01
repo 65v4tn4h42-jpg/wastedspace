@@ -218,7 +218,7 @@
     // where a thing is today. A town never has two of them, and what you've bought or let go never comes back
     let memo = { k: '' };
     const kinds = { den: 5, market: 3, harbour: 2, yard: 2, station: 1 };
-    function places() { if (places.l) return places.l; const l = []; for (const p of Object.values(SEC.places)) for (let i = 0; i < (/^g[456]\d/.test(p.id) ? Math.min(1, kinds[p.kind] || 0) : kinds[p.kind] || 0); i++) l.push(p.id); l.push('haddon', 'haddon', 'ringhold', 'orrin'); return places.l = l.filter(p => PL[p]); }
+    function places() { if (places.l) return places.l; const l = []; for (const p of Object.values(SEC.places)) for (let i = 0; i < (/^g[4-8]\d/.test(p.id) ? Math.min(1, kinds[p.kind] || 0) : kinds[p.kind] || 0); i++) l.push(p.id); l.push('haddon', 'haddon', 'ringhold', 'orrin'); return places.l = l.filter(p => PL[p]); }
     function where() {
       const t = S().t, d = Math.floor(t / DAY), k = `${st().seed}|${d}|${Object.keys(st().have).length}|${Object.keys(st().gone).length}|${law()}`; if (memo.k === k) return memo.m; const m = {}, busy = new Set(), day0 = st().day0 === undefined ? (st().day0 = d) : st().day0;
       for (const id of IDS) { const x = T[id]; if (own(id) || st().gone[id] || S().sand && ['watch', 'doll'].includes(id) || x.ok && !x.ok() || d - day0 < (x.from || 0)) continue;

@@ -77,7 +77,7 @@
     const taken = n => Object.values(a.worlds()).some(x => x.name.toLowerCase() === n.toLowerCase());
     function rename(w, n, by) { n = String(n || '').replace(/[^\p{L}\p{N}' -]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 22); if (n.length < 2 || !a.worlds()[w]) return ''; n = n[0].toUpperCase() + n.slice(1); if (taken(n)) return ''; const o = st().nm[w] ? st().nm[w].was : a.worlds()[w].name; st().nm[w] = { n, was: o, t: S().t, by: by || '' }; sync(); a.travel(`${raw(o)} is called ${n} now`); return n; }
     // Some names are also people or ordinary words, so those planets keep theirs.
-    const FIXED = ['Barrow', 'Rook', 'Quill', 'Flip', 'Stake', 'Pell', 'Hob', 'Standard', 'Elsewhere', 'Mars', 'Venus', 'Earth', 'The Moon', 'Titan', 'Europa', 'Proxima', 'Primrose', 'Before You', 'Rock Bottom', 'Firstcome', 'Likeness', 'Tally', 'Hearsay', 'Calder\'s Reach'], canName = w => { const o = a.worlds()[w] && a.worlds()[w].name; return !!o && !st().nm[w] && !FIXED.includes(o) && !/^g[24]\d/.test(w) && !Object.values(S().res).some(r => r.name && new RegExp(`\\b${esc(o)}\\b`).test(r.name)); };
+    const FIXED = ['Barrow', 'Rook', 'Quill', 'Flip', 'Stake', 'Pell', 'Hob', 'Standard', 'Elsewhere', 'Mars', 'Venus', 'Earth', 'The Moon', 'Titan', 'Europa', 'Proxima', 'Primrose', 'Before You', 'Rock Bottom', 'Firstcome', 'Likeness', 'Tally', 'Hearsay', 'Patience', 'Promise', 'Calder\'s Reach'], canName = w => { const o = a.worlds()[w] && a.worlds()[w].name; return !!o && !st().nm[w] && !FIXED.includes(o) && !/^g[24]\d/.test(w) && !Object.values(S().res).some(r => r.name && new RegExp(`\\b${esc(o)}\\b`).test(r.name)); };
     const NEW = {
       free: ['Daylight', 'Openhand', 'Firelight', 'Second Start', 'Homecoming', 'Handshake', 'Good Neighbour', 'Goodwater', 'Long Morning', 'New Harvest', 'Open Door', 'Tall Grass', 'Common Ground', 'Hearthstone', 'Bright Field'],
       pike: ['Dividend', 'Goldmark', 'Pikesport', 'Premium', 'Fair Price', 'Prosperity', 'Enterprise', 'Haldenville', 'Full Measure'],
@@ -97,13 +97,13 @@
 
     /* ================================================================ the first day: who gets what */
     const LV = () => X() ? X().left() : {}, told = k => !!(X() && X().how(k)), sel = () => ((S().sel || {}).f || {}), win = () => ((S().win || {}).f || {}), own = w => !!(a.trust && a.trust() && a.trust().owns(w)) || !!(a.settle && a.settle() && a.settle().at(w));
-    const sector = w => { const m = /^g(\d+)p/.exec(w), n = m ? +m[1] : -1; return n < 0 ? 'calder' : n < 20 ? 'wayfarer' : n < 30 ? 'selvage' : n < 40 ? 'windfall' : n < 50 ? 'core' : n < 60 ? 'acres' : 'middle'; };
+    const sector = w => { const m = /^g(\d+)p/.exec(w), n = m ? +m[1] : -1; return n < 0 ? 'calder' : n < 20 ? 'wayfarer' : n < 30 ? 'selvage' : n < 40 ? 'windfall' : n < 50 ? 'core' : n < 60 ? 'acres' : n < 70 ? 'middle' : n < 80 ? 'kilns' : 'olds'; };
     const peopled = () => Object.keys(a.worlds()).filter(w => w !== 'reach' ? towns(w).length > 0 : true);
     const FIVE = ['g40p2', 'g40p3', 'g40p4', 'g42p0', 'g43p1']; // the worlds that a small Core has kept
     function first(w) {
       if (own(w)) return 'you'; const L = LV(), s = sector(w), r = Math.random(), P1 = pikeOn(), boss = rule() === 'pike' ? .15 : 0;
       if (s === 'calder') return { brannock: 'free', pell: L.pell || S().seen.strike ? 'free' : 'pike', reach: 'pike', hob: L.hob || told('rusk') ? 'free' : '', hollin: met('kesh') ? 'free' : '' }[w] || '';
-      if (s === 'selvage') return 'gate'; if (s === 'acres') return ''; if (s === 'middle') return root.RimMiddleSide ? root.RimMiddleSide(w, r) : r < .5 ? 'core' : ''; // Far Acres belongs to nobody (acres.js). The Middle Worlds go the way that their parliament voted (middle-story.js)
+      if (s === 'selvage') return 'gate'; if (s === 'acres' || s === 'olds') return ''; if (s === 'kilns') return root.RimKilnSide ? root.RimKilnSide(w) : ''; if (s === 'middle') return root.RimMiddleSide ? root.RimMiddleSide(w, r) : r < .5 ? 'core' : ''; // Far Acres belongs to nobody (acres.js). The Middle Worlds go the way that their parliament voted (middle-story.js)
       if (s === 'core') return line() ? FIVE.includes(w) ? 'core' : '' : w === 'g44p1' ? '' : w === 'g40p2' ? told('naples') ? 'free' : 'core' : w === 'g43p1' ? told('school') ? 'free' : 'core' : w === 'g41p0' ? '' : ['g40p3', 'g40p4', 'g42p0'].includes(w) || r < .6 ? 'core' : '';
       if (s === 'windfall') return w === 'g31p2' && win().strike === 'windows' ? 'free' : ['g35p1', 'g30p1', 'g34p1'].includes(w) ? '' : 'pike';
       if (L[w]) return 'free'; if (towns(w).some(t => a.post(t))) return r < .8 ? 'core' : '';

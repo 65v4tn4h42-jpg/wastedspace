@@ -157,7 +157,7 @@ window.RimSand = a => {
   // Money buys at most half of it. The rest is for things that he does: freight for them, a sale of something that they need, help with a trouble, a fight at their side.
   const known = w => of(w) === 'you' || st().seen['at_' + w] !== undefined || gw(w) > 0, buyable = w => Math.max(0, Math.floor(need(w) / 2) - (st().paid[w] || 0)), bought = (w, n) => { n = Math.min(n, buyable(w)); if (n < 1) return; st().paid[w] = (st().paid[w] || 0) + n; a.good(least(w), n); };
   const fund = w => r50((160 * Math.log10(pop(w) + 10) + 200) * (1 + .1 * took()) * (S().cap === 'vega' ? .8 : 1) * (of(w) && of(w) !== 'you' ? 1.5 : 1));
-  const RATE = { wayfarer: 1, selvage: .8, windfall: 1.7, core: 2.2, acres: .6, middle: 1.5, calder: 1.1 }, TAX = { 0: ['Low', .5, 82], 1: ['Normal', 1, 62], 2: ['High', 1.7, 30] };
+  const RATE = { wayfarer: 1, selvage: .8, windfall: 1.7, core: 2.2, acres: .6, middle: 1.5, kilns: 1.2, olds: .7, calder: 1.1 }, TAX = { 0: ['Low', .5, 82], 1: ['Normal', 1, 62], 2: ['High', 1.7, 30] };
   const pays = w => { if (own1(w)) return 0; const y = st().you[w] || { tax: 1, mood: 60 }; return Math.round((88 * (Math.log10(pop(w) + 10) - 1) + 18 * towns(w).length) * (RATE[sec(w)] || 1) * TAX[y.tax][1] * (y.mood < 35 ? .6 : 1) / 5) * 5; };
   const upkeep = () => (st().guard + Object.values(st().post).reduce((x, y) => x + y, 0)) * 90, followers = () => IDS.filter(id => st().vas[id]), tribute = () => followers().reduce((n, id) => n + F.worlds(id).length * 45, 0), income = () => mine().reduce((n, w) => n + pays(w), 0) + tribute() - upkeep(), earns = () => income() + homes().reduce((n, w) => n + nets(w), 0) + spots().reduce((n, x) => n + (x.k ? x.cr : 0), 0); // earns: with his own towns and outposts, for the page
   // Where his own towns are, and what isn't shown with his planets: outposts, and towns on planets that belong to somebody else
@@ -184,7 +184,7 @@ window.RimSand = a => {
   // The bigger he gets, the more they worry about him. big: nobody else comes close, so a promise has to be earned.
   const bold = id => F.like(id) >= 3 || st().vas[id] ? 0 : Math.min(.45, mine().length * .03), big = () => mine().length >= 8 && mine().length > top1();
   function claim(id) {
-    const l = free1().filter(w => !moving(w) && !CALDER(w) && (sec(w) !== 'acres' || R() < .2)); if (!l.length) return false;
+    const l = free1().filter(w => !moving(w) && !CALDER(w) && (!['acres', 'kilns', 'olds'].includes(sec(w)) || R() < .2)); if (!l.length) return false;
     const w = some(l, w => val(w) / (1 + near(id, w)) ** 1.6 / (1 + Math.max(0, gw(w)) * .3)); st().mv.push({ id: nid('m'), k: 'claim', by: id, w, t: now(), at: now() + (5 + R() * 4) * D }); return true;
   }
   function raid(id) {
@@ -580,7 +580,7 @@ window.RimSand = a => {
 
   /* ==================================================================== money that a town has */
   // Every town pays for as much as he brings, as in the story. Only the price falls when he sells a lot, never under 60%. Very small places used to run out of money for a day or two, and he was left with a full hold: don't bring that back.
-  const PK = { market: 1.5, harbour: 1.5, refinery: 1.2, den: 1.1, yard: 1.1, post: 1, farm: .8, clinic: .8, camp: .7, station: .6 }, PS = { wayfarer: .8, selvage: .55, windfall: 1.5, core: 2, acres: .5, middle: 1.3, calder: 1 };
+  const PK = { market: 1.5, harbour: 1.5, refinery: 1.2, den: 1.1, yard: 1.1, post: 1, farm: .8, clinic: .8, camp: .7, station: .6 }, PS = { wayfarer: .8, selvage: .55, windfall: 1.5, core: 2, acres: .5, middle: 1.3, kilns: 1.1, olds: .6, calder: 1 };
   // SETTLE.purse(town), if it's there, says what one of the captain's own towns has (settle-great.js). rich: how well off a town is, for likes() below
   const ownP = id => { const set = a.settle && a.settle(); return set && set.purse && set.purse(id) || 0; }, folk = id => { const p = SEC.places[id], w = a.worldOf(id); return p ? +String(p.pop || '').replace(/[^\d]/g, '') || pop(w) / Math.max(1, (a.worlds()[w].towns || [1]).length) : 20000; };
   const rich = id => { const own = ownP(id), p = SEC.places[id], w = a.worldOf(id), n = folk(id); return own > 0 ? r50(own) : r50((400 + 16 * Math.sqrt(Math.min(n, 4e6))) * (p ? PK[p.kind] || 1 : 1.2) * (PS[sec(w)] || 1) * (a.booming(w) ? 1.8 : 1)); };
