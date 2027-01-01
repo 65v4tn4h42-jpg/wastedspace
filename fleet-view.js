@@ -47,6 +47,8 @@
     const speed = q => PER / (q.fast * pace()), far = (q, c) => Math.floor(q.tank / (Math.round(4 * (2 + .1 * c) * q.burn * thirst()) + 3)), pct = v => Math.abs(v - 1) < .005 ? 'Normal' : `${Math.round(Math.abs(1 - v) * 100)}% ${v < 1 ? 'less' : 'more'}`;
     const trips = () => far(F.as(F.me()), CAP); // the ship that he flies, with a full hold
     const cmp = (off, v, w, more) => off || Math.abs(v - w) < .004 ? '' : (v > w) === !!more ? 'up' : 'dn';
+    // What she brings in when he flies another ship. A big one carries freight, and that depends on the market of today (haul.js), all others work on a planet. It takes a moment to work out, so only the pages of the ships ask for it, not the tiles
+    const alone = (k, q, c) => { let v = (q || F.as(k)).earn, big = 0; try { if (H() && H().could && (q ? (q.at || {}).freight : F.role(k) === 'freight')) { big = 1; v = Math.round((q ? H().could(q, M3(c)) : H().earns(k)) / 50) * 50; } } catch (e) { console.error('freight', e); } return v > 0 ? `${big ? 'about ' : ''}+${nn(v)} cr a week` : ''; };
     // q: the numbers of a ship that isn't built yet (shipwright.js), instead of k. n: her holds, in loads
     function fly(k, q, n) {
       const s = q || F.as(k), z = F.as(F.me()), me = !q && k === F.me(), c = me ? CAP : n === undefined ? F.sizeOf(k) : n, C = (v, w, more) => cmp(me, v, w, more), hid = s.hold ? (s.hold.floor || 0) + (s.hold.duct || 0) : 0, hid0 = (z.hold.floor || 0) + (z.hold.duct || 0), lo = far(s, c), hi = far(s, 0);
@@ -54,7 +56,7 @@
         { s: 'box', t: 'Cargo', v: nn(M3(c)), u: 'm³ cargo', w: `${nn(M3(c))} m³`, c: C(c, CAP, 1) }, { s: 'bed', t: 'Bunks', v: s.bunks, u: 'bunks', w: s.bunks, c: C(s.bunks, z.bunks, 1) },
         { s: 'fast', t: 'Speed', v: f1(speed(s)), u: 'ly a day', w: `${f1(speed(s))} light-years a day`, c: C(z.fast, s.fast, 1) }, { s: 'far', l: 1, t: 'A full tank lasts', v: lo === hi ? lo : `${lo}–${hi}`, u: 'trips a tank', w: lo === hi ? `${lo} long trip${lo === 1 ? '' : 's'}` : `${lo} long trip${lo === 1 ? '' : 's'} with a full hold, ${hi} without cargo`, c: C(lo * 999 + hi, far(z, CAP) * 999 + far(z, 0), 1) }, // first of all with a full hold
         { s: 'drop', t: 'Fuel tank', w: `${nn(s.tank)} m³`, c: C(s.tank, z.tank, 1) }, { s: 'drop', t: 'Fuel use', w: pct(s.burn), c: C(s.burn, z.burn) }, { s: 'shield', t: 'Damage', w: pct(s.hurt), c: C(s.hurt, z.hurt) }, { s: 'eye', t: 'Hiding places', w: hid ? `${nn(M3(hid))} m³` : '', c: C(hid, hid0, 1) },
-        { s: 'coin', t: 'To run', w: s.keep ? `${nn(s.keep)} cr a day` : 'Nothing', c: C(s.keep, z.keep) }, { s: 'coin', l: 1, t: me ? 'When you fly another ship' : 'When you don\'t fly her', w: `${F.job(s)}, +${nn(s.earn)} cr a week`, c: 'gain' }];
+        { s: 'coin', t: 'To run', w: s.keep ? `${nn(s.keep)} cr a day` : 'Nothing', c: C(s.keep, z.keep) }, { s: 'coin', l: 1, t: me ? 'When you fly another ship' : 'When you don\'t fly her', get w() { const v = alone(k, q, c); return `${F.job(s)}${v ? `, ${v}` : ''}`; }, c: 'gain' }];
     }
     // The transporters. What one earns is what's usual with the market of today (usual() in haul.js), with people from the port and after their wages. o: one of ours
     const jobs = (k, n = 5) => { try { return H().offers(k, { posts: {} }, n); } catch (e) { return []; } }, bestOf = k => { const b = jobs(k, 1)[0]; return b ? b.e : null; };
