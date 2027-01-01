@@ -133,12 +133,13 @@
     const needs = c => KINDS[c.k].needs.map(([g, n, why], i) => ({ i, g, n, why, t: g === 'crate' ? n > 1 ? `${n} crates of spares` : 'a crate of spares' : `${n * 10} m³ of ${a.gName(g).toLowerCase()}`, has: g === 'crate' ? S().crates >= n : have(g) >= n, got: !!c.got[i] }));
     const pow = id => IDS.includes(id) ? str(id) : 24, isAre = id => many(id) ? 'are' : 'is';
     // Every reason why the planet would hold or fall, so that the player can read them.
+    const PWR = () => { const s = a.settle && a.settle(), d = s && s.dreams; return d && d.pow || null; }; // people who do something for the captain (powers.js)
     function reasons(c) {
       const l = [], add = (t, n) => { n = Math.round(n); if (n) l.push([t, n]); }, d = pow(c.of) - pow(c.by), L = st().lead[c.w];
       add(d > 0 ? `${c.of && c.of !== 'you' ? They(c.of) : 'They'} ${c.of && c.of !== 'you' ? isAre(c.of) : 'are'} stronger than ${nm(c.by)}` : `${They(c.by)} ${isAre(c.by)} stronger`, cl(d * .16, -13, 9));
       for (const x of needs(c)) if (x.got) add(`You brought ${x.t}`, 9); for (const id of c.who) add(`${first(id)}: ${favOf(id) ? favOf(id).t : 'is there'}`, (favOf(id) || { n: 8 }).n);
       if (L) add(`${L.id ? nameOf(L.id) : 'Somebody that you chose'} is in charge there`, L.id ? 8 : 5); for (const w in st().lead) { const o = st().lead[w]; if (o.id && w !== c.w && (RULER[o.id] || {}).gain === 'guns' && a.hops(w, c.w) < 2.6) add(`${first(o.id)} sent soldiers from ${W(w)}`, 6); } if (L && L.guns) add('They found some rifles', 7); if (c.info) add('You know how they\'ll come', 8); if (c.in) add('You\'re there yourself', 9); if (c.d) add('What you did there', c.d); if (stl(c.w)) for (const [t, n] of stl(c.w).guards(c.w)) add(t, n); else if (a.settle && a.settle()) for (const [t, n] of a.settle().aids(c.w)) add(t, n);
-      add(`${They(c.by)} ${isAre(c.by)} tired of the war`, worn(c.by) / 7); if (IDS.includes(c.of)) add(`${They(c.of)} ${isAre(c.of)} tired of the war`, -worn(c.of) / 9); return l;
+      add(`${They(c.by)} ${isAre(c.by)} tired of the war`, worn(c.by) / 7); if (IDS.includes(c.of)) add(`${They(c.of)} ${isAre(c.of)} tired of the war`, -worn(c.of) / 9); const pw = PWR(); if (pw) for (const [t, n] of pw.front(c)) add(t, n); return l;
     }
     const hold = c => cl(Math.round(KINDS[c.k].base + reasons(c).reduce((n, x) => n + x[1], 0)), 6, 96), TIMES = c => { const n = Math.round(hold(c) / 10); return n < 1 ? 'They\'d almost certainly lose it' : n > 9 ? 'They\'ll almost certainly keep it' : `They'd keep it about ${['', 'once', 'twice', 'three times', 'four times', 'five times', 'six times', 'seven times', 'eight times', 'nine times'][n]} out of ten`; };
     const hall1 = w => Object.values(seats()).includes(w), newSet = w => { const s = a.settle && a.settle() && a.settle().list().find(x => x.world === w && !x.guest); return !!s && since(s.since) < 30; };
@@ -150,7 +151,7 @@
       const p = st(), L = pairs(), me = side(), mine = L.filter(q => q.x === me || q.y === me), yours = worlds('you').filter(w => mainTown(w) && !newSet(w) && !p.hist.slice(0, 4).some(x => x.w === w));
       if (worlds('vigil').length > 1 && !(f().dishT && since(f().dishT) < 18 * pace()) && Math.random() < .3) { const l = near(peopled().filter(w => !['vigil', 'gate'].includes(of(w)) && !hall1(w) && !newSet(w) && sector(w) !== 'selvage' && sector(w) !== 'core' && mainTown(w))).slice(0, 8), w = pick(l); if (w) { f().dishT = S().t; return { k: 'dish', by: 'vigil', of: of(w), w }; } }
       if (!L.length) return null; const q = mine.length && Math.random() < .6 ? pick(mine) : pick(L), go = id => str(id) * (1 - worn(id) / 170), by = q.x === me || q.y === me ? Math.random() < .3 ? me : q.x === me ? q.y : q.x : Math.random() * (go(q.x) + go(q.y)) < go(q.x) ? q.x : q.y, o = by === q.x ? q.y : q.x;
-      if (yours.length && by !== me && Math.random() < (like(by) <= -3 ? .5 : .16)) return { k: by === 'pike' ? pick(['cut', 'landing']) : pick(['raid', 'landing']), by, of: 'you', w: pick(yours) };
+      if (yours.length && by !== me && !(PWR() && PWR().pax(by)) && Math.random() < (like(by) <= -3 ? .5 : .16)) return { k: by === 'pike' ? pick(['cut', 'landing']) : pick(['raid', 'landing']), by, of: 'you', w: pick(yours) };
       const w = target(o, by), used = k => (p.used || {})[k] || 0, l = { core: ['raid', 'siege', 'landing', 'turn', 'cut'], free: ['raid', 'siege', 'landing', 'turn'], pike: ['cut', 'turn', 'raid', 'landing', 'siege'] }[by].filter(k => k !== p.last), least = Math.min(...l.map(used)), k = pick(l.filter(k => used(k) <= least)); /* every kind once before one comes back */ return w ? { k, by, of: o, w } : null;
     }
     const CALL = {

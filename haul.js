@@ -98,7 +98,7 @@
     const way = k => { const m = {}; for (const q in own()) if (q !== k && SHIP[q] && own()[q].next) for (const [g, n, , , , t] of own()[q].load || []) m[t + '|' + g] = (m[t + '|' + g] || 0) + n; return m; };
     const had = (id, g, d, on) => Math.max(0, a.sat(id, g) - d * 3, left(id, g, d) + (on[id + '|' + g] || 0)); // what the captain sold there counts, too
     function lanes() {
-      const m = fresh(); if (m.lanes) return m.lanes; const T = a.trade(), W = WARE() ? WARE().all() : {}, ok = {}, l = {}, can = id => { const w = a.worldOf(id); if (!(w in ok)) ok[w] = !!a.WORLDS[w] && T.knowsOf(w); return ok[w] && !!PL[id]; }; // only places that the player has heard of
+      const m = fresh(); if (m.lanes) return m.lanes; const T = a.trade(), W = WARE() ? WARE().all() : {}, ok = {}, l = {}, can = id => { if (!PL[id]) return false; const w = a.worldOf(id); if (!(w in ok)) ok[w] = !!a.WORLDS[w] && T.knowsOf(w); return ok[w] && !!PL[id]; }; // only places that the player has heard of
       for (const g of a.goods()) {
         const f = {}, u = SIZE(g), live = ['hoof', 'paw', 'bug'].includes(root.RimMarket.kind(g)); for (const x of sellers(g)) if (x[1] > 0 && can(x[0])) { const w = a.worldOf(x[0]), c = x[1] * .8; if (!f[w] || !f[w].c || c < f[w].c) f[w] = { id: x[0], c, mine: 0 }; } // .8: what a big buyer pays
         for (const w in W) { const q = W[w].goods[g]; if (q && q.n >= .1) (f[w] = f[w] || { id: '', c: 0 }).mine = q.n, f[w].at = q.at; }

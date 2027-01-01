@@ -63,7 +63,7 @@
       if (n && !n[0](w)) return n[1]; const m = ROOM[GR().rank(w)]; if (inT(w).length >= m) return `There's no room for another place like this until the town is bigger`;
       return choose(id, w) ? '' : full(w) ? X.FULL : `Needs ${X.an(X.nameOf(w, ks(id)[0], 1))} first`;
     }
-    const lives = id => (out(id) || {}).w || '', spots = id => mv(id) ? mine().filter(w => !why(id, w)).sort((p, q) => val(id, q) - val(id, p)) : [], val = (id, w) => (lives(id) === w ? 9 : 0) + (X.here() === w ? 3 : 0) + (up(w, kb(id, w)) ? 0 : 1) + Math.min(3, at(w).pop / 400) + at(w).mood / 100, fit = (id, w) => mv(id) && on(w) && !why(id, w);
+    const lives = id => (out(id) || {}).w || '', ruler = id => ((root.RimPowersWho || {})[id] || [])[0] === 'gov' && !lives(id) && !(rec(id) || {}).tw, /* whoever could bring their own planet with them has to stay there (powers.js) */ spots = id => mv(id) && !ruler(id) ? mine().filter(w => !why(id, w)).sort((p, q) => val(id, q) - val(id, p)) : [], val = (id, w) => (lives(id) === w ? 9 : 0) + (X.here() === w ? 3 : 0) + (up(w, kb(id, w)) ? 0 : 1) + Math.min(3, at(w).pop / 400) + at(w).mood / 100, fit = (id, w) => mv(id) && on(w) && !why(id, w);
 
     /* ================================================================ what the town gets from it */
     const GET = (n, d) => ({ homes: { bed: 10 * n(2), mood: 1 }, block: { bed: 10 * n(2), mood: 1 }, green: { food: n(8) }, pond: { food: n(8) }, barn: { food: n(6), mood: 1 }, works: { inc: n(12) }, store: { inc: n(14) }, yard: { inc: n(12) }, inn: { inc: n(15), mood: n(2) }, port: { inc: n(12), grow: n(3) }, hall: { inc: n(12), mood: n(2) }, forge: { cr: 10 * n(22) }, dig: { cr: 10 * n(22) }, press: { cr: 10 * n(22) }, seed: { lab: n(8), food: n(4) }, bank: { all: d(1.5) },
