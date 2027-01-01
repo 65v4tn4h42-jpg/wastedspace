@@ -37,9 +37,9 @@ courier engines 2A lift; firstfire engines 3S lift,robots; skyscoop engines 2B c
   const job1 = (tr, n, kit, bring) => ({ tr, n: +n[0], g: 'DCBAS'.indexOf(n[1]) + 1, kit: kit && kit !== '-' ? kit.split(',') : [], bring: bring || '' }), JOB = {};
   for (const l of JOBS.split(/[;\n]/)) { const [k, ...x] = l.trim().split(' '); if (k) JOB[k] = job1(...x); }
   // The other things that a shipyard does, by the name on their row (upgrades.js, holds.js, inventions.js, fleet.js)
-  const OTHER = { Greenhouse: 'rooms 2C crane', 'Animal pen': 'rooms 1D', 'Water maker': 'wires 1C', 'Deck guns': 'hull 2C weld', 'Rail gun': 'hull 2A weld,bench', 'Quickiron hull': 'hull 3A weld,crane', 'Quickiron warp drive': 'engines 3S lift,robots', 'Reserve fuel tank': 'hull 1C weld', 'Kick bottles': 'engines 1D', 'Overhead racks': 'rooms 1D', 'Bigger cold store': 'wires 1C', 'Aft shelving': 'rooms 1D', 'Second deck': 'hull 2C weld,crane', 'More parts bins': 'rooms 1D', 'Build a ship': 'hull 3B dock,crane' };
+  const OTHER = { Greenhouse: 'rooms 2C crane', 'Animal pen': 'rooms 1D', 'Water maker': 'wires 1C', 'Deck guns': 'hull 2C weld', 'Rail gun': 'hull 2A weld,bench', 'Quickiron hull': 'hull 3A weld,crane', 'Quickiron warp drive': 'engines 3S lift,robots', 'Reserve fuel tank': 'hull 1C weld', 'Kick bottles': 'engines 1D', 'Overhead racks': 'rooms 1D', 'Bigger cold store': 'wires 1C', 'Aft shelving': 'rooms 1D', 'Second deck': 'hull 2C weld,crane', 'More parts bins': 'rooms 1D', 'Build a ship': 'hull 3B dock,crane', paint: 'paint 1D paint' };
   for (const t in OTHER) OTHER[t] = job1(...OTHER[t].split(' '));
-  const SHIP = OTHER['Build a ship'], DOWN = job1('hull', '1D', 'crane'), other = o => OTHER[o.t] || { boat: DOWN, ship: SHIP }[o.takes] || null; // takes: a row says it itself
+  const SHIP = OTHER['Build a ship'], DOWN = job1('hull', '1D', 'crane'), other = o => OTHER[o.t] || { boat: DOWN, ship: SHIP, paint: OTHER.paint }[o.takes] || null; // takes: a row says it itself
 
   // The 22 who have always looked for work in shipyards. They're people like everybody else, in people.js: yd is their trade, how good they are now and how good they can get, and ym the number that older saves know them by.
   // Everybody else who knows something about ships can work here as well (yard in recruit.js). What isn't their own trade they do two grades worse

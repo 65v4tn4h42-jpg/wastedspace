@@ -620,8 +620,8 @@ async function dressScene(kind) {
 }
 const down1 = () => L.ship || L.boat; // what stands in the town: the ship, or the boat of one that's too big to land
 function shipTick(dt) {
-  const q = down1(); if (!q) return; q.tick(dt); if (q !== L.ship) return;
-  if ((q.look = (q.look || 0) + dt) > 40) { q.look = 0; if (q.all && q.t >= 1 && !q.up && q.born >= 1 && S.place === q.kind && RimForm.of(RimForm.now(MYSHIP.id), { down: 1 }).key !== q.key && q.tried !== S.t) { q.tried = S.t; dressScene(S.place); } } // something was fitted while it stands here
+  const q = down1(); if (!q) return; q.tick(dt);
+  if ((q.look = (q.look || 0) + dt) > 40) { q.look = 0; if (q.all && q.t >= 1 && !q.up && q.born >= 1 && S.place === q.kind && RimForm.of(RimForm.now(q === L.ship ? MYSHIP.id : RimForm.lander(MYSHIP.id)), { down: 1 }).key !== q.key && q.tried !== S.t) { q.tried = S.t; dressScene(S.place); } } // something was fitted or painted while it stands here
 }
 // Where the ship is in this town, so that signs keep clear of it
 const shipSpot = () => { const g = genScene(S.place); return RimShipPic.where(S.place, g, MYSHIP.id) || g.ship; };

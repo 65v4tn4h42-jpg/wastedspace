@@ -487,6 +487,7 @@
     const LEFT = ['reactor', 'coolant', 'injector', 'nav', 'clamps'];
     const lost = (id, l, c) => { const two = house(id) || / and /.test(WHO[id].n), I = two ? 'We' : 'I', i = two ? 'we' : 'I', am = two ? 'We\'re' : 'I\'m'; return `${I} had to leave, and ${i} couldn't take ${and(l.map(the))} with ${two ? 'us' : 'me'}.${c ? ` ${am} sending your money back.` : ''} ${am} sorry.`; }; // what a mechanic writes who had to go
     function daily() {
+      if (root.RimLivery) root.RimLivery.tidy(S());
       const s = S(); if (!s || !s.shop || s.phase === 'ended') return; const p = st(), t = s.t; OW.day();
       if (p.mail.some(x => x.t <= t)) { const l = p.mail.filter(x => x.t <= t); p.mail = p.mail.filter(x => x.t > t); for (const x of l) if (!x.crew) { if (x.cr) { s.credits += x.cr; a.travel(`${x.from} sent us ${x.cr} cr`); } a.msg(x.from, x.x); } else if (on(x.crew) && !(q => q && (q.lock || q.v > 11))(((s.blood || {}).p || {})[x.crew])) { if (x.md) a.mood(x.crew, x.md); a.msg(nm(x.crew), x.x); } }
       for (const w of [...p.work]) {

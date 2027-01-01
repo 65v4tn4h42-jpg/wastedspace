@@ -1,7 +1,8 @@
 // shipart.js: every picture of a ship in the game. Nothing here is a file: the ship is painted from its 3D model as it is right now (shipform.js, shippaint.js, shipscene.js),
 // so what the yard has built on, a longer hold and every gun or tank show in the towns, in the shops and on the maps. When something is fitted, the picture is painted again.
 //   RimShipPic.img(hull, o)   an <img> for a page. o.cls, o.alt, o.plain: 1 as a yard sells it, with nothing fitted. o.view: 'side' for pages, 'tile' for the ones that somebody can choose from (fleet-view.js), 'row' for a small one in a list, 'map' for the one on the maps
-//   data-ship="hull"          does the same on any <img> that gets into the page (data-plain, data-view)
+//                             o.look: in this paint (RimLivery.key(), 'none' for the paint she was built with), for the paint stall. Without it she looks as she does now
+//   data-ship="hull"          does the same on any <img> that gets into the page (data-plain, data-view, data-look)
 //   RimShipPic.url(hull, o)   a promise of the address of such a picture
 //   RimShipPic.where(town, scene, hull)   where it stands in the picture of a town, so that signs can keep clear of it: { x, y, w, h }, x in the middle, y the lowest point
 //   RimShipPic.land(o)        the ship in a town: it comes down, stands there, and lifts off again. game.js calls it in dressScene() and then calls tick(dt) in every frame
@@ -10,29 +11,29 @@
 window.RimShipPic = (() => {
   const P = window.RimPaint, F = window.RimForm, C = window.RimShipScene, YAW = { ox: 40, wide: 38, patience: 50, round: 24, street: 44, ragbone: -38, opinion: 44 }, BIG = /^t_/; // which side of a ship a page shows. A new ship can say it on its model (yaw)
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), known = k => !!(window.RimShip && window.RimShip.SHIPS[k]), side = k => { const m = (window.RimShip.SHIPS || {})[k]; return m && m.yaw || YAW[F.kin(k)] || 36; };
-  const state = (k, plain) => plain ? F.plain(k) : F.now(k);
+  const state = (k, plain, look) => look ? { ...(plain ? F.plain(k) : F.now(k)), look: window.RimLivery.read(look) } : plain ? F.plain(k) : F.now(k);
 
   /* ------------------------------------------------------------------------- pages and maps */
   const urls = new Map(), asked = new Map(), NONE = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
   function shot(k, o = {}) { // what to paint: the ship, from where, how big
-    const map = o.view === 'map', f = F.of(state(k, o.plain)), yaw = (map ? 34 : side(k)) * Math.PI / 180, cam = P.camera(f.faces, yaw, (map ? 26 : 12) * Math.PI / 180), w = o.w || (map ? 260 : o.view === 'row' ? 240 : o.view === 'tile' ? 440 : 860), h = Math.round(w * cam.asp), q = h > w * .62 ? w * .62 / h : 1;
+    const map = o.view === 'map', f = F.of(state(k, o.plain, o.look)), yaw = (map ? 34 : side(k)) * Math.PI / 180, cam = P.camera(f.faces, yaw, (map ? 26 : 12) * Math.PI / 180), w = o.w || (map ? 260 : o.view === 'row' ? 240 : o.view === 'tile' ? 440 : 860), h = Math.round(w * cam.asp), q = h > w * .62 ? w * .62 / h : 1;
     return { key: [f.key, map ? 'm' : 's', w].join('|'), f, yaw, cam, w: Math.round(w * q), h: Math.round(h * q) };
   }
   function url(k, o = {}) {
     if (BIG.test(k)) return Promise.resolve(`art/ships/${k}.png`); // the four transporters were rendered from their models in Blender. The painter was made to look like them
     let s; try { s = shot(k, o); } catch (e) { console.warn(e); return Promise.resolve(NONE); } if (urls.has(s.key)) { const u = urls.get(s.key); urls.delete(s.key); urls.set(s.key, u); return Promise.resolve(u); } if (asked.has(s.key)) return asked.get(s.key);
-    const t = new Promise(ok => { const end = c => { const u = c ? c.toDataURL('image/webp', .9) : NONE; asked.delete(s.key); urls.set(s.key, u); while (urls.size > 70) urls.delete(urls.keys().next().value); ok(u); };
-      if (P.ok) P.shoot({ form: s.f, cam: s.cam, light: P.studio(s.yaw), w: s.w, h: s.h, passes: o.view === 'row' ? 6 : o.view === 'tile' ? 7 : 9, small: o.view === 'row' || o.view === 'tile', on: o.view === 'map' ? 'back' : 0 }, g => end(g ? g.ship : flat(s.f, s.cam, s.w, s.h).ship)); else end(flat(s.f, s.cam, s.w, s.h).ship); }); asked.set(s.key, t); return t;
+    const t = new Promise(ok => { const gone = g => g && g.gone ? (asked.delete(s.key), ok(''), true) : false, end = c => { const u = c ? c.toDataURL('image/webp', .9) : NONE; asked.delete(s.key); urls.set(s.key, u); while (urls.size > 70) urls.delete(urls.keys().next().value); ok(u); };
+      if (P.ok) P.shoot({ form: s.f, cam: s.cam, light: P.studio(s.yaw), w: s.w, h: s.h, passes: o.view === 'row' ? 6 : o.view === 'tile' ? 7 : 9, small: o.view === 'row' || o.view === 'tile', want: o.want, on: o.view === 'map' ? 'back' : 0 }, g => gone(g) || end(g ? g.ship : flat(s.f, s.cam, s.w, s.h).ship)); else end(flat(s.f, s.cam, s.w, s.h).ship); }); asked.set(s.key, t); return t;
   }
-  const img = (k, o = {}) => `<img data-ship="${k}" ${o.plain ? 'data-plain="1"' : ''} ${o.view ? `data-view="${o.view}"` : ''} class="${o.cls || ''}" alt="${o.alt || ''}" src="${ready(k, o) || NONE}">`;
+  const img = (k, o = {}) => `<img data-ship="${k}" ${o.plain ? 'data-plain="1"' : ''} ${o.view ? `data-view="${o.view}"` : ''} ${o.look ? `data-look="${o.look}"` : ''} class="${o.cls || ''}" alt="${o.alt || ''}" src="${ready(k, o) || NONE}">`;
   const ready = (k, o) => { if (BIG.test(k)) return `art/ships/${k}.png`; try { return urls.get(shot(k, o).key) || ''; } catch (e) { return ''; } };
   const shown = new Set(); function fill(el) {
     if (!el || !el.querySelectorAll) return; const l = [...el.querySelectorAll('img[data-ship]')]; if (el.matches && el.matches('img[data-ship]')) l.push(el);
-    for (const x of l) { shown.add(x); const k = x.dataset.ship, o = { plain: !!x.dataset.plain, view: x.dataset.view }, r = ready(k, o); if (r) { if (x.getAttribute('src') !== r) x.src = r; continue; } if (!known(k)) continue; const t = !o.view && ready(k, { ...o, view: 'tile' }); if (t) x.src = t; else x.classList.add('shipwait'); /* the small one from the list stands in for the big one until that is painted */ url(k, o).then(u => { if (x.dataset.ship === k) { x.src = u; x.classList.remove('shipwait'); } }); }
+    for (const x of l) { shown.add(x); const k = x.dataset.ship, look = x.dataset.look || '', o = { plain: !!x.dataset.plain, view: x.dataset.view, look, want: look ? () => x.isConnected && x.dataset.look === look : null }, r = ready(k, o); if (r) { if (x.getAttribute('src') !== r) x.src = r; x.classList.remove('shipwait'); continue; } if (!known(k)) continue; const t = !o.view && (ready(k, { ...o, view: 'tile' }) || look && ready(k, { ...o, view: 'row' })); if (t) x.src = t; else x.classList.add('shipwait'); /* the small one from the list stands in for the big one until that is painted */ url(k, o).then(u => { if (x.dataset.ship !== k || (x.dataset.look || '') !== look) return; if (u) { x.src = u; x.classList.remove('shipwait'); } else if (x.isConnected) fill(x); }); }
   }
   // Something was fitted or taken off: every picture on the page is looked at again
   const again = () => { for (const x of shown) if (!x.isConnected) shown.delete(x); else fill(x); };
-  if (window.MutationObserver && document.body !== undefined) { const go = () => { fill(document.body); new MutationObserver(l => { for (const m of l) if (m.type === 'attributes') fill(m.target); else for (const n of m.addedNodes) if (n.nodeType === 1) fill(n); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ship', 'data-plain'] }); }; if (document.body) go(); else document.addEventListener('DOMContentLoaded', go); }
+  if (window.MutationObserver && document.body !== undefined) { const go = () => { fill(document.body); new MutationObserver(l => { for (const m of l) if (m.type === 'attributes') fill(m.target); else for (const n of m.addedNodes) if (n.nodeType === 1) fill(n); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ship', 'data-plain', 'data-look'] }); }; if (document.body) go(); else document.addEventListener('DOMContentLoaded', go); }
 
   /* ------------------------------------------------ a plain drawing, for a device without WebGL 2 */
   // The same solids, seen from the same place and lit from the same side, but flat and without plates.

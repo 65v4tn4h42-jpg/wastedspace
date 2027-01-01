@@ -409,7 +409,7 @@ window.RimFleet = a => {
       { ...mine(VIEW.flag()), fn: () => VIEW.mePage(back) }, // the ship that we fly now, to compare the others with
       ...berthed(p).map(x => ({ ...mine(VIEW.parked(x)), fn: () => berth(x, back) })),
       ...(k ? [face(k, {}, { cost: `${cr(price(k))} cr`, poor: S().credits < price(k), fn: () => sale(k, back) })] : []),
-      ...(ours(p) || YARDS[p] && YARDS[p].sells ? [VIEW.row({ grp: 'fly', kind: 'build', fv: { n: 'Build a ship', kind: 'As many as you like', img: VIEW.pic(me()), cls: 'plan', x: (l => l.length > 1 ? `${l.length} ships are being built. The next one is ready on day ${a.day(l[0].due)}` : l.length ? `${SHIPS[l[0].k].n}, ready on day ${a.day(l[0].due)}` : 'Design your own, or choose one that they know')(WR.making(p).filter(b => SHIPS[b.k])) }, t: 'Build a ship', fn: () => WR.build(p, back) })] : []),
+      ...(ours(p) || YARDS[p] && YARDS[p].sells ? [VIEW.row({ grp: 'fly', kind: 'build', fv: { n: 'Build a ship', kind: 'As many as you like', img: window.RimShipPic.img(me(), { view: 'tile', look: 'none' }), cls: 'plan', x: (l => l.length > 1 ? `${l.length} ships are being built. The next one is ready on day ${a.day(l[0].due)}` : l.length ? `${SHIPS[l[0].k].n}, ready on day ${a.day(l[0].due)}` : 'Design your own, or choose one that they know')(WR.making(p).filter(b => SHIPS[b.k])) }, t: 'Build a ship', fn: () => WR.build(p, back) })] : []),
       ...(window.RimHauls ? RimHauls.rows(p, back) : []), // the big transporters, see haul.js
       ...(window.RimScapers ? RimScapers.rows(p, back).map(o => ({ ...o, grp: 'terra' })) : [])]; // the terrascapers, see scaper.js
   }
