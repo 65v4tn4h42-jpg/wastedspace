@@ -152,11 +152,12 @@ window.RimBridge = api => {
   const SIGN = { talk: '<path d="M2.500 3.500h11v7H8l-3 2.700v-2.700H2.500z"/>', call: '<path d="M3.500 2l2.300 3.300-1.300 1.900a9 9 0 0 0 4.300 4.300l1.900-1.300L14 12.500c-.6 1.200-1.600 1.700-3 1.500C6 13.300 2.700 10 2 5c-.2-1.400.3-2.400 1.500-3z" fill="currentColor" stroke="none"/>', skill: '<path d="M8 13.500V3M3.500 7.500L8 3l4.500 4.500"/>', post: '<path d="M8 3v6.500M8 12v1.500"/>', hurt: '<path d="M8 3v10M3 8h10"/>', bad: '<path d="M8 3v10M3 8h10"/>' };
   function sign(id) { // [kind, words]. Only 'call' may ever move or look like a call
     const f = api.life() && api.life().flag ? api.life().flag(id) : '', h = api.danger() && api.danger().flag(id);
-    return wants(id) ? ['call', 'Calling you'] : h ? [h[2] > 1 ? 'bad' : 'hurt', `${h[0]}. ${h[1]}`] : api.bonds && api.bonds() && api.bonds().flag(id) ? ['talk', api.bonds().flag(id)] : api.learned(id) ? ['skill', 'Learned a skill. Choose which'] : f === 'empty post' ? ['post', 'Empty post'] : !landed() && scene(id) ? ['talk', 'Would like to talk, when you have time'] : ['', ''];
+    return wants(id) ? ['call', 'Calling you'] : h ? [h[2] > 1 ? 'bad' : 'hurt', `${h[0]}. ${h[1]}`] : api.learned(id) ? ['skill', 'Learned a skill. Choose which'] : api.bonds && api.bonds() && api.bonds().flag(id) ? ['talk', api.bonds().flag(id)] : f === 'empty post' ? ['post', 'Empty post'] : !landed() && scene(id) ? ['talk', 'Would like to talk, when you have time'] : ['', ''];
   }
   function tap(id) { // a call: answer it. A message: read it. Otherwise who they are, and again, with their picture open: the intercom
     if (!api.canLeave()) return; const w = !landed() && ic()[id];
     if (w) { delete ic()[id]; api.hear(w.k); return api.refresh(); }
+    if (sign(id)[0] === 'skill') return api.skills(id);
     if (!api.range().again(id)) return api.life().profile(id); api.snd.click(); return api.range().intercom(id); // what they wrote is in the feed
   }
   const overdue = () => { for (const id in ic()) if (S().t - ic()[id].t >= (WAIT[ic()[id].k] || 12)) return id; return ''; };

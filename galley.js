@@ -166,8 +166,8 @@ root.RimGalley = function (a) {
 
   function learned() {
     const g = st(), id = g.up; if (!id || id !== cook()) { g.up = 0; return; } const v = skillsOf(id), you = id === 'C';
-    a.card({ ...who(), q: `${you ? 'You are' : nameOf(id) + ' is'} getting better at cooking. <em>Which skill should improve?</em>`, opts: Object.keys(SKILL).filter(k => v[k] < 5).map(k => ({ t: SKILL[k][0], sub: SKILL[k][1], cost: `${LET[v[k]] || '–'} ▸ ${LET[v[k] + 1]}`, fn: () => { v[k]++; g.up = 0; a.travel(`${nameOf(id)} improved a cooking skill: ${SKILL[k][0].toLowerCase()}`);
-      a.outcome({ txt: { cook: 'Meals will be better from now on.', buy: 'Food will be cheaper to buy and easier to find.', thrift: 'Food will last longer and spoil less.', table: 'Shared meals will do more for the crew.' }[k] }); } })) });
+    a.card({ ...who(), close: true, q: `${you ? 'You are' : nameOf(id) + ' is'} getting better at cooking. <em>Which skill should improve?</em>`, opts: Object.keys(SKILL).filter(k => v[k] < 5).map(k => ({ t: SKILL[k][0], sub: SKILL[k][1], cost: `${LET[v[k]] || '–'} ▸ ${LET[v[k] + 1]}`, fn: () => { v[k]++; g.up = 0; a.travel(`${nameOf(id)} improved a cooking skill: ${SKILL[k][0].toLowerCase()}`);
+      a.outcome({ txt: { cook: 'Meals will be better from now on.', buy: 'Food will be cheaper to buy and easier to find.', thrift: 'Food will last longer and spoil less.', table: 'Shared meals will do more for the crew.' }[k] }); } })).concat({ t: you ? 'See your page' : `See ${nameOf(id)}'s page`, icon: 'people', kind: 'talk', fn: () => a.page(id) }) });
   }
 
   const BO = () => a.bonds && a.bonds();

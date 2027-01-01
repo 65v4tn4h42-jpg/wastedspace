@@ -79,3 +79,10 @@ body:not(.pk) .mkr .mkb em{display:flex;flex-direction:row-reverse;align-items:b
 .moall{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:8px 16px;margin:0 0 10px;border-radius:6px;border:1px solid rgba(255,207,122,.4);background:rgba(255,207,122,.07);font-size:20px;color:#ffe6b8}.moall svg.gk{flex:none;width:34px;height:34px}.moall b{font-weight:400}.moall small{display:block;font-size:.84em;color:rgba(255,236,205,.72)}.moall i{margin-left:auto;font-style:normal}.moall:hover,.moall:focus-visible{background:rgba(255,207,122,.18)}.pk .moall{font-size:17px;min-height:52px;padding:6px 12px}
 #feedHolo .mogo1{margin:10px 0}
 .pk .mor,.pk #feedHolo .mor{font-size:16px}.pk .mo{font-size:16px}.pk .moc button{font-size:16px}.pk #feedHolo .fhb.one.d-mkts::before{display:none}.pk #feedHolo:not(:has(.fback)) .d-mkts .moh{padding-right:56px}
+
+/* how much of it is aboard, over the price of every row that sells */
+.opt .hldw{display:flex;flex-direction:column;align-items:flex-end;gap:7px;flex:none;margin-left:auto}.opt .hld{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1;white-space:nowrap}.opt .hld small{display:block;font-size:14px;color:rgba(255,226,176,.7);margin:0}.opt .hld b{font-weight:600;font-size:20px;color:#fff0d0}.roomy .opt .hld small{font-size:16px}.roomy .opt .hld b{font-size:24px}.opt .hldw .cost{margin:0}
+.holdl b{color:#8ef59a;font-weight:600}
+/* in a shipyard of his own: somebody who is on the way has the place already */
+.card:not(.holo) .opt.k-way.k-way{--k:127,210,255;opacity:1;background:linear-gradient(90deg,rgba(var(--k),.1),rgba(var(--k),.025) 60%)!important}.yd .opt.k-way .face{box-shadow:0 0 0 2px rgb(var(--k));opacity:.75}.yd .opt.k-way .yst{color:#8fd3ff}
+.ymat.yway,.yway{color:#8fd3ff!important}.ypl i.way{border-style:solid;border-color:#8fd3ff;background:rgba(143,211,255,.35)}

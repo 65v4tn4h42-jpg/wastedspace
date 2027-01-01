@@ -146,8 +146,8 @@
     const effect = g => { const e = ab(g), PN = a.PARTS, o = [];
       if (e.fuel) o.push(`+${e.fuel} m³ fuel`); if (e.part) o.push(`${e.part[0] === 'hull' ? 'hull' : PN[e.part[0]].name.toLowerCase()} +${e.part[1]}`); if (e.crates) o.push(`+${e.crates} spares`); if (e.air) o.push('clean air');
       if (e.buff) o.push(`${e.buff.sk ? Object.entries(e.buff.sk).map(([k, v]) => `${k} +${v}`).join(', ') : 'setbacks hurt half as much'} for ${e.buff.d} days${e.buff.after ? ', then everyone gets tired' : ''}`);
-      if (e.all) o.push('crew happier'); if (e.pet) o.push(e.sk ? `${a.CREW[e.sk[0]].name} +1 ${Object.keys(e.sk[1]).join(', ')}` : e.wear ? 'parts wear a third slower' : e.calm ? 'bad moods hit a third softer' : e.find ? `+${e.find}% on every search` : e.haul ? '+10 m³ from every outing' : 'the crew cheers up daily');
-      if (e.sick) o.push('cures scurvy'); if (STOCK && STOCK.live(g) && STOCK.fresh(g)) o.push(STOCK.fresh(g)); else if (kind(g) === 'hoof') o.push(g === 'dairycow' ? 'fresh milk every day' : 'fresh food aboard, crew happier daily'); return o.join(', '); };
+      if (e.pet) o.push(e.sk ? `${a.CREW[e.sk[0]].name} +1 ${Object.keys(e.sk[1]).join(', ')}` : e.wear ? 'parts wear a third slower' : e.calm ? 'bad moods hit a third softer' : e.find ? `+${e.find}% on every search` : e.haul ? '+10 m³ from every outing' : 'bad moods pass sooner');
+      if (e.sick) o.push('cures scurvy'); if (STOCK && STOCK.live(g) && STOCK.fresh(g)) o.push(STOCK.fresh(g)); else if (kind(g) === 'hoof') o.push(g === 'dairycow' ? 'fresh milk every day' : 'fresh food aboard every day'); if (e.all && !o.length) o.push('helps when somebody is in a bad mood'); return o.join(', '); };
     const use = (g, then) => { const e = ab(g); drop(g, 1);
       if (e.fuel) a.fuel(e.fuel); if (e.part) { if (e.part[0] === 'hull') { S().press = Math.min(100, S().press + e.part[1]); a.note(`Hull ${S().press}%`, 'p'); } else a.part(...e.part); } if (e.crates) { S().crates += e.crates; a.note(`+${e.crates} spares`, 'p'); } if (e.air) { S().o2 = 100; a.note('Air 100%', 'p'); }
       if (e.buff) { S().doses = (S().doses || []).filter(x => x.g !== g).concat({ g, end: S().t + e.buff.d * 24 }); a.note(effect(g), 'p'); }
@@ -196,7 +196,7 @@
       const s = S(), d = Math.floor(s.t / 24), n = strike(); if (s.phase === 'ended') return;
       if (s.rday === undefined) s.rday = d;
       if (d > s.rday) { const k = Math.min(3, d - s.rday), food = Object.keys(s.hold).some(g => kind(g) === 'hoof'), up = (food ? 2 : 0) + (pet().cheer || 0) + (KN && KN.perk ? KN.perk.cheer() : 0) + (UN && UN.perk ? UN.perk.cheer() : 0); s.rday = d;
-        if (up) { for (const i of ['S', 'I', 'J', 'T']) s.crew[i].c = Math.min(100, s.crew[i].c + up * k); a.alert(food ? 'Fresh food aboard · crew happier' : 'Good company aboard · crew happier'); } }
+        if (up) { for (const i of ['S', 'I', 'J', 'T']) s.crew[i].c = Math.min(100, s.crew[i].c + up * k); a.alert(food ? 'Fresh food aboard' : 'Good company aboard'); } }
       for (const x of (s.doses || []).filter(x => x.end <= s.t)) { s.doses = s.doses.filter(y => y !== x); const c = GOODS[x.g] && ab(x.g).buff && ab(x.g).buff.after; if (c) for (const i of ['S', 'I', 'J', 'T']) s.crew[i].c = Math.max(0, s.crew[i].c + c); if (GOODS[x.g]) a.alert(`The ${GOODS[x.g][0]} has worn off${c ? ' · everyone is exhausted' : ''}`); }
       if (s.t >= 17 * 24 && s.strike !== n.n) { s.strike = n.n; if (!(root.RimLast && (root.RimLast.hush() || root.RimLast.off(n.w)))) a.news(`Boom on ${worldName(n.w)}, ${starName(n.w)}. ${n.txt}. They are paying half as much again for everything until day ${a.day(n.end)}.`); a.addCond('strike', `Boom until day ${a.day(n.end)}: pays half as much again`, '', n.w); }
       if (s.cond.some(c => c.k === 'strike' && c.w !== n.w)) s.cond = s.cond.filter(c => c.k !== 'strike');
