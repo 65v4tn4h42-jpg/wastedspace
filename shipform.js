@@ -82,7 +82,7 @@ window.RimForm = (() => {
   }
   const kept = {}; // the plain hull and the longer one, worked out once
   function hullOf(id, bays) {
-    const S = fill(id), g = long(id, bays), key = uid(id) + (g ? '+' : ''); if (kept[key]) return kept[key]; if (!g) return kept[key] = { faces: S.hull.map((f, i) => ({ ...f, s: i + 1 })), rods: S.rods || [], w: null };
+    const S = fill(id), g = long(id, bays), key = uid(id) + (g ? '+' : ''); if (kept[key]) return kept[key]; if (!g) return kept[key] = { faces: S.hull.map((f, i) => ({ ...f, s: f.s || i + 1 })), rods: S.rods || [], w: null };
     let faces = stretch(id, S.hull, g.z, g.L, g.rails); for (const [x, y, w, h, k] of g.box || []) faces = faces.concat(tag(box(x, y, g.z + g.L / 2, w, h, g.L - .1), k).map((f, i) => ({ ...f, s: 'b' + x + y + i })));
     return kept[key] = { faces, rods: (S.rods || []).map(r => r.map(p => p[2] > g.z ? [p[0], p[1], p[2] + g.L] : p)), w: g };
   }
