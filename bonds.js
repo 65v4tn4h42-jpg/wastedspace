@@ -235,8 +235,8 @@
     function daily() {
       const s = S(); if (!s || !s.life || s.phase === 'ended' || !M() || !DG() || !J() || s.belt && s.phase === 'belt') return; const b = st(), d = Math.floor(s.t / D); if (b.day > d) b.day = d; watch(); for (let i = 0; b.day < d && i < 12; i++) { b.day++; step(); } b.day = d;
     }
-    // On the ground: whoever came along gets the most out of it
-    function landed(p, party) { const b = st(); b.down = S().t; for (const k of here()) { const w = party.includes(k); strain(k, w ? -13 : -3); if (w) P(k).off = S().t; } }
+    // On the ground: a few hours outside do everybody good who can walk
+    function landed(p, party) { const b = st(); b.down = S().t; for (const k of here()) { const w = party.includes(k); strain(k, w ? -7 : -3); if (w) P(k).off = S().t; } }
     function rested(who) { for (const k of who) if (k !== 'C' && aboard(k)) { strain(k, -45); P(k).off = S().t; } if (who.length === 2 && !who.includes('C')) { warm(who[0], who[1], 14); after(who[0], who[1]); } }
 
     /* ---------------------------------------------- friends who don't live aboard */

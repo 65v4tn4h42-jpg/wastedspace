@@ -137,7 +137,7 @@ window.RimInv = api => {
   /* scrap: what is in the bin, who could use it, and what is still missing */
   const scrap = p => st().scrap[p] || 0, needs = (k, f) => f && ITEMS[k].fparts || ITEMS[k].parts || [], lacks = (k, f) => needs(k, f).filter(p => !scrap(p)), an = p => { const n = low(PARTS[p].n); return n === 'lab glass' ? n : (/^[aeiou]/.test(n) ? 'an ' : 'a ') + n; };
   const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
-  const here = k => ITEMS[k].who.every(i => i === 'C' || S().crew[i].c >= 25 && !(S().life && S().life.out[i]) && !(S().up && S().up.sh && S().up.sh.trip && S().up.sh.trip.who.includes(i)));
+  const here = k => ITEMS[k].who.every(i => i === 'C' || S().crew[i].c >= 25 && !(S().life && S().life.out[i]));
   // Why nobody has the idea yet, apart from the parts. '' when nothing stands in the way.
   function wait(k) {
     const it = ITEMS[k], w = lead(k); if (w === 'C') return '';

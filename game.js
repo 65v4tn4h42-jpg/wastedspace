@@ -343,7 +343,7 @@ const day = t => { const [y, d] = ymd(Math.floor(t / 24) + DAY0); return !S || y
 const stamp = t => `D${day(t)} ${hh(t)}`;
 const cargoT = () => +(S.cargo.parts + S.cargo.cores + S.cargo.stores + S.cargo.serum + (S.cargo.seed || 0) * RimSize.u('seed') + (S.cargo.arms || 0) + (S.cargo.crystal || 0) * RimSize.u('crystal') + (S.cargo.kessit || 0) + (S.cargo.quick || 0) + (S.cargo.gas || 0) + (S.cargo.ice || 0) + (S.cargo.oil || 0) + holdT() + (HOLDS ? HOLDS.over() : 0)).toFixed(1);
 const has = id => S.party.includes(id);
-/* Extra hands and the hired cook go down in the shuttle under their own key, so S.party can hold them beside C S I J T.
+/* Who is out in the town with the captain: everybody who can walk (ashore). Extra hands and the hired cook are in it under their own key, beside C S I J T. Nobody chooses who goes.
    In a town, a job that needs somebody who stayed on the ship is done by a hired hand who came along and knows that work.
    acting is that swap ({ T: 'renn' }) while the job is being done: names, faces, moods and rolls are the hired hand's.
    self: 1 on an option means only that very person can do it. */
@@ -372,8 +372,9 @@ function actOpt(p) {
   const m = { [id]: k }, re = p.re && Object.fromEntries(Object.entries(p.re).filter(([i]) => i !== id));
   return { ...p, need: [k], t: actName(actPro(p.t, m, [id]), m), sub: p.sub && actName(actPro(p.sub, m, [id]), m), re, odds: clamp(p.odds + actOdds(id, k), 5, 95), fn: () => onAct(m, p.fn) };
 }
-// Whoever has left the ship is not in the landing party, and an extra hand who was given a post counts as that post.
-function fitParty() { if (S.party.every(i => CREW[i])) return; S.party = [...new Set(S.party.map(i => { const o = !CREW[i] && S.hands && S.hands.on[i]; return o && o.post || i; }))].filter(i => CREW[i] || hired(i)); }
+// While the ship is down, everybody who can walk is ashore. Hurt people stay in bed, and somebody who signs on or comes back is there at once. Saves from before 2027 can have a smaller party, which this fills up.
+const ashore = () => ['C', ...landers()];
+function fitParty() { S.party = onPlanet() && S.place && MATES && GALLEY && DANGER ? ashore() : S.party.filter(i => CREW[i]); }
 const onPlanet = () => S.phase === 'planet';
 // John, 2026-12-28: tap the ship in a town to sit on its bridge while it stays down, and come back out. aboard is the town the ship stands in, never saved.
 // inShip: on the bridge of the landed ship. inTown: out in the streets. Use inTown for anything about how the town looks or who is within reach.
@@ -439,7 +440,7 @@ function fitSave(s) {
 let app, L = {}, tex = {};
 let SETTLE = null, BIOME = null, FARM = null, SCAPER = null; // settle.js: planets that the captain has settled
 const ownThere = w => SETTLE && SETTLE.guests ? SETTLE.guests(w) : []; // the captain's own towns on a planet where other people live (settle-lines.js)
-const lands = p => isGen(worldOf(p)) || !!(SETTLE && SETTLE.is(p)), byShip = p => !RimForm.orbit(MYSHIP.id) && lands(p); // the ship itself lands there. In the old towns of Calder it's the shuttle, and a ship that's too big to land (orbit on its model, shipform.js) always stays up: her boat lands (L.boat)
+const lands = p => isGen(worldOf(p)) || !!(SETTLE && SETTLE.is(p)), byBoat = () => RimForm.orbit(MYSHIP.id); // lands: the picture of that town has room for the ship. In the old painted towns of Calder she stands outside the picture. A ship that's too big to land (orbit on her model, shipform.js) stays up, and her boat goes down (L.boat)
 const ownTag = k => SETTLE && SETTLE.is(k) ? '<span class="st own">Yours</span>' : S.good[k] ? `<span class="st">${standing(k)}</span>` : '', ownBtn = k => SETTLE && SETTLE.is(k) && SETTLE.own(k) ? `<button class="go ghost" data-office="${SETTLE.wof(k)}">${SETTLE.op(SETTLE.wof(k)) ? 'Manage it' : 'Town office'}</button>` : '';
 let STRAND = null; // strand.js: settler ships that never arrived
 let FSHIP = null; // factoryship.js: the factory ship that takes the air of planets
@@ -1093,7 +1094,6 @@ function onLogClick(e) {
     return BOARD.contact(id, type === 'jcall' ? 'call' : 'mail', () => { if (!BOARD.find(id)) return refresh(); if (town) openTownJobs(); else if (big) openLog('JOBS'); S.detail = { type: 'job', id }; refresh(); });
   }
   else if (/^jb_/.test(type)) { BOARD.act(type.slice(3), id); refresh(); if (type === 'jb_past' || S.detail) return; }
-  else if (type === 'crew' && YARD.off(id)) S.detail = { type: 'yard', id: YARD.pageOf(id) };
   else if (/^up_/.test(type)) { if (!canLeave()) return; if (bigLog && !/crop|mend/.test(type)) toggleBig(); YARD.click(type, id); refresh(); return; }
   else if (type === 'crew') { if (canLeave()) { if (bigLog) toggleBig(); if (hired(id)) RANGE.again(id) ? hired(id).call(id) : crewCard(id); else BR.tap(id); } return; }
   else if (type === 'old' || type === 'oldpay') { if (!canLeave()) return; if (bigLog) toggleBig(); OLDCREW.page(id, type === 'oldpay' ? 'send' : ''); refresh(); return; }
@@ -1217,7 +1217,7 @@ function topPage(kind, id) {
   if (kind === 'jobs') return `<div class="tpx wide">${head('Waiting here', '', ADR.line(id, { up: 0 }))}<div class="tpt">${BOARD.waiting(id).map(([j, p]) => `<button class="tpr" data-go="job:${j.id}"><span>${BOARD.chip(j)}</span><span><b>${j.short}</b><small>${ADR.of(p, { to: 'town' })}</small></span></button>`).join('')}</div></div>`;
   if (kind === 'alert') return `<div class="tpx wide">${head('Notices')}${notes.slice(0, 12).map((n, i) => `<p class="${i ? 'mute' : 'now'}"><small>Day ${day(n.t)} ${hh(n.t)}</small>${n.x}</p>`).join('')}</div>`;
   const f = S.flight, to = courseTo(), l = f || S.phase === 'space' ? tripLeg() : to ? tripLeg(to) : null; // the trip
-  if (!l) { const [can, n] = inReach(); return `<div class="tpx wide">${inShip() && L.ship ? head('Landed', '', ADR.line(S.place, { up: 0 })) : here ? head('In orbit', '', ADR.line(here, { up: 0 })) : head('No destination')}<p>${S.phase === 'planet' ? `${L.ship ? '' : 'The shuttle is on the ground. '}Lift off before you set a course.` : 'No destination yet. Pick a world here or on the star map.'}</p>${here ? `<p class="tps">${can} of ${n} worlds in this system are in reach</p><div class="tpt">${Object.keys(WORLDS).filter(w => w !== here && sysOf(w) === sysOf(here)).map(planet).join('')}</div>${star(here)}` : ''}</div>`; }
+  if (!l) { const [can, n] = inReach(); return `<div class="tpx wide">${inShip() && L.ship ? head('Landed', '', ADR.line(S.place, { up: 0 })) : here ? head('In orbit', '', ADR.line(here, { up: 0 })) : head('No destination')}<p>${S.phase === 'planet' ? 'Lift off before you set a course.' : 'No destination yet. Pick a world here or on the star map.'}</p>${here ? `<p class="tps">${can} of ${n} worlds in this system are in reach</p><div class="tpt">${Object.keys(WORLDS).filter(w => w !== here && sysOf(w) === sysOf(here)).map(planet).join('')}</div>${star(here)}` : ''}</div>`; }
   const p = INV.pace(l.n), left = Math.max(1, Math.round(l.h * p.k)), need = Math.ceil(p.main - 1e-6), from = f ? f.from : S.phase === 'space' ? null : here, R = [];
   if (from) R.push(['From', ADR.of(from, { go: 1, loud: 1 })]); if (to) R.push(['To', ADR.of(to, { go: 1, loud: 1 })]); if (f) R.push(['Done', `${Math.min(100, Math.round(100 * f.h / f.total))}%${f.hold ? ', engine off' : ''}`]);
   if (from && to) R.push(['Distance', farT(from, to)]); R.push([f ? 'Time left' : 'Travel time', span(left)], ['Arrival', `Day ${day(S.t + left)}, ${hh(S.t + left)}`]);
@@ -1424,7 +1424,6 @@ function cargoDetail(id) {
 }
 // What each of the crew is doing right now, in place of a dot on a floor plan.
 function doing(id) {
-  if (YARD && YARD.off(id)) return YARD.doing(id);
   if (DANGER && DANGER.doing(id)) return DANGER.doing(id);
   if (inTown() && has(id)) return 'Ashore';
   if (S.fire) return { S: 'Holding her steady', I: 'Laying out burn kits', J: 'Fighting the fire', T: 'Fighting the fire' }[id];
@@ -1519,7 +1518,7 @@ function renderHelm() {
   $('#hMap').onclick = () => { if (charting || !canLeave()) return; charting = 1; snd.scan(); $('#hMap').classList.add('read'); setTimeout(() => { charting = 0; $('#hMap').classList.remove('read'); if (canLeave()) openMap(S.phase === 'space' ? 'cluster' : S.flight && S.flight.jump ? (secOf(sysOf(S.flight.to)) === 'cluster' ? secOf(sysOf(S.flight.from)) : secOf(sysOf(S.flight.to))) : sysOf(S.world)); }, 450); };
   if ($('#hUp')) $('#hUp').onclick = takeOff;
   const gt = $('#goTown'); gt.hidden = !land; if (land && gt.dataset.p !== S.place) { gt.dataset.p = S.place; gt.innerHTML = `<i>◂</i><span>Back to ${PLACES[S.place].name}</span>`; } gt.onclick = () => goOut();
-  if ($('#hLand')) $('#hLand').onclick = () => { if (canLeave()) openMap('planet'); };
+  if ($('#hLand')) $('#hLand').onclick = () => { if (!canLeave()) return; const l = townsOf(S.world); if (l.length === 1) { snd.click(); landAt(l[0]); } else openMap('planet'); }; // one town: straight down. More than one: the planet, with a button beside every town
   if ($('#hOut')) $('#hOut').onclick = () => { if (canLeave()) openMap(secOf(sysOf(S.world))); };
 }
 const burnSafe = to => sandy() && WATCH.cared(to) ? startBurn(to) : DANGER.notReady(() => startBurn(to)) || startBurn(to); // a leak or a broken part is named once before every burn
@@ -1684,7 +1683,7 @@ const ADR = window.ADR = window.RimAddress({ PLACES, WORLDS, MAPS, worldOf, sysO
 // John, 2026-12-30: "add planet population to the star system diagram". It stands beside the name, so the line under it needn't say it again.
 const pinFolk = p => { const n = isSys(mapLevel) && p.world ? planetFolk(p.id) : '', m = n && SETTLE ? SETTLE.own1(p.id) : 0; return n ? `<small class="pp" title="${n} people">${m ? `<b class="pown" title="Yours">${RimSettleView.ico('homes')}${m > 1 ? m : ''}</b>` : ''}${RimSettleView.ico('people')}${n}</small>` : ''; }; // the green house: the captain has a town or an outpost there
 const pinSub = p => p.world && isSys(mapLevel) && mapLevel === sysOf(S.world) && p.id !== S.world && S.phase !== 'space' && !S.flight ? `${hopH(S.world, p.id)} h · ${farT(S.world, p.id)}` : p.go && (p.id === sysOf(S.world) || (p.sec && p.sec === secOf(sysOf(S.world)))) ? (p.sec ? 'You are here' : p.s + ' · you are here') : BIOME && S && BIOME.pinT(p.id) || p.s;
-let mapLevel = null, mapSel = null, mapTown = null, mapPick = [], mapPrev = 'bridge', tweens = [], mapWorld = 'reach';
+let mapLevel = null, mapSel = null, mapTown = null, mapPrev = 'bridge', tweens = [], mapWorld = 'reach';
 function tween(obj, to, ms, done) { tweens.push({ obj, from: Object.fromEntries(Object.keys(to).map(k => [k, k === 'scale' ? obj.scale.x : obj[k]])), to, t0: performance.now(), ms, done }); }
 function runTweens() {
   const now = performance.now();
@@ -1789,7 +1788,7 @@ const chart = () => chartObj || (chartObj = CH.init({ supply: () => [...(MIDW &&
 const jumpFuel = w => Math.round(hopLong(w) * burnRate() * 2 * (YARD ? YARD.warp() : 1)) + 3;
 function openMap(level, w) {
   if (bigLog) toggleBig(); snd.zoom();
-  closeCard(); mapPrev = 'bridge'; mapWorld = w || S.world || 'reach'; mapSel = null; mapTown = null; mapPick = S.seen.promiseJ && LIFE.aboard('J') && !DANGER.down('J') ? ['J'] : [];
+  closeCard(); mapPrev = 'bridge'; mapWorld = w || S.world || 'reach'; mapSel = null; mapTown = null;
   setView('map');
   if (app) { L.map.removeChildren(); L.mapCur = buildMapLayer(level); L.map.addChild(L.mapCur); L.mapCur.alpha = 0; L.mapCur.scale.set(.85); tween(L.mapCur, { alpha: 1, scale: 1 }, 450); }
   $('#mapClose').textContent = inTown() ? `Back to ${PLACES[S.place].name}` : 'Back to the bridge';
@@ -1817,7 +1816,7 @@ const tripHours = w => sysOf(w) !== sysOf(S.world) ? Math.round(tripDays(S.world
 // A hop inside one star system: the hours the hauler needs, which the fuel is counted by, and the hours this ship needs.
 const hopLong = w => Math.max(1, Math.ceil(hopH(S.world, w) * (S.seen.laced ? .5 : 1))), hopShort = w => Math.max(1, Math.ceil(hopLong(w) * MYSHIP.fast));
 function courseState(w, early) { // early: also from a town. The course waits until we have taken off, and that takes 2 m³ of fuel
-  if (S.world === w && S.phase !== 'space') return [false, S.phase === 'planet' ? isGen(w) ? 'Your ship is down here' : 'Your shuttle is down here' : 'In orbit here'];
+  if (S.world === w && S.phase !== 'space') return [false, S.phase === 'planet' ? 'Your ship is down here' : 'In orbit here'];
   if (S.flight) return [false, 'Under way'];
   if (S.phase === 'space') return [false, "Reach orbit over Calder's Reach first"];
   if (S.phase === 'planet' && !early) return [false, 'Lift off first'];
@@ -1873,8 +1872,7 @@ function drawMap() {
   if (mapLevel === 'planet') {
     panel.className = 'mapPanel'; panel.innerHTML = mapWorld === 'reach' ? planetPanel() : worldPanel(mapWorld);
     panel.querySelectorAll('[data-town]').forEach(b => b.onclick = () => { mapTown = mapTown === b.dataset.town ? null : b.dataset.town; renderMap(); });
-    panel.querySelectorAll('[data-c]').forEach(b => b.onclick = e => { e.stopPropagation(); const id = b.dataset.c; mapPick = mapPick.includes(id) ? mapPick.filter(x => x !== id) : [...picks(), id]; if (mapPick.length > 2) { mapPick.pop(); const n = panel.querySelector('.pknote'); n.textContent = 'Tap someone to leave them aboard'; n.classList.add('full'); return; } renderMap(); });
-    panel.querySelector('[data-land]')?.addEventListener('click', e => { e.stopPropagation(); const d = mapTown, ok = landers(), pk = picks(); const all = WORLDS[mapWorld] && WORLDS[mapWorld].strand; mapLevel = null; $('#mapPanel').innerHTML = ''; $('#mapPins').innerHTML = ''; descend(d, all ? ok.filter(i => CREW[i]) : pk); });
+    panel.querySelectorAll('[data-land]').forEach(b => b.onclick = e => { e.stopPropagation(); landAt(b.dataset.land); });
     panel.querySelector('[data-log]')?.addEventListener('click', () => { closeMap(); openLog('SHIP', { type: 'planet', id: mapWorld }); }); panel.querySelector('[data-stay]')?.addEventListener('click', () => { closeMap(); STAY.page(); });
     panel.querySelector('[data-course]')?.addEventListener('click', () => setCourse(mapWorld)); panel.querySelector('[data-council]')?.addEventListener('click', () => { const w = mapWorld; closeMap(); SAND.planet(w); refresh(); }); if (SETTLE) SETTLE.wire(panel, mapWorld);
     return;
@@ -1898,19 +1896,14 @@ function drawMap() {
 function landButton(w, p) {
   const orbit = S.phase === 'orbit' && S.world === w;
   if (!orbit) { const [ok, lab] = courseState(w); return S.world === w && S.phase === 'space' ? `<button class="go" disabled>In orbit in ${S.eta} h. Burn from the bridge</button>` : `<button class="go" data-course ${ok || INV.helps(w) ? '' : 'disabled'}>${!ok && INV.helps(w) ? 'Short of fuel · see what helps' : lab}</button>`; }
-  if (WORLDS[w] && WORLDS[w].strand) return '<button class="go" data-land>Go aboard</button>';
-  return `<button class="go" data-land ${picks().length || !landers().length ? '' : 'disabled'}>${picks().length || !landers().length ? `Land at ${p.name}` : 'Pick who goes down'}</button>`;
+  return ''; // in orbit every town has its own Land button (landNow)
 }
+// One tap, and the ship goes down. Everybody comes along.
+const landNow = (w, k) => S.phase === 'orbit' && S.world === w ? `<button class="go land" data-land="${k}" aria-label="${WORLDS[w].strand ? 'Go aboard' : 'Land at'} ${PLACES[k].name}">${WORLDS[w].strand ? 'Go aboard' : 'Land'}</button>` : '';
+function landAt(k) { mapLevel = null; $('#mapPanel').innerHTML = ''; $('#mapPins').innerHTML = ''; descend(k); }
+const townsOf = w => (w === 'reach' ? [...reachTowns(), ...(S.job.stage === 2 ? ['flats'] : [])] : WORLDS[w].towns).concat(ownThere(w));
 const stayBtn = w => STAY && S.phase === 'orbit' && S.world === w && !STAY.no() ? '<button class="go ghost" data-stay>Stay a while</button>' : ''; // days in orbit, see stay.js
 const landers = () => [...['S', 'I', 'J', 'T'].filter(id => !S.crew[id].gone && !YARD.off(id)), ...MATES.extra(), ...(GALLEY.chef() ? [GALLEY.chef()] : [])].filter(id => !YARD.off(id) && !DANGER.down(id));
-const picks = () => { const ok = landers(); return mapPick.filter(i => ok.includes(i)); }; // who has been picked and can still go
-// People who are aboard and can't land, with the reason. They stay in the list, so nobody seems to have disappeared.
-const stuck = () => [...['S', 'I', 'J', 'T'].filter(id => !S.crew[id].gone), ...MATES.extra(), ...(GALLEY.chef() ? [GALLEY.chef()] : [])].filter(id => !landers().includes(id)).map(id => [id, YARD.off(id) ? 'Away' : (DANGER.flag(id) || ['Hurt'])[0]]);
-const trade = id => GALLEY.isChef(id) ? 'Cook' : MATES.is(id) ? MATES.title(id) : MATES.at(id) ? MATES.title(MATES.at(id)) : MATES.TRADE[id][2];
-function picker(note) {
-  const on = picks(), can = landers(), no = stuck(), tile = (id, why) => `<button ${why ? 'disabled' : `data-c="${id}"`} class="${on.includes(id) ? 'on' : ''}" aria-pressed="${on.includes(id)}">${face(id)}<span>${crewName(id)}<small>${why || trade(id)}</small></span></button>`;
-  return `${note ? `<p class="sub">${note}</p>` : ''}${can.length ? `<p class="sub pknote">${['Take one or two people with you', 'Room for one more', 'Both seats are taken'][on.length]}</p>` : ''}<div class="picker ${can.length + no.length > 6 ? 'lots' : ''} ${on.length > 1 ? 'full' : ''}">${can.map(id => tile(id)).join('')}${no.map(([id, why]) => tile(id, why)).join('')}</div>`;
-}
 // In a sandbox game every planet can be asked to join, given guns, or taxed (sandbox.js)
 const council = w => sandy() && SAND.towns(w).length ? `<p style="margin:12px 0 0"><button class="go" data-council>${SAND.of(w) === 'you' ? 'Taxes, guns and guard ships' : 'Talk to the people here'} ▸</button></p>` : '';
 function planetPanel() {
@@ -1926,9 +1919,9 @@ function planetPanel() {
     const p = PLACES[t.k], sel = mapTown === t.k;
     const ppl = peopleAt(t.k).map(([, r]) => r.name).join(', ');
     return `<div class="town ${sel ? 'sel' : ''} ${t.dark ? 'dark' : ''}">
-      <button class="th" data-town="${t.k}"><span class="ic">${ICON[p.icon]}</span><span class="tn">${p.name}<small>${t.dark ? glitterOver() ? PLACES.kettle.short : S.seen.kettle ? 'Abandoned' : 'No signal since day 265' : t.svc.join(', ')}</small></span>${ownTag(t.k)}</button>
+      <div class="tr"><button class="th" data-town="${t.k}"><span class="ic">${ICON[p.icon]}</span><span class="tn">${p.name}<small>${t.dark ? glitterOver() ? PLACES.kettle.short : S.seen.kettle ? 'Abandoned' : 'No signal since day 265' : t.svc.join(', ')}</small></span>${ownTag(t.k)}</button>${landNow('reach', t.k)}</div>
       ${`<div class="badges">${t.job ? `<span class="badge job">Job: ${t.job}</span>` : ''}${S.jobs.filter(j => j.r && BOARD.at(j, t.k)).map(j => `<span class="badge job">${BOARD.chip(j)}Job: ${j.short}</span>`).join('')}</div>`}
-      ${sel ? `<p class="about">${PLACE_INFO[t.k].about}${ppl ? `<br><span class="sub">Known: ${ppl}</span>` : ''}</p>${S.phase === 'orbit' && S.world === 'reach' ? picker() : ''}${landButton('reach', p)}${ownBtn(t.k)}` : ''}
+      ${sel ? `<p class="about">${PLACE_INFO[t.k].about}${ppl ? `<br><span class="sub">Known: ${ppl}</span>` : ''}</p>${landButton('reach', p)}${ownBtn(t.k)}` : ''}
     </div>`;
   }).join('');
   return `<h3>${ADR.head('reach')}</h3>${ADR.line('reach', { go: 0 })}<p class="sub">Rim world · terraform half done</p><p class="facts">${chips}</p>${FAC.chip('reach', 1)}${council('reach')}
@@ -1943,9 +1936,9 @@ function worldPanel(w) {
     const p = PLACES[k], sel = mapTown === k, ppl = peopleAt(k).map(([, r]) => r.name).join(', ');
     const jobs = BOARD.badge(k);
     return `<div class="town ${sel ? 'sel' : ''}">
-      <button class="th" data-town="${k}"><span class="ic">${ICON[p.icon]}</span><span class="tn">${p.name}<small>${(W2.svc[k] || SETTLE.svc(k)).flatMap(v => v === 'Market' && SHOPS.yardAt(k) ? [v, 'Shipyard'] : [v]).join(', ')}</small></span>${ownTag(k)}</button>
+      <div class="tr"><button class="th" data-town="${k}"><span class="ic">${ICON[p.icon]}</span><span class="tn">${p.name}<small>${(W2.svc[k] || SETTLE.svc(k)).flatMap(v => v === 'Market' && SHOPS.yardAt(k) ? [v, 'Shipyard'] : [v]).join(', ')}</small></span>${ownTag(k)}</button>${landNow(w, k)}</div>
       <div class="badges">${jobs}</div>
-      ${sel ? `<p class="about">${PLACE_INFO[k].about}${ppl ? `<br><span class="sub">Known: ${ppl}</span>` : ''}</p>${S.phase === 'orbit' && S.world === w ? W2.strand ? '<p class="sub">Your ship fits into the hall, so everybody can come along</p>' : picker(w === 'hollin' ? 'Hard landing in the storms. Sol flies it best' : '') : ''}${landButton(w, p)}${ownBtn(k)}` : ''}
+      ${sel ? `<p class="about">${PLACE_INFO[k].about}${ppl ? `<br><span class="sub">Known: ${ppl}</span>` : ''}${W2.strand && S.phase === 'orbit' && S.world === w ? '<br><span class="sub">Your ship fits into the hall</span>' : ''}</p>${landButton(w, p)}${ownBtn(k)}` : ''}
     </div>`;
   }).join('');
   const [ok, lab] = courseState(w);
@@ -1967,7 +1960,6 @@ const drawn = id => { const p = SEC.people[id] || id === 'holloway' && { name: '
 // Everybody's class stands on their small picture (recruit.js), so that a list shows at once who can do what. A list where it would be in the way hides it with .fcl in its own styles
 function face(id, o = {}) { const h = face0(id, o), c = o.sm && !o.nc && S && window.RimRecruits && RimRecruits.sign ? RimRecruits.sign(String(id).replace(/^was:/, '')) : ''; return c ? h.replace(/<\/div>\s*$/, c + '</div>') : h; }
 function face0(id, o = {}) {
-  if (inCard && CREW[id] && YARD && YARD.off(id)) id = LIFE && LIFE.stand(id) || 'C'; // out with the shuttle: whoever does their work
   if (acting[id]) id = acting[id];
   if (/^was:/.test(id)) { const k = id.slice(4); return `<div class="face pic ${o.sm ? 'sm' : ''}" style="--c:#9fb4b8;--p:100;${pic(k)}" title="${CREW[k].name}"></div>`; } // one of the four after leaving, under their own name
   if (VOYAGE && VOYAGE.isFace(id)) return VOYAGE.face(id, o); // people met on the way
@@ -2240,9 +2232,9 @@ function askJory() { if (!S.seen.jory && !LIFE.away('J')) BR.want('J', 'jory'); 
 function evJory() {
   if (S.seen.jory || LIFE.away('J')) return; S.seen.jory = 1;
   const talk = chance(40, 10, sk('I', 'Empathy'));
-  card({ who: ['J'], name: 'Jory', sub: 'Cargo hold · ' + moodWord(S.crew.J.c), q: 'I\'ve been stuck on this ship for six days. I want to come down on the shuttle next time.',
+  card({ who: ['J'], name: 'Jory', sub: 'Cargo hold · ' + moodWord(S.crew.J.c), q: 'I\'ve been stuck on this ship for six days. When we land next time, I want the evening off.',
     opts: [
-      { t: 'All right. You\'re coming down with us', re: { J: 1 }, fn: () => { S.seen.promiseJ = 1; mood('J', 12); outcome({ who: ['J'], name: 'Jory', txt: 'Now you\'re talking.' }); } },
+      { t: 'All right. Take the evening off', re: { J: 1 }, fn: () => { S.seen.promiseJ = 1; mood('J', 12); outcome({ who: ['J'], name: 'Jory', txt: 'Now you\'re talking.' }); } },
       { t: 'Wait your turn', re: { J: -1 }, fn: () => { mood('J', -8); outcome({ who: ['J'], name: 'Jory', txt: 'He kicks a crate and doesn\'t answer.' }); } },
       { t: 'Ines talks him down', need: ['I'], odds: talk, fn: () => { const r = check(['I'], talk, 'empathy'); if (r.ok) { mood('J', 8); mood('I', 2); } else { mood('J', -4); mood('I', -4); } outcome({ who: ['I', 'J'], name: 'Ines and Jory', roll: r.txt, txt: r.ok ? 'They end up laughing together in the galley.' : 'It turns into a shouting match.' }); } },
     ] });
@@ -2296,7 +2288,7 @@ function evStrand(then) {
   card({ ship: { gads: ['injector'], hot: 1 }, who: ['T'], name: 'Tobiah', sub: 'Engine room · dead', q: 'It\'s the injector valve. It\'s only the size of my thumb, but <em>we can\'t go anywhere without it.</em>',
     prob: { k: 'dead', after: then, win: r => { S.stranded = false; if (r.prop === 'signal') hours(10); part('injector', (r.prop === 'signal' ? 70 : 60) - S.parts.injector); travel(`Engine running again: ${r.title.toLowerCase()}`); }, lose: () => { hours(4); return 'You\'ve lost four hours.'; } },
     opts: [
-      ...SHOPS.strandOpts(then),
+      ...SHOPS.strandOpts(then), ...YARD.towOpts(then),
       { t: 'Fit a spare', icon: 'crate', cost: `1 of ${S.crates}`, dis: !S.crates, fn: () => { S.crates--; S.stranded = false; part('injector', 95 - S.parts.injector); outcome({ who: ['T'], name: 'Tobiah', txt: 'The spare\'s in. The engine\'s running.', then }); } },
       { t: 'Tobiah jury-rigs it', need: ['T'], odds: rig, fn: () => { const r = check(['T'], rig, 'jury-rig'); if (r.ok) { S.stranded = false; part('injector', 50 - S.parts.injector); outcome({ who: ['T'], name: 'Tobiah', roll: r.txt, txt: 'I fixed it with a spoon. Don\'t tell Ines.', then }); } else { mood('T', -5); hours(6); outcome({ who: ['T'], name: 'Tobiah', roll: r.txt, txt: 'I\'ve wasted six hours on it, and it still won\'t work. We need a tow.', then: () => evStrand(then) }); } } },
       ...(poor ? [{ t: 'Send a distress call', sub: 'Always works. Takes a day and a half, and they take what you have', icon: 'coin', cost: S.credits > 0 ? `${S.credits} cr` : 'free', fn: () => { money(-Math.max(0, S.credits)); hours(36); S.stranded = false; part('injector', 60 - S.parts.injector); travel('A passing ship answered our distress call and fixed the engine'); outcome({ who: ['T'], name: 'Tobiah', txt: 'It takes a day and a half before anybody answers. They sell us an old valve for everything we have. <em>It works.</em>', then }); } }] : []),
@@ -2369,7 +2361,6 @@ function flightTick(ms) {
   ledger = []; if (f.fuelAcc >= 1) { const d = Math.floor(f.fuelAcc); f.fuelAcc -= d; fuel(-d); } ledger = [];
   DANGER.air();
   f.queue.push(...due); INV.ticked(f); { const id = BR.overdue(); if (id) f.queue.push('ic:' + id); }
-  YARD.flown(f);
   refresh(); // may still put something in the queue, such as the payday. It has to come before the arrival
   if (S.flight === f && f.h >= f.total) f.queue.push('arrive');
 }
@@ -2425,7 +2416,7 @@ function evPatrol() {
   card({ who: ['S'], name: 'Core Agents cutter', line: 1, sub: S.dark ? `${BR.seen()}. Your ID is off` : 'Hailing on the open band', q: `"Freighter, cut your burn and stand by for inspection."${hot.length ? ` <em>${(l => `${l.hot[0]}, ${HOLDS.inside(l.at.find(h => !h.hid) || l.at[0])}`)(bare || hot[0])}.</em>` : ''}`,
     prob: { k: 'patrol', once: 1, win: r => { travel(`Got past a Core cutter: ${r.title.toLowerCase()}`); }, lose: () => { S.shipDesig = 'Flagged for review'; note('Ship: Flagged', 'n'); hours(2); travel('A trick failed on a Core cutter. File flagged'); return 'They take our number, and two hours.'; } },
     opts: [
-      ...INV.patrolOpts(() => board()), ...YARD.patrolOpts(), ...EXPO.patrolOpts(),
+      ...INV.patrolOpts(() => board()), ...YARD.patrolOpts(() => board()), ...EXPO.patrolOpts(),
       { t: 'Let them board', sub: INV.armed() ? INV.has('hood') ? 'The clamp gun is loaded, under its hood' : 'The clamp gun is loaded' : S.pass ? 'Pim hides behind the galley panel' : PODS.hides() ? PODS.hides() : bare ? 'Contraband in plain sight' : hot.length ? 'Hope they don\'t find the hiding place' : (flagged ? 'Your file is already flagged' : 'Papers are clean'), fn: board = past => { // past: they have already looked at the gun and seen nothing
         if (past !== 1) hours(2);
         if (INV.armed() && past !== 1) return INV.slips() ? INV.hidden(() => board(1)) : INV.caught(); if (YARD.caught() || PODS.caught()) return;
@@ -2475,26 +2466,26 @@ function evTrader() {
 function evLure() {
   if (S.dark) { S.flight && S.flight.missed++; return; }
   snd.static();
-  const read = chance(30, 12, sk('C', 'Read'));
+  const read = chance(30, 12, sk('C', 'Read')), look1 = YARD.lureOpts(); // a shuttle that flies there first is better than listening
   card({ who: ['C'], name: 'Mayday on the open band', line: 1, sub: 'Close, off the lane. No ID', q: VOYAGE.vary('lure', ['"Mayday, mayday, our reactor\'s failed, my family\'s on board, please..." <em>Then the same words again, exactly the same way.</em>', '"Hello? Is anybody there? I\'m twelve, and my dad won\'t wake up..." <em>Then the same words again, exactly the same way.</em>', '"This is a medical ship. We\'ve lost our engine, and we have eleven patients on board. Please hurry..." <em>Then the same words again, exactly the same way.</em>', '"We\'ve hit something, and we\'re losing air. We\'ve got money. We can pay you..." <em>Then the same words again, exactly the same way.</em>']),
     opts: [
       { t: 'Answer it', re: { I: 1 }, fn: () => ambush() },
       ...INV.lureOpts(ambush),
-      { t: 'Listen more carefully first', need: ['C'], odds: read, fn: () => { const r = check(['C'], read, 'read'); if (r.ok) { travel('Spotted a scav lure beacon and steered clear'); return outcome({ who: ['C'], name: 'You', roll: r.txt, txt: VOYAGE.vary('lure+', ['The same breath and the same sob, every eleven seconds. It\'s a recording. Scavs use those as bait.', 'Right at the end, very quietly, you can hear somebody laugh. You turn away, and three small ships come out from behind a rock. They\'re too late.', 'You ask it a question, and it doesn\'t stop to listen. It\'s a recording. You go round it, a long way round.']) }); } outcome({ who: ['C'], name: 'You', roll: r.txt, txt: VOYAGE.vary('lure-', ['It sounds real to you. You turn towards it.', 'You can\'t tell. You decide that you\'d never forgive yourself, so you go in.']), then: ambush }); } },
+      ...look1, ...(look1.length ? [] : [{ t: 'Listen more carefully first', need: ['C'], odds: read, fn: () => { const r = check(['C'], read, 'read'); if (r.ok) { travel('Spotted a scav lure beacon and steered clear'); return outcome({ who: ['C'], name: 'You', roll: r.txt, txt: VOYAGE.vary('lure+', ['The same breath and the same sob, every eleven seconds. It\'s a recording. Scavs use those as bait.', 'Right at the end, very quietly, you can hear somebody laugh. You turn away, and three small ships come out from behind a rock. They\'re too late.', 'You ask it a question, and it doesn\'t stop to listen. It\'s a recording. You go round it, a long way round.']) }); } outcome({ who: ['C'], name: 'You', roll: r.txt, txt: VOYAGE.vary('lure-', ['It sounds real to you. You turn towards it.', 'You can\'t tell. You decide that you\'d never forgive yourself, so you go in.']), then: ambush }); } }]),
       { t: 'Fly on', re: { I: -1 }, fn: () => { mood('I', -3); outcome({ txt: VOYAGE.vary('lure0', ['You don\'t answer. Ines doesn\'t say anything.', 'You fly on. An hour later you hear it again behind you, and it still hasn\'t changed.', 'You turn the radio down. "What if it was real?" says Ines. You tell her that it wasn\'t. You hope that\'s true.']) }); } },
     ] });
 }
 function ambush(q) { // q: who they are, if it is not a trap like evLure
   if (SHOPS.wards()) return; // a listening post hears them first, or they see the turret (shops.js)
-  const fight = Math.min(95, chance(35, 10, sk('J', 'Shooting')) + RimFit('bar')), talk = chance(25, 9, sk('C', 'Lead'));
-  const robbed = () => { S.press = Math.min(S.press, 80); if (SHOPS.safe()) return `They can't open the ${SHOPS.safeN()}, so they take nothing, and leave a leak in the airlock.`; money(-Math.min(300, S.credits)); travel('Scavs breached the lock and took credits'); return 'They take the cash box, and leave a leak in the airlock.'; };
+  const fight = Math.min(95, chance(35, 10, sk('J', 'Shooting')) + RimFit('bar')), tea = YARD.wing('talk'), talk = Math.min(95, chance(25, 9, sk('C', 'Lead')) + (tea ? tea.up : 0)), toll = Math.max(300, Math.min(20000, Math.round(S.credits * .0005) * 100)); // toll: they can see what the ship is worth
+  const robbed = () => { S.press = Math.min(S.press, 80); if (SHOPS.safe()) return `They can't open the ${SHOPS.safeN()}, so they take nothing, and leave a leak in the airlock.`; money(-Math.min(toll, S.credits)); travel('Scavs breached the lock and took credits'); return 'They take the cash box, and leave a leak in the airlock.'; };
   card({ who: ['J'], name: 'Scav skiffs', sub: typeof q === 'string' ? 'They come straight at you' : 'Two small ships come at you out of the dark', q: typeof q === 'string' ? q : VOYAGE.vary('amb', ['There was nobody who needed help. It was a trap. Cables hit the hull. <em>They\'re armed.</em>', 'There\'s no ship here. There\'s only a speaker on a pole. Then something bangs on the airlock. <em>They\'re armed.</em>', 'It was a trap. "Nothing personal," says a man on the radio. "Open the door, and nobody gets hurt." <em>They\'re armed.</em>']),
     prob: { k: 'skiffs', once: 1, win: r => { travel(`Saw off scavs: ${r.title.toLowerCase()}`); }, lose: robbed },
     opts: [
-      ...INV.ambushOpts(), ...YARD.ambushOpts(), ...SHOPS.ambushOpts(),
-      { t: 'Have Jory hold the airlock', sub: 'If it fails, he gets shot', need: ['J'], odds: fight, fn: () => { const r = check(['J'], fight, 'hold the lock'); if (r.ok) { mood('J', 8); travel('Fought off scavs at the airlock'); return outcome({ who: ['J'], name: 'Jory', roll: r.txt, txt: VOYAGE.vary('amb+', ['We beat them. I got a bit hurt. It felt good, though.', 'I shot the light out, and they couldn\'t see. They hit each other more than they hit me.', 'The first one slipped, and he knocked over the other two. I hardly had to do anything.', 'I told them that there were nine of us in here. They believed me.']) }); } const kept = SHOPS.safe(); if (!kept) { money(-300); travel('Scavs breached the lock and took credits'); } S.press = 80; mood('J', -4); const shot = DANGER.hit('J', 'Shot at the airlock'); outcome({ who: ['J'], name: 'Jory', roll: r.txt, txt: `${kept ? `They got in, and they went for the ${SHOPS.safeN()}. They couldn't open it, so they broke the airlock on the way out.` : VOYAGE.vary('amb-', ['They got the cash box, and left a leak in the airlock.', 'There were too many of them. They took the cash box, and they broke the airlock on the way out.', 'My gun jammed. They took the cash box, and the airlock is leaking now.'])}${shot ? ' <em>And they shot me.</em>' : ''}` }); } },
-      { t: 'Talk to them', sub: 'If it fails, they come in', need: ['C'], odds: talk, fn: () => { const r = check(['C'], talk, 'talk'); if (r.ok) { travel('Talked scavs into leaving us alone'); return outcome({ who: ['C'], name: 'You', roll: r.txt, txt: VOYAGE.vary('ambt+', ['"When did you last eat?" you ask. It\'s quiet on the radio for a while. "Tuesday," says somebody who sounds very young. <em>You tell them where they can find work, and who\'ll feed them first. The cables let go of the hull, one after another.</em>', '"We\'ve got nine hundred potatoes in here, and nothing else," you say. It isn\'t true. Nobody says anything for a moment. "Potatoes," says the man on the radio. <em>Then they let go of the hull.</em>', '"There\'s a patrol an hour behind us," you say. "They\'ll be very pleased to meet you." You can hear them talking about it. <em>They leave so fast that they forget one of their cables.</em>']) }); } const x = robbed(); outcome({ who: ['C'], name: 'You', roll: r.txt, txt: `They let you talk until they've got the airlock open. ${x}` }); } },
-      { t: 'Pay them off', icon: 'coin', cost: '300 cr', dis: S.credits < 300, fn: () => { money(-300); travel('Paid off scavs'); outcome({ txt: VOYAGE.vary('amb$', ['They take the money and go.', 'They count it, and then they thank you. One of them wishes you a safe trip.', '"See?" says the man on the radio. "That was easy." They take their cables with them.', 'One of them comes to the airlock to get it. She can\'t be more than fifteen. She doesn\'t look at you.']) }); } },
+      ...INV.ambushOpts(), ...YARD.ambushOpts(robbed), ...SHOPS.ambushOpts(),
+      { t: 'Have Jory hold the airlock', sub: 'If it fails, he gets shot', need: ['J'], odds: fight, fn: () => { const r = check(['J'], fight, 'hold the lock'); if (r.ok) { mood('J', 8); travel('Fought off scavs at the airlock'); return outcome({ who: ['J'], name: 'Jory', roll: r.txt, txt: VOYAGE.vary('amb+', ['We beat them. I got a bit hurt. It felt good, though.', 'I shot the light out, and they couldn\'t see. They hit each other more than they hit me.', 'The first one slipped, and he knocked over the other two. I hardly had to do anything.', 'I told them that there were nine of us in here. They believed me.']) }); } const kept = SHOPS.safe(); if (!kept) { money(-Math.min(toll, S.credits)); travel('Scavs breached the lock and took credits'); } S.press = 80; mood('J', -4); const shot = DANGER.hit('J', 'Shot at the airlock'); outcome({ who: ['J'], name: 'Jory', roll: r.txt, txt: `${kept ? `They got in, and they went for the ${SHOPS.safeN()}. They couldn't open it, so they broke the airlock on the way out.` : VOYAGE.vary('amb-', ['They got the cash box, and left a leak in the airlock.', 'There were too many of them. They took the cash box, and they broke the airlock on the way out.', 'My gun jammed. They took the cash box, and the airlock is leaking now.'])}${shot ? ' <em>And they shot me.</em>' : ''}` }); } },
+      { t: tea ? `Invite them aboard the ${tea.n}, and talk` : 'Talk to them', ...(tea ? { gad: tea.gad } : {}), sub: 'If it fails, they come in', need: ['C'], odds: talk, fn: () => { const r = check(['C'], talk, 'talk'); if (r.ok) { travel('Talked scavs into leaving us alone'); if (tea) YARD.back1(tea, 1); return outcome({ who: ['C'], name: 'You', roll: r.txt, txt: tea ? YARD.SAY.talk(tea.n) : VOYAGE.vary('ambt+', ['"When did you last eat?" you ask. It\'s quiet on the radio for a while. "Tuesday," says somebody who sounds very young. <em>You tell them where they can find work, and who\'ll feed them first. The cables let go of the hull, one after another.</em>', '"We\'ve got nine hundred potatoes in here, and nothing else," you say. It isn\'t true. Nobody says anything for a moment. "Potatoes," says the man on the radio. <em>Then they let go of the hull.</em>', '"There\'s a patrol an hour behind us," you say. "They\'ll be very pleased to meet you." You can hear them talking about it. <em>They leave so fast that they forget one of their cables.</em>']) }); } const x = robbed(); outcome({ who: ['C'], name: 'You', roll: r.txt, txt: tea ? `${YARD.SAY.talk0(tea.n)} ${x}${YARD.back1(tea, 0)}` : `They let you talk until they've got the airlock open. ${x}` }); } },
+      { t: 'Pay them off', icon: 'coin', cost: `${toll.toLocaleString('en-US')} cr`, dis: S.credits < toll, fn: () => { money(-toll); travel('Paid off scavs'); outcome({ txt: VOYAGE.vary('amb$', ['They take the money and go.', 'They count it, and then they thank you. One of them wishes you a safe trip.', '"See?" says the man on the radio. "That was easy." They take their cables with them.', 'One of them comes to the airlock to get it. She can\'t be more than fifteen. She doesn\'t look at you.']) }); } },
     ] });
 }
 function evBreach() {
@@ -2532,17 +2523,14 @@ const stlHear = id => { if (!SETTLE || !SETTLE.is(id)) return null; const w = SE
 const snd = window.RimSound({ get S() { return S; }, call: () => !!BR && BR.comm() === 'live', aboard: inShip, belt: () => inBelt(), herds: p => HERD ? HERD.herds(p).map(h => h[0]) : [], front: () => WAR.front(), town: id => { const p = SEC.places[id] || {}; if (STRAND && STRAND.is(id)) return STRAND.hear(id); return { stl: stlHear(id), w: p.world, kind: p.kind, biome: CW.is(id) && p.biome || (SEC.worlds[p.world] || {}).biome }; } });
 
 /* landing */
-function descend(dest, pick) {
-  if (sandy()) { if (SAND.closed(dest)) { setView('bridge'); refresh(); return SAND.gate(dest, pick); } } else
-  if (SOLAR && SOLAR.shut(dest)) { setView('bridge'); refresh(); return SOLAR.gate(dest, pick); } // Earth is closed: who may land is in core-story.js
-  if (FIN && !sandy() && FIN.shut(dest)) { setView('bridge'); refresh(); return FIN.gate(dest, pick); } // the living world came through here, and nobody is left
-  pick = pick.filter(i => !YARD.off(i));
+function descend(dest) {
+  if (sandy()) { if (SAND.closed(dest)) { setView('bridge'); refresh(); return SAND.gate(dest); } } else
+  if (SOLAR && SOLAR.shut(dest)) { setView('bridge'); refresh(); return SOLAR.gate(dest); } // Earth is closed: who may land is in core-story.js
+  if (FIN && !sandy() && FIN.shut(dest)) { setView('bridge'); refresh(); return FIN.gate(dest); } // the living world came through here, and nobody is left
   ledger = [];
-  if (S.ic && S.ic.J && pick.includes('J')) { delete S.ic.J; S.seen.jory = 1; } // he got what he was going to ask for
-  aboard = null; S.party = ['C', ...pick]; S.place = dest; S.phase = 'planet'; hours(2); fuel(-2);
-  if (S.seen.promiseJ && !S.seen.promiseChecked) { S.seen.promiseChecked = 1; if (!pick.includes('J')) mood('J', -15); }
-  if (pick.includes('J') && !S.seen.jDown) { S.seen.jDown = 1; mood('J', 6); }
-  travel(PLACES[dest].came ? PLACES[dest].came : STRAND && STRAND.is(dest) ? PLACES[dest].name === 'Alongside' ? 'Tied up at Alongside' : `Went aboard the ${PLACES[dest].name}` : `${byShip(dest) ? 'Set the ship down at' : 'Shuttle down to'} ${PLACES[dest].name}${pick.length ? ` with ${pick.map(crewName).join(' and ')}` : ''}`); BONDS.landed(dest, S.party); if (sandy()) SAND.landed(dest); else { LIFE.landed(dest, S.party.filter(i => CREW[i])); EXPO.landed(dest); FAC.landed(dest); }
+  aboard = null; S.place = dest; S.phase = 'planet'; S.party = ashore(); hours(2); fuel(-2);
+  if (S.seen.promiseJ && !S.seen.promiseChecked && has('J')) { S.seen.promiseChecked = 1; mood('J', 6); LIFE.jot('J', `Had the evening off at ${PLACES[dest].name}`, 1); }
+  travel(PLACES[dest].came ? PLACES[dest].came : STRAND && STRAND.is(dest) ? PLACES[dest].name === 'Alongside' ? 'Tied up at Alongside' : `Went aboard the ${PLACES[dest].name}` : `${byBoat() ? 'Took the boat down to' : 'Set the ship down at'} ${PLACES[dest].name}`); BONDS.landed(dest, S.party); if (sandy()) SAND.landed(dest); else { LIFE.landed(dest, S.party.filter(i => CREW[i])); EXPO.landed(dest); FAC.landed(dest); }
   ledger = [];
   fadeTo(async () => { await showScene(dest); setView('scene'); snd.land(settling()); closeCard(); refresh(); touchDown(dest); });
 }
@@ -2552,14 +2540,14 @@ let onPad = ''; // the town where the scene on the landing pad has not opened ye
 const padScene = () => { const k = onPad; onPad = ''; if (k && S.place === k) HUSH.by(() => scene('pad', arrive)); };
 function touchDown(dest) { onPad = dest; if (!settling()) return padScene(); const look = () => { if (onPad !== dest || S.place !== dest) return; if (cardOpen) return setTimeout(look, 600); padScene(); refresh(); }; setTimeout(look, 3300); }
 function hop(dest) {
-  ledger = []; hours(1); fuel(-1); ledger = []; S.place = dest; travel(`${byShip(dest) ? 'Flew the ship to' : 'Shuttle hop to'} ${PLACES[dest].name}`); if (sandy()) SAND.landed(dest); else { EXPO.landed(dest); FAC.landed(dest); }
+  ledger = []; hours(1); fuel(-1); ledger = []; S.place = dest; travel(`${byBoat() ? 'Took the boat to' : 'Flew the ship to'} ${PLACES[dest].name}`); if (sandy()) SAND.landed(dest); else { EXPO.landed(dest); FAC.landed(dest); }
   fadeTo(async () => { await showScene(dest); snd.land(settling()); closeCard(); refresh(); touchDown(dest); });
 }
 function canLeave() { return !cardOpen || !!cardOpen.querySelector('.x:not(.fold)'); }
 function liftOff() {
   shopBack = null; closeCard();
   ledger = []; hours(1); fuel(-2); ledger = [];
-  if (down1()) down1().up = .01; snd.lift(); travel(PLACES[S.place].left || `${STRAND && STRAND.is(S.place) ? PLACES[S.place].name === 'Alongside' ? 'Left' : 'Left the' : byShip(S.place) ? 'Lifted off from' : 'Shuttle back up from'} ${PLACES[S.place].name}`);
+  if (down1()) down1().up = .01; snd.lift(); travel(PLACES[S.place].left || `${STRAND && STRAND.is(S.place) ? PLACES[S.place].name === 'Alongside' ? 'Left' : 'Left the' : byBoat() ? 'Took the boat back up from' : 'Lifted off from'} ${PLACES[S.place].name}`);
   S.party = ['C']; S.place = null; S.phase = 'orbit'; aboard = null;
   fadeTo(async () => { setView('bridge'); refresh(); if (S.job.end && !S.seen.doneHint) { S.seen.doneHint = 1; alert('Job done · Pick a world on the star map'); } if (sandy()) { if (!cardOpen) HUSH.by(() => FSHIP.moment() || JUMP.moment() || INV.moment() || HERD.moment() || MATES.moment()); } else if (!cardOpen) HUSH.by(() => LAW.moment() || FSHIP.moment() || STRAND && STRAND.moment() || ARC.moment() || LAB.moment() || JUMP.moment() || LIFE.moment() || INV.moment() || PROD.moment() || PODS.moment() || SELV.moment() || WINF.moment() || SOLAR.moment() || ACRES.moment() || MIDW.moment() || WEAVE.moment() || BEYOND.moment() || SPHERE.moment() || FALL.moment() || RETURN.moment() || FAC.moment() || EXPO.moment() || HERD.moment() || MATES.moment()); });
 }
@@ -2588,7 +2576,7 @@ function kettleDoor() {
     { t: 'Ines looks for survivors', need: ['I'], re: { I: -1 }, fn: () => { S.seen.kettle = 1; mood('I', -6); travel('Found the Kettle Rock pump log'); kettleAfter('There\'s nobody here. ' + pumpLog()); } },
     { t: 'Cut quickiron from the drill head', vol: { t: .5, hot: 1 }, odds: 40, dis: cargoT() + .5 > CAP, fn: () => { S.seen.kettle = 1; const c = check(['C'], 40, 'nerve'); if (c.ok) { S.cargo.quick = +((S.cargo.quick || 0) + .5).toFixed(1); note('+5 m³ quickiron', 'p'); learn('quick'); } else S.party.forEach(i => i !== 'C' && mood(i, -4));
       kettleAfter(c.ok ? 'They drilled into some quickiron, and that\'s what the glitter came for. <em>You cut out one good crate and run.</em>' : 'The dust swarms over your cutter and eats it in seconds. You run.'); } },
-    { t: 'Leave now', fn: () => { S.seen.kettle = 1; kettleAfter('You keep your eyes on it until the shuttle door shuts.'); } },
+    { t: 'Leave now', fn: () => { S.seen.kettle = 1; kettleAfter('You keep your eyes on it until the ship\'s door shuts.'); } },
   ] });
 }
 function kettleAfter(txt) {
@@ -2746,7 +2734,7 @@ function ferry() {
   if (S.seen.ferry) return seenCard(S.seen.ferryOk ? 'The ferry\'s running. You can fill up from my tanks any time you\'re here.' : 'It\'s still broken. Half the town is still stuck on the other side.', 'bel');
   const fx = chance(40, 10, sk('T', 'Mechanics'));
   card({ who: [{ id: 'bel' }], name: 'Bel Orrin', sub: 'Miller, runs the ferry', q: 'The cable\'s snapped, and half the town is stuck on the other side. <em>Is your mechanic any good?</em>', close: true, prob: { k: 'cable', win: r => { S.seen.ferry = 1; S.seen.ferryOk = 1; hours(2); good('orrin', 1); att('bel', 2); fuel(15); travel(`Got the Orrin\'s Ford ferry crossing again: ${r.title.toLowerCase()}`); return 'Bel fills your tanks for free.'; }, lose: () => { hours(2); } }, opts: [
-    { t: 'Tobiah fixes the winch', sub: '2 h', need: ['T'], odds: fx, re: { T: 1 }, fn: () => { S.seen.ferry = 1; hours(2); const c = check(['T'], fx, 'fix'); if (c.ok) { S.seen.ferryOk = 1; good('orrin', 1); att('bel', 2); mood('T', 4); fuel(15); travel('Tobiah fixed the Orrin\'s Ford ferry'); } else mood('T', -3); outcome({ who: ['T'], name: 'Tobiah', roll: c.txt, txt: c.ok ? 'The ferry\'s running again. Bel fills your shuttle\'s tanks for free.' : 'The new cable snaps too. Bel thanks him for trying.', then: hub }); } },
+    { t: 'Tobiah fixes the winch', sub: '2 h', need: ['T'], odds: fx, re: { T: 1 }, fn: () => { S.seen.ferry = 1; hours(2); const c = check(['T'], fx, 'fix'); if (c.ok) { S.seen.ferryOk = 1; good('orrin', 1); att('bel', 2); mood('T', 4); fuel(15); travel('Tobiah fixed the Orrin\'s Ford ferry'); } else mood('T', -3); outcome({ who: ['T'], name: 'Tobiah', roll: c.txt, txt: c.ok ? 'The ferry\'s running again. Bel fills your tanks for free.' : 'The new cable snaps too. Bel thanks him for trying.', then: hub }); } },
     { t: 'Not today', fn: hub },
   ] });
 }
@@ -2804,8 +2792,8 @@ function eastWood() {
 // Hollin Deep: one hard settlement, the biggest prizes
 function hollinLand() {
   const pilot = has('S') ? 'S' : 'C', coat = RimHas('coat'), odds = coat ? 95 : pilot === 'S' ? chance(40, 10, sk('S', 'Piloting')) : 35, c = check([pilot], odds, 'storm landing'); // coat: a lacquer that no weather can hurt (shops.js)
-  if (!c.ok) { part('clamps', coat ? -3 : -15); hours(2); S.party.forEach(i => i !== 'C' && mood(i, -3)); travel('Hard landing on Hollin. The shuttle took a beating'); }
-  else travel('Put the shuttle down on Hollin through the storm');
+  if (!c.ok) { part('clamps', coat ? -3 : -15); hours(2); S.party.forEach(i => i !== 'C' && mood(i, -3)); travel('Hard landing on Hollin. The ship took a beating'); }
+  else travel('Put the ship down on Hollin through the storm');
   outcome({ who: [pilot], name: CREW[pilot].name, roll: c.txt, txt: c.ok ? 'You get down through the storm, onto a landing pad you could only see on radar.' : 'You land hard, and something in the cargo clamps cracks.', then: S.seen.keshTrust ? hub : kesh });
 }
 function deliverPim() {
@@ -2823,7 +2811,7 @@ function kesh() {
     if (S.cargo.arms) opts.push({ t: 'Give them the rifles', sub: `${M3(S.cargo.arms)} m³`, icon: 'crate', re: { J: -1, S: 1 }, fn: () => { S.cargo.arms = 0; mood('J', -3); travel('Gave rifles to the Hollin holdouts'); trust('"These are resistance rifles. Where did you..." She stops. "Never mind. Welcome."'); } });
     if (has('S')) opts.push({ t: 'Sol tells them why he deserted', need: ['S'], odds: so, fn: () => { const c = check(['S'], so, 'nerve'); if (c.ok) { mood('S', 6); return trust('"So you walked out on the Core. That\'s a good start."'); } att('kesh', -1); outcome({ who: [{ id: 'kesh' }], name: 'Mother Kesh', roll: c.txt, txt: '"Anyone could say that."', then: kesh }); } });
     opts.push({ t: 'Talk your way in', need: ['C'], odds: co, fn: () => { const c = check(['C'], co, 'lead'); if (c.ok) return trust('"All right. You can stay until the storm is over."'); att('kesh', -1); outcome({ who: [{ id: 'kesh' }], name: 'Mother Kesh', roll: c.txt, txt: '"No."', then: kesh }); } });
-    opts.push({ t: 'Back to the shuttle', fn: hub });
+    opts.push({ t: 'Back to the ship', fn: hub });
     return card({ who: [{ id: 'kesh' }], name: 'Mother Kesh', sub: 'Holdout leader', q: CW.lawful('') ? 'Six people are pointing rifles at you. <em>"You could be from the Core. Why shouldn\'t we shoot?"</em>' : 'Six people are pointing rifles at you. "Everybody says that the Core has gone. <em>That\'s what I\'d say, if I was from the Core. Why shouldn\'t we shoot?"</em>', prob: { k: 'guns', after: kesh, win: () => { S.seen.keshTrust = 1; att('kesh', 2); travel('Won over the Hollin holdouts'); }, lose: () => { att('kesh', -1); return 'They keep pointing their rifles at you.'; } }, opts });
   }
   const opts = [];
@@ -2873,7 +2861,7 @@ function iceField() {
     ...(S.seen.frQ ? [] : [{ t: 'Cut into the quickiron field', sub: '3 h', vol: { t: 1, hot: 1 }, odds: 30 - pen, dis: cargoT() + 1 > CAP, fn: () => { S.seen.frQ = 1; hours(3); const c = check(['C'], 30 - pen, 'nerve');
       if (c.ok) { S.cargo.quick = +((S.cargo.quick || 0) + 1).toFixed(1); note('+10 m³ quickiron', 'p'); learn('quick'); } else { S.party.forEach(i => i !== 'C' && mood(i, -5)); part('clamps', -10); }
       outcome({ txt: c.ok ? `There's a whole field of quickiron under the frigate. Where the canisters burst, ${glitterOver() ? 'there\'s a hole in the ice, <em>with grey dust at the bottom of it</em>' : 'the ice is <em>glittering, and there\'s less of it every year</em>'}. You cut out ten cubic meters and load it.` : glitterOver() ? 'The ice cracks right under your feet. You drop the cutter and run.' : 'The ice glitters, and then it moves. You drop the cutter and run.', then: iceField }); } }]),
-    { t: 'Back to the shuttle', fn: hub },
+    { t: 'Back to the ship', fn: hub },
   ] });
 }
 const ARRIVE = { ashby: ashbyGate, deep: hollinLand, seam7: hobLand };
@@ -2903,7 +2891,7 @@ function feud() {
   const jo = chance(35, 10, sk('J', 'Shooting')), co = chance(25, 10, sk('C', 'Read'));
   card({ who: [{ id: 'ostry' }], name: 'Ma Ostry', sub: 'Ice family head', q: '"The Callans are cutting our ice again. <em>If you scare them off, I\'ll pay you six hundred.</em>"', prob: { k: 'feud', win: () => { S.seen.feud = 1; S.seen.icePeace = 1; money(300); att('ostry', 1); mood('I', 4); good('ringhold', 1); return '<em>Ice is cheaper here from now on.</em>'; }, lose: () => { att('ostry', -1); } }, opts: [
     { t: 'Jory scares them off', need: ['J'], odds: jo, re: { J: 1, I: -1 }, fn: () => { S.seen.feud = 1; const c = check(['J'], jo, 'shooting'); if (c.ok) { money(600); att('ostry', 2); mood('J', 6); } else { part('clamps', -12); mood('J', -6); }
-      outcome({ who: ['J'], name: 'Jory', roll: c.txt, txt: c.ok ? 'He fires three shots into the ice by their feet. The Callans leave.' : 'They shoot back, and hit the shuttle.', then: hub }); } },
+      outcome({ who: ['J'], name: 'Jory', roll: c.txt, txt: c.ok ? 'He fires three shots into the ice by their feet. The Callans leave.' : 'They shoot back, and hit the ship.', then: hub }); } },
     { t: 'Try to make peace', sub: 'Both families would share the ice', odds: co, re: { I: 1 }, fn: () => { S.seen.feud = 1; const c = check(['C'], co, 'read'); if (c.ok) { S.seen.icePeace = 1; att('ostry', 1); mood('I', 4); good('ringhold', 1); } else att('ostry', -1);
       outcome({ who: [{ id: 'ostry' }], name: 'Ma Ostry', roll: c.txt, txt: c.ok ? '"All right. We\'ll take half each." <em>Ice is cheaper here from now on.</em>' : '"You sound like one of the Callans." She walks off.', then: hub }); } },
     { t: 'Stay out of it', fn: hub } ] });
@@ -2950,14 +2938,14 @@ function convicts() {
     q: 'A convict with a rim accent whispers to you. "I can get you ten cubic meters of quickiron. <em>It\'s worth seven thousand on the Core market.</em> I want twenty-five hundred."', yes: '"All right, eighteen. Just take it away from here."', no: '"No, twenty-five. I could be killed for this."',
     done: d => { S.seen.rusk = 1; if (cargoT() + 1 > CAP) { money(d.price); return outcome({ txt: 'No room in the hold.', then: hub }); }
       S.cargo.quick = +((S.cargo.quick || 0) + 1).toFixed(1); note('+10 m³ quickiron', 'p'); travel('Bought smuggled quickiron at Seam Seven');
-      if (d.liar) { S.shipDesig = 'Flagged for review'; money(-300); return outcome({ who: [{ id: 'quill' }], name: 'Overseer Ada Quill', txt: 'Quill is waiting at the shuttle. "You\'ll pay a fine, and this goes in your file. <em>You can keep the ore.</em> You\'ll wish you hadn\'t."', then: hub }); }
+      if (d.liar) { S.shipDesig = 'Flagged for review'; money(-300); return outcome({ who: [{ id: 'quill' }], name: 'Overseer Ada Quill', txt: 'Quill is waiting at the ship. "You\'ll pay a fine, and this goes in your file. <em>You can keep the ore.</em> You\'ll wish you hadn\'t."', then: hub }); }
       outcome({ who: [{ id: 'rusk' }], name: 'Rusk', txt: 'It\'s small, but it\'s incredibly heavy. "Tell people on the rim what you saw here."', then: hub }); } });
 }
 const surveyFile = () => 'He finds a survey from sixty years ago. <em>It shows the Driftless, full of quickiron.</em> Later on somebody has drawn thirty-one towns on it, and then crossed them out in red, one after another. Beside the last one somebody has written: "Machines arrived after us. They want the metal, not the people. Recommend capture."';
 const kWall = () => S.seen.kwallS ? seenCard('The wall glows gold. Something is glittering on the other side.') : search({ q: 'This is the kessit wall. <em>Something is moving in the dark on the other side.</em>', hours: 3, then: () => { S.seen.kwallS = 1; hub(); }, finds: [
   { id: 'T', t: 'Tobiah reads the survey office', odds: chance(30, 10, sk('T', 'Mechanics')), ok: () => { learn('origin'); return surveyFile(); }, bad: () => 'It\'s locked, and a guard is watching you.' },
-  { id: 'J', t: 'Jory helps fix a hole in the wall', odds: chance(30, 10, sk('J', 'Grit')), ok: () => { money(600); mood('J', 5); return 'The wall cracks. Jory carries kessit drums with the convicts until it\'s sealed. <em>Quill pays him six hundred, and he spits on it.</em>'; }, bad: () => { mood('J', -8); part('clamps', -8); return 'The glitter eats part of the shuttle before they can seal the wall.'; } },
-  { id: 'I', t: 'Ines treats the convicts', odds: chance(40, 8, sk('I', 'Medicine')), ok: () => { mood('I', 5); att('rusk', 2); return 'They have burns from the kessit and scars from the glitter. <em>They aren\'t really criminals.</em> Most of them are rim prisoners from the war.'; }, bad: () => 'The guards send her back to the shuttle.' },
+  { id: 'J', t: 'Jory helps fix a hole in the wall', odds: chance(30, 10, sk('J', 'Grit')), ok: () => { money(600); mood('J', 5); return 'The wall cracks. Jory carries kessit drums with the convicts until it\'s sealed. <em>Quill pays him six hundred, and he spits on it.</em>'; }, bad: () => { mood('J', -8); part('clamps', -8); return 'The glitter eats part of the ship before they can seal the wall.'; } },
+  { id: 'I', t: 'Ines treats the convicts', odds: chance(40, 8, sk('I', 'Medicine')), ok: () => { mood('I', 5); att('rusk', 2); return 'They have burns from the kessit and scars from the glitter. <em>They aren\'t really criminals.</em> Most of them are rim prisoners from the war.'; }, bad: () => 'The guards send her back to the ship.' },
 ] });
 Object.assign(GROUND, {
   nine: [{ t: MK('Gas bay'), x: 760, y: 420, fn: gasBay }, { t: 'The scoop', x: 900, y: 620, hotIf: () => !S.seen.scoop, fn: scoop }, { t: 'Lower deck', x: 1180, y: 520, hotIf: () => !S.seen.deck, fn: lowerDeck }],
@@ -2966,7 +2954,7 @@ Object.assign(GROUND, {
   seam7: [{ t: 'Overseer Quill', x: 1390, y: 470, show: () => !EXPO.isLeft('hob'), fn: quill }, { t: 'Convict barracks', x: 400, y: 640, show: () => !EXPO.isLeft('hob'), hotIf: () => !S.seen.rusk, fn: convicts }, { t: 'The kessit wall', x: 848, y: 560, hotIf: () => !S.seen.kwallS, fn: kWall }],
 });
 Object.assign(PLACE_INFO, {
-  nine: { mood: () => 'Busy and cheerful', rows: [['Sells', 'Fuel 4.5 cr/m³, brightgas 30 cr/m³'], ['Buyers', 'Port Ashby 110 cr/m³']], about: 'A platform on a mile of pipe in Aster\'s upper clouds. There\'s nothing below it but cloud, and the pressure down there would crush the shuttle.' },
+  nine: { mood: () => 'Busy and cheerful', rows: [['Sells', 'Fuel 4.5 cr/m³, brightgas 30 cr/m³'], ['Buyers', 'Port Ashby 110 cr/m³']], about: 'A platform on a mile of pipe in Aster\'s upper clouds. There\'s nothing below it but cloud, and the pressure down there would crush the ship.' },
   ringhold: { mood: () => S.seen.icePeace ? 'Peaceful, for now' : 'Feuding', rows: [['Sells', 'Ring ice 15 cr/m³'], ['Buyers', 'Ferrow Crossing 60 cr/m³']], about: 'An ice-cutting station inside a mountain of ice in Callow\'s rings. The Ostry family runs it, and the Callans want it.' },
   kelp: { mood: () => 'Quiet and a bit scared', rows: [['Sells', 'Mireback oil 50 cr/m³'], ['Buyers', 'Tessel Falls 140 cr/m³']], about: 'A town made of rafts tied together, with mirebacks swimming all round it. Everyone here can swim, but they stay out of the water.' },
   seam7: { mood: () => '<span class="warn">Core guns</span>', rows: [['Buys', 'Kessit 220 cr/m³'], ['Law', 'Overseer Quill']], about: 'The registry says it\'s a salt mine. It\'s really a Core quickiron mine, dug by convicts, with walls of gold kessit round it.' },
@@ -3018,7 +3006,7 @@ function strike() {
   if (S.seen.strike) return seenCard(S.good.rookstack > 0 ? '"We\'re still on strike, and we\'ve still got food, thanks to you."' : '"We\'re still on strike."', 'ona');
   const I_ = chance(40, 8, sk('I', 'Medicine')), J_ = chance(25, 10, sk('J', 'Grit'));
   card({ who: [{ id: 'ona' }], name: 'Ona Vey', sub: 'Refinery strike leader', q: 'We\'ve been on strike for three weeks. This morning the Core soldiers locked the gates and <em>gassed the people outside</em>.', close: true, prob: { k: 'picket', win: () => { S.seen.strike = 1; hours(2); good('rookstack', 2); mood('I', 5); mood('S', 3); travel('Stood by the Rookstack strikers'); return 'Ona doesn\'t cheer with the others. She shakes your hand.'; }, lose: () => { hours(2); } }, opts: [
-    { t: 'Give them our stores', sub: `${M3(S.cargo.stores)} m³ of food`, icon: 'crate', dis: !S.cargo.stores, re: { I: 1, S: 1 }, fn: () => { S.seen.strike = 1; S.cargo.stores = 0; good('rookstack', 2); mood('I', 4); mood('S', 3); travel('Gave our food stores to the Rookstack strikers'); outcome({ who: [{ id: 'ona' }], name: 'Ona Vey', txt: 'They cheer when the shuttle lands. Ona doesn\'t cheer, but she shakes your hand.', then: hub }); } },
+    { t: 'Give them our stores', sub: `${M3(S.cargo.stores)} m³ of food`, icon: 'crate', dis: !S.cargo.stores, re: { I: 1, S: 1 }, fn: () => { S.seen.strike = 1; S.cargo.stores = 0; good('rookstack', 2); mood('I', 4); mood('S', 3); travel('Gave our food stores to the Rookstack strikers'); outcome({ who: [{ id: 'ona' }], name: 'Ona Vey', txt: 'They cheer when the ship lands. Ona doesn\'t cheer, but she shakes your hand.', then: hub }); } },
     { t: 'Ines treats the gassed', sub: '2 h', need: ['I'], odds: I_, fn: () => { S.seen.strike = 1; hours(2); const c = check(['I'], I_, 'medicine'); if (c.ok) { good('rookstack', 1); mood('I', 6); } else mood('I', -4); outcome({ who: ['I'], name: 'Ines', roll: c.txt, txt: c.ok ? 'Thirty people can breathe again. Ines is so angry that she\'s shaking.' : 'She doesn\'t have enough of anything. Two of them die.', then: hub }); } },
     { t: 'Jory helps them break the gate', need: ['J'], odds: J_, re: { J: 1, I: -1 }, fn: () => { S.seen.strike = 1; const c = check(['J'], J_, 'grit'); if (c.ok) { good('rookstack', 2); mood('J', 6); news('Rookstack strikers break the refinery gate'); } else { S.desig.J = 'Wanted for sedition'; S.shipDesig = 'Flagged for review'; mood('J', -4); } outcome({ who: ['J'], name: 'Jory', roll: c.txt, txt: c.ok ? 'The gate comes down, and the Core soldiers are furious.' : 'The soldiers saw his face. <em>Wanted for sedition.</em>', then: hub }); } },
   ] });
@@ -3160,13 +3148,13 @@ let stepping = 0;
 function step(where, then) { if (stepping || !canLeave()) return; stepping = 1; snd.door(); closeCard(); shopBack = null; till = ''; ledger = []; S.detail = null; hidePeek(); const p = S.place; fadeTo(() => { stepping = 0; if (!onPlanet() || S.place !== p) return; aboard = where; setView('bridge'); refresh(); if (then) then(); }); }
 const goIn = () => step(S.place), goOut = then => step(null, then);
 // The ship itself can be tapped. Its pin stands on the hull, as far from the other pins as it can; the pins stay on top, so they are never covered.
-// Where the ship is still in orbit (the towns you reach by shuttle) the pin stands on open ground.
+// Where the picture has no room for the ship (the old painted towns of Calder) the pin stands on open ground.
 function shipPin() {
   if (!onPlanet()) return; const q = down1(), hit = $('#sShip'), box = $('#spots'), old = box.querySelector('.sship'); if (old) old.remove();
   const near = [...box.querySelectorAll('.spot')].map(b => [parseFloat(b.style.left), parseFloat(b.style.top), b.offsetWidth || 220]), room = (x, y) => Math.min(400, ...near.map(([a, b, w]) => Math.max(Math.abs(a - x) - w / 2 - 60, (Math.abs(b - y) - 40) * 2.2)));
   hit.hidden = !q; if (q) Object.assign(hit.style, { left: q.x - q.w * .47 + 'px', top: q.y - q.hgt * .94 + 'px', width: q.w * .94 + 'px', height: q.hgt * .94 + 'px' });
   let best = null; for (const dy of !q ? [0, 1, 2, 3, 4, 5] : L.boat ? [-.26, 1.24] : [.5, .34, .66]) for (const dx of q ? [0, -.12, .12, -.24, .24, -.34, .34] : [0, 1, 2, 3, 4, 5, 6, 7]) { const x = clamp(q ? q.x + dx * q.w : 420 + dx * 120, 90, W - 90), y = q ? q.y - dy * q.hgt : 960 - dy * 60, v = room(x, y) - (q ? Math.abs(dx) * 40 : dy * 6); if (!best || v > best[0]) best = [v, x, y]; }
-  const b = document.createElement('button'); b.className = 'spot sship'; b.style.left = best[1] + 'px'; b.style.top = best[2] + 'px'; b.innerHTML = '<i></i>Bridge'; b.title = L.ship ? 'Go aboard. The ship stays here' : 'Look in on the bridge. The ship is in orbit'; b.onclick = goIn; box.append(b); hit.onclick = goIn;
+  const b = document.createElement('button'); b.className = 'spot sship'; b.style.left = best[1] + 'px'; b.style.top = best[2] + 'px'; b.innerHTML = '<i></i>Bridge'; b.title = 'Go aboard. The ship stays here'; b.onclick = goIn; box.append(b); hit.onclick = goIn;
 }
 // How many people live on a planet, as its own page says it. Empty when that isn't known, or nobody does.
 const noFolk = t => !t || /^(None|Nobody)$/.test(t);
@@ -3202,8 +3190,9 @@ function renderScene() {
   // The header: the day by itself on the left, then the place, then what you have as signs with numbers (map.css). John, 2026-12-30: "make the current day more prominent", "pretty up that header"
   const [yr, dy] = coreDate(S.t).split(' Day '), num = (c, t, ic, v) => `<span class="${c}" title="${t}">${ic}${v}</span>`;
   $('#sPlate').innerHTML = `<div class="plday"><i>Day</i><b>${dy}</b><i>${yr} · ${hh(S.t)}</i></div><div class="plin"><div class="plnm">${ADR.head(S.place)}<em>${p.short}</em></div><div class="adl">${ADR.of(S.place, { up: 1, loud: 1 })}</div><div class="plnum">${num('', 'Your credits', '', `<b class="cash">${money$(creds())}</b>`)}${num('', 'Cargo space used', ICO.cargo, `<b class="load ${loadCls()}">${loadNow()}</b>`)}${num('', 'Food aboard', NEED_ICO.food, `<i class="fd">${foodNow()}</i>`)}${folkLine(S.place)}</div></div>`;
-  $('#party').innerHTML = S.party.map(id => `<button data-c="${id}" aria-label="${id === 'C' ? CREW.C.name : crewName(id)}">${face(id)}</button>`).join('') + INV.chip();
-  $('#party').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { if (canLeave()) crewCard(b.dataset.c); });
+  const five = S.party.filter(i => CREW[i]), more = S.party.length - five.length; // the captain and the four posts. Everybody else is behind the number
+  $('#party').innerHTML = five.map(id => `<button data-c="${id}" aria-label="${id === 'C' ? CREW.C.name : crewName(id)}">${face(id)}</button>`).join('') + (more ? `<button class="more" data-all title="Everybody aboard" aria-label="Everybody aboard">+${more}</button>` : '') + INV.chip();
+  $('#party').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { if (canLeave()) crewCard(b.dataset.c); }); if (more) $('#party [data-all]').onclick = () => { if (canLeave()) QUARTERS.open(); };
   $('#sTools').innerHTML = (S.job.stage === 3 ? '<button class="tool amb" id="sSerum">Serum crate: decide</button>' : '') +
     (sandy() ? WATCH.tool() : '') + `${STAY && !STAY.no() ? `<button class="tool amb" id="sStay" title="Stay a while">Stay ${STAY.MOON}</button>` : ''}<button class="tool amb ${FLEET.VIEW.asks() ? 'ask' : ''}" id="sFleet" title="Fleet">${RimFleetView.sg('ship')}<span>Fleet</span></button><button class="tool amb" id="sJobs">${jobsLabel()}</button><button class="tool amb" id="sLift">${p.strand ? 'Cast off' : 'Lift off'} ▲</button>`;
   $('#sJobs').onclick = openTownJobs; $('#sFleet').onclick = openFleet; if ($('#sStay')) $('#sStay').onclick = () => { if (canLeave()) { snd.click(); STAY.page(); } };
@@ -3219,7 +3208,7 @@ function renderScene() {
   const wd = worldOf(S.place), others = (SETTLE && SETTLE.own && SETTLE.own(S.place) ? [] : (wd === 'reach' ? [...reachTowns().slice(0, 2), ...(S.job.stage === 2 ? ['flats'] : []), ...reachTowns().slice(2)] : WORLDS[wd].towns).concat(ownThere(wd))).filter(k => k !== S.place);
   shipPin();
   $('#places').classList.toggle('many', others.length > 3);
-  $('#places').innerHTML = (others.length ? `<p class="plead">${isGen(wd) ? 'Fly to' : 'Shuttle to'} · 1 h</p>` : '') + others.map(k => `<button class="place" data-p="${k}"><span class="ic">${ICON[PLACES[k].icon]}</span><span>${PLACES[k].name}</span></button>`).join('');
+  $('#places').innerHTML = (others.length ? '<p class="plead">Fly to · 1 h</p>' : '') + others.map(k => `<button class="place" data-p="${k}"><span class="ic">${ICON[PLACES[k].icon]}</span><span>${PLACES[k].name}</span></button>`).join('');
   $('#places').querySelectorAll('[data-p]').forEach(b => b.onclick = () => { if (canLeave() && !owed()) { shopBack = null; hop(b.dataset.p); } });
   const pl = $('#sPlate'), tl = $('#sTools'); tl.style.maxWidth = RimPocket.on || !pl.offsetWidth ? '' : W - (parseFloat(getComputedStyle(tl).right) || 34) - pl.offsetLeft - pl.offsetWidth - 20 + 'px'; // too many buttons beside a wide header go into a second row
   apart(); RimPocket.spots();
@@ -3230,7 +3219,7 @@ function arrive() {
   if (k === 'ferrow' && !S.seen.customs && CW.lawful('')) return evCustoms();
   if (k === 'saltmere' && !S.seen.dace) {
     S.seen.dace = 1; meet('dace', 'Met us at the pad. Carries a company sidearm');
-    return card({ who: [{ id: 'dace' }], name: 'Dace', sub: "Pike's driver", q: 'Mr. Pike saw your shuttle come in. He\'d like to talk to you about a job.',
+    return card({ who: [{ id: 'dace' }], name: 'Dace', sub: "Pike's driver", q: 'Mr. Pike saw your ship come in. He\'d like to talk to you about a job.',
       opts: [{ t: 'All right. Take me to him', icon: 'door', fn: pikeMeet }, { t: 'Later', fn: hub }] });
   }
   if (k === 'flats' && S.job.stage === 2) return crashSite();
@@ -3718,7 +3707,6 @@ function beltPanel(panel, sel) {
   panel.querySelector('[data-enter]')?.addEventListener('click', enterBelt);
 }
 function enterBelt() {
-  if (YARD.out()) return alert('The shuttle is still out. Wait for it first', 3500);
   hours(beltDays() * 24); fuel(-BELT_FUEL / 2); S.cargo.kessit = +(S.cargo.kessit - 1).toFixed(1); useLeaf();
   S.belt = { ...(S.belt || {}), in: 1, at: 'edge', grip: Math.round(clamp(6 + reach() * 2 + ironHull() * 10, 6, 60)) };
   ledger = []; travel('Went into the Driftless'); snd.burn(true); setTimeout(() => snd.burn(false), 2500); mapSel = null; save();
@@ -3865,7 +3853,6 @@ const DEEP_IN = {
 
 /* the end of the slice */
 function endRun() {
-  YARD.over();
   if (S.phase !== 'ended') { S.phase = 'ended'; travel(`Clear of the ${sysName(S.world)} system. Run complete`); }
   clearTimeout(alertTimer); $('#banner').classList.remove('on');
   const earned = S.credits - S.startCredits; S.score = earned;
@@ -4046,10 +4033,10 @@ Object.assign(ICON, PROD.icons); SOLVE.addSource(() => PROD.source());
 ICON.pot = GALLEY.icon; SOLVE.addSource(() => GALLEY.source());
 Object.assign(EVENTS, NEEDS.events);
 SOLVE.addSource(() => ARC.source());
-YARD = window.RimYard({ yards: n => SHOPS ? SHOPS.yards(n) : [], bonds: () => BONDS, hush: fn => HUSH.by(fn), fleet: () => FLEET, mates: () => MATES, cook: () => GALLEY ? GALLEY.chef() : '', hired, hiredName, sexOf, danger: () => DANGER, get S() { return S; }, inv: () => INV, CREW, PLACES, WORLDS, SEC, GRADE, card, outcome, alert, travel, news, msg, note, money, mood, fuel, part, good, hours, day, hh, cap, chance, check, roll, sk, snd, sec, row, A, markNew, moodWord, learn, knows, cargoT, sysOf, worldOf, hopH, jumpDays, inBelt, refresh,
+YARD = window.RimYard({ vary: (k, l) => VOYAGE.vary(k, l), yards: n => SHOPS ? SHOPS.yards(n) : [], bonds: () => BONDS, hush: fn => HUSH.by(fn), fleet: () => FLEET, mates: () => MATES, cook: () => GALLEY ? GALLEY.chef() : '', hired, hiredName, sexOf, danger: () => DANGER, get S() { return S; }, inv: () => INV, CREW, PLACES, WORLDS, SEC, GRADE, card, outcome, alert, travel, news, msg, note, money, mood, fuel, part, good, hours, day, hh, cap, chance, check, roll, sk, snd, sec, row, A, markNew, moodWord, learn, knows, cargoT, sysOf, worldOf, hopH, jumpDays, inBelt, refresh,
   towns: townsHere, dark: id => !!PLACES[id].stl || !!(SEC.places[id] && GK(id).dark), biome: id => { const p = SEC.places[id]; return p ? CW.is(id) && p.biome || SEC.worlds[p.world].biome : ''; }, corePost: id => !!(SEC.places[id] && GK(id).core), yard: id => SEC.places[id] ? !!GK(id).crate : ['ferrow', 'orrin', 'ringhold', 'glasslight', 'haddon', 'ashby'].includes(id),
   firstOf: y => Object.keys(WORLDS).find(w => sysOf(w) === y), feed: (d, w) => NEEDS.feed(d, w), stock: (k, t) => GALLEY.stock(k, t), life: () => LIFE, board: () => BOARD, clear: () => { ledger = []; }, idle: () => !cardOpen && !mapLevel && !bigLog && !asideHere().length && $('#intro').style.display === 'none' });
-Object.assign(ICON, YARD.icons); SOLVE.addSource(() => YARD.source()); EVENTS.yard = () => YARD.moment();
+Object.assign(ICON, YARD.icons); SOLVE.addSource(() => YARD.source()); EVENTS.yard = () => false; /* an old saved flight can still have this one in its list */
 MATES = window.RimMates({ page: id => profileCard(id), bonds: () => BONDS, day, dossier: DOS, jmp: () => JUMP, yard: () => YARD, near: k => !onPlanet() || has(k), danger: () => DANGER, get S() { return S; }, snd, CREW, PLACES, card, outcome, mood, money, fuel, travel, alert, msg, hours, markNew, good, roll, row, sec, A, moodWord, hub, name: crewName, needs: () => NEEDS, life: () => LIFEOK(), galley: () => GALLEY, talk: () => CONTACTS.TALK, words: () => CONTACTS.WORDS, mark: () => RANGE.mark(), jot: (id, x, d) => LIFE.jot(id, x, d), busy: () => !canLeave(),
   towns: townsHere, jump: w => !S.world || !w || sysOf(w) === sysOf(S.world) ? 0 : jumpDays(S.world, w), worldName: w => (WORLDS[w] || {}).name || '', next: () => { const w = S.flight && S.flight.to || S.world, l = w ? w === 'reach' ? ['ferrow', 'saltmere'] : WORLDS[w].towns : []; return l.find(t => NEEDS.sells(t)) || ''; } });
 ICON.star = MATES.icon; SOLVE.addSource(() => MATES.source()); EVENTS.mate = k => MATES.event(k);
@@ -4119,7 +4106,7 @@ Object.assign(EVENTS, DANGER.events); for (const k in PARTS) PARTS[k].fails = DA
 for (const k in PLACES) (GROUND[k] = GROUND[k] || []).push({ t: 'Doctor', x: 1010, y: 1010, show: () => DANGER.pin(k), hotIf: () => true, fn: () => DANGER.clinic(k) }, { get t() { const d = DANGER.homePin(k); return d ? `Bring ${CREW[d].name} home` : ''; }, x: 560, y: 1000, show: () => !!DANGER.homePin(k), hotIf: () => true, fn: () => DANGER.takeHome(k) });
 CONTACTS.WORDS.extra.push(id => DANGER.grief(id)); CONTACTS.WORDS.dead = () => DANGER.deadNames(); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(() => DANGER.brief());
 
-FLEET = window.RimFleet({ shops: () => SHOPS, inv: () => INV, knows: k => knows(k), good, stock: (k, t) => GALLEY.stock(k, t), land: w => (SEC.worlds[w] || {}).biome || (WORLDS[w] || {}).biome || '', get S() { return S; }, PLACES, WORLDS, SEC, CREW, card, outcome, mood, money, note, travel, msg, hours, markNew, alert, roll, snd, hub, sexOf, sec, row, A, day, cargoT, worldOf, name: crewName, needs: () => NEEDS, life: () => LIFEOK(), yard: () => YARD, holds: () => HOLDS,
+FLEET = window.RimFleet({ settle: () => typeof SETTLE !== 'undefined' ? SETTLE : null, sys: sysOf, close: () => { ledger = []; closeCard(); refresh(); }, shops: () => SHOPS, inv: () => INV, knows: k => knows(k), good, stock: (k, t) => GALLEY.stock(k, t), land: w => (SEC.worlds[w] || {}).biome || (WORLDS[w] || {}).biome || '', get S() { return S; }, PLACES, WORLDS, SEC, CREW, card, outcome, mood, money, note, travel, msg, hours, markNew, alert, roll, snd, hub, sexOf, sec, row, A, day, cargoT, worldOf, name: crewName, needs: () => NEEDS, life: () => LIFEOK(), yard: () => YARD, holds: () => HOLDS,
   racing: () => !!WINF && WINF.racing(), trouble: () => S.fire || S.stranded || !!DANGER.trouble(), keep: n => SAVES.keep('backup', n), dark: id => !!PLACES[id].stl || !!(SEC.places[id] && GK(id).dark), near: w => { const c = x => (x = secOf(sysOf(x))) === 'cluster' ? 'outer' : x; return c(w) === c(S.world); }, days: (x, y) => sysOf(x) === sysOf(y) ? hopH(x, y) / 24 : jumpDays(x, y), sector: w => MAPS[secOf(sysOf(w))].title,
   pace: () => (YARD ? YARD.warp() : 1) * (MATES ? MATES.quick() : 1), thirst: () => fuelMul() / MYSHIP.burn * (YARD ? YARD.warp() : 1) * (S.seen.laced ? .5 : 1), sand: () => SAND, back: (fn, out) => within({ src: 'fleet', keys: Object.keys(S.seen), n: 0, out }, fn), // the same sums as tripDays() and jumpFuel(), without the ship
   course: () => { const f = S.flight; return f && { to: f.to || (f.leg === 'in' ? 'reach' : ''), from: f.from || '', p: Math.min(1, f.h / f.total), t: S.t + (f.total - f.h) * (f.step || 1) - (f.part || 0) }; },
@@ -4148,7 +4135,7 @@ SETTLE = window.RimSettle(Object.assign(Object.create(SECTOR), { openShop: shop,
 BIOME = window.RimBiomePlay ? RimBiomePlay(SETTLE) : null; if (BIOME) Object.assign(ICON, BIOME.icons); SECTOR.eco = () => BIOME; // eco.js: blocks out of air and ground, life on the captain's planets, and the survey
 SCAPER = window.RimScaper ? RimScaper(SETTLE) : null; if (SCAPER) Object.assign(ICON, SCAPER.icons); SECTOR.scaper = () => SCAPER; // scaper.js: the three terrascapers, and the fortresses that they build
 SECTOR.farm = () => FARM; SECTOR.kin = () => KINDS; SECTOR.whoSells = g => sellersOf(g); FARM = window.RimFarmPlay ? RimFarmPlay(SETTLE) : null; if (FARM) Object.assign(ICON, FARM.icons); // farms.js: seeds, crops, the captain's farms and bulk grain
-SECTOR.settle = () => SETTLE; // for factions.js, war.js, jump.js, expose.js
+if (SETTLE.EXT) SETTLE.EXT.push(FLEET.EXT); SECTOR.settle = () => SETTLE; // for factions.js, war.js, jump.js, expose.js
 SECTOR.haul = () => HAUL; // for settle.js and shops.js. Other files use window.RimHauls
 HAUL = window.RimHaul(Object.assign(Object.create(SECTOR), { A, sec, CREW, WORLDS, face, worldOf, sysOf, day, roll, snd, close: () => { ledger = []; closeCard(); refresh(); }, keep: n => SAVES.keep('backup', n), hub: () => { ledger = []; hub(); refresh(); }, mates: () => MATES, life: () => LIFE, bonds: () => BONDS, sides: () => FAC,
   card: o => card({ raw: 1, purse: 1, ...o }), outcome: o => outcome({ raw: 1, ...o }), hops: (x, y) => sysOf(x) === sysOf(y) ? 0 : jumpDays(x, y),
@@ -4160,12 +4147,12 @@ SECTOR.strand = () => STRAND; CONTACTS.WORDS.extra.push(id => STRAND.chat(id)); 
 CONTACTS.WORDS.extra.push(id => SETTLE.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => SETTLE.brief(id));
 // The sandbox: a game without the story (sandbox.js), and the ship's computer that reads everything for the captain (watcher.js)
 const quiet1 = () => !cardOpen && !mapLevel && !bigLog && !asideHere().length && !settling() && $('#intro').style.display === 'none';
-SAND = window.RimSand(Object.assign(Object.create(SECTOR), { SEC, GEN, GROUND, PLACE_INFO, CREW, worldOf, worlds: () => WORLDS, capt: () => CAPT, watch: () => WATCH, day, booming: w => BT.booming(w), armed: () => INV.armed(), common: commonPins, gsite, courseState, setCourse, refresh, idle: quiet1, loud: g => HUSH.loud(g), keep: n => SAVES.keep('safe', n), sysOf, solve: () => SOLVE, dropAll: g => dropGoods('g-' + g, S.hold[g]),
+SAND = window.RimSand(Object.assign(Object.create(SECTOR), { fleet: () => FLEET, SEC, GEN, GROUND, PLACE_INFO, CREW, worldOf, worlds: () => WORLDS, capt: () => CAPT, watch: () => WATCH, day, booming: w => BT.booming(w), armed: () => INV.armed(), common: commonPins, gsite, courseState, setCourse, refresh, idle: quiet1, loud: g => HUSH.loud(g), keep: n => SAVES.keep('safe', n), sysOf, solve: () => SOLVE, dropAll: g => dropGoods('g-' + g, S.hold[g]),
   blank: () => { S = newState(); SAND.enter(); if (SETTLE) SETTLE.enter(S); if (STRAND) STRAND.enter(S); if (FSHIP) FSHIP.enter(S); aside = []; }, // nothing that the first refresh has already written into the new game
   clear: () => { ledger = []; }, dirty: () => { tradeCache = null; selling = null; }, up: () => liftOff(), portrait: id => PORTRAIT.has(id) ? `<img class="fig" src="${facePath(id)}" alt="">` : face(id), closeTop: () => closeFeed(), tripNeed, tripHours }));
 SECTOR.sand = () => SAND; EVENTS.sand = k => SAND.event(k); Object.assign(DANGER.LOST, SAND.LOST); Object.assign(DANGER.ALONE, SAND.ALONE);
 // ware: what a load of a good costs in a town, and how many there are. fuelAt: cr for a m³ of fuel. The same prices as in the markets.
-WATCH = window.RimWatch(Object.assign(Object.create(SECTOR), { SEC, GEN, CREW, PARTS, worldOf, sysOf, worlds: () => WORLDS, sand: () => SAND, board: () => BOARD, solve: () => SOLVE, haul: () => HAUL, fleet: () => FLEET, needs: () => NEEDS, danger: () => DANGER, courseState, setCourse, burnNow: () => burnNow(), land: (d, p) => descend(d, p), crew2: () => landers().slice(0, 2), hop: d => hop(d), partFix: k => k === 'leak' ? breachCard(1) : inTown() ? DANGER.check() : partCard(k), lift: () => takeOff(),
+WATCH = window.RimWatch(Object.assign(Object.create(SECTOR), { SEC, GEN, CREW, PARTS, worldOf, sysOf, worlds: () => WORLDS, sand: () => SAND, board: () => BOARD, solve: () => SOLVE, haul: () => HAUL, fleet: () => FLEET, needs: () => NEEDS, danger: () => DANGER, courseState, setCourse, burnNow: () => burnNow(), land: d => descend(d), hop: d => hop(d), partFix: k => k === 'leak' ? breachCard(1) : inTown() ? DANGER.check() : partCard(k), lift: () => takeOff(),
   refresh, face, globe: w => WORLDS[w] ? planetImg(WORLDS[w].art) : BODY_OF['x-' + w] ? planetImg('x-' + w) : '', /* also for an empty planet where nobody has been yet */ markets: () => MARKET, from: (fn, out) => within({ src: 'watch', keys: Object.keys(S.seen), n: 0, out }, fn), day, cargoT: () => cargoT(), sellersOf, buyers: g => MARKET.buyers('g-' + g), satOf, saleSum, took: (g, n) => BTY.GOODS[g] && BT.took(g, n), holdOf: g => (S.hold || {})[g] || 0, drop: (k, n) => dropGoods(k, n), sold: (...x) => TRADE.sold(...x), m3: (g, n) => vol(g ? n * RimSize.u(g) : n), gjob: id => gJob(id), gwho: () => scene('work', gwho),
   ware: (id, g) => { const p = GT(id), M1 = OWNM(); if (M1 && M1.on(id)) return M1.ware(id, g); if (!p || GEN.KINDS[p.kind].dark) return null; if (BTY.goodsAt(id, p.world).includes(g)) return { each: BTY.askAt(id, g), bulk: .92, stock: BT.left(g, id) }; const t = GEN.trade(p)[g]; return t && t.buy ? { each: t.buy, bulk: 1, stock: 1e6 } : null; },
   deliver: () => { const j = S.jobs.find(j => j.g && !j.r && !j.done && j.place === S.place); if (j) scene('Deliver', () => gdeliver(j)); else if (BOARD.here(S.place)) scene('job', () => BOARD.run(S.place)); },

@@ -235,28 +235,8 @@ window.RimJobs = api => {
     }
     travel(left ? `${s.a} at ${PLACES[s.p].name}. ${tally(j)} done` : `Finished: ${j.short}`); return txt;
   }
-  // What the shuttle can do for us (upgrades.js): the plain stops in this star system, with no passengers and nothing over 20 m³.
-  // A stop being flown has s.fly, so nobody else can do it meanwhile.
-  const fly = (() => {
-    const at0 = p => sysOf(worldOf(p)) === sysOf(S().world), ok = (j, s) => !s.fly && !s.who && Math.abs(s.t || 0) <= 2 && at0(s.p) && (!s.x || /^(load|end)$/.test(s.x)), gone = (j, l) => l.forEach(i => { delete j.r.stops[i].fly; });
-    function list(ways) {
-      const o = []; for (const j of S().jobs) { if (!j.r || j.done || j.r.sealed || j.r.stops.some(s => s.fly)) continue; const L = j.r.stops, left = L.map((s, i) => i).filter(i => !L[i].done), one1 = left.find(i => can(j, L[i]) && ok(j, L[i])); if (one1 == null) continue;
-        const whole = left.length > 1 && left.every(i => ok(j, L[i])) && left[0] === one1, use = whole ? left : [one1], load = !whole && (L[one1].t || 0) > 0, rest = Math.max(0, j.pay - (j.r.got || 0));
-        if (load && cargoT() + L[one1].t > CAP) continue;
-        o.push({ id: j.id, t: j.short, p: L[use[use.length - 1]].p, stops: use, whole, load, h: 2 * Math.max(...use.map(i => ways(worldOf(L[i].p)))) + 2 * use.length + (use.length - 1) * 2, pay: use.length === left.length ? rest : L[one1].cut || 0 }); }
-      return o;
-    }
-    const start = (id, l) => { const j = find(id); if (j) l.forEach(i => { j.r.stops[i].fly = 1; }); };
-    const stop = (id, l) => { const j = find(id); if (j && j.r) gone(j, l); };
-    function end(id, l, won) {
-      const j = find(id); if (!j || !j.r || j.done) return 'The job was gone by the time they got there.'; gone(j, l);
-      if (!won) return 'Nobody was at the warehouse, and it stayed shut all day. <em>The job still needs to be done.</em>';
-      const s = j.r.stops[l[0]]; if (l.length === 1 && s.t > 0 && cargoT() + s.t > CAP) return 'They had to take the cargo back, because there\'s no room in the hold. <em>The job still needs to be done.</em>';
-      let txt = ''; for (const i of l) txt = finish(j, j.r.stops[i], { txt: l.length > 1 ? 'They picked it up, delivered it, and got a signature.' : s.t > 0 ? 'The cargo is in our hold now.' : 'They delivered it and got a signature.' });
-      return txt + legDone(j);
-    }
-    return { list, start, stop, end };
-  })();
+  // Saves from before 2027: a stop that a shuttle was flying to has s.fly. When she comes home (home() in upgrades.js), the captain can do it again.
+  const fly = { stop: (id, l) => { const j = find(id); if (j && j.r) for (const i of l || []) if (j.r.stops[i]) delete j.r.stops[i].fly; } };
   function run(p) {
     const x = here(p); if (!x) return hub(); const [j, s] = x;
     if (s.t > 0 && cargoT() + s.t > CAP) return card({ name: client(j), q: 'There isn\'t enough room in the hold. <em>They\'ll keep it for you until you have room.</em>', vol: s.t, close: true, opts: [{ t: 'Come back with room', fn: hub }] });

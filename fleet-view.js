@@ -17,7 +17,7 @@
     box: 'M4 9l12-5 12 5v14l-12 5-12-5zM4 9l12 5 12-5M16 14v14', bed: 'M4 25V8M4 21h24v4M28 21v-4a4 4 0 0 0-4-4H13v8M8.500 13a2.500 2.500 0 1 0 .1 0z', crew: 'M16 5a5 5 0 1 0 .1 0zM6 28c0-7 4-10 10-10s10 3 10 10',
     people: 'M12 5a4.500 4.500 0 1 0 .1 0zM4 27c0-6 3-9 8-9s8 3 8 9M22 8a3.500 3.500 0 1 1 0 7M23 18c4 0 6 3 6 8', fast: 'M4 8l9 8-9 8M15 8l9 8-9 8', far: 'M4 16h24M9 11l-5 5 5 5M23 11l5 5-5 5', drop: 'M16 4c5 7 8 11 8 15a8 8 0 0 1-16 0c0-4 3-8 8-15z',
     shield: 'M16 3l11 4v8c0 7-5 11-11 14C10 26 5 22 5 15V7z', eye: 'M3 16c4-6 8-9 13-9s9 3 13 9c-4 6-8 9-13 9S7 22 3 16zM16 12a4 4 0 1 0 .1 0zM5 28L27 4', coin: 'M16 4l11 12-11 12L5 16zM1.500 16h29', back: 'M27 8v6h-6M26 14a11 11 0 1 0 1 7', wrench: 'M20 4a7 7 0 0 0-6 9L4 23l5 5 10-10a7 7 0 0 0 9-6l-4 2-4-1-1-4z',
-    lock: 'M7 14h18v14H7zM11 14v-4a5 5 0 0 1 10 0v4', day: 'M5 8h22v19H5zM5 14h22M11 4v7M21 4v7', ship: 'M3 19l7-7h11l8 7-3 3H5zM10 12l3-5h5l3 5M8 22v4M22 22v4', bell: 'M16 4v14M16 24v2.500', cart: 'M3 5h4l3.500 14h13L27 9H8.500M12 24.500a1.600 1.600 0 1 0 .1 0zM22 24.500a1.600 1.600 0 1 0 .1 0z', plan: 'M5 27V9l13-5 9 6v17zM5 27h22M10 27v-9h7v9M10 13h12' };
+    lock: 'M7 14h18v14H7zM11 14v-4a5 5 0 0 1 10 0v4', day: 'M5 8h22v19H5zM5 14h22M11 4v7M21 4v7', ship: 'M3 19l7-7h11l8 7-3 3H5zM10 12l3-5h5l3 5M8 22v4M22 22v4', bell: 'M16 4v14M16 24v2.500', cart: 'M3 5h4l3.500 14h13L27 9H8.500M12 24.500a1.600 1.600 0 1 0 .1 0zM22 24.500a1.600 1.600 0 1 0 .1 0z', plan: 'M5 27V9l13-5 9 6v17zM5 27h22M10 27v-9h7v9M10 13h12', gun: 'M4 20h9l3-5h13M4 20v5h8v-5M16 15v-4h5v4' };
   const sg = (k, c = '') => `<svg class="tsg ${c}" viewBox="0 0 32 32" aria-hidden="true"><path d="${SIGN[k]}"/></svg>`, nn = n => Math.round(n).toLocaleString('en-US'), f1 = v => v < 9.95 ? String(+v.toFixed(1)) : nn(v), low = s => s[0].toLowerCase() + s.slice(1), cap = s => s[0].toUpperCase() + s.slice(1), cl = (v, x, y) => Math.max(x, Math.min(y, v));
 
   /* ------------------------------------------------------------------ the pieces */
@@ -53,7 +53,7 @@
         { s: 'box', t: 'Cargo', v: nn(M3(c)), u: 'm³ cargo', w: `${nn(M3(c))} m³`, c: C(c, CAP, 1) }, { s: 'bed', t: 'Bunks', v: s.bunks, u: 'bunks', w: s.bunks, c: C(s.bunks, z.bunks, 1) },
         { s: 'fast', t: 'Speed', v: f1(speed(s)), u: 'ly a day', w: `${f1(speed(s))} light-years a day`, c: C(z.fast, s.fast, 1) }, { s: 'far', l: 1, t: 'A full tank lasts', v: lo === hi ? lo : `${lo}–${hi}`, u: 'trips a tank', w: lo === hi ? `${lo} long trips` : `${lo} long trips with a full hold, ${hi} without cargo`, c: C(lo * 999 + hi, far(z, CAP) * 999 + far(z, 0), 1) }, // first of all with a full hold
         { s: 'drop', t: 'Fuel tank', w: `${nn(s.tank)} m³`, c: C(s.tank, z.tank, 1) }, { s: 'drop', t: 'Fuel use', w: pct(s.burn), c: C(s.burn, z.burn) }, { s: 'shield', t: 'Damage', w: pct(s.hurt), c: C(s.hurt, z.hurt) }, { s: 'eye', t: 'Hiding places', w: hid ? `${nn(M3(hid))} m³` : '', c: C(hid, hid0, 1) },
-        { s: 'coin', t: 'To run', w: s.keep ? `${nn(s.keep)} cr a day` : 'Nothing', c: C(s.keep, z.keep) }, ...(me || q || (F.own()[k] || {}).work ? [] : [{ s: 'crew', l: 1, t: 'With a hired captain', w: `+${nn(F.pay(k, 'brask', 'safe'))} cr a week or more`, c: 'gain' }])];
+        { s: 'coin', t: 'To run', w: s.keep ? `${nn(s.keep)} cr a day` : 'Nothing', c: C(s.keep, z.keep) }, { s: 'coin', l: 1, t: me ? 'When you fly another ship' : 'When you don\'t fly her', w: `${F.job(s)}, +${nn(s.earn)} cr a week`, c: 'gain' }];
     }
     // The transporters. What one earns is the best job on the market today, with people from the port and after their wages. o: one of ours
     const jobs = (k, n = 5) => { try { return H().offers(k, { posts: {} }, n); } catch (e) { return []; } }, bestOf = k => { const b = jobs(k, 1)[0]; return b ? b.e : null; };
@@ -65,13 +65,14 @@
         ...(!o && wk > 0 ? [{ s: 'back', t: 'Pays for herself', w: `In about ${nn(Math.max(1, s.cr / wk))} weeks` }] : []),
         ...(kinds ? [{ s: 'box', l: 1, t: 'Can carry', w: kinds.map(x => `<span class="fvg">${root.RimMarket ? root.RimMarket.svg(x) : ''}${(KIND[x] || { n: x }).n}</span>`).join('') }] : [])];
     }
-    // The shuttles. What fits in is what she's paid for when she carries freight, and speed is against the Sparrow
-    const hold = m => Math.round(10 * ((m.at || {}).freight || [0, 1])[1]);
+    // The shuttles: what each of them does when somebody stops or attacks the ship (MODEL in upgrades.js). sh: one of ours
     function boat(k, sh) {
-      const M = U().MODEL, m = M[k], b = U().slot && U().slot(1), z = b && M[b.m || 'sparrow'], C = (v, w, more) => cmp(!z || !!sh || z === m, v, w, more), wear = m.wear < .5 ? 'Hardly at all' : m.wear < 1 ? 'Slowly' : m.wear > 1 ? 'Fast' : 'Normal';
+      const m = U().MODEL[k], M = U().MOVE, wall = m.move.includes('shield');
       return [
-        { s: 'box', t: 'Cargo', v: hold(m), u: 'm³ cargo', w: `${hold(m)} m³`, c: z ? C(hold(m), hold(z), 1) : '' }, { s: 'people', t: 'Seats', v: m.seats, u: m.seats > 1 ? 'seats' : 'seat', w: m.seats, c: z ? C(m.seats, z.seats, 1) : '' }, { s: 'fast', t: 'Speed', v: `${+(1 / m.t).toFixed(1)}×`, u: 'speed', w: m.t === 1 ? 'Normal' : m.t < 1 ? `Trips take ${Math.round((1 - m.t) * 100)}% less time` : `Trips take ${Math.round((m.t - 1) * 100)}% longer`, c: z ? C(z.t, m.t, 1) : '' },
-        { s: 'drop', t: 'Fuel for a job', v: m.fuel || 'No', u: m.fuel ? 'm³ a job' : 'fuel', w: m.fuel ? `${m.fuel} m³` : 'None', c: z ? C(z.fuel, m.fuel, 1) : '' }, { s: 'wrench', t: 'Wears out', w: wear, c: z ? C(z.wear, m.wear, 1) : '' }, ...(sh ? [{ s: 'shield', t: 'Condition', w: `${sh.wear}%`, c: sh.wear < 50 ? 'dn' : '' }] : [])];
+        ...m.move.map(v => ({ s: M[v][0], t: M[v][1], v: v === 'shield' ? 'Always' : `+${m.up}%`, u: v === 'shield' ? 'works' : M[v][2], w: M[v][3](m) })),
+        ...(S().sand && m.force ? [{ s: 'ship', t: 'In a battle', v: m.force, u: m.force > 1 ? 'warships' : 'warship', w: `Worth ${m.force > 1 ? `${m.force} warships` : 'one warship'}` }] : []),
+        ...(sh ? [{ s: 'wrench', t: 'Condition', v: `${sh.wear}%`, u: 'condition', w: sh.wear < U().READY ? `${sh.wear}%. She can't fly` : `${sh.wear}%`, c: sh.wear < 50 ? 'dn' : '' }] : []),
+        { s: 'shield', t: wall ? 'What it costs her' : 'If it fails', v: m.harm ? `−${m.harm}%` : 'No', u: !m.harm ? 'damage' : wall ? 'each time' : 'if it fails', w: m.harm ? `${wall ? 'At least' : 'She loses'} ${m.harm}% of her condition` : 'She never gets damaged' }];
     }
     const against = () => `▲ better and ▼ worse than ${SHIPS[F.me()].the}, with what is built into her now`;
 
@@ -91,7 +92,7 @@
     }
 
     /* ---------------------------------------------------------------- the tab "Ships" of a Shipyard */
-    const GR = { fly: ['Ships that you fly', ''], boat: ['Shuttles', 'They ride on your ship'], haul: ['Transporters', 'They fly by themselves, with a crew'], terra: ['For whole planets', ''] };
+    const GR = { fly: ['Ships that you fly', ''], boat: ['Shuttles', 'They ride on your ship, and help when somebody attacks it'], haul: ['Transporters', 'They fly by themselves, with a crew'], terra: ['For whole planets', ''] };
     function group(l) {
       const out = []; for (const g in GR) {
         const q = l.filter(r => r.grp === g).sort((x, y) => (y.own || 0) - (x.own || 0)), no = q.filter(r => r.miss), same = no.length && no.every(r => r.miss === no[0].miss) && q.every(r => r.own || r.miss) ? no[0].miss : '';
@@ -109,13 +110,16 @@
     function parked(k) { // one that we own and don't fly
       const o = F.own()[k], w = o.work, s = SHIPS[k], c = w && F.CAPTS[w.c], worn = Math.round(F.avg(o.parts || {})), x = { id: 'fleet:' + k, k, n: s.n, kind: s.kind, img: pic(k), facts: fly(k) };
       if (w && w.stop) return { ...x, rank: 0, now: { c: 'ask', t: 'Needs you', x: `${c.n} is waiting for an answer` } };
-      return w ? { ...x, rank: 2, now: { c: 'go', t: 'At work', x: F.ROUTES[w.r].n, m: `+${nn(F.pay(k, w.c, w.r))} cr a week`, wk: F.pay(k, w.c, w.r), p: span(w.next - 7 * D, w.next), l: `With ${c.n}`, d: w.next } } : { ...x, rank: 4, now: { c: 'idle', t: 'Parked', x: at1(o.at), l: o.parts && worn < 60 ? `<em class="fvo2">${sg('wrench')}Parts at ${worn}%</em>` : '' } };
+      if (F.out(k)) return { ...x, rank: 2, now: H().now(k) || { c: 'go', t: 'At work', x: 'Carries freight' } };
+      if (o.way) return { ...x, rank: 3, now: { c: 'load', t: 'On her way', x: `To ${o.way.post ? F.nameOf(o.way.post) : at1(o.way.p)}`, p: span(o.way.t0, o.way.t1), d: o.way.t1 } };
+      if (o.post) return { ...x, rank: 2, now: { c: 'go', t: 'At work', x: `On ${F.nameOf(o.post)}`, m: `+${nn(s.earn)} cr a week`, wk: s.earn, l: F.does(k, { id: o.post.id, mine: F.ours1(o.post) }) } };
+      return w ? { ...x, rank: 2, now: { c: 'go', t: 'At work', x: F.ROUTES[w.r].n, m: `+${nn(F.pay(k, w.c, w.r))} cr a week`, wk: F.pay(k, w.c, w.r), p: span(w.next - 7 * D, w.next), l: `With ${c.n}`, d: w.next } } : { ...x, rank: 4, now: { c: 'idle', t: 'Nothing to do', x: at1(o.at), l: o.parts && worn < 60 ? `<em class="fvo2">${sg('wrench')}Parts at ${worn}%</em>` : '' } };
     }
     const built = b => ({ id: 'fleet:' + b.k, k: b.k, n: SHIPS[b.k].n, kind: SHIPS[b.k].kind, img: pic(b.k), cls: 'plan', facts: fly(b.k), rank: 3, now: b.t0 > S().t + .5 ? { c: 'build', t: 'Ordered', x: at1(b.p), p: 0, l: b.w ? 'Waits for the materials' : 'Waits for a free dock', d: b.due } : { c: 'build', t: 'Being built', x: at1(b.p), p: span(b.t0, b.due), d: b.due } });
     const hauler = k => { const q = H().now(k) || { c: 'idle', t: 'In port' }; return { id: 'hl_ship:' + k, k, n: H().SHIP[k].n, kind: H().SHIP[k].kind, img: pic(k), facts: haul(k), rank: /ask|bad/.test(q.c) ? 0 : q.c === 'idle' ? 4 : 2, now: q }; };
     function shuttle(n) {
-      const s = U().slot(n), k = s.m && U().MODEL[s.m] ? s.m : 'sparrow', m = U().MODEL[k], t = s.trip, r = s.rent, x = { id: 'yard:' + (n > 1 ? 'shuttle2' : 'shuttle'), k, boat: n, n: s.name, kind: m.kind, img: boatPic(k), facts: boat(k, s), rank: 5 }, who = l => l.map(a.name).join(' and ');
-      return { ...x, now: t ? { c: 'go', t: 'On a job', x: t.p && PL[t.p] ? `${who(t.who)}, in ${PL[t.p].name}` : who(t.who), m: t.pay ? `+${nn(t.pay)} cr` : '', p: span(t.t0, t.until), d: t.until } : r ? { c: 'go', t: 'Rented out', x: (U().LEND[r.k] || {}).n || '', m: r.left ? `+${nn(r.left)} cr` : '', p: r.t0 === undefined ? .5 : span(r.t0, r.until), d: r.until } : { c: s.wear < 40 ? 'ask' : 'idle', t: s.wear < 40 ? 'Needs repairs' : 'Docked', x: `On ${SHIPS[F.me()].the}. Condition ${s.wear}%` } };
+      const s = U().slot(n), k = s.m && U().MODEL[s.m] ? s.m : 'sparrow', m = U().MODEL[k], bad = s.wear < U().READY;
+      return { id: 'yard:' + (n > 1 ? 'shuttle2' : 'shuttle'), k, boat: n, n: s.name, kind: m.kind, img: boatPic(k), facts: boat(k, s), rank: 5, now: { c: bad ? 'bad' : 'idle', t: bad ? 'Has to be mended' : 'Ready', x: `On ${SHIPS[F.me()].the}`, ...(s.wear < 90 ? { p: s.wear / 100, l: bad ? 'She can\'t fly like this' : 'Being mended on the way' } : {}) } };
     }
     const mine = () => [flag(), ...F.kept().map(parked), ...((S().fleet || {}).build || []).filter(b => SHIPS[b.k]).map(built), ...(H() ? H().mine().map(hauler) : []), ...[1, 2].filter(n => U().slot(n)).map(shuttle)].map((x, i) => [x, i]).sort(([x, i], [y, j]) => x.rank - y.rank || i - j).map(x => x[0]);
 
@@ -145,7 +149,7 @@
     }
     function board(at) {
       if (tab === 'sale') { const l = sale(), ME = ` <small>Against ${SHIPS[F.me()].the}: <i class="c-up">▲ better</i> <i class="c-dn">▼ worse</i></small>`; return ['fly', 'boat', 'haul'].map(g => { const q = l.filter(x => x.g === g); return q.length ? `<h5 class="ohd fvhd"><b>${GR[g][0]}</b>${g === 'fly' ? ME : `<small>${GR[g][1]}${g === 'haul' ? '. You can buy them from anywhere' : ''}</small>`}</h5><div class="fvgrid">${q.map(x => button(x, at)).join('')}</div>` : ''; }).join(''); }
-      const l = mine(), h = H(), m = h && h.mgr && h.mgr(); return `${sum(l)}<div class="fvgrid">${l.map(x => button(x, at)).join('')}</div>${guards(at)}${l.length < 2 ? `<button type="button" ${at('fleet:sale')} class="fvguard s-sale">${sg('cart')}<b>See what's for sale</b><span>A hired captain can fly a second ship for you</span></button>` : ''}${h && (m || h.canMgr()) ? `<button type="button" ${at('hl_mgr:')} class="fvguard ${m ? '' : 'hire'}">${sg('crew')}<b>${m ? 'Your fleet manager' : 'Hire a fleet manager'}</b><span>${m ? h.about() : 'Somebody who answers the captains of your transporters, the way you want it'}</span></button>` : ''}`;
+      const l = mine(), h = H(), m = h && h.mgr && h.mgr(); return `${sum(l)}<div class="fvgrid">${l.map(x => button(x, at)).join('')}</div>${guards(at)}${l.length < 2 ? `<button type="button" ${at('fleet:sale')} class="fvguard s-sale">${sg('cart')}<b>See what's for sale</b><span>A second ship can guard a planet, feed a town or carry big loads for you</span></button>` : ''}${h && (m || h.canMgr()) ? `<button type="button" ${at('hl_mgr:')} class="fvguard ${m ? '' : 'hire'}">${sg('crew')}<b>${m ? 'Your fleet manager' : 'Hire a fleet manager'}</b><span>${m ? h.about() : 'Somebody who answers the captains of your transporters, the way you want it'}</span></button>` : ''}`;
     }
     const link = id => `data-go="${id}"`, isTab = d => d.type === 'fleet' && (!d.id || !!TABS[d.id]), sameBoard = (x, y) => isTab(x) && isTab(y); // from one tab to the other there's nothing to go back to
     // The top of a page on the bridge: her picture, and beside it what she's doing
@@ -154,7 +158,7 @@
     function html(id = '') {
       if (!id || id === 'sale' || id === 'mine') { tab = id === 'sale' ? 'sale' : 'mine'; return `<div class="fvboard"><div class="fvhead"><h4>Fleet</h4>${tabs(link)}</div>${board(link)}</div>`; }
       const o = about(id); if (!o) return html('');
-      return `${top(o)}${lines(o.facts, o.note)}<p>${o.does}</p>${marks(o.good, o.bad)}<p class="fvgo">${o.see ? `<button class="hvb" data-go="see:${o.see}">See her in 3D</button>` : ''}<button class="hvb fvall" data-go="fleet:">All ships</button></p>`;
+      return `${top(o)}${lines(o.facts, o.note)}<p>${o.does}</p>${marks(o.good, o.bad)}<p class="fvgo">${F.own()[id] ? `<button class="hvb" data-go="fl_ship:${id}">What should she do?</button>` : ''}${o.see ? `<button class="hvb" data-go="see:${o.see}">See her in 3D</button>` : ''}<button class="hvb fvall" data-go="fleet:">All ships</button></p>`;
     }
     // What there is to say about a ship, wherever she is
     function about(id) {
@@ -172,8 +176,8 @@
     function go1(type, id) {
       const back = () => screen(); if (type === 'hl_ship') return H().ship(id, back); if (type === 'hl_mgr') return H().prefs(back); if (type === 'sn_guards') return a.sand && a.sand() ? a.sand().guards(back) : back();
       if (type === 'yard') { const n = id === 'shuttle2' ? 2 : 1; return page({ ...of(shuttle(n)), opts: [{ t: 'Back', fn: back }] }); }
-      const o = about(id); if (!o) return back(); const own1 = F.own()[id]; if (own1 && own1.at === S().place) return F.berth(id, back);
-      return page({ ...o, lead: o.rows ? `<div class="fvrows">${o.rows}</div>` : '', opts: [...(own1 && own1.work && own1.work.stop && F.waiting() ? [{ t: `Answer ${F.CAPTS[own1.work.c].n}`, icon: 'talk', fn: () => F.event(F.waiting(), back) }] : []), ...(o.see && /^fl:/.test(o.see) ? [{ t: 'See her in 3D', icon: 'door', kind: 'look', fn: () => F.see(id, () => go(type, id)) }] : []), { t: 'Back', fn: back }] });
+      const o = about(id); if (!o) return back(); if (F.own()[id]) return F.berth(id, back);
+      return page({ ...o, lead: o.rows ? `<div class="fvrows">${o.rows}</div>` : '', opts: [...(o.see && /^fl:/.test(o.see) ? [{ t: 'See her in 3D', icon: 'door', kind: 'look', fn: () => F.see(id, () => go(type, id)) }] : []), { t: 'Back', fn: back }] });
     }
     // A shuttle of ours, with everything that belongs on her page
     const of = x => { const m = U().MODEL[x.k]; return { n: x.n, kind: m.kind, img: boatPic(x.k, 1), facts: x.facts, now: x.now, does: m.does, good: m.good, bad: m.bad }; };

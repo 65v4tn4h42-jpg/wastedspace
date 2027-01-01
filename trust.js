@@ -51,7 +51,7 @@
       return t.split(/("[^"]*")/).map(x => x[0] === '"' ? x : x.replace(/\b([Tt]hey)('re|'ve)?( (?:\w+))?/g, (_, w, s, v) => C(w, m[0]) + (s ? '\'s' : '') + (v ? ' ' + (!s && VERB[v.slice(1)] || v.slice(1)) : '')).replace(/\b[Tt]hem\b/g, w => C(w, m[1])).replace(/\b[Tt]heir\b/g, w => C(w, m[2]))).join(''); };
     const live = id => K.lag(id) === 0 && !S().flight;
     const ASK = K.ASK, val = (v, id) => typeof v === 'function' ? v(id) : v;
-    ASK.evening = { t: () => 'Spend the evening with them', sub: () => 'The shuttle takes you down. 5 hours', icon: 'talk', top: .7, cd: 120, live: 1, when: id => R(id).att >= 2 && !R(id).hand && !S().flight && live(id) && kind(id) !== 'guest' && id !== 'pim' && id !== 'father', run: id => {
+    ASK.evening = { t: () => 'Spend the evening with them', sub: () => 'You go down to them. 5 hours', icon: 'talk', top: .7, cd: 120, live: 1, when: id => R(id).att >= 2 && !R(id).hand && !S().flight && live(id) && kind(id) !== 'guest' && id !== 'pim' && id !== 'father', run: id => {
       const t = st(), n = t.eve[id] || 0, l = EVE[kind(id)] || EVE.friend, ok = n < 3 && close(id) >= n; if (ok) t.eve[id] = n + 1; a.hours(5); add(id, 2); travel(`Spent the evening with ${nm(id)}`); say(id, tell1(id, ok ? l[n] : MORE[Math.floor(S().t / 24) % MORE.length]));
     } };
     // a present is ten cubic meters of something from the hold that they need, or that comes from far away

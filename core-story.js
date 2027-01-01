@@ -54,8 +54,8 @@
     const permitFor = (k, days) => { st().pass = { k, until: S().t + (days || 0) * DAY }; endJob('ear-permit', k === 'life' ? 'You can land on Earth whenever you like.' : `You can land on Earth until day ${a.dayOf(st().pass.until)}.`); a.note(k === 'life' ? 'Earth: permit for life' : `Earth: ${days} days`, 'p'); };
     const shut = dest => !letIn && !!PL[dest] && (PL[dest].world || a.worldOf(dest)) === HOME && !down() && !pass();
     const chip = w => w !== HOME || !S() ? '' : down() ? 'Anybody can land' : pass() ? (pass().k === 'life' ? 'You have a permit for life' : `Your permit lasts until day ${a.dayOf(pass().until)}`) : 'Permit needed';
-    function gate(dest, pick) {
-      const n = PL[dest].name, bad = /Wanted/.test(S().shipDesig), down1 = () => { letIn = 1; try { a.land(dest, pick); } finally { letIn = 0; } }, F = f(), first = !F.gate; F.gate = F.gate || S().t;
+    function gate(dest) {
+      const n = PL[dest].name, bad = /Wanted/.test(S().shipDesig), down1 = () => { letIn = 1; try { a.land(dest); } finally { letIn = 0; } }, F = f(), first = !F.gate; F.gate = F.gate || S().t;
       const caught = F.caught && S().t - F.caught < 2 * DAY, ok = (w, txt, r) => a.outcome({ ...w, txt, roll: r, go: `Land at ${n}`, then: down1 }), no = (w, txt, r) => a.outcome({ ...w, txt, roll: r, then: () => {} });
       if (!been('g40p3t0')) newJob({ id: 'ear-permit', by: 'You', short: 'Get a permit to land on Earth', place: 'g40p3t0', status: 'They give them out on the Moon, at Tranquility.' });
       a.card({ ...N('guard'), sub: 'Over Earth, on the radio', close: true, q: `${first ? `A Core patrol boat is parked between you and Earth. It's been there for so long that somebody has painted flowers on it. "Good morning," says a voice. "This is a closed world. Can I see your permit, please?"` : `"Good morning again," says the patrol boat. "Have you got your permit now?"`} You haven't got one. ${bad ? `<em>"I've got your ship on a list here," says the voice. "It's quite a short list. I'd go away, if I were you."</em>` : `<em>"They give them out on the Moon," says the voice. "It's just behind you."</em>`}`, ...split([

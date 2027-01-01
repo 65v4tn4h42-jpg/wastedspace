@@ -23,7 +23,6 @@
 .town .th{font-size:21px;font-weight:400;color:#eafcff}.town .th small{font-size:17px;color:rgba(196,243,248,.72)}.town .ic{border-radius:4px;background:rgba(127,230,240,.09)}.town .about{font-size:17px!important}
 .mapPanel .badge{border-radius:3px;font-size:16px;background:rgba(127,230,240,.1);color:#c4f3f8}.mapPanel .badge.job{background:rgba(255,198,90,.14);color:#ffd88a}
 .conds li{font-size:17px;color:#c4f3f8;border-top-color:rgba(127,230,240,.16)}
-.mapPanel .picker button{border-radius:3px;font-size:16px;color:rgba(196,243,248,.65)}.mapPanel .picker button.on{color:#eafcff;background:rgba(127,230,240,.14);box-shadow:inset 0 0 0 1px rgba(127,230,240,.4)}.mapPanel .picker small{font-size:15px}
 .mapPanel .linkish{font-size:17px;color:#7fe6f0}
 .gate b{font-weight:400;font-size:19px;color:#eafcff}.gate li{color:rgba(196,243,248,.82)}.gate i{color:rgba(196,243,248,.6)}.gate .ok :is(i,b){color:#8ef59a}
 /* names on the picture */
@@ -66,18 +65,10 @@ body:not(.pk) .mapPanel:not(.small,.hint){bottom:auto;max-height:calc(100% - 130
 .pk #pkSpots button{border-radius:3px;font-size:18px;color:#ffe6b8;background:rgba(255,200,120,.05);border:1px solid rgba(255,207,122,.22);border-left:3px solid rgba(255,207,122,.5)}.pk #pkSpots small{font-size:15px;color:rgba(255,207,122,.7)}
 .pk #pkSpots i,.pk .spot i,.pk .spot.hot2 i{font-family:'Share Tech Mono',monospace;font-weight:400}.pk #pkSpots i{font-size:17px}
 .pk .mapPanel .badge{font-size:16px}
-/* who comes along when you land: a row for each person, and Land always in view */
-.mapPanel .picker.picker{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 0}.mapPanel .picker.lots{grid-template-columns:repeat(3,1fr)}
-.mapPanel .picker.picker button{position:relative;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;min-height:60px;padding:5px 8px;border:1px solid rgba(127,230,240,.2);border-left:3px solid rgba(127,230,240,.5);border-radius:3px;background:rgba(127,230,240,.06);color:#eafcff;font-size:18px;line-height:1.2;text-align:left}
-.mapPanel .picker.picker button span{text-align:left;overflow-wrap:anywhere}.mapPanel .picker.picker small{font-size:16px;opacity:.75}
-.mapPanel .picker .face{width:42px;height:42px;font-size:17px;box-shadow:none}.mapPanel .picker .face::before{display:none}.mapPanel .picker button:not(.on) .face{filter:none}
-.mapPanel .picker.picker button.on{border-color:#ffc65a;background:rgba(255,198,90,.2);color:#ffe9c4}.mapPanel .picker button.on::after{content:"✓";position:absolute;right:5px;top:5px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:15px;line-height:1;color:#1a1004;background:#ffc65a}
-.mapPanel .picker.full button:not(.on){opacity:.55}.mapPanel .picker.picker button[disabled]{opacity:.6;cursor:default;border-color:rgba(255,159,134,.25);background:none}.mapPanel .picker button[disabled] small{color:#ff9f86;opacity:1}.mapPanel .picker button[disabled] .face{filter:grayscale(1)}
-.mapPanel .picker.lots button{gap:7px}.mapPanel .picker.lots small{font-size:15px;letter-spacing:-.02em}
-.mapPanel .pknote.full{color:#ffc65a!important}
+/* One tap lands the ship: a button beside every town while you are in orbit over it */
+.town .tr{display:flex;align-items:center;gap:10px}.town .tr .th{flex:1;min-width:0}.mapPanel .go.land{flex:none;width:auto;min-width:104px;min-height:52px;margin:0;padding:0 16px}.pk .mapPanel .go.land{min-width:84px;min-height:48px;padding:0 12px;font-size:18px}
 /* Never position:sticky with bottom in here: Safari measures it without the scale of the picture and laid the button over the town's name on John's iPad */
-.mapPanel .go[data-land]{margin-top:10px}.mapPanel .go[data-land][disabled]{background:#0b1c1f}
-.pk .mapPanel .picker.picker{grid-template-columns:1fr 1fr}.pk .mapPanel .picker.picker button{min-height:54px;padding:4px 6px;gap:8px;font-size:17px}.pk .mapPanel .picker.picker small{font-size:15px}
+#party .more{display:grid;place-items:center;min-width:54px;height:54px;padding:0 10px;border-radius:27px;font-size:20px;color:#ffe6b8;background:rgba(16,10,4,.78);border:1px solid rgba(255,198,90,.5)}#party .more:is(:hover,:focus-visible){filter:brightness(1.3);outline:none}
 
 /* A shop in a town, everywhere but on a phone. John, 2026-12-29: "make it so the market view doesn't cover the header/info. why not make the market fill more of the screen, spacious, easily approachable?"
    It starts below the name plate and takes the width of the picture: one row with the name, the tabs and the way out, and the goods in columns. roomy() in game.js makes the two parts. */
