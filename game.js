@@ -211,7 +211,7 @@ function newState() {
       { t: 13 * 24 + 3, x: 'News from the fringe: three outposts have gone silent' },
       { t: 14 * 24 + 8, x: "Outbound burn. Calder's Reach in 6 hours" },
     ],
-    hold: {}, sat: {}, gj: {}, seen: {}, tab: 'SHIP', side: 'JOBS', detail: null, newTabs: [], score: null,
+    hold: {}, sat: {}, gj: {}, seen: {}, tab: 'SHIP', side: 'HOME', detail: null, newTabs: [], score: null,
   };
 }
 let S;
@@ -419,6 +419,7 @@ function fitSave(s) {
   s = JSON.parse(JSON.stringify(s).replace(/\b([Dd]ay )(1[4-6]\d\d)\b/g, (m, a, n) => a + ymd(+n)[1])); // older saves counted days from the founding
   if (s.truth) s.truth = s.truth.map(k => k === 'murk' ? 'still' : k).filter(k => TRUTH[k]);
   if (s.detail && s.detail.id === 'murk') s.detail = null; if (s.side === 'FEED') s.side = 'JOBS'; // the feed is not a tab any more
+  if (!s.apps) { s.apps = { off: ['CONTACTS'], pin: {} }; s.side = 'HOME'; } // since 2027 the left screen is a page with apps (apps.js). An older game begins on it
   const kit0 = !s.kit; if (s.shop && !s.shop.grew) { s.shop.grew = 1; for (const h in s.shop.fit || {}) for (const k in s.shop.fit[h]) if (s.shop.fit[h][k]) s.shop.fit[h][k].old = 1; } // parts grow with the ship since then (sizeBy in shops.js). What is built in already takes no more room than before
   Object.entries({ ...newState(), m3: 0, seen: {} }).forEach(([k, v]) => { if (s[k] === undefined) s[k] = v; });
   Object.entries({ dark: false, flight: null, gear: { decoy: 1, spoof: 0 }, o2: 100, press: 100, world: 'reach', pass: null, deals: {}, hold: {}, sat: {}, gj: {} }).forEach(([k, v]) => { if (s[k] === undefined) s[k] = v; });
@@ -885,7 +886,7 @@ function fadeTo(fn) {
 /* -------------------------------------------------------------- log */
 // The green terminal. NOW is a one-screen overview; every underlined word opens a detail page.
 const TABS = ['SHIP', 'JOBS', 'TASKS', 'CONTACTS']; // the enlarged log. On the bridge the right screen is the crew and the ships in range, with no tabs
-const SIDE_TABS = ['JOBS', 'TASKS', 'CONTACTS']; // what the left comm screen can show. CONTACTS opens from the foot of the right screen
+let APPS = null; // apps.js: the left screen, a home page with app icons. S.side is what is open on it
 const ICO = {
   truth: '<svg viewBox="0 0 16 16"><path d="M8 1.5l6.5 6.5L8 14.5 1.5 8z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2.2" fill="currentColor"/></svg>',
   dest: '<svg viewBox="0 0 16 16"><path d="M2 8h9M8 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
@@ -901,7 +902,7 @@ const ICO = {
 const CUR = '<svg class="cur" viewBox="0 0 16 16" aria-label="credits"><path d="M8 1.8 13.2 8 8 14.2 2.8 8z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M.5 8h15" stroke="currentColor" stroke-width="1.7"/></svg>';
 const money$ = html => RimSize.fix(CW.low(html)).replace(/([+-]?)(\d[\d,]*(?:\.\d+)?) cr\b/g, (m, sg, n) => `<nobr>${sg}${CUR}${n}</nobr>`);
 const irow = (ic, v, tip) => `<div class="irow" title="${tip}"><span class="ik">${ICO[ic]}</span><span class="v">${v}</span></div>`;
-let bigLog = null, jobsOnly = false; // jobsOnly: the board as a town shows it, with no tabs
+let bigLog = null, appsOn = false; // appsOn: the apps of the left screen, over a town
 const A = (go, txt) => `<a data-go="${go}" tabindex="0">${txt}</a>`;
 const row = (k, v) => `<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`;
 const sec = t => `<h4>${t}</h4>`;
@@ -924,6 +925,7 @@ function peopleAt(k) { return Object.entries(S.res).filter(([i, r]) => !hired(i)
 function logDetail(d) {
   const back = `<p class="back">${A('back:', '◂ Back')}</p>`;
   if (d.type === 'kit') return back + kitDetail();
+  if (d.type === 'app') return APPS.page(d.id) || back;
   if (d.type === 'world') return back + worldBody();
   if (d.type === 'prods') return back + PROD.list();
   if (d.type === 'rig') return back + INV.detail(d.id);
@@ -1056,9 +1058,9 @@ function statusPlain() {
   return { space: `Orbit in ${S.eta} h`, orbit: `Orbiting ${WORLDS[S.world].name}`, depart: 'Burning out', planet: `Down at ${S.place && PLACES[S.place].name}`, ended: 'Run complete' }[S.phase];
 }
 function renderLog() {
-  if (!SIDE_TABS.includes(S.side)) S.side = 'JOBS'; // older saves
+  if (APPS && !APPS.is(S.side)) S.side = 'HOME';
   if (!TABS.includes(S.tab)) S.tab = 'SHIP'; // older saves
-  const html = () => jobsOnly && onPlanet() ? `<div class="jtown"><b>Jobs</b><button data-big aria-label="Close jobs">×</button></div><div class="body">${S.detail ? withPic(logDetail(S.detail)) : BOARD.list(S.place)}</div>` : `<div class="tabs">${TABS.map(t => `<button data-tab="${t}" class="${t === S.tab && !S.detail ? 'on' : ''} ${t !== 'FEED' && S.newTabs.includes(t) || (t === 'SHIP' && S.newTabs.includes('WORLD')) ? 'new' : ''}">${t}</button>`).join('')}</div>
+  const html = () => appsOn && onPlanet() ? `${APPS.head(APPS.over.k, 1)}<div class="body ${S.detail ? '' : 'ap-o'}">${S.detail ? withPic(logDetail(S.detail)) : APPS.inside(APPS.over.k, S.place)}</div>` : `<div class="tabs">${TABS.map(t => `<button data-tab="${t}" class="${t === S.tab && !S.detail ? 'on' : ''} ${t !== 'FEED' && S.newTabs.includes(t) || (t === 'SHIP' && S.newTabs.includes('WORLD')) ? 'new' : ''}">${t}</button>`).join('')}</div>
     <div class="body">${withPic(logBody(S.tab))}</div><div class="status"><span>${S.stranded || S.fire ? statusPlain() : ''}</span><button data-big aria-label="Close the log">×</button></div>`;
   const keep = sel => { const b = $(sel + ' .body'); return b ? b.scrollTop : 0; };
   // The right screen is built once. Its ships come and go by themselves (range.js), so only the crew are redrawn.
@@ -1067,31 +1069,38 @@ function renderLog() {
   const dk = S.detail ? S.detail.type + ':' + (S.detail.id || '') : '';
   $('#log').querySelectorAll('[data-go]').forEach(a => a.classList.toggle('sel', a.dataset.go === dk));
   renderSide(); BR.sync(); RANGE.render();
-  if (bigLog) { const s2 = keep('.logbig'); bigLog.innerHTML = money$(html()); bigLog.querySelector('.body').scrollTop = s2; }
-  if (jobsOnly && $('#sJobs')) $('#sJobs').innerHTML = jobsLabel();
+  if (bigLog) { const s2 = keep('.logbig'); bigLog.className = appsOn && onPlanet() ? `logbig term amberterm ap-over ${S.detail ? 'det' : APPS.over.k === 'HOME' ? 'hom' : ''}` : 'logbig term'; if (appsOn) bigLog.style.setProperty('--t', underPlate() + 'px'); bigLog.innerHTML = money$(html()); bigLog.querySelector('.body').scrollTop = s2; }
+  if (appsOn && $('#sApps')) $('#sApps').innerHTML = APPS.sign();
   renderPlate();
 }
-let lastSide = 'JOBS';
+let lastSide = 'HOME';
+// Over a town the apps close when something opens from them. When that is closed again, they come back where they were.
 function onLogClick(e) {
+  if (!appsOn || !bigLog) return logClick(e); const at = { k: APPS.over.k, y: bigLog.querySelector('.body').scrollTop, d: S.detail, place: S.place };
+  within({ src: 'apps', keys: Object.keys(S.seen), n: 0, out: () => { if (inTown() && S.place === at.place && !mapLevel && !bigLog && !cardOpen) openApps(at.k, at); } }, () => logClick(e));
+  if (appsOn && bigLog) { const b = bigLog.querySelector('.body'), d = S.detail; if (!at.d && d) APPS.over.y = at.y; else if (at.d && !d && APPS.over.k === at.k) b.scrollTop = APPS.over.y || 0; else if (at.d && d && d !== at.d) { if (trail[trail.length - 1] === at.d) at.d.y = at.y; else b.scrollTop = d.y || 0; } } // a page with more closes: the list is where it was
+}
+const shutBig = () => { if (!appsOn || !S.detail) return toggleBig(); S.detail = null; snd.click(); renderLog(); bigLog.querySelector('.body').scrollTop = APPS.over.y || 0; }; // ×: one step back to the app first, then the town
+function logClick(e) {
   const sd = e.target.closest('[data-side]');
-  if (sd) { const k = sd.dataset.side; const tab = k !== 'CONTACTS'; if (tab) lastSide = k; S.side = !tab && S.side === k && !S.detail ? lastSide : k; // a second tap on Contacts puts back what was there
-    S.detail = null; renderLog(); save(); return; }
+  if (sd) { const k = sd.dataset.side; snd.click(); S.detail = null; if (appsOn) { APPS.over.k = k; renderLog(); bigLog.querySelector('.body').scrollTop = 0; return; } const tab = k !== 'CONTACTS'; if (tab) lastSide = k; S.side = !tab && S.side === k ? lastSide : k; // a second tap on Contacts puts back what was there
+    renderLog(); save(); return; }
   const t = e.target.closest('[data-tab]');
   if (t) { S.tab = t.dataset.tab; S.detail = null; S.newTabs = S.newTabs.filter(x => x !== S.tab); renderLog(); save(); return; }
-  if (e.target.closest('[data-big]')) return toggleBig();
+  if (e.target.closest('[data-big]')) return shutBig();
   const a = e.target.closest('[data-go]'); if (!a) return;
   const [type, id] = a.dataset.go.split(':');
   if (type === 'tp') return openTop(id);
   if (type === 'feedx') { snd.click(); closeFeed(); renderLog(); save(); return; }
-  const inHolo = a.closest('#feedHolo'), was = S.detail; if (type !== 'back' && !inHolo && !/^ms_/.test(type)) trail = [];
+  const inHolo = a.closest('#feedHolo') || appsOn && a.closest('.logbig'), was = S.detail; if (type !== 'back' && (!inHolo || !was) && !/^ms_/.test(type)) trail = []; // over a town the apps keep the way back, too
   if (type === 'back') S.detail = trail.pop() || null;
   else if (type === 'comms') S.detail = null;
   else if (type === 'part' && !inTown()) { if (canLeave()) { if (bigLog) toggleBig(); partPress(id); } return; }
   else if (type === 'msg') { S.detail = { type, id: +id }; const m = S.msgs[+id]; if (m) m.read = true; }
   else if (type === 'tab') { S.tab = id; S.detail = null; }
   else if (type === 'jcall' || type === 'jmail') { // close the page the job is on, talk, and come back to it
-    if (!canLeave()) return; const town = jobsOnly && !!bigLog, big = !!bigLog; if (big) toggleBig();
-    return BOARD.contact(id, type === 'jcall' ? 'call' : 'mail', () => { if (!BOARD.find(id)) return refresh(); if (town) openTownJobs(); else if (big) openLog('JOBS'); S.detail = { type: 'job', id }; refresh(); });
+    if (!canLeave()) return; const town = appsOn && !!bigLog, big = !!bigLog; if (big) toggleBig();
+    return BOARD.contact(id, type === 'jcall' ? 'call' : 'mail', () => { if (!BOARD.find(id)) return refresh(); if (town) openApps(BOARD.tabOf(id)); else if (big) openLog('JOBS'); S.detail = { type: 'job', id }; refresh(); });
   }
   else if (/^jb_/.test(type)) { BOARD.act(type.slice(3), id); refresh(); if (type === 'jb_past' || S.detail) return; }
   else if (/^up_/.test(type)) { if (!canLeave()) return; if (bigLog && !/crop|mend/.test(type)) toggleBig(); YARD.click(type, id); refresh(); return; }
@@ -1099,6 +1108,7 @@ function onLogClick(e) {
   else if (type === 'old' || type === 'oldpay') { if (!canLeave()) return; if (bigLog) toggleBig(); OLDCREW.page(id, type === 'oldpay' ? 'send' : ''); refresh(); return; }
   else if (type === 'blood') { if (!canLeave()) return; if (bigLog) toggleBig(); snd.click(); BLOOD.infirmary(); refresh(); return; }
   else if (type === 'lab') { if (!canLeave()) return; if (bigLog) toggleBig(); snd.click(); LAB.page(); refresh(); return; }
+  else if (/^ap_/.test(type)) { const v = type.slice(3), x = a.dataset.go.slice(type.length + 1), stays = /^(home|pin|send|put)$/.test(v); if (!stays && !canLeave()) return; snd.click(); if (!stays && bigLog) toggleBig(); APPS.click(v, x); refresh(); return; } // the apps
   else if (type === 'hand') return RANGE.tapHand(id);
   else if (type === 'ship') return RANGE.tapShip(id);
   else if (/^prod_/.test(type)) { if (type === 'prod_tea') { if (!canLeave()) return; if (bigLog) toggleBig(); } PROD.click(type, id); refresh(); return; }
@@ -1142,7 +1152,7 @@ function onLogClick(e) {
   else if (type === 'fix') { if (bigLog) toggleBig(); if (!inTown()) partCard(id); return; }
   else { S.detail = S.detail && !bigLog && ['kit', 'truth', 'arc', 'rig', 'yard', 'fleet', 'fitted'].includes(type) && S.detail.type === type && (S.detail.id || '') === (id || '') && a.closest('#banner') ? null : { type, id }; if (type === 'job') BOARD.read(id); }
   if (isPage(S.detail) && was !== S.detail && type !== 'back') { // a page hangs over the windshield; pressing its control again puts it away
-    if (inHolo && isPage(was)) { if (!FLEET.VIEW.sameBoard(was, S.detail)) trail.push(was); if (feedOn === 'page') S.detail.h = 1; } else if (!bigLog && !inTown() && isPage(was) && was.type === S.detail.type && (was.id || '') === (S.detail.id || '')) S.detail = null; }
+    if (inHolo && (isPage(was) || appsOn && was)) { if (!FLEET.VIEW.sameBoard(was, S.detail)) trail.push(was); if (feedOn === 'page') S.detail.h = 1; } else if (!bigLog && !inTown() && isPage(was) && was.type === S.detail.type && (was.id || '') === (S.detail.id || '')) S.detail = null; }
   renderLog(); save();
   document.querySelectorAll(type === 'job' || type === 'back' ? '.logbig .body' : '.logbig .body, #side .body').forEach(b => b.scrollTop = 0); // the list of jobs stays where it was
 }
@@ -1184,10 +1194,6 @@ const isPage = d => !!d && d.type !== 'job' && !(d.type === 'bay' && HOLDS.H[d.i
 function lift() { if (bigLog || inTown()) return; const d = S.detail; if (isPage(d)) { if (!d.h && d.type !== 'msg') { if (feedOn === 'feed') S.msgs.forEach(m => m.read = true); trail = []; feedOn = 'page'; } d.h = 1; if (!feedOn) feedOn = 'page'; } else if (feedOn === 'page') closeFeed(); }
 const inFeed = () => !!feedOn && !bigLog && !inTown() && (!S.detail || S.detail.type === 'msg' || !!S.detail.h);
 function openFeed() { snd.click(); if (inFeed() && feedOn === 'feed') closeFeed(); else { feedOn = 'feed'; S.detail = null; } renderLog(); save(); }
-function openFleet() { // everything that we own and what it's doing: a card in a town, a hologram on the bridge. A second press closes that
-  if (inTown()) { if (canLeave()) { snd.click(); FLEET.VIEW.screen('mine'); } return; }
-  snd.click(); const was = inFeed() && S.detail && S.detail.type === 'fleet'; if (feedOn) closeFeed(); S.detail = was ? null : { type: 'fleet', id: '' }; renderLog(); save();
-}
 function openTop(id) { snd.click(); if (id.startsWith('go|')) { closeFeed(); return setCourse(id.slice(3)); } if (id === 'world|' + S.world) S.newTabs = S.newTabs.filter(x => x !== 'WORLD'); const same = feedOn === id && !S.detail; if (feedOn) closeFeed(); if (!same) { feedOn = id; S.detail = null; } renderLog(); save(); }
 function closeFeed() { if (!feedOn) return; if (feedOn === 'feed') S.msgs.forEach(m => m.read = true); feedOn = ''; trail = []; if (S.detail && (S.detail.type === 'msg' || S.detail.h)) S.detail = null; } // what came in stays marked until then
 const tp = (id, t, cls = '') => `<button class="tpr ${cls}" data-go="tp:${id}">${t}</button>`;
@@ -1233,16 +1239,11 @@ function renderFeedHolo() {
 }
 let sideWas = ''; // the left screen is only written again when something on it has changed
 function renderSide() {
-  const el = $('#side'); if (!el) return; lift();
-  if (S.detail && S.detail.type === 'job') { if (!BOARD.find(S.detail.id)) S.detail = null; else S.side = BOARD.tabOf(S.detail.id); }
+  const el = $('#side'); if (!el || !APPS) return; lift();
+  if (S.detail && S.detail.type === 'job') { if (!BOARD.find(S.detail.id)) S.detail = null; else if (/^(JOBS|TASKS)$/.test(S.side)) S.side = BOARD.tabOf(S.detail.id); } // another app stays open beside the job
   const inHold = HOLDVIEW.open(), page = S.detail && S.detail.type !== 'job' && !inHold && !inFeed() ? S.detail : null, // an open hold hangs over the windshield too
     key = page ? page.type + ':' + page.id : S.side, old = el.querySelector('.body'), top = old && el.dataset.k === key ? old.scrollTop : 0; el.dataset.k = key;
-  const tabs = `<div class="tabs side2">${['JOBS', 'TASKS'].map(t => `<button data-side="${t}" class="${S.side === t && !page ? 'on' : ''}">${t} ${t === 'JOBS' ? BOARD.count() : BOARD.tasks()}</button>`).join('')}</div>`;
-  let body;
-  if (page) body = `<p class="back">${A('back:', '◂ Back')}</p>` + sideVisual(page) + logDetail(page).replace(/^<p class="back">.*?<\/p>/, '');
-  else if (S.side === 'CONTACTS') body = CONTACTS.list();
-  else body = BOARD.list(0, S.side);
-  const h = money$(tabs + `<div class="body">${body}</div>`); if (sideWas !== h || !el.firstChild) { sideWas = h; el.innerHTML = h; } el.querySelector('.body').scrollTop = top; renderFeedHolo(); renderJobHolo(); HOLDVIEW.render(); RimPocket.side(inHold || inFeed() ? null : S.detail, S.side, CONTACTS.waiting());
+  const body = page ? `<p class="back">${A('back:', '◂ Back')}</p>` + sideVisual(page) + logDetail(page).replace(/^<p class="back">.*?<\/p>/, '') : APPS.inside(S.side, ''), h = money$((S.side === 'HOME' ? '' : APPS.head(S.side)) + `<div class="body">${body}</div>`); if (sideWas !== h || !el.firstChild) { sideWas = h; el.innerHTML = h; } el.querySelector('.body').scrollTop = top; renderFeedHolo(); renderJobHolo(); HOLDVIEW.render(); RimPocket.side(inHold || inFeed() ? null : S.detail, S.side, CONTACTS.waiting(), RimPocket.on && APPS.needs());
 }
 /* ------------------------------------------------------ console glass */
 // The three panes under the windshield, placed by console.css. Writing stands upright; what follows the
@@ -1458,13 +1459,15 @@ function renderLights() {
   }).join('');
 }
 function toggleBig(force) {
-  if (bigLog && force !== true) { bigLog.remove(); bigLog = null; if (jobsOnly || isPage(S.detail)) { jobsOnly = false; S.detail = null; } renderJobHolo(); return; }
+  if (bigLog && force !== true) { bigLog.remove(); bigLog = null; if (appsOn || isPage(S.detail)) { appsOn = false; S.detail = null; } renderJobHolo(); return; }
   if (bigLog) return;
   bigLog = document.createElement('section'); bigLog.className = 'logbig term'; bigLog.setAttribute('aria-label', "Ship's log");
   bigLog.addEventListener('click', onLogClick); RimPocket.host().appendChild(bigLog); renderLog();
 }
-const jobsLabel = () => `Jobs ${BOARD.count()}`;
-function openTownJobs() { jobsOnly = true; S.newTabs = S.newTabs.filter(x => x !== 'JOBS'); S.detail = null; toggleBig(true); renderLog(); } // in a town
+function openApps(k = 'HOME', at) { // over a town: the same apps as on the left screen of the bridge
+  appsOn = true; APPS.over.k = k; S.newTabs = S.newTabs.filter(x => x !== 'JOBS'); S.detail = at && at.d || null; toggleBig(true); renderLog(); if (at) bigLog.querySelector('.body').scrollTop = at.y;
+}
+function openApp(k) { if (inTown()) return openApps(k); S.side = lastSide = k; S.detail = null; renderLog(); save(); }
 function openLog(tab, detail) { if (tab) { S.tab = tab; S.newTabs = S.newTabs.filter(x => x !== tab); } S.detail = detail || null; toggleBig(true); renderLog(); }
 /* --------------------------------------------------------- bridge ui */
 // The top screen is the course (John, 2026-12-28): where we are going, how far along we are, when we arrive and what fuel it takes.
@@ -1492,8 +1495,7 @@ function renderPlate() {
 // The newest entries of the feed run along the strip, each behind the mark of its kind. The line only starts again when there is something new.
 const brief = x => { const t = String(x).replace(/<[^>]+>/g, ''); return t.length > 120 ? t.slice(0, 110).replace(/\s+\S*$/, '') + '…' : t; }; // tap for the rest
 function renderFeed() {
-  const el = $('#feedBar'); if (!el) return; if (!el.firstChild) { el.innerHTML = '<span class="tkr"><span class="run"></span></span><span class="tkf" title="Fleet">' + RimFleetView.sg('ship') + '</span><span class="tkb" aria-hidden="true"><svg viewBox="0 0 24 18"><path d="M2 3h2M8 3h14M2 9h2M8 9h14M2 15h2M8 15h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span>'; el.onclick = e => e.target.closest('.tkf') ? openFleet() : !sandy() || e.target.closest('.tkb') ? openFeed() : e.target.closest('.wta') ? canLeave() && WATCH.act() : openTop('watch|'); }
-  { const f = el.querySelector('.tkf'); f.classList.toggle('on', inFeed() && !!S.detail && S.detail.type === 'fleet'); f.dataset.n = FLEET.VIEW.asks() ? 1 : ''; } // the fleet screen. A dot: a captain waits for an answer
+  const el = $('#feedBar'); if (!el) return; if (!el.firstChild) { el.innerHTML = '<span class="tkr"><span class="run"></span></span><span class="tkb" aria-hidden="true"><svg viewBox="0 0 24 18"><path d="M2 3h2M8 3h14M2 9h2M8 9h14M2 15h2M8 15h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span>'; el.onclick = e => !sandy() || e.target.closest('.tkb') ? openFeed() : e.target.closest('.wta') ? canLeave() && WATCH.act() : openTop('watch|'); }
   el.classList.toggle('watch', sandy()); if (sandy()) return WATCH.strip(el, inFeed() ? feedOn : ''); // in a sandbox game the Watcher's best idea stands here. The list at the end is still the feed
   { const o = inFeed() && feedOn === 'feed'; el.classList.toggle('on', o); el.setAttribute('aria-expanded', o); }
   const feed = [...S.msgs.map((m, i) => ({ t: m.t, i: i - S.msgs.length, k: BOARD.mark(m), x: `<b>${m.from}</b> ${brief(m.txt)}` })), ...S.travel.map((e, i) => ({ t: e.t, i: i - S.travel.length, k: BOARD.mark(e), x: e.x }))].sort((a, b) => b.t - a.t || b.i - a.i).slice(0, 6), fk = feed.map(e => e.t + e.x).join('|'), run = el.querySelector('.run');
@@ -1788,8 +1790,9 @@ const chart = () => chartObj || (chartObj = CH.init({ supply: () => [...(MIDW &&
   pick: id => { mapSel = mapSel === id ? null : id; mapTown = null; renderMap(); }, go: (l, x, y, w) => mapGo(l, x, y, false, w), known: w => cap(gName(ECO.sig(w))), settled: y => ((MAPS[y] || {}).pins || []).filter(b => WORLDS[b.id]).map(b => [b.t, WORLDS[b.id].towns.length + (b.id === 'reach' && S.job.stage === 2 ? 1 : 0), b.id]), sides: () => FAC && FAC.on() ? FAC : null, openTop: id => openTop(id), secAt: () => secOf(sysOf(S.world || 'reach')),
   jumpFuel: w => jumpFuel(w), pace: n => INV.pace(n), warp: () => (YARD ? YARD.warp() : 1) * MYSHIP.fast }));
 const jumpFuel = w => Math.round(hopLong(w) * burnRate() * 2 * (YARD ? YARD.warp() : 1)) + 3;
+let mapOut = null; // the map was opened from an app over a town, so closing it goes back there
 function openMap(level, w) {
-  if (bigLog) toggleBig(); snd.zoom();
+  mapOut = flow && flow.src === 'apps' ? flow.out : null; if (bigLog) toggleBig(); snd.zoom();
   closeCard(); mapPrev = 'bridge'; mapWorld = w || S.world || 'reach'; mapSel = null; mapTown = null;
   setView('map');
   if (app) { L.map.removeChildren(); L.mapCur = buildMapLayer(level); L.map.addChild(L.mapCur); L.mapCur.alpha = 0; L.mapCur.scale.set(.85); tween(L.mapCur, { alpha: 1, scale: 1 }, 450); }
@@ -1809,7 +1812,7 @@ function mapGo(level, fx, fy, out, w) {
   }
   mapLevel = level; $('#mapPins').innerHTML = ''; $('#mapPanel').innerHTML = ''; setTimeout(renderMap, 380);
 }
-function closeMap() { if (inBelt()) return; snd.zoom(1); setView(mapPrev); mapLevel = null; $('#mapPanel').innerHTML = ''; $('#mapPins').innerHTML = ''; refresh(); }
+function closeMap() { if (inBelt()) return; const out = mapOut; mapOut = null; snd.zoom(1); setView(mapPrev); mapLevel = null; $('#mapPanel').innerHTML = ''; $('#mapPins').innerHTML = ''; refresh(); if (out) out(); }
 const courseLabel = (w, time, p) => `${S.course === w ? 'Course set' : 'Set course'}<small>${time} · about ${p.res ? `${Math.ceil(p.res)} m³ of reserve${p.main >= .5 ? ` + ${Math.round(p.main)} m³ fuel` : ''}` : `${Math.round(p.main)} m³ fuel`}</small>`;
 // Can we set course for world w from here? Returns [enabled, label].
 // Fuel you need to set off, with the crew's switches as they are now.
@@ -2021,8 +2024,8 @@ function dismiss(el) {
   if (x.classList.contains('fold')) {
     const go = el.querySelector('.go'), opts = el.querySelectorAll('.opt');
     if (go && !opts.length) return go.click(); if (!go && opts.length === 1 && !opts[0].disabled) return opts[0].click();
-    ledger = []; if (go || opts.length) putAside(el); closeCard(); if (shopBack) hub();
-  } else { const exit = el.exit, out = el.flow && el.flow.out; ledger = []; closeCard(); if (exit) exit(); else if (out) out(); else if (shopBack) hub(); } // out: every card that began in the Watcher's menu goes back to it
+    ledger = []; if (go || opts.length) putAside(el); closeCard(); if (el.flow && el.flow.src === 'apps') el.flow.out(); else if (shopBack) hub();
+  } else { const exit = el.exit, out = el.flow && el.flow.out, apps = !!out && el.flow.src === 'apps'; ledger = []; closeCard(); if (exit) within(apps ? el.flow : null, exit); if (apps || out && !exit) out(); else if (!exit && shopBack) hub(); } // out: every card that began in the Watcher's menu, or in the apps over a town, goes back to it
   refresh();
 }
 function putAside(el) {
@@ -2074,6 +2077,7 @@ function card(o) {
   if (BLOOD) o = BLOOD.mark(o); // a choice that means touching somebody says so, with everybody
   const el = document.createElement('div'); el.className = o.cls ? 'card ' + o.cls : 'card'; el.o = o; el.exit = exit; el.call = call; el.sig = [o.name, o.q || o.html].join('|').replace(/\d+/g, ''); aside = aside.filter(a => a.sig !== el.sig || a.place !== (inTown() ? S.place : null));
   if (flow) { flow.n++; el.flow = { ...flow }; }
+  if (el.flow && el.flow.out) el.addEventListener('click', e => { if (flow || e.target.closest('.opt, .x, .go')) return; flow = el.flow; setTimeout(() => { if (flow === el.flow) flow = null; }); }, true); // a button that isn't one of the rows, like a tab: whatever it opens has the same way back
   const glass = !inTown() && !mapLevel && !inBelt(), light = glass ? BR.holo(el, o) : [];
   if (glass) { /* a hologram: the stylesheet places it over the console */ }
   else if (onPlanet()) { const q = down1(); el.style.left = !q ? '568px' : q.x > W / 2 ? '200px' : '930px'; el.style.bottom = '130px'; }
@@ -3196,8 +3200,8 @@ function renderScene() {
   $('#party').innerHTML = five.map(id => `<button data-c="${id}" aria-label="${id === 'C' ? CREW.C.name : crewName(id)}">${face(id)}</button>`).join('') + (more ? `<button class="more" data-all title="Everybody aboard" aria-label="Everybody aboard">+${more}</button>` : '') + INV.chip();
   $('#party').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { if (canLeave()) crewCard(b.dataset.c); }); if (more) $('#party [data-all]').onclick = () => { if (canLeave()) QUARTERS.open(); };
   $('#sTools').innerHTML = (S.job.stage === 3 ? '<button class="tool amb" id="sSerum">Serum crate: decide</button>' : '') +
-    (sandy() ? WATCH.tool() : '') + `${STAY && !STAY.no() ? `<button class="tool amb" id="sStay" title="Stay a while">Stay ${STAY.MOON}</button>` : ''}<button class="tool amb ${FLEET.VIEW.asks() ? 'ask' : ''}" id="sFleet" title="Fleet">${RimFleetView.sg('ship')}<span>Fleet</span></button><button class="tool amb" id="sJobs">${jobsLabel()}</button><button class="tool amb" id="sLift">${p.strand ? 'Cast off' : 'Lift off'} ▲</button>`;
-  $('#sJobs').onclick = openTownJobs; $('#sFleet').onclick = openFleet; if ($('#sStay')) $('#sStay').onclick = () => { if (canLeave()) { snd.click(); STAY.page(); } };
+    (sandy() ? WATCH.tool() : '') + `<button class="tool amb ap-go" id="sApps" title="Your apps" aria-label="Your apps: jobs, fleet, support and settlements">${APPS.sign()}</button>${STAY && !STAY.no() ? `<button class="tool amb" id="sStay" title="Stay a while">Stay ${STAY.MOON}</button>` : ''}<button class="tool amb" id="sLift">${p.strand ? 'Cast off' : 'Lift off'} ▲</button>`;
+  $('#sApps').onclick = () => { if (canLeave()) { snd.click(); openApps(); } }; if ($('#sStay')) $('#sStay').onclick = () => { if (canLeave()) { snd.click(); STAY.page(); } };
   $('#sLift').onclick = takeOff; if ($('#sWatch')) $('#sWatch').onclick = () => { if (canLeave()) WATCH.press(); }; if ($('#sWatch2')) $('#sWatch2').onclick = () => { if (canLeave()) WATCH.card(); };
   if ($('#sSerum')) $('#sSerum').onclick = () => { if (canLeave()) decide(); };
   const spots = (GROUND[S.place] || []).filter(s => (!s.show || s.show()) && (!sandy() || SAND.keepPin(s, S.place)) && !EXPO.away(s.t) && !(SETTLE && SETTLE.away(s.t, S.place))); spots.push(...lifePins(spots)); spots.push(...solvePins(spots));
@@ -3229,7 +3233,7 @@ function arrive() {
   hub();
 }
 // "hub" now just means: back to the place itself, with its pins.
-function hub() { closeCard(); if (!inTown()) return; if (shopBack && shopBack.place === S.place) return shopBack.fn(); till = ''; renderScene(); }
+function hub() { closeCard(); if (!inTown()) return; if (flow && flow.src === 'apps') return flow.out(); if (shopBack && shopBack.place === S.place) return shopBack.fn(); till = ''; renderScene(); }
 function leaveShop() { shopBack = null; hub(); }
 const exchange = () => shop({ again: exchange, name: 'Brine exchange', q: 'Water is short here, so everything costs more.', cores: 520 });
 function customsVisit() {
@@ -3909,7 +3913,7 @@ $('#banner').addEventListener('click', e => {
   if ($('#banner').classList.contains('on')) { const x = $('#banner .al').textContent; if (x && x === warnTxt && S.msgs.length) { feedOn = 'feed'; S.detail = { type: 'msg', id: S.msgs.length - 1 }; S.msgs[S.msgs.length - 1].read = true; snd.click(); renderLog(); return save(); } if (S.fire || S.stranded) return DANGER.check(); return openTop('alert|'); }
   if (e.target.closest('[data-go]')) onLogClick(e);
 });
-RimPocket.open = k => { if (S.side === k && !S.detail) return; S.side = k; S.detail = null; renderLog(); save(); };
+RimPocket.open = (k, away) => { if (k === 'HOME' && away) k = S.side === 'CONTACTS' ? lastSide : S.side; if (S.side === k && !S.detail) return; if (k !== 'CONTACTS') lastSide = k; S.side = k; S.detail = null; renderLog(); save(); }; // away: back from the crew or the ship, so what was open comes back first
 $('#jobHolo').addEventListener('click', onLogClick); $('#feedHolo').addEventListener('click', onLogClick);
 $('#holdHolo').addEventListener('click', onLogClick);
 $('#needs').addEventListener('click', onLogClick);
@@ -3919,7 +3923,7 @@ $('#life').addEventListener('click', e => { const b = e.target.closest('[data-pa
 $('#mapClose').addEventListener('click', closeMap);
 for (const el of [$('#log')]) el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('a[data-go]')) e.target.click(); });
 addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (bigLog) toggleBig(); else if (mapLevel && !cardOpen) closeMap(); else if (cardOpen) cardOpen.querySelector('.x')?.click(); }
+  if (e.key === 'Escape') { if (bigLog) shutBig(); else if (mapLevel && !cardOpen) closeMap(); else if (cardOpen) cardOpen.querySelector('.x')?.click(); }
 });
 
 /* A tap outside a card, or outside the large log, closes it and does nothing else. The screens and switches round the bridge still
@@ -3962,7 +3966,7 @@ let notice = null;
 function enter(s) {
   try {
     S = s; if (RECRUIT) RECRUIT.sync(S); if (SAND) SAND.enter(); if (SETTLE) SETTLE.enter(S); if (STRAND) STRAND.enter(S); if (FSHIP) FSHIP.enter(S); aboard = null; feedOn = ''; trail = []; if (isPage(S.detail)) S.detail = null; notes = []; CAPT.wear(); aside = []; shopBack = null; if (ARC) ARC.wake(); if (S.phase === 'ended') { S.phase = 'orbit'; S.place = null; S.flight = null; S.score = null; } for (const k of Object.values(s.later || {}).flat()) delete s.seen[k]; delete s.later; // a run doesn't end by flying away any more. Scenes put aside and never finished play again
-    tradeCache = null; ledger = []; lastSide = 'JOBS'; if (bigLog) toggleBig(); closeCard(); if (mapLevel) { setView('bridge'); mapLevel = null; $('#mapPanel').innerHTML = ''; $('#mapPins').innerHTML = ''; }
+    tradeCache = null; ledger = []; lastSide = 'HOME'; if (bigLog) toggleBig(); closeCard(); if (mapLevel) { setView('bridge'); mapLevel = null; $('#mapPanel').innerHTML = ''; $('#mapPins').innerHTML = ''; }
     clearTimeout(alertTimer); $('#banner').classList.remove('on'); snd.level();
     HOLDS.sync();
     if (S.phase === 'planet') { showScene(S.place).catch(e => console.error(e)); setView('scene'); } else setView('bridge');
@@ -4006,7 +4010,7 @@ const DOS = window.RimDossier({ card, ICON, projects: id => HUSH ? HUSH.projects
 { const f = DOS.open; DOS.open = d => { const el = f(d); roomy(el); return el; }; }
 LIFE = window.RimCrew({ farm: () => FARM, stay: () => STAY, galley: () => GALLEY, sexOf: id => sexOf(id), chef: () => GALLEY ? GALLEY.chef() : '', old: () => OLDCREW, bonds: () => BONDS, dossier: DOS, trust: () => TRUST, jump: () => JUMP, capt: CAPT, danger: () => DANGER, off: id => !!YARD && YARD.off(id), get S() { return S; }, card, outcome, mood, money, fuel, note, alert, markNew, travel, msg, news, roll, chance, check, sk, good, hours, meet, face, CREW, PLACES, GRADE, moodWord, moodCol, doing, knows, learn, deep, day, snd, hub, has, cargoT, gName,
   feed: d => NEEDS.feed(d), vol: d => NEEDS.vol(d), booming: () => BT.booming(S.world), rich: () => !!WORLDS[S.world].rich || S.world === 'brannock', worldName: w => WORLDS[w].name, portrait: id => PORTRAIT.has(id) ? `<img class="fig" src="${facePath(id)}" alt="">` : face(id), invTags: id => (t => t ? `<div class="tags">${t}</div>` : '')(INV.crewTags(id) + GALLEY.tags(id)), invOpts: id => [...(LAB ? LAB.crewOpts(id) : []), ...GALLEY.crewOpts(id)], learnOpt: id => [...GALLEY.learnOpt(id), ...MATES.learnOpt(id)], mates: () => MATES, arc: () => ARC });
-ARC = window.RimArc({ loud: g => HUSH.loud(g), capt: () => CAPT, board: () => BOARD, openJob: id => { if (inTown()) openTownJobs(); else S.side = BOARD.tabOf(id); S.detail = { type: 'job', id }; BOARD.read(id); refresh(); }, sphere: () => SPHERE, selv: () => SELV, weave: () => WEAVE, keep: n => SAVES.keep('story', n), get S() { return S; }, card, outcome, mood, money, fuel, part, note, alert, markNew, travel, msg, news, roll, chance, check, sk, good, hours, day, knows, learn, has, hub, CREW, PLACES, WORLDS, gName, deep, reach, held, heldSet, addCond, sysOf, irow, A, sec, endRun, life: () => LIFE, danger: () => DANGER,
+ARC = window.RimArc({ loud: g => HUSH.loud(g), capt: () => CAPT, board: () => BOARD, openJob: id => { if (inTown()) openApps(BOARD.tabOf(id)); else S.side = BOARD.tabOf(id); S.detail = { type: 'job', id }; BOARD.read(id); refresh(); }, sphere: () => SPHERE, selv: () => SELV, weave: () => WEAVE, keep: n => SAVES.keep('story', n), get S() { return S; }, card, outcome, mood, money, fuel, part, note, alert, markNew, travel, msg, news, roll, chance, check, sk, good, hours, day, knows, learn, has, hub, CREW, PLACES, WORLDS, gName, deep, reach, held, heldSet, addCond, sysOf, irow, A, sec, endRun, life: () => LIFE, danger: () => DANGER,
   rich: () => !!WORLDS[S.world].rich || S.world === 'brannock', beast: () => S.pet ? gName(S.pet) : (k => k && gName(k))(Object.keys(S.hold).find(g => ['riverox', 'ironcrab', 'woolback', 'longmilk', 'fattail'].includes(g))) });
 Object.assign(EVENTS, ARC.events);
 TRADE = window.RimTradePlay({ get S() { return S; }, PLACES, news, addCond, travel, day, away: daysTo, worldOf, hours, outcome, kind: id => CONTACTS.kindOf ? CONTACTS.kindOf(id) : 'trade', hops: (x, y) => sysOf(x) === sysOf(y) ? 0 : jumpDays(x, y) });
@@ -4172,9 +4176,10 @@ RECRUIT = window.RimRecruit.game(Object.assign(Object.create(SECTOR), { CREW, co
 FSHIP = window.RimFactoryShip(Object.assign(Object.create(SECTOR), { later: () => LATER, voyage: () => VOYAGE, meet, SEC, worlds: () => WORLDS, maps: () => MAPS, ground: () => GROUND, arrivals: () => ARRIVE, placeInfo: () => PLACE_INFO, art: () => ART, bodies: () => BODY_OF, common: commonPins, orbit: orbitPos, worldOf, sysOf, landers, roll, courseState, setCourse, close: closeCard, loud: g => HUSH ? HUSH.loud(g) : g(), idle: quiet1, war: () => WAR, kind: g => GOOD.kind(g), price: g => (GEN.GOODS[g] || [])[1] || 0,
   worldName: w => w === 'reach' ? "Calder's Reach" : (WORLDS[w] || {}).name || '', sysDays: y => y === sysOf(S.world || 'reach') ? 0 : CH.days(sysOf(S.world || 'reach'), y) })); // rumors of the factory ship, and one look at it
 SECTOR.fship = () => FSHIP; CONTACTS.WORDS.extra.push(id => FSHIP.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => FSHIP.brief(id));
+APPS = window.RimApps(Object.assign(Object.create(SECTOR), { ADR, SEC, WORLDS, face, day, A, board: () => BOARD, fleet: () => FLEET, shops: () => SHOPS, settle: () => SETTLE, contacts: () => CONTACTS, hush: () => HUSH, br: () => BR, ships: () => SHIPS, worldOf, days: (x, y) => sysOf(x) === sysOf(y) ? hopH(x, y) / 24 : jumpDays(x, y), aboard: () => [...['S', 'I', 'J', 'T'].filter(i => !(S.crew[i] || {}).gone && (!LIFE || LIFE.aboard(i))), ...(GALLEY && GALLEY.chef() ? [GALLEY.chef()] : []), ...(MATES ? MATES.extra() : [])], tap: id => BR.sign(id)[0] === 'call' ? BR.tap(id) : crewCard(id), wayTo, goTo, planet: (w, y) => { const here = w === S.world && !!WORLDS[w]; openMap(here ? 'planet' : y, WORLDS[w] ? w : S.world); if (!here) mapSel = w; renderMap(); } })); Object.assign(ICON, APPS.icons); // the left screen: a home page with app icons, here and in every town
 SECTOR.recruit = () => RECRUIT; CONTACTS.WORDS.extra.push(id => RECRUIT.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => RECRUIT.brief(id));
 
-window.__rw = { get FSHIP() { return FSHIP; }, get TERRA() { return TERRA; }, get RECRUIT() { return RECRUIT; }, get STAY() { return STAY; }, get SAND() { return SAND; }, get WATCH() { return WATCH; }, get FINDS() { return FINDS; }, get MARKET() { return MARKET; }, get STRAND() { return STRAND; }, get OLDCREW() { return OLDCREW; }, get LATER() { return LATER; }, get FIN() { return FIN; }, BONDS, sellersOf, townPays,
+window.__rw = { get APPS() { return APPS; }, openApps: (k, at) => openApps(k, at), openApp: k => openApp(k), get FSHIP() { return FSHIP; }, get TERRA() { return TERRA; }, get RECRUIT() { return RECRUIT; }, get STAY() { return STAY; }, get SAND() { return SAND; }, get WATCH() { return WATCH; }, get FINDS() { return FINDS; }, get MARKET() { return MARKET; }, get STRAND() { return STRAND; }, get OLDCREW() { return OLDCREW; }, get LATER() { return LATER; }, get FIN() { return FIN; }, BONDS, sellersOf, townPays,
   get HAUL() { return HAUL; }, get SETTLE() { return SETTLE; }, get SHOPS() { return SHOPS; }, get HERD() { return HERD; }, get KINDS() { return KINDS; }, get UNDER() { return UNDER; }, EXPO, LAW, FAC, AHEAD, WAR, topPage: (k, i) => topPage(k, i), arrive: () => arrive(), PL: PLACES, get HUSH() { return HUSH; }, msg: (...x) => msg(...x), outcome: o => outcome(o), get QUARTERS() { return QUARTERS; }, get HOLDVIEW() { return HOLDVIEW; }, get LAB() { return LAB; }, FLEET, VOYAGE, get TRUST() { return TRUST; }, SPHERE, FALL, RETURN, JUMP, BLOOD, BEYOND, WEAVE, DANGER, CAPT, get TRADE() { return TRADE; }, get MARKET() { return MARKET; }, courseState, SELV, WINF, SOLAR, get ACRES() { return ACRES; }, get MIDW() { return MIDW; }, PODS, MATES, YARD, SAVES, fitSave, cargoT: () => cargoT(), enter, PROD, STORES, GROUND, WORLDS, HOLDS, RANGE, BOARD, BR, GALLEY, ARC, beltLab, endRun, SOLVE, card, LIFE, CONTACTS, NEEDS, BT, ghall, INV, flightTick, evPatrol, ambush, search, liftOff, crewBeat, held, reach, gate, enterBelt, evHeld, heldTown, chart, mapSelect: id => { mapSel = id; renderMap(); }, mapGo, arriveNow: () => scene('pad', arrive), get L() { return L; }, get S() { return S; }, openMap, setCourse: w => { setCourse(w); burnNow(); }, course: setCourse, coreDate, descend, fns: { gwho, seenCard, kesh, iceField, hesper, vaskDeal, cardGame, teo, orchard, marn, raid, villas, yards, dish, eastWood }, burn: startBurn, refresh, newRun, evFire, evStrand, EVENTS, DEEP_IN, ghall, learn, GEN, ECO, fast(ms) { HOUR_MS = ms; }, snd };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

@@ -8,8 +8,8 @@
   // where each piece goes when the deck is out
   const PLAN = { '#pkTop': ['#menuBtn', '#sndBtn'], '#pkStat': ['#banner', '#comLamp'], '#pkRun': ['#goTown', '#feedBar', '#needs', '#helm'], '#pkSide': ['#side'], '#pkCrew': ['#log'],
     '#pkShip': ['#coreBox', '#yardBar', '#hold', '#lights', '#life', '#warnLamp', '#resSw', '#rigs'], '#pkPlate': ['#sPlate'], '#pkGo': ['#sTools'], '#pkTown': ['#places', '#party'], '#pkCrumb': ['#crumbs', '#mapClose'], '#pkMap': ['#mapPanel'], '#deck': ['#cards', '#later'], 'body': ['#intro', '#jobHolo', '#holdHolo', '#feedHolo'] };
-  const NAV = [['JOBS', 'Jobs'], ['TASKS', 'Tasks'], ['CONTACTS', 'Contacts'], ['CREW', 'Crew'], ['SHIP', 'Ship']];
-  let on = false, s = 1, v = 'bridge', level = null, tab = 'JOBS', was = 'JOBS', detail = '', deck = null, picked = null; const marks = new Map();
+  const NAV = [['HOME', 'Apps'], ['CONTACTS', 'Contacts'], ['CREW', 'Crew'], ['SHIP', 'Ship']]; // Apps: the left screen of the bridge, whatever is open on it (apps.js)
+  let on = false, s = 1, v = 'bridge', level = null, tab = 'HOME', was = 'HOME', detail = '', deck = null, picked = null; const marks = new Map();
   const whole = () => Math.min(innerWidth / W, innerHeight / H);
   const pick = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
   const wanted = () => { const k = whole(), p = pick(); return k < .75 && (p ? p === 'deck' : k < .5); };
@@ -25,10 +25,10 @@
     const sw = document.createElement('button'); sw.id = 'pkSwap'; document.body.append(sw);
     sw.onclick = () => { try { localStorage.setItem(KEY, on ? 'whole' : 'deck'); } catch (e) { /* private window */ } root.dispatchEvent(new Event('resize')); };
   }
-  // Jobs, feed and contacts are the left screen, so the tab asks that screen to change; crew and ship are elements of their own.
+  // The apps and the contacts are the left screen, so the tab asks that screen to change; crew and ship are elements of their own.
+  // From the crew or the ship, the first tap on Apps brings back the app that was open, and the next one goes to the home page.
   function show(k, ask) {
-    tab = k; const mine = ['JOBS', 'TASKS', 'CONTACTS'].includes(k);
-    if (ask && mine) { const b = k !== 'CONTACTS' && document.querySelector(`#side [data-side="${k}"]`); if (b) b.click(); else root.RimPocket.open(k); }
+    const away = ['CREW', 'SHIP'].includes(tab); tab = k; if (ask && ['HOME', 'CONTACTS'].includes(k)) root.RimPocket.open(k, away);
     paint(); rise();
   }
   // While a record is open the tab it belongs to stays lit; food, money and the like belong to none of them.
@@ -82,10 +82,11 @@
     fit, host, spots, scale: () => on ? s : whole(), get on() { return on; },
     view(x) { v = x; if (on) { fit(); paint(); } },
     // the left screen has been redrawn: follow it, so a tap anywhere that opens a record brings the record up
-    side(d, k, ringing) {
+    side(d, k, ringing, needs) {
+      if (k !== 'CONTACTS') k = 'HOME'; // every app
       const key = d ? d.type + ':' + (d.id === undefined ? '' : d.id) : '';
       if (key && key !== detail) { if (!detail) was = tab; tab = k; } else if (!key && detail) tab = ['CREW', 'SHIP'].includes(was) ? was : k; else if (!['CREW', 'SHIP'].includes(tab)) tab = k;
-      const fresh = key !== detail, job = /^job:/.test(key), from = /^job:/.test(detail); detail = key; if (on) { rows = $('#pkStat').offsetHeight + $('#pkRun').offsetHeight || rows; paint(); if (fresh) job || (from && !key) ? follow(job, job !== from) : rise(); for (const [t, w] of [['JOBS', 'Jobs'], ['TASKS', 'Tasks']]) { const n = $(`#side [data-side=${t}]`); if (n) deck.querySelector(`[data-nav=${t}]`).innerHTML = n.innerHTML.replace(t, w); } deck.querySelector('[data-nav=CONTACTS]').classList.toggle('warn', !!ringing); const cr = deck.querySelector('[data-nav=CREW]'); if (cr) cr.classList.toggle('warn', !!$('#log .crewrow .want')); }
+      const fresh = key !== detail, job = /^job:/.test(key), from = /^job:/.test(detail); detail = key; if (on) { rows = $('#pkStat').offsetHeight + $('#pkRun').offsetHeight || rows; paint(); if (fresh) job || (from && !key) ? follow(job, job !== from) : rise(); deck.querySelector('[data-nav=HOME]').classList.toggle('warn', !!needs); deck.querySelector('[data-nav=CONTACTS]').classList.toggle('warn', !!ringing); const cr = deck.querySelector('[data-nav=CREW]'); if (cr) cr.classList.toggle('warn', !!$('#log .crewrow .want')); }
     },
     map(l, pick) { // a new level starts at the top; a new pick is brought into view
       const moved = l !== level, fresh = pick !== picked; level = l; picked = pick; if (!on) return; if (moved) fit(); pins();
