@@ -65,6 +65,8 @@
     // Does a job start at one of our settlements? Then it wears the same small house as on the page with all the jobs (haul.js)
     const ours = t => /settlements/.test(t.tag || '') || !t.e.c.pax && safe(() => T().ware.own(t.e.c.a), false), HOUSE = '<svg class="hlh" viewBox="0 0 16 16" aria-label="From your settlement"><path d="M1.500 8L8 2.500 14.500 8M4 7v6.500h8V7"/></svg>';
     // What a ship needs to know: [words, where a tap goes, what it brings]
+    // The two jobs right under a ship that asks: the one that pays the most, and the best one from his own settlements. When that one brings almost nothing, the next best
+    const two = k => { const [b, ...l] = H().offers(k, undefined, 3); return b ? [b, l.find(t => ours(t) && t.e.week > b.e.week * .05) || l.find(t => !ours(t))].filter(Boolean) : []; };
     function answers(x) {
       if (free(x)) { // a big one can carry freight (RimHauls.work), and that brings the most
         const k = own1(x), e = spot[k] = safe(() => a.fleet().posts(k)[0], null), big = safe(() => a.fleet().role(k) === 'freight' && !!H().work, false), m = big ? safe(() => H().earns(k), 0) : 0;
@@ -72,7 +74,7 @@
       }
       const h = H(), o = h && h.own()[x.k]; if (!o) return [];
       if (!o.posts.cap) return [['Choose a captain', `ap_cap:${x.k}`]]; if (o.ev) return [['Answer them', `ap_ship:${x.k}`]]; if (o.drop) return [['Decide where to sell it', `ap_drop:${x.k}`]];
-      if (!h.asks(x.k)) return []; const l = best[x.k] = safe(() => h.offers(x.k, undefined, 2), []); return [...l.map((t, i) => [`${ours(t) ? HOUSE : ''}${bare(PL[t.e.c.b].name)}<small>${Math.round(t.e.days)} d</small>`, `ap_send:${x.k}|${i}`, `+${nn(Math.round(t.e.net / 50) * 50)} cr`]), ['Other jobs', `ap_jobs:${x.k}`]];
+      if (!h.asks(x.k)) return []; const l = best[x.k] = safe(() => two(x.k), []); return [...l.map((t, i) => [`${ours(t) ? HOUSE : ''}${bare(PL[t.e.c.b].name)}<small>${Math.round(t.e.days)} d</small>`, `ap_send:${x.k}|${i}`, `+${nn(Math.round(t.e.net / 50) * 50)} cr`]), ['Other jobs', `ap_jobs:${x.k}`]];
     }
     const ship = x => (r => asks(x) || free(x) ? `<div class="ap-sh">${r}</div>` : r)(row({ c: { go: 'go', load: 'build', build: 'build', ask: 'bad', bad: 'bad' }[x.now.c] || '', go: own1(x) ? `ap_own:${own1(x)}` : x.id.replace(/^hl_ship:/, 'ap_ship:'), pic: x.img, n: x.n, w: x.now.p === undefined ? x.now.m || '' : '', l: x.now.p === undefined ? '' : `<span class="up">${x.now.m || ''}</span>`, s: `<span class="ap-k s-${x.now.c}">${x.now.t}</span>${bare(x.now.x) ? `<span>${x.now.x}</span>` : ''}`, p: x.now.p, d: x.now.p === undefined ? 0 : x.now.d, cls: 'ap-ship' }) + (asks(x) || free(x) ? (l => l.length ? `<div class="ap-a">${l.map(([t, go, m]) => `<button type="button" data-go="${go}"><span>${t}</span>${m ? `<em>${m}</em>` : ''}</button>`).join('')}</div>` : '')(answers(x)) : ''));
     // Places that nobody fills yet, on the ships and in the captain's own yards
