@@ -9,7 +9,7 @@
 //   JOBS       one at a time. dig: money every week, until the good ground is gone. land: four great works for a planet, each of them once. fort: a land fortress, one for a planet (RimOpsMore.bastion).
 //              Every machine can do all three, and it's twice as fast at one of them (best). What has been done stays done when it changes its job in between.
 //   UPGRADES   four: sort, press, wheel, guns. No materials, only money and a few days.
-//   MONEY      day() counts what it earned, pay() gives it to the captain once a week. A quarter of the blocks is put aside in the yard, a supply ship takes what it can carry, and freighters buy the rest for half the price.
+//   MONEY      day() counts what it earned, pay() gives it to the captain once a week. A quarter of the blocks goes into the warehouse of the planet (settle-lines.js), and freighters buy the rest for half the price.
 //   PICTURES   Claude's own Blender models (art-source/blender/scaper), without any ground, for each kind of land. They lie in the packs art/settle/ground-<land>.jpg, written by art-source/tools/scaperpack.py (packs.js knows
 //              where). far() puts them together, and part() gives them to the picture of a town (EXT 'scap'), behind the hills and trees that stand in front of them (the masks sm- and sn-).
 //   TO SEE IT  Load game > Jump ahead > To the terrascapers (ahead.js, sample()). STAYING: waits() tells stay.js what a machine finishes some day. TESTS: tests/scap.
@@ -205,25 +205,25 @@
     // Blocks and the planet's own goods, in loads a week
     const blocks = w => { const m = mOf(w), v = digs(w), q = soil(w), o = {}; if (!hasUp(m, 'press') || !m.job || m.job.k !== 'dig') return o; for (const k in q.g) if (G[k] && q.g[k] > .001) o[k] = v * q.g[k] / (HALF * G[k][1]); return o; };
     const extra = w => { const m = mOf(w), o = {}, u = rare(w); if (m && m.job && m.job.k === 'dig') for (const k of u) o[k] = 1500 * speed(w, 'dig') / u.length / G[k][1]; return o; };
-    const makes = w => { if (!runs(w)) return {}; const o = blocks(w); for (const [k, n] of Object.entries(extra(w))) o[k] = (o[k] || 0) + n; return o; }, capOf = (w, k) => Math.max(1, 2 * ((blocks(w)[k] || 0) + 4 * (extra(w)[k] || 0))), stays = (w, k) => { try { return cl(X.LN().stays(w, k), 0, 1); } catch (e) { return 1; } };
-    const books = w => { const m = mOf(w); if (!m || m.way || !m.job || m.job.k !== 'dig' || !runs(w)) return []; const b = blocks(w), l = Object.keys(b); return [[hasUp(m, 'press') ? 'Blocks, sold to freighters' : hasUp(m, 'sort') ? 'Metal, sold to freighters' : 'Earth and ore, sold to freighters', r10(l.length ? l.reduce((n, k) => n + b[k] * stays(w, k) * (((at(w).goods || {})[k] || 0) < capOf(w, k) - .02 ? .75 : 1) * G[k][1] * HALF, 0) : digs(w))]]; };
+    const makes = w => { if (!runs(w)) return {}; const o = blocks(w); for (const [k, n] of Object.entries(extra(w))) o[k] = (o[k] || 0) + n; return o; }, capOf = (w, k) => Math.max(1, 2 * ((blocks(w)[k] || 0) + 4 * (extra(w)[k] || 0)));
+    const books = w => { const m = mOf(w); if (!m || m.way || !m.job || m.job.k !== 'dig' || !runs(w)) return []; const b = blocks(w), l = Object.keys(b); return [[hasUp(m, 'press') ? 'Blocks, sold to freighters' : hasUp(m, 'sort') ? 'Metal, sold to freighters' : 'Earth and ore, sold to freighters', r10(l.length ? l.reduce((n, k) => n + b[k] * (((at(w).goods || {})[k] || 0) < capOf(w, k) - .02 ? .75 : 1) * G[k][1] * HALF, 0) : digs(w))]]; };
 
     /* ------------------------------------------------------------- a day of its life */
     function day(w) {
       const x = at(w), k = keyOf(w), m = M(k); if (!m) return; const t = x.last + D, p = P(w);
       if (m.way) { if (t < m.way.t1) return; m.way = null; landed(w); }
-      for (const u of US) if (m.up[u] && t >= m.up[u] && !(m.said || {})[u]) { (m.said = m.said || {})[u] = 1; told(w, UP[u].done); a.travel(`${x.n}: ${UP[u].done}`); X.LN().fresh(); }
+      for (const u of US) if (m.up[u] && t >= m.up[u] && !(m.said || {})[u]) { (m.said = m.said || {})[u] = 1; told(w, UP[u].done); a.travel(`${x.n}: ${UP[u].done}`); X.WH().touch(); }
       if (!m.job || hurt(w, 'scaper') || OP.foe(w)) return; const j = m.job.k;
       if (j === 'dig') {
-        const b = blocks(w), l = Object.keys(b), g = x.goods; if (l.length) for (const q of l) { const n = b[q] / 7 * stays(w, q), c = capOf(w, q), put = Math.max(0, Math.min(n * .25, c - (g[q] || 0))); if (put > 0) g[q] = +((g[q] || 0) + put).toFixed(4); m.due += (n - put) * G[q][1] * HALF; } else m.due += digs(w) / 7;
-        for (const [q, n] of Object.entries(extra(w))) { const c = capOf(w, q), put = Math.max(0, Math.min(n / 7 * stays(w, q), c - (g[q] || 0))); if (put > 0) g[q] = +((g[q] || 0) + put).toFixed(4); }
+        const b = blocks(w), l = Object.keys(b), g = x.goods; if (l.length) for (const q of l) { const n = b[q] / 7, c = capOf(w, q), put = Math.max(0, Math.min(n * .25, c - (g[q] || 0))); if (put > 0) g[q] = +((g[q] || 0) + put).toFixed(4); m.due += (n - put) * G[q][1] * HALF; } else m.due += digs(w) / 7;
+        for (const [q, n] of Object.entries(extra(w))) { const c = capOf(w, q), put = Math.max(0, Math.min(n / 7, c - (g[q] || 0))); if (put > 0) g[q] = +((g[q] || 0) + put).toFixed(4); }
         p.left = Math.max(.08, +(p.left - .75 * speed(w, 'dig') / USED).toFixed(5)); if (p.left < .3 && !p.low) { p.low = 1; told(w, 'Most of the good ground is gone'); a.travel(`${x.n} says that most of the good ground on ${W(w)} is gone. It would earn more on another planet`); }
       } else if (j === 'land') { const q = m.job.id, was = p.part[q] || 0, v = Math.min(1, was + speed(w, 'land') / DAYS / X.pace() * ((q === 'air' || q === 'water') && p.left < .7 ? 1.3 : 1)); p.part[q] = +v.toFixed(5); x.c[q] = cl(+(x.c[q] + GAIN * (v - was)).toFixed(3), 0, 100); if (v >= 1) finish(w, q); }
       else if (j === 'fort') { p.wall = Math.min(1, +((p.wall || 0) + speed(w, 'fort') / DAYS / X.pace()).toFixed(5)); if (p.wall >= 1) raised(w); }
     }
     // It has arrived. Where nobody lives it starts to dig at once
     function landed(w) { const x = at(w), m = mOf(w), p = P(w); m.job = m.job && m.job.next ? { ...m.job, next: 0 } : canDig(w) ? { k: 'dig' } : null; set1(); told(w, `It landed on ${W(w)}`); a.travel(`${x.n} has landed on ${W(w)}${m.job ? m.job.k === 'dig' ? ' and starts to dig' : '' : '. It\'s waiting for you to say what it should do'}`); a.markNew('WORLD'); p.been = p.been || now(); }
-    const set1 = () => { X.st().f.look = 1; OP.fresh(); X.LN().fresh(); };
+    const set1 = () => { X.st().f.look = 1; OP.fresh(); X.WH().touch(); };
     // A great work is finished: it has a name, and there's room for one more town
     const nameW = (p, q) => { const n = W(p).replace(/^The /, ''), s = n.split(' '), b = s.length > 1 && n.length > 14 ? s[0].replace(/['’]s$/, '') : n.replace(/['’]s$/, ''); return q === 'air' ? `${b} Valley` : q === 'water' ? `${b} Sea` : q === 'warm' ? `The ${b} Mountains` : `The ${b} Fields`; };
     function finish(w, q) {
@@ -353,7 +353,7 @@
     Object.assign(OPS.bastion, { fit: () => ({ no: 'A terrascaper has to build it' }), short: () => 'Guards the planet', does: does2, inc: w => 1400 * X.GR().F.up(X.GR().tg(w, 'bastion')), page: page2, help: () => ['guns', 'holds the line'], about: w => off(w) ? '' : `Land fortress. ${does2(w)}.`, luck: [[['Four freighters waited out a storm behind the walls', { cr: 900 }], ['A pirate ship came close, saw the guns and turned round', { good: 1 }], ['They held an open day, and three hundred people came', { mood: 8 }]], [['One of the big guns has a crack', { hurt: 4 }], ['The water tank froze and burst', { hurt: 3 }]]],
       look: (w, q) => { q.parts.push({ n: 'x_pad' }, { n: X.mask(w) ? 'suit11' : 'folk13' }, part(q.land, q.stage, view(w, 'bastion'), V.mirror(w))); }, signs: (w, pin, l) => pin1(w, pin, l, 'fort', 'Land fortress', '') });
     // For every town of the captain's: what stands at the horizon, and how much more room there is
-    EXT.push({ id: 'scap', pics: w => { const x = at(w); if (!has() || !x || x.sc || x.op === 'bastion') return []; const l = view(w); return l.length ? [part(land(w), stageP(w), l, V.mirror(w))] : []; },
+    EXT.push({ id: 'scap', store: w => at(w).op === 'scaper' && mOf(w) ? Object.keys(makes(w)).reduce((n, k) => n + capOf(w, k) * 10 * SZ(k), 0) : 0, /* its own yard, in m³ */ pics: w => { const x = at(w); if (!has() || !x || x.sc || x.op === 'bastion') return []; const l = view(w); return l.length ? [part(land(w), stageP(w), l, V.mirror(w))] : []; },
       site: w => has() ? WS.filter(q => (P0(w).done || {})[q]).length : 0, rows: w => { const d = P0(w).done || {}, l = WS.filter(q => d[q]).map(q => d[q].n); return l.length ? [['Great works', and(l)]] : []; }, facts: w => { if (!has()) return []; const d = P0(w).done || {}, l = WS.filter(q => d[q]).map(q => d[q].n); return l.length ? [`<p class="g">${V.ico('scland')}<span><b>${and(l)}</b>Made by your terrascapers</span></p>`] : []; } });
 
     /* ------------------------------------------------------------- for the rest of the game */

@@ -1,151 +1,159 @@
-// settle-lines.js: supply lines between the captain's settlements, and from them to the markets. settle.js calls RimLines(a, X) once and keeps it as LN.
-//   The second half of this file is about the captain's towns on planets where people live already, and about the outposts (RimSettleHomes, RimSettlePost, RimOutposts). It's all in one file because the game's page can't hold more than 512.
-//   John, 2026-12-29: "building networks, communities, supply chains, economies, planets, ecosystems ... this is the meat of the game".
-//   A line is one ship that goes to and fro. State: S.stl.w[town].lines = [{ to, ship, on, ... }]
-//     to     a planet of the captain's ('g3p3'), or a town with a market ('ashby')
-//     ship   'hire' a hired freighter, 'yard' a ship of the town's own shipyard, or the key of a ship that the captain owns and doesn't fly (fleet.js). '' = none at the moment
-//     only   1: it takes only the food, and everything else is put aside for the captain
-//     n, v, sum   trips, m³ and credits so far.   late, why   until when it stands still, and the reason.   slow, safe   what a decision has changed
-//   makes(w)   what is left over in a week: food, what the works digs up, timber from a green planet, what the animals give.
-//   USE        what each good does in a settlement that gets it. Food fills the gap between what they grow and what they eat.
-//   Whoever has the job 'line' in the town flies it (posts in settle.js): a good pilot makes more trips and gets out of trouble.
-//   Nobody calls about a line. Everything stands in the feed, on the page "Supply" of the town office, and as a green line on the star map.
+// settle-lines.js: what the captain's settlements make, where it's kept, and how it gets to whoever needs it. settle.js calls RimWares(a, X) once and keeps it as WH (X.WH() and settle().ware for other files).
+//   The second half of this file is about the captain's towns on planets where people live already, about the outposts and about the captain's own markets (RimSettleHomes, RimSettlePost, RimOutposts, RimOwnMarkets). It's all in one file because the game's page can't hold more than 512.
+//   Until 2027 there were supply lines here, ships that went to and fro between two towns. They're gone: the towns share what they have by themselves, and everything else is fetched by the captain's own ships (haul.js). mend() clears them away in older saved games.
+//
+//   THE WAREHOUSE   Every planet has one, for all the settlements that the captain has there: towns, mines, farms, terrascapers. Whoever makes something puts it in, and it can be loaded at one place (site).
+//                   Nothing is stored twice: the goods lie where they were made, in S.stl.w[town].goods, or in the silo of a farm (S.farm), and this file adds them up. What the captain has unloaded there (x.left, see
+//                   RimOwnMarkets) is the captain's own business, so ships leave it alone. What lies in a hideout is a secret, so it isn't counted at all.
+//   ROOM            in m³. Every settlement adds some, a store or a mine a lot more. When it's full, the cheapest things are sold to whoever comes by, for very little (OVER), and that money comes with the next payment (x.wh).
+//   SHARING         Food goes from the settlements that have too much to those that have too little, the nearest first, on every planet (share). Ore, timber, glass and water help the other settlements as soon as one of them makes it.
+//                   Nobody has to order that, and it costs nothing. Only a war can stop it.
+//   for other files, w is a settlement ('g3p3~1') or its planet, n always loads
+//     all()             { planet: { goods: { good: { n, at: the place where a ship loads it } } } }    on(planet) is one of our settlements there    own(place) is it one of ours    any() is there anything at all    key() changes when something does
+//     take(planet, good, n), put(planet, good, n)    a ship fetches it, or brings it back. take gives back how much it was
+//     have(w, good), use(w, good, n)                 for building: what there is on the planet, that town's own things first. use takes it
+//     cap(w, good)                                   how many loads of it a settlement may have: what's there, and the room that's left for it
+//     add(w, good, n, free)                          somebody has made it. What doesn't fit is sold (free: it isn't, it just doesn't grow)
+//     makes(w)          m³ a week of each good        room(w), used(w)   m³ of the planet        list()   every planet with something in it, the best first
+//     food(w), sent(w)  m³ of food a day that come in and go out        build(w), glass(w)   what ore, timber and glass from elsewhere change
+//     row(w, back)      the row that opens its page        page(w, back), tab(w, again)   the page, by itself and in the town office        load(w, back)   the captain's own ship
+//   And for the screens: window.RimWare = { list(), open(w, then), send(w, then) }, at the end of this part.
 (function (root) {
-  root.RimLines = (a, X) => {
-    const { S, D, at, on, W, lv, g, who1, nm, fn, H, pick, cl, and, days, nn, low, up1, mine, land, stage, eat, sides, feel, off, own0, staff, PRODUCT, SHARE, EXT, tryX, V, R } = X, PL = a.PLACES, G = a.GEN.GOODS, r10 = n => Math.round(n / 10) * 10;
-    const v3 = n => `${nn(n < 10 ? Math.max(1, n) : n)}\u2060 m³`, gn = k => k === 'food' ? 'food' : a.gName(k), of = w => (at(w) || {}).lines || [], T0 = () => X.LINES;
-    const isOwn = l => !PL[l.to] || on(l.to), wOf = l => on(l.to) ? X.wo(l.to) : a.worldOf(l.to), name = l => on(l.to) ? at(l.to).n : (PL[l.to] || { name: 'the old place' }).name, planet = l => a.worldName(wOf(l)), where1 = l => X.AD() ? X.AD().of(isOwn(l) ? X.pid(l.to) : l.to, { up: 1 }) : planet(l); // the full address, see address.js
-    const there = l => on(l.to) || !!PL[l.to] && !!a.worlds()[a.worldOf(l.to)] && !X.is(l.to), dist = (w, l) => Math.max(.4, X.hops(w, wOf(l)) || 0);
-    const pilot = w => who1(w, 'line'), kind = w => g(w, 'line');
+  const ROOM = { base: 300, store: [0, 500, 1500, 4500], works: [0, 600, 2000, 6000], dig: [0, 400, 1200, 3500], forge: [0, 60, 200, 600], port: [0, 300, 1000, 3000], keep: 100 }; // m³. keep: for each step of an add-on like the cold cellar. Other files add their own with EXT: { store: w => m³ }, like the yard of a press (eco.js). full: w => 0 to 1, when a part of it has its own limit
+  const OVER = .2, GREEN = [0, 40, 150, 400], WOOD = [30, 170], MADE = { ore: 'Everything that\'s built here costs a tenth less', timber: 'Everything that\'s built here costs a tenth less', glass: 'The greenhouses here feed a fifth more people', water: 'The water here gets better' };
+  root.RimWares = (a, X) => {
+    const { S, D, at, on, lv, g, cl, and, nn, low, up1, mine, every, wo, W, pid, ons, near, land, stage, eat, sides, off, own0, staff, PRODUCT, SHARE, EXT, tryX, SZ } = X, G = a.GEN.GOODS, PL = a.PLACES, GR = () => X.GR(), FM = () => a.farm && a.farm(), HL = () => root.RimHauls;
+    const r1 = n => Math.round(n * 10) / 10, r3 = n => +n.toFixed(3), sum = l => l.reduce((n, x) => n + x, 0), v3 = n => `${nn(n < 10 ? r1(n) : n)}\u2060 m³`, MK = () => a.market(), gn = k => k === 'food' ? 'food' : a.gName(k), dark = k => !!(root.RimUnder && root.RimUnder.good && root.RimUnder.good(k));
+    const M3 = (k, n) => n * 10 * SZ(k), dear = k => G[k][1] / 10 / SZ(k); // m³ of n loads, and what one m³ of it is worth anywhere
 
-    /* ---------------------------------------------------------------- the ships */
-    const F = () => a.fleet && a.fleet(), hull = k => { let s = null; try { s = root.RimRefit ? root.RimRefit(k) : null; } catch (e) { /* the plain ship */ } return s && s.hold ? s : F().SHIPS[k]; }, m3of = s => Object.values(s.hold).reduce((n, x) => n + x, 0) * 10;
-    function ship(w, l) { // n name, v m³, fast (hours against the hauler), c credits for each trip
-      const d = dist(w, l), k = l.ship; if (k === 'yard') return { n: 'A ship from your shipyard', v: 200, fast: 1, c: 25 + 12 * d };
-      if (k && k !== 'hire' && F() && F().SHIPS[k]) { const s = hull(k); return { n: F().SHIPS[k].n, v: m3of(s), fast: s.fast || 1, c: 20 + 14 * d * (s.burn || 1) }; }
-      return { n: k ? 'A hired freighter' : 'No ship at the moment', v: k ? 120 : 0, fast: 1.1, c: k ? 60 + 50 * d : 0 };
-    }
-    const trips = (w, l) => Math.min(at(w).op ? X.OP.trips(w) : 99, 168 / (2 * dist(w, l) * D * ship(w, l).fast + 16) * (l.slow > S().t ? .7 : 1)), able = (w, l) => ship(w, l).v * trips(w, l) * (.75 + .07 * kind(w));
-    const often = n => n >= 1.5 ? `${Math.round(n)} trips a week` : n > .75 ? 'once a week' : `every ${Math.round(7 / n)} days`;
-    const idle = () => F() ? F().kept().filter(k => !F().own()[k].work) : [], CREW = 'Wim Harker'; // whoever is on board of a ship of the captain's
-    function hook() { const f = F(); if (!f || f.ROUTES.line) return; Object.defineProperty(f.ROUTES, 'line', { value: { n: 'Supply line', x: 0, bad: 0, b: '' } }); Object.defineProperty(f.CAPTS, 'line', { value: { n: CREW, look: 'm beard brim tan brown', share: 0, nerve: 60, line: '', was: '' } }); } // so that the pages of fleet.js can show it. Not enumerable, so nobody can hire it
-    const lend = (k, w) => { const o = F() && F().own()[k]; if (o) o.work = { c: 'line', r: 'line', t: S().t, next: 1e9, sum: 0, weeks: 0, w }; }, give = k => { const o = F() && F().own()[k]; if (o && o.work && o.work.r === 'line') delete o.work; }, lent = (k, w) => { const o = F() && F().own()[k]; return !!(o && o.work && o.work.r === 'line' && o.work.w === w); };
+    /* ---------------------------------------------------------------- what lies there */
+    const src = w => ons(w).filter(v => !off(v) && at(v).op !== 'hide'), farm = v => at(v).op === 'farm' && FM() ? FM() : null;
+    const free = (v, k) => G[k] ? Math.max(0, ((at(v).goods || {})[k] || 0) - ((at(v).left || {})[k] || 0)) : 0; // without what the captain has unloaded
+    const silo = (v, k) => { const F = farm(v), x = F && F.look(v); return x && x.s && G[k] ? Math.max(0, (x.s[k] || 0) - ((F.reserve(v) || {})[k] || 0)) / 10 / SZ(k) : 0; }, crops = v => { const F = farm(v), x = F && F.look(v); return x && x.s ? Object.keys(x.s).filter(k => G[k]) : []; };
+    const goodsOf = w => { const o = {}; for (const v of src(w)) { for (const k in at(v).goods || {}) { const n = free(v, k); if (n > .01) o[k] = (o[k] || 0) + n; } for (const k of crops(v)) { const n = silo(v, k); if (n > .01) o[k] = (o[k] || 0) + n; } } return o; };
+    const cap1 = v => { const x = at(v); if (off(v) || x.op === 'hide') return 0; return ROOM.base + sum(['store', 'works', 'dig', 'forge', 'port'].map(k => ROOM[k][lv(v, k)] || 0)) + (x.op ? 0 : GR().fx(v, 'keep') * ROOM.keep) + sum(EXT.map(e => e.store && tryX(e, 'store', v) || 0)); };
+    const room = w => sum(src(w).map(cap1)), used = (w, from = 0) => sum(src(w).map(v => sum(Object.keys(at(v).goods || {}).map(k => G[k] && dear(k) >= from ? M3(k, free(v, k)) : 0)))); // from: only what's worth at least so much for each m³
+    const silos = w => src(w).filter(farm).reduce((o, v) => { const F = farm(v); o.m += F.stock(v); o.of += F.room(v); return o; }, { m: 0, of: 0 });
+    // Dear things push cheap ones out, so a warehouse full of ore still has room for opals
+    const cap = (w, k) => G[k] ? ((at(w).goods || {})[k] || 0) + Math.max(0, room(w) - used(w, dear(k))) / 10 / SZ(k) : 0;
+    const site = w => { const l = src(w); return l.sort((x, y) => !!at(x).op - !!at(y).op || lv(y, 'store') - lv(x, 'store') || at(y).pop - at(x).pop || (x < y ? -1 : 1))[0] || ''; }; // one place for the whole planet: the town with the biggest store
+    const on1 = w => ons(w).some(v => !off(v) && at(v).op !== 'hide'), worlds = () => [...new Set(every().map(wo))].filter(on1);
+    let ver = 0; const touch = () => { ver++; };
+    const all = () => { const o = {}; for (const w of worlds()) { if (held(w)) continue; const p = pid(site(w)), q = goodsOf(w), goods = {}; for (const k in q) if (!dark(k)) goods[k] = { n: q[k], at: p }; if (PL[p]) o[w] = { goods }; } return o; };
+    const any = () => S() && X.has() ? worlds().some(w => Object.keys(goodsOf(w)).length) : false;
+    let km = { till: 0 }; const key = () => { const s = S(), n = performance.now(); if (!s || !X.has()) return ''; if (n < km.till && km.s === s && km.t === s.t && km.v === ver) return km.k; const k = `${ver}|${worlds().map(w => w + Math.round(sum(Object.entries(goodsOf(w)).map(([k, n]) => n * G[k][1])) / 200)).join()}`; km = { k, s, t: s.t, v: ver, till: performance.now() + 25 }; return k; }; // the Watcher and the ships ask for it thousands of times in a row, so for a moment it's remembered
 
-    /* ---------------------------------------------------------------- what is left over, and who can use it */
-    const USE = { water: [w => at(w).c.water < 90, 'Their water gets better'], ore: [() => true, 'Building there costs a tenth less'], timber: [() => true, 'Building there costs a tenth less'], glass: [w => lv(w, 'green') > 0, 'Their greenhouses feed a fifth more people'] };
-    function makes(w) { // m³ a week, without the food
-      const o = {}, x = at(w), l = lv(w, 'works'); if (off(w)) return o; if (x.op) return X.OP.makes(w); if (l) o[PRODUCT[land(w)]] = SHARE[l] * 10 * (.75 + .25 * g(w, 'works')) * staff(w, 'works'); if (stage(w) === 3) o.timber = 12 + Math.min(28, x.pop / 10);
-      for (const e of EXT) if (e.goods && e.id !== 'lines') for (const [k, v] of Object.entries(tryX(e, 'goods', w) || {})) if (v > 0 && G[k]) o[k] = (o[k] || 0) + v * 10 * X.SZ(k); return o;
+    /* ---------------------------------------------------------------- putting in and taking out */
+    const less = (o, k, n) => { o[k] = r3(o[k] - n); if (o[k] < .005) delete o[k]; };
+    function out1(v, k, n, mine1) { // from one settlement. mine1: also what the captain has unloaded there
+      const x = at(v), q = Math.min(n, mine1 ? (x.goods || {})[k] || 0 : free(v, k)); let got = 0; if (q > 0) { less(x.goods, k, q); got = q; const e = (x.left || {})[k]; if (e && e > ((x.goods || {})[k] || 0)) { x.left[k] = (x.goods || {})[k] || 0; if (!x.left[k]) delete x.left[k]; } }
+      const s = Math.min(n - got, silo(v, k)); if (s > 0) { const o = farm(v).T(v).s, m = o[k] - M3(k, s); if (m < .05) delete o[k]; else o[k] = +m.toFixed(2); got += s; } return got;
     }
-    const surplus = w => off(w) ? 0 : at(w).op ? X.OP.food(w) : Math.max(0, own0(w) * .24 - eat(w)) * 7, lack = w => off(w) || at(w).op ? 0 : Math.max(0, eat(w) - own0(w) * .24) * 7;
-    const price = (k, p) => { const q = k === 'food' ? 'grain' : k; let v = 0; try { v = (a.market().buyers('g-' + q).find(b => b.id === p) || {}).v || 0; } catch (e) { /* the plain price */ } return v || ((G[q] || [0, 100])[1] * .55); };
-    const sells = (c, p) => Object.entries(c).reduce((n, [k, v]) => n + v / 10 / (k === 'food' ? 1 : X.SZ(k)) * price(k, p) * .75 / (1 + v / 350), 0); // the more of one thing arrives, the less they pay for it
-    const SD = () => { const d = a.sand && a.sand(); return d && d.on && d.on() ? d : null; }; // the sandbox game
-    // Why a line stands still, or ''.
-    function stopped(w, l) {
-      if (!l.ship) return 'There\'s no ship for it at the moment'; if (off(w) || isOwn(l) && off(l.to)) return 'Nobody is there at the moment'; if (!isOwn(l) && SD() && SD().dark(l.to)) return 'Nobody lives there any more'; const last = !isOwn(l) && root.RimLast; if (last && last.off(wOf(l))) return last.gone(wOf(l)) ? 'Nobody lives there any more' : 'Everybody is leaving that planet'; if (l.late > S().t) return `${l.why || 'The ship is late'}. It goes on from day ${a.dayOf(l.late)}`;
-      const s = sides(), c = s && [X.wo(w), wOf(l)].map(v => s.danger && s.danger(v)).find(c => c && ['siege', 'cut', 'landing'].includes(c.k)); if (c) return 'Nobody can get through because of the war';
-      if (s && !isOwn(l)) { const o = s.of(wOf(l)); if (o && o !== 'you' && s.like(o) <= -4) return `${up1(s.name(o))} won't let your ships land there`; } return '';
-    }
-    const keeps = (w, k) => !!w && X.EXT.some(e => e.keeps && e.keeps(w, k));
-    function load(l, room, left, food, need, w) { // what one ship takes. left and food go down
-      const own = isOwn(l), c = {}, put = (k, v) => { if (v > .05) { c[k] = v; room -= v; } }; if (!l.only) for (const k of Object.keys(left).sort((x, y) => own ? (y in USE) - (x in USE) : price(y, l.to) - price(x, l.to))) { if (own ? USE[k] && !USE[k][0](l.to) : keeps(w, k)) continue; const v = Math.min(left[k], room); put(k, v); left[k] -= v; }
-      const v = Math.min(food.n, room, own ? need[l.to] || 0 : 1e9); put('food', v); food.n -= v; if (own) need[l.to] = (need[l.to] || 0) - v; return c;
-    }
-    // Every line, with what it carries in a week. Worked out once for each hour. The food comes last, because glass that arrives lets a town grow more.
-    let memo = null, key = '', ver = 0; const fresh = () => { ver++; };
-    function all() {
-      const k = `${S().t}|${ver}`; if (memo && key === k) return memo; key = k; memo = {}; const T = X.every().filter(w => of(w).length), need = {}, M = memo;
-      for (const w of T) { const left = makes(w); M[w] = Object.assign(of(w).map(l => { const stop = stopped(w, l), room = stop ? 0 : able(w, l), c = load(l, room, left, { n: 0 }, {}, w); return { l, c, stop, room: room - Object.values(c).reduce((n, v) => n + v, 0) }; }), { left, made: makes(w) }); }
-      for (const w of mine()) need[w] = lack(w);
-      for (const w of T) { const f = { n: surplus(w) }; for (const o of [...M[w]].sort((x, y) => isOwn(y.l) - isOwn(x.l))) if (!o.stop) { const c = load({ ...o.l, only: 1 }, o.room, {}, f, need); if (c.food) o.c.food = c.food; } M[w].food = f.n; }
-      for (const w of T) for (const o of M[w]) { const q = ship(w, o.l), n = o.stop ? 0 : trips(w, o.l); o.v = Object.values(o.c).reduce((n, v) => n + v, 0); o.n = n; o.cost = n * q.c; o.in = isOwn(o.l) ? 0 : sells(o.c, o.l.to); }
-      return M;
-    }
-    const to = w => { const A = all(), l = []; for (const f in A) for (const o of A[f]) if (o.l.to === w) l.push({ ...o, from: f }); return l; }, brings = (w, k) => to(w).reduce((n, o) => n + (o.c[k] || 0), 0);
-    const food = w => brings(w, 'food') / 7, sent = w => (all()[w] || []).reduce((n, o) => n + (o.c.food || 0), 0) / 7, stays = (w, k) => { const A = all()[w]; return A && A.made[k] ? cl(A.left[k] / A.made[k], 0, 1) : 1; };
-    const build = w => mine().length < 2 ? 1 : 1 - (brings(w, 'ore') ? .1 : 0) - (brings(w, 'timber') ? .1 : 0), glass = w => mine().length > 1 && brings(w, 'glass') ? 1.2 : 1;
-    // What one more line would do: the same sums, with what the others leave.
-    function est(w, l, but) { const A = all()[w], left = {}, need = {}, back = o => { for (const k in o.c) if (k !== 'food') left[k] = (left[k] || 0) + o.c[k]; f.n += o.c.food || 0; if (isOwn(o.l)) need[o.l.to] = (need[o.l.to] || 0) + (o.c.food || 0); }, f = { n: A ? A.food : surplus(w) }; Object.assign(left, A ? A.left : makes(w)); if (isOwn(l)) need[l.to] = Math.max(0, lack(l.to) - brings(l.to, 'food')); if (but && A) A.filter(o => o.l === but).forEach(back);
-      const c = load(l, able(w, l), left, f, need, w); const n = trips(w, l), cost = n * ship(w, l).c, v = Object.values(c).reduce((n, v) => n + v, 0); return { c, n, cost, v, in: isOwn(l) ? 0 : sells(c, l.to), saves: isOwn(l) ? (c.food || 0) * 13 : 0, full: v / Math.max(1, able(w, l)), rest: f.n + Object.values(left).reduce((n, v) => n + v, 0) }; }
-
-    /* ---------------------------------------------------------------- in words */
-    const words = c => and(Object.entries(c).filter(([, v]) => v >= .5).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${v3(v)} of ${gn(k)}`)), cr = n => `${n >= 0 ? '+' : '−'}${nn(Math.abs(r10(n)))} cr`;
-    const icon = k => { try { return a.market().mini(k === 'food' ? 'g-grain' : 'g-' + k); } catch (e) { return ''; } }, art = w0 => { const w = X.wo(w0); return (a.worlds()[w] || {}).art || "x-" + w; }, SHIP = '<svg viewBox="0 0 26 14" aria-hidden="true"><path d="M1 3h13l10 4-10 4H1l3-4z"/></svg>';
-    const route = (w, l, stop) => `<span class="slway ${stop ? 'off' : ''}"><i class="slg">${a.planetImg(art(w))}</i><u><i>${SHIP}</i></u><i class="slg">${a.planetImg(art(wOf(l)))}</i></span>`;
-    const ends = (w, l) => `<span class="slt"><b>${at(w).n}<small>${X.adr(w)}</small></b><b>${name(l)}<small>${where1(l)}</small></b></span>`; // the names under the two planets
-    const goodFor = (w, l, c) => [...new Set(Object.keys(c).filter(k => USE[k]).map(k => USE[k][1]))];
-
-    /* ---------------------------------------------------------------- the page in the town office */
-    const max = w => at(w).op ? 1 : lv(w, 'store');
-    function tab(w, again) {
-      const A = all()[w] || [], sp = surplus(w), G1 = [['food', sp], ...Object.entries(makes(w))].filter(([, v]) => v >= .5), gap = lack(w) - brings(w, 'food'), IN = to(w), from = gap > 3 ? X.every().filter(v => v !== w && !off(v) && max(v) && of(v).length < max(v) && !of(v).some(l => l.to === w)).map(v => [v, (all()[v] || { food: surplus(v) }).food]).filter(([, n]) => n > 3).sort((x, y) => y[1] - x[1])[0] : null, o = [];
-      const row = (o1, i, w1) => `<button class="slrow" data-l="${w1}|${i}">${route(w1, o1.l, o1.stop)}<span class="slt"><b>${at(w1).n}</b><b>${name(o1.l)}</b></span><small class="${o1.stop ? 'bad' : ''}">${o1.stop || (o1.v < .5 ? 'Nothing to carry this week' : up1(words(o1.c)) + ' a week')}</small>${w1 === w ? `<em>${cr(o1.in - o1.cost)} a week</em>` : ''}</button>`;
-      const html = `<p class="sthead">Left over in a week</p>${G1.length ? `<div class="slgoods">${G1.map(([k, v]) => `<span>${icon(k)}<b>${up1(gn(k))}</b><em>${v3(v)}</em></span>`).join('')}</div>` : `<p class="sline">Nothing yet. They use everything that they make. ${lv(w, 'works') ? 'More greenhouses or animals' : 'A mine, more greenhouses or animals'} would change that.</p>`}${gap > 1 ? `<p class="sttip">They eat ${v3(gap)} more every week than they grow. You buy that, for about ${nn(r10(gap * 13))} cr.</p>` : ''}
-        ${A.length || IN.length ? `<p class="sthead">Supply lines</p><div class="sllist">${A.map((o1, i) => row(o1, i, w)).join('')}${IN.map(o1 => row(o1, of(o1.from).indexOf(o1.l), o1.from)).join('')}</div>` : ''}`;
-      if (from) o.push({ t: `Ask ${at(from[0]).n} to send food here`, sub: `They grow ${v3(from[1])} a week more than they need`, icon: 'crate', fn: () => ships(from[0], w, again) });
-      o.push({ t: 'Start a supply line', sub: !max(w) ? 'They need a trading post first' : of(w).length >= max(w) ? at(w).op ? 'One ship is as many as they can load' : max(w) > 2 ? 'Three ships are as many as they can load' : 'A bigger store could load one more ship' : 'A ship takes what\'s left over to another town, every week', icon: 'ship2', dis: !max(w) || of(w).length >= max(w), fn: () => where(w, again) });
-      if (of(w).length) { const id = at(w).post.line; o.push(id ? { t: `${up1(nm(id))} flies the supply ship`, sub: S().t < X.out(id).t ? 'On the way there' : `Grade ${X.LET(kind(w))}`, icon: 'crew', fn: () => X.person(w, id, again, 'line') } : { t: 'Find a good pilot for it', sub: 'Somebody you know. They\'d make more trips, and lose less', icon: 'crew', fn: () => X.pcard(w, 'line', again) }); }
-      return { html, o, wire: el => el.querySelectorAll('[data-l]').forEach(b => b.onclick = e => { e.stopPropagation(); const [f, i] = b.dataset.l.split('|'); card(f, of(f)[+i], again); }) };
-    }
-    // Where it could go: the other settlements first, then the markets that would bring the most.
-    function markets(w) {
-      const A = all()[w], left = A ? A.left : makes(w), K = [...Object.keys(left).filter(k => left[k] >= .5), ...((A ? A.food : surplus(w)) >= .5 ? ['food'] : [])], P = new Set(); for (const k of K) for (const b of a.market().buyers('g-' + (k === 'food' ? 'grain' : k)).slice(0, 60)) if (!X.is(b.id) && PL[b.id]) P.add(b.id);
-      return [...P].filter(p => !of(w).some(l => l.to === p)).map(p => { const l = { to: p, ship: 'hire' }; return { p, l, d: X.hops(w, a.worldOf(p)) }; }).filter(q => q.d <= 6 && !stopped(w, q.l)).map(q => ({ ...q, e: est(w, q.l) })).filter(q => Object.values(q.e.c).some(v => v >= .5) && (!SD() || q.e.in > q.e.cost)).sort((x, y) => (y.e.in - y.e.cost) - (x.e.in - x.e.cost)).slice(0, 4);
-    }
-    const val1 = (p, k, v) => v / (k === 'food' ? 1 : X.SZ(k)) * price(k, p); // what a week of it is worth over there
-    const adr1 = l => X.AD() ? `<br>${where1(l)}` : '';
-    const far = d => d < .45 ? 'in this star system' : d < 1.5 ? 'about a day away' : `${Math.round(d)} days away`;
-    function where(w, back) {
-      const T = mine().filter(v => v !== w && !off(v) && !of(w).some(l => l.to === v)), why = v => { const e = est(w, { to: v, ship: 'hire' }), n = lack(v) - brings(v, 'food'), u = goodFor(w, { to: v }, e.c)[0]; return `${n > 3 ? `They need ${v3(n)} more food a week` : u || (e.v < .5 ? 'You have nothing that they need' : 'They\'d be glad of it')}. ${up1(far(dist(w, { to: v })))}${adr1({ to: v })}`; }, M = markets(w), again = () => where(w, back);
-      a.card({ close: true, cls: 'slwh', html: `<h3 class="shop">Where should it go?<small>${at(w).n}</small></h3>`, q: T.length ? 'Your own towns use what you send them. A market pays for it.' : 'A market pays for what you send. When you have a second town, you can send things there, too.', opts: [...T.map(v => ({ t: at(v).n, sub: why(v), icon: 'town', fn: () => ships(w, v, again, back) })), ...M.map(q => ({ t: PL[q.p].name, sub: `Would buy ${and(Object.entries(q.e.c).filter(([, v]) => v >= .5).sort((x, y) => val1(q.p, ...y) - val1(q.p, ...x)).slice(0, 3).map(([k]) => gn(k)))}. ${up1(far(Math.max(.4, q.d)))}${adr1({ to: q.p })}`, icon: 'coin', cost: `<small>about </small>${cr(q.e.in - q.e.cost)}<small> a week</small>`, fn: () => ships(w, q.p, again, back) })), ...(T.length || M.length ? [] : [{ t: SD() ? 'Nobody near here would pay enough for it' : 'Nobody needs what they make', dis: true }]), { t: 'Back', fn: back }] });
-    }
-    // Who carries it. l: the line that gets another ship.
-    function ships(w, dest, back, done = back, l0) {
-      const K = [...(lv(w, 'yard') > 2 ? ['yard'] : []), ...idle(), 'hire'].filter(k => !l0 || k !== l0.ship), now = l0 && est(w, l0, l0), row = k => { const l = { ...(l0 || {}), to: dest, ship: k, late: 0 }, q = ship(w, l), e = est(w, l, l0), left = e.rest < 1 && e.v >= .5; return { t: k === 'hire' ? 'Hire a freighter' : k === 'yard' ? 'A ship from your own shipyard' : up1(F().SHIPS[k].the), sub: `${v3(q.v)}, ${often(e.n)}. ${e.v < .5 ? 'It would fly empty at the moment' : isOwn(l) && lack(dest) > 3 && (e.c.food || 0) > .5 && e.c.food < lack(dest) * .95 ? `Brings ${v3(e.c.food)} of food, but they need ${v3(lack(dest))}` : left || e.full < .97 ? `Takes everything${isOwn(l) ? ' that they need' : ''}` : 'Takes as much as it can carry'}`, icon: 'ship2', cost: isOwn(l) ? `−${nn(r10(e.cost))} cr a week` : `about ${cr(e.in - e.cost)} a week`, fn: () => { if (l0) { swap(w, l0, k); return done(); } start(w, dest, k); const o = all()[w].find(o => o.l.to === dest); a.outcome({ txt: `${k === 'hire' ? 'Somebody with a freighter says yes on the same day.' : k === 'yard' ? 'They push the new ship out of the shed, and everybody comes to look.' : `${up1(F().SHIPS[k].the)} will be there tomorrow, with ${CREW} at the controls.`} They start to load ${o.v >= .5 ? words(Object.fromEntries(Object.entries(o.c).slice(0, 3))) : 'her'} at once. <em>The first load gets to ${name({ to: dest })} on day ${a.dayOf(o.l.on + arr(w, o.l))}.</em>`, then: done }); } }; };
-      a.card({ close: true, html: `<h3 class="shop">${l0 ? 'Which ship should do it?' : 'Who should carry it?'}</h3>${route(w, { to: dest })}${ends(w, { to: dest })}${now ? `<p class="sline">At the moment: ${low(ship(w, l0).n)}, ${often(now.n)}.</p>` : ''}`, opts: [...K.map(row), { t: 'Back', fn: back }] });
-    }
-    const arr = (w, l) => dist(w, l) * D * ship(w, l).fast + 12;
-    function start(w, dest, k) { hook(); const x = at(w), l = { to: dest, ship: k, on: S().t, next: S().t + 7 * D, n: 0, v: 0, sum: 0 }; (x.lines = x.lines || []).push(l); if (k !== 'hire' && k !== 'yard') lend(k, w); fresh(); a.travel(`A supply ship goes from ${x.n} to ${name(l)} now`); a.markNew('WORLD'); return l; }
-    function swap(w, l, k) { if (l.ship && l.ship !== 'hire' && l.ship !== 'yard') give(l.ship); l.ship = k; l.late = 0; if (k !== 'hire' && k !== 'yard') { hook(); lend(k, w); } fresh(); a.travel(`${up1(ship(w, l).n)} flies from ${at(w).n} to ${name(l)} now`); }
-    function stop(w, l) { const x = at(w); if (l.ship && l.ship !== 'hire' && l.ship !== 'yard') give(l.ship); x.lines = of(w).filter(q => q !== l); if (!x.lines.length) { const id = x.post.line; delete x.lines; delete x.post.line; if (id && X.out(id)) X.out(id).k = ''; } fresh(); }
-    function card(w, l, back) {
-      if (!l) return back(); const o = (all()[w] || []).find(q => q.l === l), again = () => card(w, l, back), q = ship(w, l), id = pilot(w), u = goodFor(w, l, o.c), saves = isOwn(l) ? (o.c.food || 0) * 13 : 0, more = Object.keys(makes(w)).length > 0, r = (k, v, c) => `<p class="${c || ''}"><span>${k}</span><b>${v}</b></p>`;
-      a.card({ close: true, html: `<h3 class="shop">Supply line</h3>${route(w, l, o.stop)}${ends(w, l)}${o.stop ? `<p class="stbad">${o.stop}.</p>` : ''}<div class="lfacts">${r('Takes', o.v < .5 ? 'Nothing at the moment' : `${up1(words(o.c))} a week`)}${r('Ship', l.ship ? `${q.n}, ${v3(q.v)}, ${often(trips(w, l))}` : q.n)}${r('Pilot', id ? `${nm(id)} · ${X.LET(kind(w))}` : l.ship && l.ship !== 'hire' && l.ship !== 'yard' ? `${CREW} · ${X.LET(kind(w))}` : `Nobody that you know · ${X.LET(kind(w))}`)}${r('A week', isOwn(l) ? cr(-o.cost) : `${cr(o.in)}, less ${nn(r10(o.cost))} cr for the ship`, isOwn(l) ? '' : o.in < o.cost ? 'warn' : '')}${saves > 20 ? r('Saves you', `${nn(r10(saves))} cr a week for food`) : ''}${l.n ? r('So far', `${v3(l.v)}${l.sum > 20 ? `, and ${nn(r10(l.sum))} cr` : ''}`) : ''}</div>${u.length ? `<p class="sline">${and(u.map((t, i) => i ? low(t) : t))}.</p>` : ''}`,
-        opts: [{ t: l.ship ? 'Use a different ship' : 'Find a ship for it', icon: 'ship2', sub: `${idle().length ? 'You have a ship of your own that isn\'t doing anything' : ''}`, fn: () => ships(w, l.to, again, again, l) }, ...(more ? [{ t: l.only ? 'Take everything that\'s left over' : 'Only take the food', sub: l.only ? 'Now it only takes the food' : 'They put the rest aside for you', icon: 'crate', fn: () => { l.only = l.only ? 0 : 1; fresh(); again(); } }] : []), { t: id ? `Talk to ${fn(id)}` : 'Find a good pilot for it', sub: id ? '' : 'Somebody you know. They\'d make more trips, and lose less', icon: id ? 'talk' : 'crew', fn: () => id ? X.person(w, id, again, 'line') : X.pcard(w, 'line', again) }, { t: 'Stop this line', icon: 'door', fn: () => { const n = name(l); stop(w, l); a.travel(`No more supply ships from ${at(w).n} to ${n}`); back(); } }, { t: 'Back', fn: back }] });
+    const most = (w, k) => src(w).sort((x, y) => free(y, k) + silo(y, k) - free(x, k) - silo(x, k));
+    const take = (w, k, n) => { let got = 0; for (const v of most(w, k)) if (n - got > .001) got += out1(v, k, n - got); touch(); return r3(got); };
+    const put = (w, k, n) => { const v = on(w) && !at(w).op ? w : site(w); if (!v || !(n > 0)) return; const x = at(v); x.goods = x.goods || {}; x.goods[k] = r3((x.goods[k] || 0) + n); touch(); };
+    const have = (w, k) => { const x = at(w) || {}; return ((x.goods || {})[k] || 0) + sum(src(w).filter(v => v !== w).map(v => free(v, k) + silo(v, k))); };
+    const use = (w, k, n) => { let got = on(w) ? out1(w, k, n, 1) : 0; if (n - got > .001) got += take(w, k, n - got); touch(); return got; };
+    // What's sold because there's no room for it. x.wh = { n credits since the last payment, t since when, l the week before, nx }
+    const sold = (w, cr) => { const x = at(w), q = x.wh = x.wh || { n: 0, t: x.last, nx: x.next }; q.n = +(q.n + cr).toFixed(1); }, rate = w => GR().fx && !at(w).op && GR().fx(w, 'sort') ? OVER * 2 : OVER;
+    const weekly = w => { const x = at(w), q = x.wh; if (!q) return 0; const d = (x.last - q.t) / D; return d >= 6.5 ? q.n * 7 / d : q.n + (q.l || 0) * (7 - Math.max(0, d)) / 7; };
+    function add(w, k, n, free1) { if (!(n > 0) || !G[k]) return; const x = at(w); x.goods = x.goods || {}; const v = Math.min(n, Math.max(0, cap(w, k) - (x.goods[k] || 0))); if (v > 0) x.goods[k] = +((x.goods[k] || 0) + v).toFixed(4); if (n - v > 1e-4 && !free1) sold(w, (n - v) * G[k][1] * rate(w)); }
+    function full(w) { // once a day: what the dear things have pushed out
+      let over = used(w) - room(w); if (over < .5) return; const l = []; for (const v of src(w)) for (const k in at(v).goods || {}) if (free(v, k) > .01) l.push([v, k]);
+      for (const [v, k] of l.sort((x, y) => dear(x[1]) - dear(y[1]))) { if (over < .01) break; const n = Math.min(free(v, k), over / 10 / SZ(k)); less(at(v).goods, k, n); over -= M3(k, n); sold(v, n * G[k][1] * rate(v)); }
     }
 
-    /* ---------------------------------------------------------------- every day */
-    const boss = w => who1(w, 'lead') ? nm(who1(w, 'lead')) : at(w).n, note = (w, t) => a.msg(pilot(w) ? nm(pilot(w)) : at(w).n, t), war = () => !!sides();
-    const chance = (w, l) => cl(.08 + (dist(w, l) > 3 ? .04 : 0) + (war() ? .04 : 0) + (l.ship === 'hire' ? .03 : 0) - .015 * (kind(w) - 1) - (l.safe ? .07 : 0), .01, .2);
-    function week(w, l) {
-      const o = (all()[w] || []).find(q => q.l === l); if (!o || o.stop) return; const own = isOwn(l), id = pilot(w), T = T0(), x = at(w); l.n += o.n; l.v += o.v; l.sum += o.in - o.cost; if (!own && SD()) SD().spend(l.to, o.in); const s = F() && F().own()[l.ship]; if (s && s.work) { s.work.weeks = (s.work.weeks || 0) + 1; s.work.sum = (s.work.sum || 0) + r10(o.in - o.cost); } if (o.v < .5) return;
-      const r = Math.random(), p = chance(w, l), J = { w, l, to: name(l), n: x.n, id, own, mine: !!s, v: v3(o.v / Math.max(1, o.n)), c: Object.keys(o.c)[0], day: q => a.dayOf(S().t + q * D) };
-      if (r < p) {
-        const sd = sides(), K = ['rob', 'rob', 'broke', 'broke', 'storm', ...(!own && (!sd || sd.of(wOf(l)) !== 'you') ? ['papers', 'papers'] : []), ...(l.ship === 'hire' && !id ? ['gone'] : [])], k = pick(K), t = T.BAD[k], good = id && Math.random() < .12 * (kind(w) - 1); if (good) return note(w, t.ok(J));
-        const late = { rob: 5, broke: 4, storm: 3, papers: 3, gone: 0 }[k], pay = k === 'papers' ? 120 : k === 'broke' && s ? 260 : 0, c = Math.min(Math.max(0, S().credits), pay + (k === 'rob' && !own ? r10(o.in / Math.max(1, o.n)) : 0)); if (c) { S().credits -= c; l.sum -= c; } if (k === 'rob' && own) at(l.to).food = Math.max(0, at(l.to).food - (o.c.food || 0) / Math.max(1, o.n));
-        if (k === 'gone') l.ship = ''; else { l.late = S().t + late * D; l.why = T.WHY[k]; } if (k === 'rob' && id && war() && Math.random() < .12) { X.FO().fall(w, id, 'a shot in the arm', 14, 0, 1, S().t); a.msg(x.n, T.HURT(J)); } else note(w, t.t(J)); fresh(); return;
-      }
-      if (r > p + .12) return; const K = ['mail', ...(own ? ['ride', 'gift'] : ['ride', 'party'])].filter(k => k !== l.was), k = pick(K); l.was = k; note(w, T.GOOD[k](J));
-      if (k === 'ride') { const v = own ? l.to : w; at(v).pop += 3 + H(w + Math.round(S().t), 5); } if (k === 'party') { const c = r10(o.in / Math.max(1, o.n)); S().credits += c; l.sum += c; a.travel(`${name(l)} paid double: +${nn(c)} cr`); } feel(w, 2); if (own) feel(l.to, k === 'gift' ? 1 : 3);
+    /* ---------------------------------------------------------------- who makes what, and who shares it */
+    // Loads a week, without the food and without what a farm harvests
+    function loads(w) {
+      const o = {}, x = at(w), put1 = (k, n) => { if (n > 0 && G[k]) o[k] = (o[k] || 0) + n; }, l = lv(w, 'works'); if (off(w)) return o; if (x.op) { for (const [k, m] of Object.entries(X.OP.makes(w))) put1(k, m / 10 / SZ(k)); return o; }
+      if (l) put1(PRODUCT[land(w)], SHARE[l] * GR().F.inc(GR().tg(w, 'works')) * staff(w, 'works')); put1('timber', wood(w)); for (const [k, n] of Object.entries(GR().makes(w))) put1(k, n); for (const e of EXT) if (e.goods) for (const [k, n] of Object.entries(tryX(e, 'goods', w) || {})) put1(k, n); return o;
     }
-    function first(w, l) { const o = (all()[w] || []).find(q => q.l === l), own = isOwn(l); if (!o || o.stop) return 0; if (own) { a.msg(boss(l.to), T0().FIRST({ n: at(w).n, to: at(l.to).n, food: o.c.food > 1, big: o.v > 40, c: words(o.c), id: pilot(w) })); feel(l.to, 6); } else a.travel(`The first load from ${at(w).n} was sold in ${name(l)}`); return 1; }
+    const wood = w => stage(w) === 3 ? (WOOD[0] + Math.min(WOOD[1], at(w).pop / 4)) / 10 : 0; // a green planet has enough wood for everybody
+    const makes = w => Object.fromEntries(Object.entries(loads(w)).map(([k, n]) => [k, M3(k, n)]));
+    // What a week of it brings: not much when nobody fetches it, a good deal more when the captain has a big ship (for the advice in settle-great.js)
+    const value = w => { const H = HL() && HL().mine ? HL().mine().length : 0; return sum(Object.entries(loads(w)).map(([k, n]) => n * (H ? Math.max(G[k][1] * OVER, top(k).v * .3) : G[k][1] * OVER))); };
+    // Both are kept for the hour. share() asks the farms how much they can spare, and they ask how much is missing, so it must be there before anybody asks
+    let memo = null, mk = '', ms = null; const fresh = () => { memo = null; }, M = () => { const k = `${S().t}|${ver}`; if (!memo || mk !== k || ms !== S()) { memo = {}; mk = k; ms = S(); } return memo; };
+    const who = k => { const m = M(); if (!m.who) { m.who = {}; for (const w of every()) if (!off(w)) for (const q in loads(w)) (m.who[q] = m.who[q] || []).push(w); } return m.who[k] || []; };
+    const shut = w => { const s = sides(), c = s && s.danger && s.danger(wo(w)); return !!c && ['siege', 'cut', 'landing'].includes(c.k); }; // nobody gets through to that planet because of the war
+    const held = w => { const m = M(), o = wo(w); m.held = m.held || {}; if (!(o in m.held)) m.held[o] = X.OP && X.OP.foe ? X.OP.foe(o) || '' : ''; return m.held[o]; }; // the side that holds the planet and lets nobody in or out, because it doesn't like the captain
+    const cut = w => shut(w) || !!held(w), reach = (v, w) => wo(v) === wo(w) || !cut(v) && !cut(w); // on one planet they can always help each other
+    const surplus = w => off(w) ? 0 : at(w).op ? X.OP.food(w) : Math.max(0, own0(w) * .24 - eat(w)) * 7, lack = w => off(w) || at(w).op ? 0 : Math.max(0, eat(w) - own0(w) * .24) * 7; // m³ of food a week
+    function share() {
+      const m = M(); if (m.food) return m.food; const o = m.food = { in: {}, out: {}, by: [] }, T = mine().filter(w => !off(w)); if (!T.length) return o;
+      const need = T.map(w => ({ w, n: lack(w) })).filter(q => q.n > .5); if (!need.length) return o; const have1 = every().filter(w => !off(w)).map(w => ({ w, n: surplus(w) })).filter(q => q.n > .5), way = [];
+      for (const q of need) for (const h of have1) if (h.w !== q.w && reach(h.w, q.w)) way.push([X.hops(h.w, q.w) || 0, q, h]); way.sort((x, y) => x[0] - y[0]);
+      for (const [d, q, h] of way) { const n = Math.min(q.n, h.n); if (n < .05) continue; q.n -= n; h.n -= n; o.in[q.w] = (o.in[q.w] || 0) + n; o.out[h.w] = (o.out[h.w] || 0) + n; o.by.push({ from: h.w, to: q.w, n, d }); } return o;
+    }
+    const food = w => (share().in[w] || 0) / 7, sent = w => (share().out[w] || 0) / 7, from1 = (w, k) => who(k).filter(v => v !== w && reach(v, w)), else1 = (w, k) => mine().length > 1 && from1(w, k).length > 0;
+    const build = w => 1 - (else1(w, 'ore') ? .1 : 0) - (else1(w, 'timber') ? .1 : 0), glass = w => else1(w, 'glass') ? 1.2 : 1;
+    // Water comes from wherever there's enough of it, and all the dry planets get some. Points a day
+    const wet = w => { if (at(w).c.water >= 90 || cut(w)) return 0; const m = M(); if (m.wet === undefined) { const dry = new Set(mine().filter(v => at(v).c.water < 90).map(wo)).size; m.wet = {}; for (const v of who('water')) if (!cut(v)) m.wet[wo(v)] = (m.wet[wo(v)] || 0) + makes(v).water; m.dry = Math.max(1, dry); } const n = sum(Object.keys(m.wet).filter(o => o !== wo(w)).map(o => m.wet[o])) / m.dry; return n > 0 ? +(.2 * Math.sqrt(Math.min(60, n))).toFixed(2) : 0; };
+    EXT.push({ id: 'ware', water: wet, mood: w => share().in[w] > .5 ? 2 : 0, money: w => { const v = weekly(w); return v > 20 ? [['Sold, because the warehouse is full', v]] : []; }, help: w => share().out[w] > 5 ? [{ k: 'ships', n: 1, t: `The freighters from ${at(w).n}` }] : [], day });
+    const extra = w => { const l = at(w).op || off(w) ? 0 : lv(w, 'green'); return l ? Math.max(0, Math.min(GREEN[l], surplus(w) - (share().out[w] || 0))) : 0; }; // m³ of food a week that the greenhouses grow and nobody eats
+    // One day of one settlement. That food is kept too, as long as there's room
     function day(w) {
-      fresh(); if (!of(w).length) return; const t = at(w).last;
-      for (const l of [...of(w)]) {
-        if (!there(l)) { stop(w, l); a.travel(`The supply ship from ${at(w).n} has nowhere to go any more`); continue; }
-        if (l.ship && l.ship !== 'hire' && l.ship !== 'yard' && !lent(l.ship, w)) { const n = F() && F().SHIPS[l.ship] ? F().SHIPS[l.ship].the : 'the ship'; l.ship = 'hire'; fresh(); a.travel(`${up1(n)} is gone, so a hired freighter flies from ${at(w).n} to ${name(l)}`); } if (l.ship === 'yard' && lv(w, 'yard') < 3) { l.ship = 'hire'; fresh(); }
-        if (!l.in && t >= l.on + arr(w, l)) l.in = first(w, l); while (t >= l.next) { l.next += 7 * D; week(w, l); }
-      }
+      const x = at(w); if (!x.op) { add(w, 'timber', wood(w) / 7); const n = extra(w); if (n > 1) add(w, 'grain', n / 70, 1); }
+      const q = x.wh; if (q && q.nx !== x.next) { q.l = Math.round(weekly(w)); q.n = 0; q.t = x.last; q.nx = x.next; } if (src(w)[0] === w) full(w);
     }
-    // One of the captain's settlements is gone for good: nothing goes there or comes from there.
-    function gone(w) { for (const v of X.every()) for (const l of [...of(v)]) if (v === w || l.to === w) { if (v !== w) a.travel(`The supply ship from ${at(v).n} to ${at(w).n} doesn't fly any more`); stop(v, l); } fresh(); }
 
-    EXT.push({ id: 'lines', water: w => at(w).c.water < 90 ? (v => v ? +(.25 * Math.sqrt(v)).toFixed(2) : 0)(brings(w, 'water')) : 0, mood: w => { const l = to(w).filter(o => o.v >= .5); return l.length ? 2 + Math.min(4, new Set(l.flatMap(o => Object.keys(o.c).filter(k => k !== 'food' && !USE[k]))).size) : 0; }, money: w => (all()[w] || []).filter(o => !o.stop && o.v >= .5).map(o => [`Supply ship to ${name(o.l)}`, o.in - o.cost]),
-      help: w => { const l = (all()[w] || []).filter(o => !o.stop), id = pilot(w); return l.length ? [{ k: 'ships', n: kind(w) > 3 && id ? 2 : 1, t: id ? `${nm(id)}, who flies the supply ship from ${at(w).n}` : `The supply ship${l.length > 1 ? 's' : ''} from ${at(w).n}`, who: id }] : []; }, day });
-    const tip = w => { if (!lv(w, 'store')) return ''; const gap = lack(w) - brings(w, 'food'), v = gap > 6 && mine().filter(v => v !== w && !off(v) && lv(v, 'store') && !of(v).some(l => l.to === w)).find(v => (all()[v] || { food: surplus(v) }).food > 10); if (v) return `${at(v).n} grows more food than it needs. A supply line could bring some of it here.`; const l = of(w).find(l => !l.ship); if (l) return `The line to ${name(l)} has no ship. You can find one under Supply.`; return !of(w).length && surplus(w) > 40 ? 'They grow more food than they need. A supply ship could take it to another town, or to a market.' : ''; };
-    const map = () => { const y = w => a.sysOf(X.wo(w)), A = all(), o = []; for (const w in A) for (const q of A[w]) if (y(w) !== y(wOf(q.l))) o.push([y(w), y(wOf(q.l)), q.stop ? 1 : 0]); return o; };
-    return { of, all, to, brings, food, sent, stays, build, glass, makes, surplus, lack, tab, where, ships, card, start, stop, swap, est, markets, trips, able, ship, stopped, fresh, day, week, gone, tip, map, dist, name, isOwn, hook, best: id => T0().BEST[id] || 0 };
+    /* ---------------------------------------------------------------- what it's worth */
+    // The best price of today for a load, and who pays it. A whole warehouse brings less than that for each load, because the price falls while it's being sold
+    let pr = {}, pd = ''; const top = k => { const d = `${Math.floor(S().t / 12)}|${S().world || ''}`; if (pd !== d) { pr = {}; pd = d; } if (k in pr) return pr[k]; let b = null; try { b = MK().buyers('g-' + k)[0]; } catch (e) { /* no market */ } return pr[k] = b ? { v: b.v, id: b.id } : { v: G[k][1] * .55, id: '' }; }, brings = (k, n) => top(k).v * (n > 10 ? 8 + .6 * (n - 10) : n - .02 * n * n), worth = q => sum(Object.entries(q).map(([k, n]) => brings(k, n))), k2 = n => nn(n < 1000 ? Math.round(n / 10) * 10 : n < 10000 ? Math.round(n / 50) * 50 : Math.round(n / 100) * 100);
+    const best1 = w => { const H = HL(); try { return H && H.bring ? H.bring(wo(w)) : null; } catch (e) { console.error('warehouse', e); return null; } }; // the one planet that pays the most for all of it, see bring() in haul.js
+    const yards = w => Math.max(0, ...src(w).flatMap(v => EXT.map(e => e.full && tryX(e, 'full', v) || 0))); // the yard of a press has its own limit (eco.js)
+    const info = w => { const b = best1(w), q = goodsOf(w), s = silos(w), cap2 = room(w), u = used(w), l = Object.keys(q).sort((x, y) => brings(y, q[y]) - brings(x, q[x])); return { w: wo(w), name: W(w), at: pid(site(w)), goods: q, l, m3: Math.round(u + s.m), cap: cap2 + s.of, full: Math.max(cap2 ? cl(u / cap2, 0, 1) : 0, s.of ? cl(s.m / s.of, 0, 1) : 0, yards(w)), worth: b ? b.cr : worth(q), to: b ? b.to : '', of: b ? b.of : null, what: !l.length ? 'Nothing yet' : up1(and(l.slice(0, 2).map(gn).concat(l.length > 2 ? [`${X.few(l.length - 2)} other thing${l.length > 3 ? 's' : ''}`] : []))) }; };
+    const list = () => S() && X.has() ? worlds().filter(w => !held(w)).map(info).sort((x, y) => y.worth - x.worth) : [];
+
+    /* ---------------------------------------------------------------- its page */
+    const KC = k => (root.RimMarket.KIND[root.RimMarket.kind(k)] || { c: '#a99f8c' }).c, mini = k => MK().mini('g-' + k), HOUSE = '<svg class="hlh" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.500 8L8 2.500 14.500 8M4 7v6.500h8V7"/></svg>';
+    const bar = (l, of) => `<span class="hlbar whbar" role="img" aria-label="${Math.round(sum(l.map(q => q[1])) / Math.max(1, of) * 100)}% full">${l.map(([k, m]) => `<i style="width:${Math.max(.6, m / Math.max(1, of) * 100).toFixed(1)}%;background:${KC(k)}"></i>`).join('')}</span>`;
+    // The best market for all of it together, and the ship that could take it there
+    const go = (w, i, T) => { if (!i.l.length) return ''; const by = held(w), F = by && sides(); if (by) return `<p class="sttip bad">${up1(F && F.the ? F.the(by) : 'the people who hold this planet')} won't let anybody in or out, because they don't like you. Your ships can fetch it again when that changes.</p>`; const R = HL(), none = !T || !R.freight().length; return `<div class="whgo"><span>${i.to && PL[i.to] ? `<small>The best market for it now</small>${PL[i.to].name}, for about <em>${k2(i.worth)} cr</em>` : 'Nobody pays for it today'}${T ? `<small>${T.sub}</small>` : ''}</span>${T && T.no && !none ? '' : `<button type="button" data-fetch>${none ? 'See the ships' : R.fetching(wo(w)) ? 'Change' : 'Send a ship'}</button>`}</div>`; };
+    const stays = i => { const l = i.of ? i.l.filter(k => !(i.of[k] > 0)) : []; return l.length && i.to ? `<p class="sline">${up1(and(l.slice(0, 3).map(gn).concat(l.length > 3 ? ['the rest'] : [])))} ${l.length > 1 || /s$/.test(gn(l[0])) ? 'stay' : 'stays'} here, because nobody there wants ${l.length > 1 || /s$/.test(gn(l[0])) ? 'them' : 'it'}. Another trip could take ${l.length > 1 || /s$/.test(gn(l[0])) ? 'them' : 'it'} somewhere else.</p>` : ''; };
+    function html(w) {
+      const q = goodsOf(w), i0 = info(w), T = i0.l.length && HL() && HL().fetchT ? HL().fetchT(wo(w)) : null, i = T && T.to ? { ...i0, to: T.to, worth: T.cr, of: T.of } : i0, s = silos(w), C = new Set(src(w).flatMap(crops)), mk1 = {}, l1 = Object.keys(q).filter(k => !C.has(k)).sort((x, y) => dear(y) - dear(x)).map(k => [k, M3(k, q[k])]), l2 = Object.keys(q).filter(k => C.has(k)).map(k => [k, M3(k, q[k])]).sort((x, y) => y[1] - x[1]);
+      for (const v of src(w)) { for (const [k, m] of Object.entries(makes(v))) mk1[k] = (mk1[k] || 0) + m; if (extra(v) > 1) mk1.grain = (mk1.grain || 0) + extra(v); } const K = [...i.l, ...Object.keys(mk1).filter(k => !(k in q) && mk1[k] >= .5)], load1 = near(w), many = src(w).length > 1;
+      const row = k => { const n = q[k] || 0, m = mk1[k], in1 = `${mini(k)}<b>${up1(gn(k))}${m >= .5 ? `<small>+${v3(m)} a week</small>` : ''}</b><span>${n ? v3(M3(k, n)) : ''}</span><em>${!n ? '' : i.of && !(i.of[k] > 0) ? '<i>stays</i>' : `${k2(i.of ? i.of[k] : brings(k, n))} cr`}</em>`; return load1 && n ? `<button class="whr" data-wh="${k}" style="--kc:${KC(k)}">${in1}</button>` : `<div class="whr ${n ? '' : 'no'}" style="--kc:${KC(k)}">${in1}</div>`; };
+      return `${room(w) ? `<p class="whn"><b>${v3(used(w))}</b> of ${v3(room(w))}</p>${bar(l1, room(w))}` : ''}${s.of ? `<p class="whn"><b>${v3(s.m)}</b> of ${v3(s.of)} in the silo${src(w).filter(farm).length > 1 ? 's' : ''}</p>${bar(l2, s.of)}` : ''}${go(w, i, T)}${i.full > .97 ? `<p class="sttip bad">It's full. ${s.of && s.m / s.of > .97 && used(w) / room(w) < .97 ? 'The next harvest goes for half of what it\'s worth' : used(w) / room(w) < .97 && yards(w) > .97 ? 'There\'s no more room in the yard, so new blocks are sold for a third of the price' : 'What doesn\'t fit any more is sold for very little'}.</p>` : ''}${K.length ? `<div class="whl">${K.map(row).join('')}</div>${stays(i)}${load1 && i.l.length ? '<p class="sline">Tap something to load it into your ship.</p>' : ''}` : `<p class="sline">Nothing yet. ${s.of ? 'The next harvest goes in here' : 'A mine, a workshop, animals or a farm would fill it'}.</p>`}${many && K.length ? `<p class="sline">It comes from ${and(src(w).map(v => at(v).n))}, and it's all loaded in ${at(site(w)).n}.</p>` : ''}`;
+    }
+    // What this town gets from the others, and what it gives them
+    function given(w) {
+      if (at(w).op && at(w).op !== 'farm') return ''; const o = share(), l = [], r = (ic, t, s) => l.push(`<div class="whr got" style="--kc:${ic ? KC(ic) : '#8fdcff'}">${ic ? mini(ic) : ''}<b>${t}<small>${s}</small></b></div>`), gap = lack(w) - (o.in[w] || 0), n1 = q => and(q.map(v => at(v).n));
+      if (o.in[w] > .5) r('grain', `${v3(o.in[w])} of food a week`, `From ${n1(o.by.filter(q => q.to === w).map(q => q.from))}`); if (o.out[w] > .5) r('grain', `${v3(o.out[w])} of food a week`, `To ${n1(o.by.filter(q => q.from === w).map(q => q.to))}`);
+      if (!at(w).op) { for (const k of ['ore', 'timber', 'glass']) if (else1(w, k) && (k !== 'glass' || lv(w, 'green'))) r(k, MADE[k], `${up1(gn(k))} from ${n1(from1(w, k).slice(0, 2))}`); if (wet(w) > .05) r('water', MADE.water, `Water from ${n1(who('water').filter(v => wo(v) !== wo(w) && !cut(v)).slice(0, 2))}`); }
+      return `${l.length ? `<p class="sthead">${at(w).op ? 'For your other settlements' : 'Between your settlements'}</p><div class="whl">${l.join('')}</div>` : ''}${gap > 1 ? `<p class="sttip">They eat ${v3(gap)} more every week than they grow. You buy that, for about ${k2(gap * 13)} cr.</p>` : ''}`;
+    }
+    const wire = (el, w, again) => { if (!el || !el.querySelectorAll) return; const on1 = (q, f) => el.querySelectorAll(q).forEach(b => { b.onclick = e => { e.stopPropagation(); f(b); }; }); on1('[data-wh]', b => { grab(w, b.dataset.wh); again(); }); on1('[data-fetch]', () => HL().fetch(wo(w), again)); };
+    function grab(w, k) { const n = Math.min(goodsOf(w)[k] || 0, a.room() / SZ(k)); if (n < .02) return a.note('Your hold is full', 'n'); const got = take(w, k, n); S().hold[k] = r3((S().hold[k] || 0) + got); a.sync(); a.note(`+${v3(M3(k, got))} ${gn(k)}`, 'p'); }
+    const grabAll = w => { for (const k of info(w).l.sort((x, y) => top(y).v / SZ(y) - top(x).v / SZ(x))) if (a.room() > .02) grab(w, k); };
+    const keeps = w => src(w).filter(farm).every(v => (farm(v).look(v) || {}).keep), keepAll = (w, v) => { for (const f of src(w).filter(farm)) farm(f).T(f).keep = v; };
+    function opts(w, again) {
+      const i = info(w), o = [], some = i.l.length > 0, r = near(w) ? a.room() : 0;
+      if (near(w) && some) o.push({ t: 'Load your own ship', sub: r < .02 ? 'Your hold is full' : `What's worth most comes first. There's room for ${v3(r * 10)}`, icon: 'crate', cost: 'free', dis: r < .02, fn: () => { grabAll(w); again(); } });
+      if (silos(w).of) { const k = keeps(w); o.push({ t: k ? 'Sell some of the harvest at the gate again' : 'Keep the whole harvest for my ships', sub: k ? 'Now nothing is sold at the gate' : 'Now they sell a little every day, for about a third of what a market pays', icon: 'crate', fn: () => { keepAll(w, k ? 0 : 1); again(); } }); }
+      return o;
+    }
+    const tab = (w, again) => ({ html: html(w) + given(w), o: opts(w, again), wire: el => wire(el, w, again) });
+    function page(w0, back = a.away) { const w = on(w0) ? w0 : site(w0); if (!w) return back(); const again = () => page(w0, back), el = a.card({ close: true, cls: 'stpage', html: `<h3 class="shop">Warehouse<small>${W(w)}${ons(w).length > 1 ? '' : ` · ${at(w).n}`}</small></h3>${html(w)}${at(w).op ? given(w) : ''}`, opts: [...opts(w, again), { t: 'Back', fn: back }] }); wire(el, w, again); return el; }
+    const row = (w, back) => { const i = info(w); return { t: 'The warehouse', sub: i.l.length ? `${i.what}. ${v3(i.m3)} of ${v3(i.cap)}` : 'Nothing yet', icon: 'crate', cost: i.worth > 50 ? `<small>worth </small>${k2(i.worth)} cr` : '', kind: 'look', fn: () => page(w, back) }; };
+    // Its sign in the picture of the town or outpost: the ring shows how full it is
+    const sign = w => { if (!on(w) || site(w) !== w) return null; const i = info(w), n = i.full; return !i.l.length ? null : { ico: 'ware', sub: n > .97 ? 'Full' : `${Math.max(1, Math.round(n * 100))}% full`, pct: n, cls: `wh ${n > .9 ? 'full' : ''}`, hot: false }; };
+    // One line about it for the town office. Only when it's nearly full
+    const tip = w => { const i = info(w); return i.full > .9 && i.worth > 800 && !held(w) ? `The warehouse is ${i.full > .97 ? 'full' : 'nearly full'}. A ship could bring about ${k2(i.worth)} cr for what's in it.` : ''; };
+
+    /* ---------------------------------------------------------------- older saved games */
+    // There were supply lines until 2027: ships that the captain had lent them go home, whoever flew for them stays in the town without a job, and nothing else changes. What they carried is shared, or kept in the warehouse
+    function mend(s) {
+      const q = s && s.stl && s.stl.w; if (!q) return; let n = 0; for (const o of Object.values(s.fleet && s.fleet.own || {})) if (o && o.work && o.work.r === 'line') delete o.work;
+      for (const x of Object.values(q)) { if (x.lines) { n += x.lines.length; delete x.lines; } if (x.post && 'line' in x.post) { const id = x.post.line, o = id && (s.stl.out || {})[id]; if (o && o.k === 'line') o.k = ''; delete x.post.line; } if (x.ev && ['lsick', 'ltoll', 'lback'].includes(x.ev.k)) x.ev = null; }
+      if (s.jobs) s.jobs = s.jobs.filter(j => !/^stl-/.test(j.id || '') || j.done || (q[j.id.slice(4)] || {}).ev); if (n) s.stl.f.unline = n;
+    }
+    const hook = () => { const s = S(), f = s && s.stl && s.stl.f; if (!f || !f.unline) return; delete f.unline; a.travel('The supply lines are gone. Your settlements share their food by themselves now, and everything else waits in the warehouse of each planet until one of your ships fetches it'); };
+
+    root.RimWare = { list, open: (w, then) => page(w, then), send: (w, then) => HL() && HL().fetch ? HL().fetch(wo(w), then || a.close) : page(w, then) };
+    return { all, on: on1, own: p => /s\d$/.test(p || '') && on(X.wof(p)), any, key, ver: () => ver, take, put, have, use, cap, add, makes, room, used, silos, list, info, site, src, goodsOf, grab, food, sent, build, glass, surplus, lack, share, who, worth, top, row, page, tab, tip, sign, fresh, touch, mend, hook, gone: fresh, best: id => X.PILOTS[id] || 0, value };
   };
 })(window);
 
@@ -244,13 +252,13 @@
   // Other files add kinds of their own (a farm, farms.js): root.RimOpsMore.farm = { the fields of an entry above, and whatever it needs of these }. They get the outpost w, and X is SETTLE.X.
   //   fit(w)            how well it would do there: { c: 'ok', 'no' or 'warn' (its color), t: why, v: 0 to 2 }, or { no: why it can't be built there }        many: 1 more than one of them in a star system
   //   short(w)          what it does, in a few words, for the list        does(w, size) the same as a sentence, without the dot
-  //   inc(w, size, g)   what it would bring in in a week. g: how good the person in charge is        books(w) what it brings in now: [[text, credits], ...]        makes(w) what a supply line can fetch: { good: loads a week }
+  //   inc(w, size, g)   what it would bring in in a week. g: how good the person in charge is        books(w) what it brings in now: [[text, credits], ...]        makes(w) what it puts into the warehouse of the planet: { good: loads a week }
   //   use(w, again)     rows at the top of its page        html(w) more for its page, under "Now"        wire(el, w, again) once the page is there
   //   page(w, back, Q)  a page of its own instead of the usual one. Q has the pieces of the usual one: { html: { pic, head, ppl, bad, does, facts, team, news }, opts, cls, again }
   //   look(w, q)        its picture: puts { n, pct, hurt } into q.parts. q.side = 'd' takes the ground and the sheet of RimFarmView (settle-view.js)        signs(w, pin, l) what can be tapped there. l: the usual signs
   //   rooms             how many people live there: [while it's being built, at size 1, 2 and 3]
   //   cost(w, size)     what it costs to build that size: { cr, d days, need: { good: loads } } (without it: cr above, SIZE, DAYS, NEED0 and NEEDB below)
-  //   food(w)           m³ of food a week that a supply line can fetch there        trips: how many times a week a ship can load there (1)
+  //   food(w)           m³ of food a week that it can spare for the captain's other settlements
   //   event(w)          something happens there, instead of LUCK. X.T0().EV, SETTLE.test.happen and openEv work there as they do in a town
   //   done(w, j)        building work is finished: { k, l }. true: nothing else has to be said about it
   //   own: 1            it doesn't count among the three small places that fit on a planet, and there's always a place for it        hide: 1 it isn't in the list "Build an outpost": it comes from somewhere else, with put()
@@ -258,7 +266,7 @@
   //   left(w)           what's stored there of its own, in credits: he gets it when he closes the place (shutCard)
   //   day(w)            once a day        help(w) [kind, words] for the last battle        luck: [[good news], [bad news]], like LUCK        stays: 1 it never grows into a town
   // The building b that it consists of can be one that towns don't have: root.RimSettleMore.farm = { op: 1, side: 'd', n, job, key, team }.
-  const SIZE = [1, 1.8, 4], DAYS = [5, 8, 13], ROOMS = [12, 12, 22, 40], NEED0 = { tools: .6, timber: .6, grain: 1.5 }, NEEDB = { tools: .6, timber: .6 }, FILL = [6, 6, 4, 2], SLIP = [0, .6, .8, .95], LAIR = [1, .35, .15, .05], STASH = [0, 10, 25, 60], DUG = [0, 260, 700, 1900], WARN = [0, 6, 9, 12], COOL = [0, 3, 4, 6], HEAR = [12, 12, 9, 7];
+  const SIZE = [1, 1.8, 4], DAYS = [5, 8, 13], ROOMS = [12, 12, 22, 40], NEED0 = { tools: .6, timber: .6, grain: 1.5 }, NEEDB = { tools: .6, timber: .6 }, FILL = [6, 6, 4, 2], SLIP = [0, .6, .8, .95], LAIR = [1, .35, .15, .05], STASH = [0, 10, 25, 60], DUG = [0, 1500, 4500, 12000], WARN = [0, 6, 9, 12], COOL = [0, 3, 4, 6], HEAR = [12, 12, 9, 7];
   // What happens there now and then: [what they say about it, what it does]. cr: comes with the next payment. hurt: days until it's mended. g: goods that they put aside. Somebody good in charge has less bad luck
   const LUCK = {
     fuel: [[['A whole convoy filled up here, and nobody asked what it cost', { cr: 300 }], ['A pilot whom they once helped came back with a box of tools', { g: { tools: .4 } }], ['They bought a tank full of fuel from a ship that was going to be scrapped', { cr: 180 }]], [['A pipe froze and burst', { hurt: 4 }], ['Somebody filled up and flew off without paying', { cr: -110 }], ['One of the tanks leaks, and they\'re welding it', { hurt: 3 }]]],
@@ -269,7 +277,7 @@
     hide: [[['Somebody paid for a month, and left after two days', { cr: 240 }], ['A guest told them where the patrols are looking', { cool: 6 }], ['Somebody couldn\'t pay, and left a box of medicine', { g: { meds: .3 } }]], [['A patrol landed and had soup. They kept everything else closed for a few days', { hurt: 3 }], ['Somebody left without paying, and took the blankets', { cr: -80 }], ['The storage room is under water, and they\'re pumping it out', { hurt: 4 }]]] };
 
   root.RimOutposts = (a, X) => {
-    const { S, D, on, at, st, W, wo, nn, few, cl, and, days, m3, SZ, low, up1, an, lv, pid, pick, live, hurt, off, near, here, land, stage, who1, fn, sites, ons, tech } = X, PL = a.PLACES, G = a.GEN.GOODS, HM = X.HM, V = X.V, GR = () => X.GR(), LN = () => X.LN(), LK = () => X.LK, r10 = n => Math.round(n / 10) * 10, r1 = n => Math.round(n * 10) / 10, WO = a.worlds();
+    const { S, D, on, at, st, W, wo, nn, few, cl, and, days, m3, SZ, low, up1, an, lv, pid, pick, live, hurt, off, near, here, land, stage, who1, fn, sites, ons, tech } = X, PL = a.PLACES, G = a.GEN.GOODS, HM = X.HM, V = X.V, GR = () => X.GR(), WH = () => X.WH(), LK = () => X.LK, r10 = n => Math.round(n / 10) * 10, r1 = n => Math.round(n * 10) / 10, WO = a.worlds();
     Object.assign(OPS, root.RimOpsMore || {}); if (V.icon) V.icon('opfuel', 'M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M2 21h15M7 7h5v4H7zM15 11h2a1.500 1.500 0 0 1 1.500 1.500V17a1.600 1.600 0 0 0 3.200 0V9l-3-3'); V.icon('ophide', 'M2.500 20L12 4.500 21.500 20zM12 4.500V20M8.500 20l3.500-6 3.500 6');
     if (V.icons) Object.assign(V.icons, { plus: V.ico('plus'), outpost: V.ico('watch') }, ...Object.keys(OPS).map(k => ({ ['op_' + k]: V.ico(OPS[k].ico) })));
     const kd = w => (at(w) || {}).op || '', O = w => OPS[kd(w)] || null, b1 = w => (O(w) || {}).b || '', size = w => lv(w, b1(w)), sysW = w => (X.BODY[w] || {}).sys || a.sysOf(wo(w)), kindN = w => O(w).n[Math.max(0, size(w) - 1)], few1 = n => n < 10 ? few(n) : ['ten', 'eleven', 'twelve'][n - 10] || String(n), n2 = n => n < 1.5 ? 'one town' : `${few1(n)} towns`;
@@ -289,7 +297,7 @@
 
     /* ---------------------------------------------------------------- what it earns in a week */
     function inc(w, k, l, g = 1) { if (OPS[k].inc) return r10(OPS[k].inc(w, Math.max(1, l), g)); const s = sysW(w), n = cust(s), f = folkIn(s), v = { fuel: (120 + 45 * Math.min(10, n) + (f > 60000 ? 350 : f > 9000 ? 150 : 0)) * (fuelT(s) ? .7 : 1), trade: 150 + 60 * Math.min(12, n), watch: 90 + 40 * Math.min(8, n), ear: 110 + 30 * Math.min(8, n), dig: 250 * (X.goodOf(w) === 'ore' ? 1.25 : 1), hide: 180 }[k]; return r10(v * OPS[k].x[Math.max(1, l) - 1] * GR().F.inc(g)); }
-    const books = w => size(w) && !foe(w) && !off(w) ? [...O(w).books ? O(w).books(w) : [[O(w).pay, r10(inc(w, kd(w), size(w), GR().tg(w, b1(w))) * (hurt(w, b1(w)) ? .3 : 1))]], ...X.EXT.flatMap(e => e.id === 'lines' ? X.tryX(e, 'money', w) || [] : [])] : [];
+    const books = w => size(w) && !foe(w) && !off(w) ? [...O(w).books ? O(w).books(w) : [[O(w).pay, r10(inc(w, kd(w), size(w), GR().tg(w, b1(w))) * (hurt(w, b1(w)) ? .3 : 1))]], ...X.EXT.flatMap(e => e.id === 'ware' ? X.tryX(e, 'money', w) || [] : [])] : [];
     // the money of the week, with what happened since the last one
     const pay = w => { const x = at(w), v = Math.max(0, r10(books(w).reduce((n, q) => n + q[1], 0) + (x.plus || 0))); x.plus = 0; return v; };
 
@@ -340,7 +348,7 @@
     function begin(w, k, q) {
       const x = X.site1(w) || (st().w[w] = { r: 1 }), t = S().t, d = q.d || 0, l = q.l || 1; if (!x.c) x.c = X.start(w); x.know = x.know || t; x.walk = x.walk || t;
       Object.assign(x, { on: t, op: k, n: q.n || nameFor(w, k), folk: '', pop: q.pop || 8, mood: 62, food: 60, b: { homes: 1, green: 1, ...(d ? {} : { [OPS[k].b]: l }) }, m: {}, jobs: d ? [{ k: OPS[k].b, l, t0: t, t1: t + d * D }] : [], post: {}, hurt: {}, goods: {}, next: t + (7 + d) * D, evn: t + (28 + Math.random() * 12) * D, last: t, day: 0, mile: {}, tot: 0, spent: q.spent || 0, paid: 0, self: 1, purse: 0, why: '', news: [] });
-      X.reg(wo(w)); X.reg(w); fresh(); GR().fresh(); LN().fresh(); st().f.look = 1; return x;
+      X.reg(wo(w)); X.reg(w); fresh(); GR().fresh(); WH().touch(); st().f.look = 1; return x;
     }
     // The same without the pages: something that was bought somewhere else and brought here. put('g3p3', 'farm', { n its name, pop, d days until it opens (0: it's open), l its size, spent }). Gives back its place ('g3p3s1'), or '' when nothing more fits on that planet: ask free(planet) before the captain pays.
     const put = (o, k, q = {}) => { const w = OPS[k] && X.has() ? free(o, k) : ''; if (!w) return ''; begin(w, k, q); return pid(w); };
@@ -361,7 +369,6 @@
       const x = at(w), k = kd(w), l = size(w), o = [], id = who1(w, b1(w)), by = id ? X.who(id) : { name: x.n }; if (!runs(w)) return k === 'trade' && l && here() === w ? X.SH.depot(w, again) : o;
       if (O(w).use) o.push(...O(w).use(w, again)); if (k === 'trade' && here() === w) return [X.SH.go(w)]; if (k === 'fuel' && inSys(w)) { const d = waits(w, 'fuel', FILL[l]), full = a.fuelLeft ? a.fuelLeft() < 2 : false; o.push({ t: 'Fill up the ship', sub: full ? 'The tanks are full' : d ? `They need ${days(d)} until they have enough for you again` : 'As much as fits', icon: 'fuel', cost: 'free', dis: full || !!d, fn: () => { did(w, 'fuel'); a.fuel(9999); again(); } }); }
       if (k === 'ear') { const d = waits(w, 'ear', 5 - l); o.push({ t: 'Ask what they\'ve heard', sub: d ? 'Nothing new since the last time' : S().dark ? 'No radio here' : 'News that\'s worth money', icon: 'eye', dis: !!d || S().dark && here() !== w, fn: () => { did(w, 'ear'); a.outcome({ ...by, txt: a.hear() || 'It has been quiet. They play you a recording of somebody who sings while he repairs his ship.', then: again }); } }); }
-      if (near(w)) for (const [g, n] of k === 'hide' ? [] : Object.entries(x.goods || {}).filter(([g, n]) => n >= .02 && G[g])) { const f = Math.min(n, a.room() / SZ(g)); o.push({ t: `Load the ${a.gName(g)}`, sub: f < .02 ? 'Your hold is full' : 'They\'ve put it aside for you', vol: f >= .02 ? { t: +f.toFixed(2), g } : undefined, icon: 'crate', cost: 'free', dis: f < .02, fn: () => { x.goods[g] = +(n - f).toFixed(3); if (x.goods[g] < .01) delete x.goods[g]; S().hold[g] = +((S().hold[g] || 0) + f).toFixed(3); a.sync(); a.note(`+${m3(f, g)} ${a.gName(g)}`, 'p'); again(); } }); }
       if (k === 'hide') { const n = Object.keys(x.goods || {}).length; o.push({ t: n ? 'Your goods in the storage' : 'Leave goods here', sub: near(w) ? `${m3(used(w))} of ${m3(STASH[l])} in use` : 'You have to be there', icon: 'crate', dis: !near(w), fn: () => stash(w, again) }); }
       return o;
     }
@@ -373,11 +380,10 @@
         ...out.map(g => { const n = Math.min(x.goods[g], a.room() / SZ(g)); return { t: `Take the ${a.gName(g)}`, sub: n < .01 ? 'Your hold is full' : n < x.goods[g] - .01 ? `${m3(n, g)} fits` : 'All of it', vol: { t: +x.goods[g].toFixed(2), g }, icon: 'crate', dis: n < .01, fn: () => mv(x.goods, H, g, n) }; }),
         ...inn.map(g => { const n = Math.min(H[g], room / SZ(g)), w1 = X.wants && X.wants(g); return { t: `Leave the ${a.gName(g)} here`, sub: n < .01 ? 'There\'s no room for it' : w1 ? 'You need it for a job' : n < H[g] - .01 ? `${m3(n, g)} fits` : 'All of it', vol: { t: +H[g].toFixed(2), g }, icon: 'door', dis: n < .01, fn: () => mv(H, x.goods, g, n) }; }), ...(inn.length || out.length ? [] : [{ t: 'There\'s nothing to put there', dis: true }]), { t: 'Back', fn: back }] });
     }
-    function supply(w, back) { const again = () => supply(w, back), s = LN().tab(w, again), el = a.card({ close: true, cls: 'stpage', html: `<h3 class="shop">Supply line<small>${at(w).n}</small></h3>${s.html}`, opts: [...s.o, { t: 'Back', fn: back }] }); s.wire(el); return el; }
     function office(w, back) {
       const x = at(w), k = kd(w), P = OPS[k], l = size(w), b = P.b, j = X.doing(w, b), bad = hurt(w, b), again = () => office(w, back), exit = back || (here() === w ? a.hub : a.away), q = next(w), F1 = foe(w), poor = q && S().credits < q.cr, o = [], id = who1(w, b), day1 = t => `day ${a.dayOf(t)}`, open2 = l > 0 && !F1, far = !near(w), v = free(w), money = books(w), sum = money.reduce((n, y) => n + y[1], 0), put = Object.entries(x.goods || {}).filter(([g, n]) => n >= .02 && G[g]);
       if (here() === w && a.stay && a.stay()) o.push(...a.stay().opts(w, again)); o.unshift(...use(w, again)); if (id && (here() === w || !S().dark) && !X.FO().sick(id)) o.push({ t: `Talk to ${fn(id)}`, icon: 'talk', fn: () => X.talk(w, b, id, again) });
-      if (open2) o.push(...GR().peopleOpts(w, again).filter(q => !q.dis)); if (l && (k === 'dig' && rare(w).length || P.makes && Object.keys(P.makes(w)).length || P.food && P.food(w) > 0)) { const n = LN().of(w).length; o.push({ t: n ? 'The supply line' : 'Start a supply line', sub: n ? `A ship takes ${P.food ? 'what they grow' : 'what they find'} to ${LN().name(LN().of(w)[0])}` : `A ship takes ${P.food ? 'what they grow' : 'what they find'} to one of your towns, or to a market`, icon: 'ship2', fn: () => supply(w, again) }); }
+      if (open2) o.push(...GR().peopleOpts(w, again).filter(q => !q.dis)); if (l && k !== 'hide' && (k === 'dig' && rare(w).length || P.makes || P.food || X.WH().info(w).l.length)) o.push(X.WH().row(w, again));
       if (q && !j) o.push({ t: `Make it bigger: ${low(P.n[l])}`, sub: poor ? 'You don\'t have enough money' : `${days(q.d)}. ${X.goodsLine(q)}`, icon: 'wrench', cost: `${nn(q.cr)} cr`, dis: poor || !!F1, fn: () => { a.money(-q.cr); X.pay1(w, q); x.spent += q.cr; x.jobs.push({ k: b, l: q.l, t0: S().t, t1: S().t + q.d * D }); a.travel(`${x.n} is getting bigger`); a.markNew('WORLD'); again(); } });
       if (l && !X.takenBy(w) && !P.stays) { const c = growQ(w), no = growNo(w); o.push({ t: 'Let it grow into a town', sub: no || 'Families come, and you decide what they build. It keeps doing what it does', icon: 'town', cost: `${nn(c.cr)} cr`, dis: !!no || S().credits < c.cr, fn: () => grow(w, again) }); }
       if (v || X.nextSite(w)) o.push({ t: 'Build something else on this planet', sub: far ? 'You have to be there' : '', icon: 'plus', dis: far, fn: () => more(w, again) });
@@ -420,6 +426,7 @@
     function ground(w, pin) {
       const k = kd(w), b = b1(w), l = size(w), j = X.doing(w, b), bad = hurt(w, b), [p, s] = picOf(w, k, l), id = l ? at(w).post[b] : '', q = id ? LK().state(w, id, b) : null, by = X.others(w), o = [];
       o.push(pin(p, kindN(w), () => k === 'trade' && X.SH.open(w) ? X.SH.market(w) : office(w), { cls: `big gold ${bad ? 'hurt' : ''}`, l: s, ico: OPS[k].ico, own: at(w).n, face: id && LK().bubble(id, q), who: id && X.nm(id), sub: foe(w) ? 'Closed' : bad ? `Damaged, ${LK().left(at(w).hurt[b])} d` : j ? `${l ? 'Getting bigger' : 'Being built'}, ${LK().left(j.t1)} d` : '', pct: j ? X.pctOf(j) : null, hot: false }));
+      const wh = X.WH().sign(w), r = wh && V.roof(land(w), w, p, s, stage(w)); if (wh) o.push(pin('ware', 'Warehouse', () => X.WH().page(w, a.hub), { ...wh, at: [r[0] + 90, r[1] + 120] }));
       if (by.length) o.push(pin('towns', by.length > 1 ? 'Other towns' : PL[by[0]].name, () => by.length > 1 ? X.townsCard(w) : a.flyTo(by[0]), { cls: 'big', ico: 'line', sub: by.length > 1 ? `${by.length} on ${W(w)}, 1 h` : 'Fly there, 1 h' }));
       return O(w).signs ? O(w).signs(w, pin, o) : o;
     }
@@ -427,8 +434,8 @@
     /* ---------------------------------------------------------------- one day of it */
     function step(w) {
       const x = at(w), t = x.last, b = b1(w); X.ready1(w, t + D); const r = (O(w).rooms || ROOMS)[size(w)]; x.pop = x.pop < r ? Math.min(r, x.pop + .3) : Math.max(r, x.pop - 1); x.food = 60; x.mood = cl(x.mood + cl(60 + 2.5 * GR().tg(w, b) - (foe(w) ? 20 : 0) - (hurt(w, b) ? 6 : 0) - x.mood, -3, 2), 0, 100);
-      if (kd(w) === 'dig' && runs(w)) for (const [g, n] of Object.entries(digs(w))) if ((x.goods[g] || 0) < Math.max(2, n * 8)) x.goods[g] = Math.max(0, +((x.goods[g] || 0) + n / 7 * LN().stays(w, g)).toFixed(4));
-      for (const e of X.EXT) if (e.id === 'folk' || e.id === 'lines') X.tryX(e, 'day', w); if (O(w).day) O(w).day(w); x.last += D;
+      if (kd(w) === 'dig' && runs(w)) for (const [g, n] of Object.entries(digs(w))) WH().add(w, g, n / 7);
+      for (const e of X.EXT) if (e.id === 'folk' || e.id === 'ware') X.tryX(e, 'day', w); if (O(w).day) O(w).day(w); x.last += D;
     }
     // It's open, or it has become bigger
     function done(w, j) { const x = at(w); fresh(); if (O(w).done && O(w).done(w, j)) return; X.told(w, j.l > 1 ? `It's ${an(OPS[kd(w)].n[j.l - 1])} now` : 'It opened'); a.travel(j.l > 1 ? `${x.n} is ${an(OPS[kd(w)].n[j.l - 1])} now` : `${x.n} is open. ${does(w)}`); if (j.l < 2) { x.heard = S().t + 2 * D; (x.used = x.used || {}).cool = 0; } }
@@ -472,7 +479,7 @@
     const item = w => ({ n: at(w).n, c: 1, d: `${X.AD() ? `${X.adr(w)}<br>` : ''}${kindN(w)}${X.AD() ? '' : ` on ${W(w)}`}. ${off(w) ? 'Nobody\'s there now' : foe(w) ? 'Closed at the moment' : size(w) ? `Brings in ${nn(books(w).reduce((n, q) => n + q[1], 0))} cr a week` : 'Being built'}.${X.SH.keptT(w, 3) ? ` They keep ${X.SH.keptT(w, 3)} for you.` : ''} <a data-go="settle:${w}" tabindex="0">Manage it ▸</a>` });
     // For the calls: what the captain has
     const brief = () => { const l = X.every().filter(w => kd(w) && size(w) && !off(w)); return l.length ? `The captain ${X.mine().length ? 'also ' : ''}has ${l.length > 1 ? `${few1(l.length)} small outposts` : 'a small outpost'}: ${and(l.slice(0, 5).map(w => `${at(w).n} (a ${low(kindN(w)).replace(/^small /, '')}, on ${W(w)})`))}${l.length > 5 ? ', and others' : ''}.` : ''; };
-    return { OPS, kd, is: w => !!kd(w), b: b1, brief, size, kindN, jobT: (w, k) => kd(w) && k === b1(w) ? O(w).job : '', want: w => O(w).want, nameOf: (w, k) => kd(w) && k === b1(w) ? O(w).n : null, posts: w => [...(size(w) ? [b1(w)] : []), ...(LN().of(w).length ? ['line'] : [])], room: w => (O(w).rooms || ROOMS)[size(w)], books, pay, about, state, office, choose, opt, can, free, look, ground, step, done, event, daily, deals, line, fly, lane, aids, tower, shaken, help, makes: w => Object.fromEntries(Object.entries(!kd(w) || !runs(w) ? {} : O(w).makes ? O(w).makes(w) : kd(w) === 'dig' ? digs(w) : {}).map(([g, n]) => [g, n * 10 * SZ(g)])), townsT, head, item, fresh, town, foe, eff, inc, fit, digs, price0, build, put, plan, stash, use, next, food: w => runs(w) && O(w).food ? Math.max(0, O(w).food(w)) : 0, trips: w => O(w).trips || 1, from: o => { const w = free(o) || wo(o); return Math.min(...LIST().map(k => price0(w, k).cr)); }, move };
+    return { OPS, kd, is: w => !!kd(w), b: b1, brief, size, kindN, jobT: (w, k) => kd(w) && k === b1(w) ? O(w).job : '', want: w => O(w).want, nameOf: (w, k) => kd(w) && k === b1(w) ? O(w).n : null, posts: w => size(w) ? [b1(w)] : [], room: w => (O(w).rooms || ROOMS)[size(w)], books, pay, about, state, office, choose, opt, can, free, look, ground, step, done, event, daily, deals, line, fly, lane, aids, tower, shaken, help, makes: w => Object.fromEntries(Object.entries(!kd(w) || !runs(w) ? {} : O(w).makes ? O(w).makes(w) : kd(w) === 'dig' ? digs(w) : {}).map(([g, n]) => [g, n * 10 * SZ(g)])), townsT, head, item, fresh, town, foe, eff, inc, fit, digs, price0, build, put, plan, stash, use, next, food: w => runs(w) && O(w).food ? Math.max(0, O(w).food(w)) : 0, from: o => { const w = free(o) || wo(o); return Math.min(...LIST().map(k => price0(w, k).cr)); }, move };
   };
   /* ================================================================ the market of a town that the captain founded */
   // A trading post, a store or a market hall is a market like every other one (stores.js), and so is the trading post that stands alone (an outpost). settle.js keeps this as SH, other files find it as a.settle().mk.
@@ -533,7 +540,9 @@
     const box = (w, k) => { const x = at(w), f = bare(k) ? 'goods' : 'kept'; return x[f] = x[f] || {}; }, kept = w => [...Object.entries(at(w).goods || {}).filter(([g]) => G[g]).map(([g, n]) => ['g-' + g, n]), ...Object.entries(at(w).kept || {})].filter(q => q[1] >= .05);
     const keptT = (w, n = 9) => { const l = kept(w).sort((x, y) => y[1] * RS.u(y[0]) - x[1] * RS.u(x[0])); return and(l.slice(0, n).map(([k, v]) => `${RS.t(k, v)} of ${a.nameOf(k)}`).concat(l.length > n ? [l.length - n > 1 ? `${l.length - n} other things` : 'one other thing'] : [])); };
     // The rows for loading it: a tap takes as much as fits
-    const loads = (w, again) => kept(w).map(([k, n]) => { const x = at(w), g = bare(k) || k, o = box(w, k), H = bare(k) ? S().hold : S().cargo, f = Math.min(n, a.room() / RS.u(k)), who = bare(k) && !((x.left || {})[g] >= n - .05) ? 'They\'ve put it aside for you' : 'You left it here'; return { t: up1(a.nameOf(k)), sub: f < .05 ? `${who}. Your hold is full` : who, vol: { t: +n.toFixed(2), g }, icon: a.market().icon(k), cost: 'free', dis: f < .05, fn: () => { o[g] = r3(n - f); if (o[g] < .05) delete o[g]; if ((x.left || {})[g]) { x.left[g] = r3(x.left[g] - f); if (x.left[g] < .01) delete x.left[g]; } H[g] = r3((H[g] || 0) + f); a.sync(); a.note(`+${RS.t(k, f)} ${a.nameOf(k)}`, 'p'); again(); } }; });
+    // and the whole planet's warehouse is open to them, not only what lies in this town
+    const all1 = w => { const W = X.WH(), q = at(w).op === 'hide' ? {} : W.goodsOf(w), l = kept(w).map(([k, n]) => [k, bare(k) ? W.have(w, bare(k)) : n]); for (const g in q) if (q[g] >= .05 && !l.some(([k]) => k === 'g-' + g)) l.push(['g-' + g, q[g]]); return l.filter(q => q[1] >= .05); };
+    const loads = (w, again) => all1(w).map(([k, n]) => { const x = at(w), g = bare(k) || k, o = box(w, k), H = bare(k) ? S().hold : S().cargo, f = Math.min(n, a.room() / RS.u(k)), who = bare(k) && !((x.left || {})[g] >= n - .05) ? ons(wo(w)).length > 1 ? 'From your warehouse on this planet' : 'They\'ve put it aside for you' : 'You left it here'; return { t: up1(a.nameOf(k)), sub: f < .05 ? `${who}. Your hold is full` : who, vol: { t: +n.toFixed(2), g }, icon: a.market().icon(k), cost: 'free', dis: f < .05, fn: () => { if (bare(k)) X.WH().use(w, g, f); else { o[g] = r3(n - f); if (o[g] < .05) delete o[g]; } H[g] = r3((H[g] || 0) + f); a.sync(); a.note(`+${RS.t(k, f)} ${a.nameOf(k)}`, 'p'); again(); } }; });
     // What's in the hold: what is promised to a job stays aboard (held), and animals live in a barn
     const cargo = () => a.lots().filter(l => bare(l.k) ? G[bare(l.k)] && !beast(bare(l.k)) : ODD.includes(l.k)).map(l => { const held = l.parts.reduce((n, p) => n + p.n, 0); return { k: l.k, g: bare(l.k) || l.k, n: r3(l.n - held), held, name: a.nameOf(l.k) }; });
     const builds = w => M('b' + w, () => { const q = at(w).op ? OP().next(w) : null; return new Set(at(w).op ? Object.keys(q ? { ...q.use, ...q.own, ...q.buy } : {}) : Object.keys(X.ALL).flatMap(k => lv(w, k) < 3 ? Object.keys((X.ALL[k].need || [])[lv(w, k)] || {}) : [])); }), tanks = w => ons(wo(w)).some(v => lv(v, 'seed')), hungry = w => !at(w).op && X.eat(w) > X.fed(w) * .24 + .01;

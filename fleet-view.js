@@ -55,13 +55,13 @@
         { s: 'drop', t: 'Fuel tank', w: `${nn(s.tank)} m³`, c: C(s.tank, z.tank, 1) }, { s: 'drop', t: 'Fuel use', w: pct(s.burn), c: C(s.burn, z.burn) }, { s: 'shield', t: 'Damage', w: pct(s.hurt), c: C(s.hurt, z.hurt) }, { s: 'eye', t: 'Hiding places', w: hid ? `${nn(M3(hid))} m³` : '', c: C(hid, hid0, 1) },
         { s: 'coin', t: 'To run', w: s.keep ? `${nn(s.keep)} cr a day` : 'Nothing', c: C(s.keep, z.keep) }, { s: 'coin', l: 1, t: me ? 'When you fly another ship' : 'When you don\'t fly her', w: `${F.job(s)}, +${nn(s.earn)} cr a week`, c: 'gain' }];
     }
-    // The transporters. What one earns is the best job on the market today, with people from the port and after their wages. o: one of ours
+    // The transporters. What one earns is what's usual with the market of today (usual() in haul.js), with people from the port and after their wages. o: one of ours
     const jobs = (k, n = 5) => { try { return H().offers(k, { posts: {} }, n); } catch (e) { return []; } }, bestOf = k => { const b = jobs(k, 1)[0]; return b ? b.e : null; };
     function haul(k) {
-      const h = H(), s = h.SHIP[k], o = h.own()[k], e = o ? null : bestOf(k), v = s.m3.split(' ')[0], pax = !/m³/.test(s.m3), n = s.posts.length, wages = o ? h.crew$(k, o) : e ? e.wages : 260 * n, wk = o ? (o.runs ? (o.sum || 0) / Math.max(7, (S().t - o.t) / D) * 7 : 0) : e ? e.week : 0, ly = PER / (s.slow * 1.4), kinds = h.TAKES[base(k)], KIND = root.RimMarket && root.RimMarket.KIND || {}, week = `${wk < 0 ? '−' : '+'}${nn(Math.abs(Math.round(wk / 10) * 10))} cr`, fit = o ? Math.round(h.fit(o)) : 100, fit1 = { s: 'wrench', t: 'Condition', v: `${fit}%`, u: 'condition', w: `${fit}%`, c: fit < 50 ? 'dn' : '' };
+      const h = H(), s = h.SHIP[k], o = h.own()[k], e = o ? null : bestOf(k), v = s.m3.split(' ')[0], pax = !/m³/.test(s.m3), n = s.posts.length, wages = o ? h.crew$(k, o) : e ? e.wages : 260 * n, wk = o ? (o.runs ? (o.sum || 0) / Math.max(7, (S().t - o.t) / D) * 7 : 0) : e ? h.usual(k) : 0, ly = PER / (s.slow * 1.4), kinds = h.TAKES[base(k)], KIND = root.RimMarket && root.RimMarket.KIND || {}, week = `${wk < 0 ? '−' : '+'}${nn(Math.abs(Math.round(wk / 10) * 10))} cr`, fit = o ? Math.round(h.fit(o)) : 100, fit1 = { s: 'wrench', t: 'Condition', v: `${fit}%`, u: 'condition', w: `${fit}%`, c: fit < 50 ? 'dn' : '' };
       return [
-        { s: pax ? 'people' : 'box', t: pax ? 'Passengers' : 'Cargo', v, u: pax ? 'passengers' : 'm³ cargo', w: pax ? v : s.m3 }, { s: 'crew', t: 'Crew', v: n, u: 'crew', w: `${n} people, ${nn(wages)} cr a week` }, { s: 'fast', t: 'Speed', v: f1(ly), u: 'ly a day', w: `${f1(ly)} light-years a day` },
-        ...(o ? [...(o.runs ? [{ s: 'coin', t: 'Earned', v: week, u: 'a week', w: `${nn(o.sum)} cr, ${o.runs} job${o.runs > 1 ? 's' : ''}`, c: wk > 0 ? 'gain' : '' }] : []), fit1] : [{ s: 'coin', t: 'Earns today', v: wk > 0 ? week : '–', u: 'a week', w: wk > 0 ? `${week} a week` : 'Nothing pays well', c: wk > 0 ? 'gain' : '' }]),
+        { s: pax ? 'people' : 'box', t: pax ? 'Passengers' : 'Cargo', v, u: pax ? 'passengers' : 'm³ cargo', w: pax ? v : s.m3 }, s.fl ? { s: 'crew', t: 'To run', v: nn(wages), u: 'cr a week', w: `${nn(wages)} cr a week` } : { s: 'crew', t: 'Crew', v: n, u: 'crew', w: `${n} people, ${nn(wages)} cr a week` }, { s: 'fast', t: 'Speed', v: f1(ly), u: 'ly a day', w: `${f1(ly)} light-years a day` },
+        ...(o ? [...(o.runs ? [{ s: 'coin', t: 'Earned', v: week, u: 'a week', w: `${nn(o.sum)} cr, ${o.runs} job${o.runs > 1 ? 's' : ''}`, c: wk > 0 ? 'gain' : '' }] : []), fit1] : [{ s: 'coin', t: 'Usually earns', v: wk > 0 ? week : '–', u: 'a week', w: wk > 0 ? `${week} a week` : 'Nothing pays well', c: wk > 0 ? 'gain' : '' }]),
         ...(!o && wk > 0 ? [{ s: 'back', t: 'Pays for herself', w: `In about ${nn(Math.max(1, s.cr / wk))} weeks` }] : []),
         ...(kinds ? [{ s: 'box', l: 1, t: 'Can carry', w: kinds.map(x => `<span class="fvg">${root.RimMarket ? root.RimMarket.svg(x) : ''}${(KIND[x] || { n: x }).n}</span>`).join('') }] : [])];
     }
@@ -110,7 +110,7 @@
     function parked(k) { // one that we own and don't fly
       const o = F.own()[k], w = o.work, s = SHIPS[k], c = w && F.CAPTS[w.c], worn = Math.round(F.avg(o.parts || {})), x = { id: 'fleet:' + k, k, n: s.n, kind: s.kind, img: pic(k), facts: fly(k) };
       if (w && w.stop) return { ...x, rank: 0, now: { c: 'ask', t: 'Needs you', x: `${c.n} is waiting for an answer` } };
-      if (F.out(k)) return { ...x, rank: 2, now: H().now(k) || { c: 'go', t: 'At work', x: 'Carries freight' } };
+      if (F.out(k)) { const q = H().now(k) || { c: 'go', t: 'At work', x: 'Carries freight' }; return { ...x, facts: haul(k), rank: /ask|bad/.test(q.c) ? 0 : 2, now: q }; } // she carries freight, see work() in haul.js
       if (o.way) return { ...x, rank: 3, now: { c: 'load', t: 'On her way', x: `To ${o.way.post ? F.nameOf(o.way.post) : at1(o.way.p)}`, p: span(o.way.t0, o.way.t1), d: o.way.t1 } };
       if (o.post) return { ...x, rank: 2, now: { c: 'go', t: 'At work', x: `On ${F.nameOf(o.post)}`, m: `+${nn(s.earn)} cr a week`, wk: s.earn, l: F.does(k, { id: o.post.id, mine: F.ours1(o.post) }) } };
       return w ? { ...x, rank: 2, now: { c: 'go', t: 'At work', x: F.ROUTES[w.r].n, m: `+${nn(F.pay(k, w.c, w.r))} cr a week`, wk: F.pay(k, w.c, w.r), p: span(w.next - 7 * D, w.next), l: `With ${c.n}`, d: w.next } } : { ...x, rank: 4, now: { c: 'idle', t: 'Nothing to do', x: at1(o.at), l: o.parts && worn < 60 ? `<em class="fvo2">${sg('wrench')}Parts at ${worn}%</em>` : '' } };
@@ -121,7 +121,7 @@
       const s = U().slot(n), k = s.m && U().MODEL[s.m] ? s.m : 'sparrow', m = U().MODEL[k], bad = s.wear < U().READY;
       return { id: 'yard:' + (n > 1 ? 'shuttle2' : 'shuttle'), k, boat: n, n: s.name, kind: m.kind, img: boatPic(k), facts: boat(k, s), rank: 5, now: { c: bad ? 'bad' : 'idle', t: bad ? 'Has to be mended' : 'Ready', x: `On ${SHIPS[F.me()].the}`, ...(s.wear < 90 ? { p: s.wear / 100, l: bad ? 'She can\'t fly like this' : 'Being mended on the way' } : {}) } };
     }
-    const mine = () => [flag(), ...F.kept().map(parked), ...((S().fleet || {}).build || []).filter(b => SHIPS[b.k]).map(built), ...(H() ? H().mine().map(hauler) : []), ...[1, 2].filter(n => U().slot(n)).map(shuttle)].map((x, i) => [x, i]).sort(([x, i], [y, j]) => x.rank - y.rank || i - j).map(x => x[0]);
+    const mine = () => [flag(), ...F.kept().map(parked), ...((S().fleet || {}).build || []).filter(b => SHIPS[b.k]).map(built), ...(H() ? H().mine().filter(k => !H().SHIP[k].fl).map(hauler) : []), ...[1, 2].filter(n => U().slot(n)).map(shuttle)].map((x, i) => [x, i]).sort(([x, i], [y, j]) => x.rank - y.rank || i - j).map(x => x[0]);
 
     /* ---------------------------------------------------------------- everything that is for sale somewhere */
     const daysTo = p => { try { return Math.round(a.days(S().world || 'reach', a.worldOf(p)) * 10) / 10; } catch (e) { return 0; } }, near = p => { const d = daysTo(p); return S().place === p ? 'Here' : d < 1 ? 'Near here' : `${Math.round(d)} day${Math.round(d) === 1 ? '' : 's'} away`; };
@@ -135,7 +135,7 @@
 
     // Is there a captain who waits for an answer? For the dot on the way in. short: for the button on a phone
     const asks = () => { const h = H(); return !!F.waiting() || !!h && !!S() && h.mine().some(k => { const o = h.own()[k]; return o.ev || !o.posts.cap || h.asks(k); }); };
-    const short = () => { const n = 1 + F.kept().length + (H() ? H().mine().length : 0) + [1, 2].filter(n => U().slot(n)).length; return asks() ? 'Somebody needs you' : n > 1 ? `${n} ships` : 'What you own'; };
+    const short = () => { const n = 1 + F.kept().length + (H() ? H().mine().filter(k => !H().SHIP[k].fl).length : 0) + [1, 2].filter(n => U().slot(n)).length; return asks() ? 'Somebody needs you' : n > 1 ? `${n} ships` : 'What you own'; };
 
     /* ---------------------------------------------------------------- the fleet screen */
     let tab = 'mine'; const TABS = { mine: ['Yours', 'ship'], sale: ['For sale', 'cart'] };

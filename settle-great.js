@@ -55,9 +55,9 @@
 
     /* ================================================================ what the new buildings do for the others */
     const POWM = [0, 10, 25, 45], POW = [0, 5, 8, 12], FORGE = [0, 8, 12, 16], LIFT = [0, 8, 13, 18], BANK = [0, 3, 5, 7], STAR = [0, 10, 25, 50], up = (w, k, t) => { const l = lv(w, k); return l && !hurt(w, k) ? t[l] * F.up(tg(w, k)) * X.staff(w, k) * best(w, k) : 0; };
-    const linesN = w => ((at(w) || {}).lines || []).length + Math.max(0, mine().length - 1);
+    const others = () => Math.max(0, X.every().length - 1); // the captain's other settlements
     // How much more one building earns
-    const mult = (w, k) => best(w, k) * (1 + (fk(w, k, 'inc') + (k === 'works' || k === 'yard' ? up(w, 'forge', FORGE) + up(w, 'power', POW) + fx(w, 'works') : k === 'store' || k === 'port' ? up(w, 'lift', LIFT) + fx(w, 'trade') + (k === 'port' ? fx(w, 'port') + Math.min(25, linesN(w) * 5) : 0) : 0)) / 100);
+    const mult = (w, k) => best(w, k) * (1 + (fk(w, k, 'inc') + (k === 'works' || k === 'yard' ? up(w, 'forge', FORGE) + up(w, 'power', POW) + fx(w, 'works') : k === 'store' || k === 'port' ? up(w, 'lift', LIFT) + fx(w, 'trade') + (k === 'port' ? fx(w, 'port') + Math.min(25, others() * 5) : 0) : 0)) / 100);
     const rateX = (w, k) => best(w, k) * (1 + (up(w, 'power', POWM) + fk(w, k, 'spd')) / 100), labX = w => best(w, 'lab') * (1 + (up(w, 'star', STAR) + fx(w, 'lab')) / 100), machX = w => (1 - (hurt(w, 'power') ? 0 : [0, .2, .35, .5][lv(w, 'power')])) * (1 - Math.min(60, fx(w, 'run')) / 100);
     const PONDF = [0, 60, 220, 800], BLOCK = [0, 160, 600, 1700], beds = w => Math.round(BLOCK[hurt(w, 'block') ? Math.max(0, lv(w, 'block') - 1) : lv(w, 'block')] * best(w, 'block') * (.92 + .02 * tg(w, 'block')) / 10) * 10 + fx(w, 'bed');
     const pondF = w => PONDF[lv(w, 'pond')] * (hurt(w, 'pond') ? .4 : 1) * F.rate(tg(w, 'pond')) * best(w, 'pond') * X.staff(w, 'pond'), foodX = w => 1 + fx(w, 'food') / 100;
@@ -66,18 +66,17 @@
     const tip = w => { const x = at(w); if (crowd(w) < 12 || x.mood > 66 || X.aim(w) > 72) return ''; const l = ['hall', 'bath', 'park'].filter(k => lv(w, k) < 3 && !X.doing(w, k)); return l.length ? `${nn(x.pop)} people live here now, and most of them don't know each other. ${up1(X.an(nameOf(w, l[0], lv(w, l[0]) + 1)))} would bring them together.` : ''; };
     const healX = w => at(w).op ? 1.6 : .35 * lv(w, 'bath') + .45 * fx(w, 'heal'), shield = w => cl(([0, .12, .25, .4][lv(w, 'fort')] * (hurt(w, 'fort') ? .3 : 1)) + fx(w, 'shield') / 100, 0, .75), buildX = w => 1 + (T5(w, 'robo', [0, 10, 20, 35]) + fx(w, 'build')) / 100;
     const RANKUP = [1, 1, 1, 1.03, 1.06, 1.1], slotsX = w => (lv(w, 'court') > 1 ? 1 : 0) + (lv(w, 'court') > 2 ? 1 : 0) + (rank(w) > 3 ? 1 : 0) + (rank(w) > 4 ? 1 : 0), ownSay = w => [0, .4, .65, .85][lv(w, 'court')], gap = w => [1, 1.5, 2.2, 3.5][lv(w, 'court')];
-    // What comes up from the deep mine: loads a week of the two or three goods that lie under this planet
-    const under = w => { const K = root.RimKinds; try { return (X.live(w) ? X.HM.under(w) : K && K.under ? K.under(wo(w), land(w)) : []).filter(k => G[k]); } catch (e) { return []; } }, DIG = [0, 1.1, 3, 6.5];
-    function digs(w, l1) { const l = l1 || lv(w, 'dig'), u = under(w), o = {}; if (!l || !u.length || !l1 && hurt(w, 'dig')) return o; const n = DIG[l] * (l1 ? 1.1 : curve(tg(w, 'dig'), .7, .13, .07) * X.staff(w, 'dig') * best(w, 'dig')) * (1 + fx(w, 'dig') / 100) * (goodOf(w) === 'ore' ? 1.15 : 1), p = u.length > 2 ? [.5, .3, .2] : u.length > 1 ? [.6, .4] : [1]; u.slice(0, 3).forEach((k, i) => { o[k] = n * p[i]; }); return o; }
-    const cap = (w, k) => (X.KEEP[lv(w, 'store')] || 1) + fx(w, 'keep') + (under(w).includes(k) ? [0, 4, 8, 20][lv(w, 'dig')] : 0);
-    const forges = w => lv(w, 'forge') && !hurt(w, 'forge') ? [0, .4, .9, 2][lv(w, 'forge')] * F.up(tg(w, 'forge')) * (1 + fx(w, 'tools') / 100) * X.staff(w, 'forge') : 0;
-    // Everything that is put aside in a week besides what the mine gives: loads
+    // What comes up from the deep mine: loads a week of the two or three goods that lie under this planet, worth DIG credits together. Cheap stone fills a big ship, opals don't
+    const under = w => { const K = root.RimKinds; try { return (X.live(w) ? X.HM.under(w) : K && K.under ? K.under(wo(w), land(w)) : []).filter(k => G[k]); } catch (e) { return []; } }, DIG = [0, 2500, 8000, 20000];
+    function digs(w, l1) { const l = l1 || lv(w, 'dig'), u = under(w), o = {}; if (!l || !u.length || !l1 && hurt(w, 'dig')) return o; const n = DIG[l] * (l1 ? 1.1 : curve(tg(w, 'dig'), .7, .13, .07) * X.staff(w, 'dig') * best(w, 'dig')) * (1 + fx(w, 'dig') / 100) * (goodOf(w) === 'ore' ? 1.15 : 1), p = u.length > 2 ? [.5, .3, .2] : u.length > 1 ? [.6, .4] : [1]; u.slice(0, 3).forEach((k, i) => { o[k] = n * p[i] / G[k][1]; }); return o; }
+    const cap = (w, k) => X.WH().cap(w, k); // the warehouse of the planet, see settle-lines.js
+    const forges = w => lv(w, 'forge') && !hurt(w, 'forge') ? [0, 6, 16, 40][lv(w, 'forge')] * F.up(tg(w, 'forge')) * (1 + fx(w, 'tools') / 100) * X.staff(w, 'forge') : 0;
+    // Everything that is put into the warehouse in a week besides what the works give: loads
     const makes = w => { const o = { ...digs(w) }, t = forges(w); if (t) o.tools = (o.tools || 0) + t; for (const k in sum(w).goods) o[k] = (o[k] || 0) + sum(w).goods[k]; return o; };
 
     /* ---------------------------------------------------------------- the money of a week */
     const TAX = [0, .6, 1, 1.5], tax = w => lv(w, 'court') && !hurt(w, 'court') ? at(w).pop * TAX[lv(w, 'court')] * X.glad(w) * F.up(tg(w, 'court')) * (1 + fx(w, 'tax') / 100) : 0;
-    const sold = w => { const x = at(w), d = digs(w), p = fx(w, 'sort') ? .6 : .45; return Object.keys(d).reduce((n, k) => n + ((x.goods[k] || 0) >= cap(w, k) - .02 ? d[k] * base(w, k) * p : 0), 0); };
-    function earns(w) { const l = [], t = tax(w), c = fx(w, 'cr') * X.glad(w), s = sold(w); if (t) l.push(['Taxes', r10(t)]); if (s > 20) l.push([`${nameOf(w, 'dig', lv(w, 'dig'))}: sold, because the store is full`, r10(s)]); if (c) l.push(['Smaller things: the pharmacy, the post office and so on', r10(c)]); return l; }
+    function earns(w) { const l = [], t = tax(w), c = fx(w, 'cr') * X.glad(w); if (t) l.push(['Taxes', r10(t)]); if (c) l.push(['Smaller things: the pharmacy, the post office and so on', r10(c)]); return l; }
     const runs = (w, far1) => Object.keys(X.RUN).reduce((n, k) => n + (k === 'mach' || far1 && side(k) !== 'c' ? 0 : (X.RUN[k] || [])[lv(w, k)] || 0), 0); // far1: only the terra factories (eco.js)
     // Everything that makes the whole town earn more: the bank, a city, and power from a neighbor
     function extra(w, l) {
@@ -117,9 +116,9 @@
     // why beds grow food mood planet pay, gain credits a week in a month or two, v what 100 credits bring in a week, plan 1: k are plans that somebody has to work out first (PLANS in settle.js) }]
     function advice(w) {
       w = X.is(w) ? X.wof(w) : w; const x = at(w); if (!x || !on(w) || off(w) || x.self || x.fund && (x.fund.keep || x.fund.cr > 200 && !x.fund.told)) return []; // told: they've said that the money is used up
-      const c0 = x.c, pop0 = x.pop, mood0 = x.mood, hands = X.hands(w), LN = X.LN(), box = k => X.MM(k) ? x.m : x.b, set = (o, k, v) => { if (v) o[k] = v; else delete o[k]; }, clean = () => { fresh(); LN.fresh(); }, out1 = [], full1 = jobs(w).length >= X.slots(w), full2 = fits(w).length >= fitMax(w), short = Math.max(0, X.eat(w) - X.fed(w) * .24) * 7 * 13;
+      const c0 = x.c, pop0 = x.pop, mood0 = x.mood, hands = X.hands(w), WH = X.WH(), box = k => X.MM(k) ? x.m : x.b, set = (o, k, v) => { if (v) o[k] = v; else delete o[k]; }, clean = () => { fresh(); WH.fresh(); }, out1 = [], full1 = jobs(w).length >= X.slots(w), full2 = fits(w).length >= fitMax(w), short = Math.max(0, X.eat(w) - X.fed(w) * .24) * 7 * 13;
       // The week in a month or two: whoever would come by then lives there, and people feel the way they'd feel then
-      const later = () => { clean(); x.pop = pop0; x.mood = mood0; const m1 = X.aim(w), r = X.room(w), f = X.fed(w); if (m1 >= 35) x.pop = Math.max(pop0, Math.min(r * .98, Math.max(pop0, f * 1.05), pop0 * 1.5 + 25)); x.mood = X.aim(w); const o = { n: X.net(w), m: x.mood, p: x.pop, r, f }; x.pop = pop0; x.mood = mood0; return o; };
+      const later = () => { clean(); x.pop = pop0; x.mood = mood0; const m1 = X.aim(w), r = X.room(w), f = X.fed(w); if (m1 >= 35) x.pop = Math.max(pop0, Math.min(r * .98, Math.max(pop0, f * 1.05), pop0 * 1.5 + 25)); x.mood = X.aim(w); const o = { n: X.net(w) + WH.value(w), m: x.mood, p: x.pop, r, f }; x.pop = pop0; x.mood = mood0; return o; };
       const lab = P1 => mine().some(v => lv(v, 'lab') >= P1[2] && !at(v).res) || P1[2] < 2 && a.lab && a.lab() && a.lab().has && a.lab().has(), busyP = k => mine().some(v => (at(v).res || {}).k === k) || (st().ship || {}).k === k;
       try {
         const b0 = later(), put = (k, ad, q, n, b1, plan) => {
@@ -245,10 +244,10 @@
     }
     // Plans that nobody has worked out yet are bought with it, and goods that nobody has are ordered.
     const goodsCr = (w, need) => Object.keys(need || {}).reduce((n, k) => n + need[k] * base(w, k) * (rare(k) ? 2 : 1.5), 0);
-    // What lies in the store doesn't have to be ordered. A town that decides for itself (own) only takes what the captain has unloaded there (x.left in settle-lines.js), and that counts as money from the captain
-    const there = (w, need, own) => { const x = at(w), o = {}; for (const k in need || {}) { const v = Math.min(need[k], x.goods[k] || 0, own ? (x.left || {})[k] || 0 : 1e9); if (v >= .1) o[k] = +v.toFixed(3); } return o; };
+    // What lies in the warehouse of the planet doesn't have to be ordered. A town that decides for itself (own) only takes what the captain has unloaded there (x.left in settle-lines.js), and that counts as money from the captain
+    const there = (w, need, own) => { const x = at(w), o = {}; for (const k in need || {}) { const v = Math.min(need[k], own ? Math.min(x.goods[k] || 0, (x.left || {})[k] || 0) : X.WH().have(w, k)); if (v >= .1) o[k] = +v.toFixed(3); } return o; };
     function took(w, c, own) {
-      const l = Object.keys(c.g); if (!l.length) return; const x = at(w); for (const k of l) { x.goods[k] = +(x.goods[k] - c.g[k]).toFixed(3); if (x.goods[k] < .005) delete x.goods[k]; if (own) x.left[k] = +(x.left[k] - c.g[k]).toFixed(3); }
+      const l = Object.keys(c.g); if (!l.length) return; for (const k of l) X.WH().use(w, k, c.g[k]);
       if (own) { X.gave(w, l.reduce((n, k) => n + c.g[k] * base(w, k), 0)); X.told(w, `They used ${goodsTxt(c.g)} that you had unloaded`); }
     }
     const price1 = (w, k, own) => { const l = lv(w, k) + 1, q = ALL[k], np = X.noPlan(k, l), c = X.cost1(w, q.cr[l - 1], q.d[l - 1], {}, k, q.mach), g = there(w, q.need[l - 1], own); return { l, g, d: Math.max(1, Math.round(c.d * (own ? 1.15 : 1))) + 1, cr: r10(c.cr * (own ? .8 : 1) + (goodsCr(w, q.need[l - 1]) - goodsCr(w, g)) * (own ? .5 : 1) + (np ? (X.PLANS[np] || [])[5] * .3 || 0 : 0)) }; };
@@ -258,7 +257,7 @@
     // Add-ons that are finished by the hour t
     function readyF(w, t) { const x = at(w); for (const q of [...fits(w)]) if (t >= q.t1) { x.fits.splice(x.fits.indexOf(q), 1); if (!lv(w, q.k)) continue; const l = (x.add = x.add || {})[q.k] = x.add[q.k] || [], d = adOf(q.k, q.id); if (!d || l.includes(q.id)) continue; l.push(q.id); fresh(); X.told(w, `${up1(d.n)}: finished`); if (!x.self && !(x.fund && x.fund.cr > 0)) a.travel(`${up1(d.n)} ${X.isn(d.n)} finished in ${x.n}`); a.markNew('WORLD'); } }
     function day(w) {
-      const x = at(w), t = x.last; for (const k of Object.keys(makes(w))) { const c = cap(w, k), v = makes(w)[k] / 7; if ((x.goods[k] || 0) < c) x.goods[k] = Math.min(c, +((x.goods[k] || 0) + v).toFixed(3)); }
+      const x = at(w), t = x.last; for (const [k, n] of Object.entries(makes(w))) X.WH().add(w, k, n / 7);
       if (fx(w, 'warm')) x.c.warm = cl(+(x.c.warm + fx(w, 'warm')).toFixed(2), 0, 100); if (lv(w, 'park') && x.c.soil < 100) x.c.soil = cl(+(x.c.soil + .06 * lv(w, 'park')).toFixed(2), 0, 100);
       rise(w); if (x.fund && !x.self || x.self) fundDay(w); luck(w, t); star(w, t);
     }
@@ -288,12 +287,12 @@
       if (k === 'hall') o.push({ t: 'Stay for the evening', sub: wait('show', 6) ? 'You\'ve seen everything that they can play' : '3 h. There\'s music', icon: 'talk', cost: 'free', dis: wait('show', 6) || bad, fn: () => { did('show'); a.hours(3); four(4 + 2 * l); X.feel(w, 2); a.outcome({ ...by, txt: pick(['They play for two hours, and nobody coughs. At the end it\'s quiet for a moment, and then everybody stands up at once. <em>You walk back to the ship slowly.</em>', 'The king comes in on the wrong side, and the queen has to hold her crown on with one hand. It\'s the best play that you\'ve ever seen. <em>Nobody in the crew agrees on what it was about.</em>', 'A girl of about ten sings by herself, without any music. She looks at the floor the whole time. <em>When she looks up, half of the room is crying, and she thinks that she\'s done something wrong.</em>']), then: again }); } });
       if (k === 'port' && fx(w, 'fuel')) o.push({ t: 'Fill up the ship', sub: wait('fuel', 6) ? 'The tanks have to fill up again first' : 'From your own tanks', icon: 'fuel', cost: 'free', dis: wait('fuel', 6) || bad, fn: () => { did('fuel'); a.fuel(9999); again(); } });
       if (k === 'star') o.push({ t: 'Look through it', sub: wait('look', 6) ? 'It\'s cloudy' : '2 h', icon: 'eye', dis: wait('look', 6) || bad, fn: () => { did('look'); a.hours(2); four(2); a.outcome({ ...by, txt: a.hear() || 'They show you a small blue point, and they let you look for as long as you like. "That\'s where we all came from," somebody says. <em>You don\'t feel like talking for a while.</em>', then: again }); } });
-      if (['dig', 'forge', 'park'].includes(k)) { const u = k === 'dig' ? under(w) : k === 'forge' ? ['tools'] : Object.keys(sum(w).by.park && sum(w).goods || {}), l1 = u.map(q => [q, Math.floor((x.goods[q] || 0) * 2) / 2]).filter(([, n]) => n >= .5); for (const [q, n] of l1) { const fit = Math.min(n, Math.floor(a.room() / X.SZ(q) * 2) / 2); o.push({ t: `Load the ${a.gName(q)}`, sub: fit < .5 ? 'Your hold is full' : fit < n ? `There's more than you have room for` : '', vol: fit >= .5 ? chip(fit, q) : undefined, icon: 'crate', cost: 'free', dis: fit < .5, fn: () => { x.goods[q] = +(x.goods[q] - fit).toFixed(2); S().hold[q] = +((S().hold[q] || 0) + fit).toFixed(2); a.sync(); a.note(`+${m3(fit, q)} ${a.gName(q)}`, 'p'); again(); } }); } if (!l1.length && k !== 'park') o.push({ t: k === 'dig' ? 'Load what they\'ve dug up' : 'Load the tools', sub: 'Nothing yet', icon: 'crate', dis: true, fn: again }); }
+      if (['dig', 'forge', 'park'].includes(k)) o.push(X.WH().row(w, again));
       return o;
     }
     // What a size does, in one line without a full stop
     const DOES = {
-      block: (w, l) => `Beds for ${nn(BLOCK[l])} more people, and they come sooner`, power: (w, l) => `The machines work ${POWM[l]}% faster and cost less to run, and the mine and the shipyard earn ${POW[l]}% more`, forge: (w, l) => `The mine and the shipyard earn ${FORGE[l]}% more, and they make tools for you`, port: (w, l) => `Earns about ${nn(X.INC.port[l])} cr a week, and more people come. Every supply line makes it earn more`,
+      block: (w, l) => `Beds for ${nn(BLOCK[l])} more people, and they come sooner`, power: (w, l) => `The machines work ${POWM[l]}% faster and cost less to run, and the mine and the shipyard earn ${POW[l]}% more`, forge: (w, l) => `The mine and the shipyard earn ${FORGE[l]}% more, and they make tools for you`, port: (w, l) => `Earns about ${nn(X.INC.port[l])} cr a week, and more people come. Every other settlement of yours makes it earn more`,
       dig: (w, l) => { const d = digs(w, l), k = Object.keys(d); return k.length ? `Digs up ${and(k.map(q => a.gName(q)))}: about ${nn(k.reduce((n, q) => n + d[q] * X.SZ(q) * 10, 0))} m³ a week, for you` : 'Digs up what nobody else can reach'; }, bank: (w, l) => `Everything in town earns ${BANK[l]}% more`, hall: (w, l) => `New people come sooner. Earns about ${nn(X.INC.hall[l])} cr a week`, bath: (w, l) => `Fewer people fall ill. Earns about ${nn(X.INC.bath[l])} cr a week`, pond: (w, l) => `Feeds ${nn(PONDF[l])} people`,
       fort: (w, l) => ['', 'Keeps small raids out', 'It can hold off a real attack', 'It can hold off almost anything'][l], star: (w, l) => `Research goes ${STAR[l]}% faster, and they see things before anybody else`, court: (w, l) => `Brings in about ${nn(r10(at(w).pop * TAX[l]))} cr a week in taxes. ${['', 'They ask you less often', 'They ask you less often, and one more building can go up at once', 'They hardly ever ask you anything, and two more buildings can go up at once'][l]}`, park: (w, l) => `The soil gets better, and new people come ${[0, 5, 10, 18][l]}% faster`, robo: (w, l) => `Robots do the work in every empty place of a team, at grade ${LET(l + 1)}. Everything goes up ${[0, 10, 20, 35][l]}% faster`, lift: (w, l) => `The store and the port earn ${LIFT[l]}% more`, own: () => 'A place of your own. Your crew can rest here, and people like it that you\'re one of them' };
 

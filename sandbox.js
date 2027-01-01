@@ -125,7 +125,7 @@ window.RimSand = a => {
     if (p.you[w]) delete p.you[w]; delete p.post[w]; for (const m of p.mv) if (m.w === w && m.k === 'raid') { if (m.by === 'you') p.guard += m.n; else home(m, m.n); } p.mv = p.mv.filter(m => m.w !== w || m.k === 'poach');
     const tr = a.solve().st().tr; for (const id of l) { delete tr[id]; const who = (SEC.places[id] || {}).who; if (who && S().res[who]) { S().res[who].gone = 1; S().res[who].known = false; } dead(id); }
     for (const j of S().jobs) if (!j.done && j.place && l.includes(j.place)) { j.done = 1; j.status = 'The town is gone.'; delete j.due; delete j.want; a.markNew('JOBS'); }
-    const E = SET(); if (E && E.lines && E.list) for (const x of E.list(1)) for (const q of [...((E.X.at(x.id) || {}).lines || [])]) if (l.includes(q.to)) { E.lines.stop(x.id, q); a.travel(`The supply line from ${x.name} has ended, because the replicators have eaten ${W(w)}`); }
+    const E = SET();
     for (const i of FOUR) { const x = a.life().st().out[i]; if (x && !x.dead && l.includes(x.at)) x.at = pick(towns1().filter(y => sec(a.worldOf(y)) === 'wayfarer')) || x.at; } // they got out in time
     const T = mine1.length ? E.hit(w, 'landing', 3, 'glit') : ''; if (own1(w)) F.setOwn(w, 'you', 1); a.dirty(); // nobody else lives there now, so a town of his keeps the planet
     return mine1.length ? `Only ${list(mine1.slice(0, 3).map(v => E.X.at(v).n))} ${mine1.length > 1 ? 'are' : 'is'} still there. ${T}`.trim() : '';
@@ -590,8 +590,6 @@ window.RimSand = a => {
   const likes = (id, n) => { const o = st().purse[id] || {}; return (o.q || 0) + n >= Math.min(800, rich(id) * .5) && (o.g === undefined || ago(o.g) > 5) ? 1 : 0; };
   // Freight for a town: the one that sent it is as happy as the one that gets it.
   const thanks = j => { const id = Object.keys(SEC.places).find(id => SEC.places[id].who === j.from); if (id && id !== S().place && !dark(id)) a.good(id, 1); };
-  // Passengers pay a transporter half of what they do in the story
-  const shipload = c => on() && c.pax ? .5 : 1;
 
   /* ==================================================================== words, and pages */
   // The story calls them the glitter. A sandbox game calls them the replicators, so "it is" becomes "they are".
@@ -631,7 +629,7 @@ window.RimSand = a => {
   // The Watcher's standing orders: a guard ship to where an attack is coming and back again, and a new one from the yard
   const post = (w, n) => { const p = st(); n = n > 0 ? Math.min(n, p.guard) : -Math.min(-n, guard(w)); if (!n) return 0; p.guard -= n; p.post[w] = guard(w) + n; if (!p.post[w]) delete p.post[w]; return n; };
   const build = () => { if (!buyAt() || S().credits < SHIP1) return false; a.money(-SHIP1); order(1); return true; };
-  return { word, yards, slotN, priceN, nextG, fee1, nestA, idleN, recall, own1, sets, towns1: () => all1().filter(x => !x.off), spots, nets, earns, doom, prey, strike, risk, danger1, stopped, shipload, track, terms, giftC, wooC, big, post, build, known, buyable, likes, thanks, path, claimed, canPact, pactNow, might, on, st, begin, enter, daily, due: () => due() || won(), burn, event, closed, gate, landed, pins, planet, side, guards, threat, nest, loan, payLoan, click, sheet, threats, line1, foes, whose, lot, hot, def, guns, guard, gw, need, fund, pays, income, mine, pow, chance, swarm, rich, spend, rivals, threatRow, dead, lose, of, W, towns, inDays, hire, hires, wish, tracks, hunters, ready, join, LOST, ALONE, FOUR, CALDER, dark, GUN, SHIP1, buyAt, upkeep, myName,
+  return { word, yards, slotN, priceN, nextG, fee1, nestA, idleN, recall, own1, sets, towns1: () => all1().filter(x => !x.off), spots, nets, earns, doom, prey, strike, risk, danger1, stopped, track, terms, giftC, wooC, big, post, build, known, buyable, likes, thanks, path, claimed, canPact, pactNow, might, on, st, begin, enter, daily, due: () => due() || won(), burn, event, closed, gate, landed, pins, planet, side, guards, threat, nest, loan, payLoan, click, sheet, threats, line1, foes, whose, lot, hot, def, guns, guard, gw, need, fund, pays, income, mine, pow, chance, swarm, rich, spend, rivals, threatRow, dead, lose, of, W, towns, inDays, hire, hires, wish, tracks, hunters, ready, join, LOST, ALONE, FOUR, CALDER, dark, GUN, SHIP1, buyAt, upkeep, myName,
     // keepPin: in a painted town only what isn't part of a story
     keepPin: (p, id) => !!SEC.places[id] || !!(SET() && SET().is && SET().is(id)) || !!p.board || /^(Market|Core store|Old Core store|Shipyard|Hand over|Doctor|Bring )/.test(p.t), test: { hops, mates, turn, home, bribe, peace, hurtShip, wreck, act, claim, raid, eat, battle, settle, fight, word, joined, nameIt, track, poach, won, digest, swarms, dayGo, was: () => was } };
 };
