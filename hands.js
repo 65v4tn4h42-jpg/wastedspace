@@ -9,7 +9,7 @@
   const TRADE = { S: ['Flying', 'Second pilot', 'Pilot'], I: ['Medicine', 'Medic', 'Doctor'], J: ['Security', 'Guard', 'Gunhand'], T: ['Mechanics', 'Engineer', 'Mechanic'], M: ['Trading', 'Trader', 'Trader'] };
   // What a person can learn besides the skills in CREW. Each one works for the whole ship, at the best grade anybody aboard has.
   const CRAFT = {
-    fuel: ['Saving fuel', 'The ship burns 3% less fuel for each grade'], route: ['Shorter routes', 'Flights between stars take 4% less time for each grade'],
+    fuel: ['Saving fuel', 'The ship burns 5% less fuel for each grade'], route: ['Shorter routes', 'Flights between stars take 4% less time for each grade'],
     care: ['Looking after people', 'Unhappy crew cheer up a little every day'], clinic: ['Town clinic', 'See patients in towns, for money and goodwill'],
     salv: ['Searching wrecks', '4% better odds in any search, for each grade'], sell: ['Selling', 'Stores pay 3% more for each grade'],
     wear: ['Upkeep', 'Parts take 8% less damage for each grade'], tend: ['Repairs in flight', 'The worst part gets a little better every day'],
@@ -17,7 +17,7 @@
   };
   const OF = { S: ['fuel', 'route'], I: ['care', 'clinic'], J: ['salv', 'sell'], T: ['wear', 'tend'], M: ['deal', 'sell'], C: ['deal'] };
   // the skills in CREW, in plain words
-  const PLAIN = { Piloting: 'Better odds in difficult flying', Nerve: 'Better odds under pressure', Read: 'Better odds at spotting lies and danger', Lead: 'Better odds at getting people to follow', Medicine: 'Better odds treating people', Empathy: 'Better odds at calming people down', Grit: 'Better odds in fights and heavy work', Shooting: 'Better odds with a gun', Charm: 'Better odds at winning people over', Mechanics: 'Better odds on repairs', 'Jury-rig': 'Better odds fixing things without spares' };
+  const PLAIN = { Piloting: 'Better odds in difficult flying', Nerve: 'Better odds under pressure', Read: 'Better odds at spotting lies and danger', Lead: 'Better odds at getting people to follow', Medicine: 'Better odds treating people', Empathy: 'Better odds at calming people down', Grit: 'Better odds in fights and heavy work', Shooting: 'Better odds with a gun', Charm: 'Better odds at winning people over', Mechanics: 'Better odds on repairs, and the engines waste less fuel', 'Jury-rig': 'Better odds fixing things without spares' };
   // where the old crew start, and the second trade some of them have. The cooks have one too
   const START = { C: {}, S: { fuel: 1, route: 1, J: 2 }, I: { care: 1 }, J: { salv: 1, T: 2 }, T: { wear: 1, S: 2 } }, COOK = { tack: { J: 2 }, quade: { T: 3 }, wren: { I: 2 }, ismene: { M: 3 } };
 
@@ -105,6 +105,13 @@
     const grade = (id, k) => Math.min(5, base(id, k) + (CREW[id] && id === k ? grown(id, main(id)) : grown(id, k)));
     const cook = () => G() && G().chef() || '', people = () => [...['C', ...IDS].filter(aboard), ...[...all(), ...(cook() ? [cook()] : [])].filter(k => !out(k))];
     const craft = k => S() ? people().reduce((n, i) => Math.max(n, grade(i, k)), 0) : 0;
+    // How much fuel the engines waste depends on the best mechanic aboard: nobody, D, C, B, A, S. With a good one (B) the ship burns what she should, and each grade up or down is a fifth of that.
+    // It's settled when the ship leaves (S.flight.eng in startBurn), so nobody runs dry on the way because a mechanic fell ill. saves(g): % less fuel than now, with somebody of grade g
+    const ENG = [1.6, 1.4, 1.2, 1, .8, .6], engine = () => ENG[craft('T')], mech = () => { const g = craft('T'); return g ? people().find(i => grade(i, 'T') === g) : ''; }, saves = g => Math.max(0, Math.round((1 - ENG[Math.min(5, g)] / engine()) * 100));
+    function engines() { // for the page about fuel
+      const g = craft('T'), k = mech(), x = ENG[g], n = v => `${Math.round(Math.abs(v - 1) * 100)}%`;
+      return a.sec('Mechanic') + `<div class="engs">${ENG.map((v, i) => `<span class="g-${LET[i] || 'N'}${i === g ? ' on' : ''}"><b>${LET[i] || 'None'}</b><small>${v === 1 ? 'Normal' : `${v > 1 ? '+' : '−'}${n(v)}`}</small></span>`).join('')}</div><p class="mute">${!k ? `Nobody aboard knows about engines, so the ship burns ${n(x)} more fuel than it should.` : `${first(k)} looks after the engines${x > 1 ? `, and they still burn ${n(x)} more fuel than they should` : x < 1 ? `, and they burn ${n(x)} less fuel than usual` : ''}.`}${g < 5 ? ` With a mechanic of grade ${LET[Math.max(3, g + 1)]} it would be ${saves(Math.max(3, g + 1))}% less than now.` : ''}</p>${g < 3 && RC() ? `<p>${a.A('ppl:list', 'People looking for work ▸')}</p>` : ''}`;
+    }
     // somebody aboard who knows a post's work without holding the post
     const others = id => people().filter(i => i !== id && i !== 'C' && !(st().on[i] || {}).post && grade(i, id) > 0).sort((x, y) => grade(y, id) - grade(x, id));
     const helper = id => { const h = others(id)[0]; return h && grade(h, id) >= 3 ? h : ''; };
@@ -127,7 +134,7 @@
     /* ----------------------------------------------------------------- practice */
     const need = id => (4 + 1.5 * (st().ups[id] || 0)) * (HANDS[id] && HANDS[id].quick ? .5 : 1);
     function learn(id, n) {
-      const h = st(); if (h.up[id] || !can(id).some(x => x[3] < 5)) return; h.xp[id] = (h.xp[id] || 0) + n;
+      const h = st(); if (h.up[id] || !can(id).some(x => x[3] < 5)) return; h.xp[id] = +((h.xp[id] || 0) + n * (1 + (root.RimFit ? root.RimFit('learn') : 0))).toFixed(2); // learn: a library, quiet cabins (shops-parts.js)
       if (h.xp[id] < need(id)) return; h.xp[id] = 0; h.up[id] = 1; a.markNew('SHIP'); a.alert(id === 'C' ? 'You learned a skill · tap Quarters to choose' : `${first(id)} learned a skill · choose which`);
     }
     // Every roll of the dice that somebody works on teaches them something. Called by check() in game.js.
@@ -141,7 +148,7 @@
     function choose(id) {
       const h = st(), you = id === 'C', nt = newT(id), D1 = `– ▸ ${LET[1]}`; if (!h.up[id]) return; if (HANDS[id]) person(id);
       const news = () => a.card({ ...who(id), close: true, q: `What should ${first(id)} learn? <em>It starts at grade D. From grade B on, it's another class.</em>`, opts: [...nt.map(t => ({ t: TRADE[t][0], sub: `${first(teacher(id, t))} teaches ${first(id)}`, icon: 'cl_' + t, cost: D1, fn: () => take(t, TRADE[t][0], 0) })), { t: 'Back', fn: () => choose(id) }] });
-      a.card({ ...who(id), close: true, q: `${you ? 'You are' : first(id) + ' is'} getting better at the job. <em>Which skill should improve?</em>`, opts: [...can(id).filter(x => x[3] < 5).map(([k, n, does, v]) => ({ t: n, sub: does, cost: `${LET[v] || '–'} ▸ ${LET[v + 1]}`, fn: () => take(k, n, v) })),
+      a.card({ ...who(id), close: true, q: `${you ? 'You are' : first(id) + ' is'} getting better at the job. <em>Which skill should improve?</em>`, opts: [...can(id).filter(x => x[3] < 5).map(([k, n, does, v]) => ({ t: n, sub: does, eng: k === 'T' || k === 'Mechanics' && id === 'T' ? saves(v + 1) : 0, cost: `${LET[v] || '–'} ▸ ${LET[v + 1]}`, fn: () => take(k, n, v) })).map(o => o.eng ? { ...o, sub: `The ship burns ${o.eng}% less fuel, and repairs go better` } : o),
         ...(nt.length ? [{ t: 'Learn something completely new', sub: `${list1([...new Set(nt.map(t => first(teacher(id, t))))])} could teach ${first(id)}`, icon: 'star', cost: D1, fn: news }] : []), { t: you ? 'See your page' : `See ${first(id)}'s page`, icon: 'people', kind: 'talk', fn: () => a.page(id) }] });
       function take(k, n, v) {
         const g = h.grow[id] = h.grow[id] || {}, was = IDS.map(helper), had = RC() ? RC().good2(id) : null, by = !v && TRADE[k] ? teacher(id, k) : ''; g[k] = (g[k] || 0) + 1; delete h.up[id]; h.ups[id] = (h.ups[id] || 0) + 1;
@@ -167,9 +174,9 @@
     const fee = k => HANDS[k].how ? 0 : HANDS[k].wage * 5;
     // what taking them on would do, in one line
     function gain(k) {
-      const p = fits(k); if (p) return `Would take the empty post of ${TRADE[p][2].toLowerCase()}`;
+      const p = fits(k), s = saves(grade(k, 'T')), f = s ? `The ship would burn ${s}% less fuel` : ''; if (p) return [`Would take the empty post of ${TRADE[p][2].toLowerCase()}`, f].filter(Boolean).join('. ');
       const h = trades(k).filter(t => t !== 'M' && grade(k, t) >= 3).map(t => `${at(t) ? first(at(t)) : a.name(t)} would work a grade better`), c = Object.keys(CRAFT).filter(x => grade(k, x) > craft(x)).map(x => CRAFT[x][0].toLowerCase());
-      return [h[0], c.length ? `Better than anyone aboard at ${c.join(' and ')}` : ''].filter(Boolean).join('. ') || 'Would learn on the job';
+      return [f, h[0], c.length ? `Better than anyone aboard at ${c.join(' and ')}` : ''].filter(Boolean).join('. ') || 'Would learn on the job';
     }
     function post(k, id) { const h = st(), o = h.on[k], c = S().crew[id]; o.post = id; L().st().sub[id] = HANDS[k].n; c.gone = 0; c.c = o.c; c.wage = HANDS[k].wage; }
     function unpost(k) { const o = st().on[k], id = o && o.post; if (!id) return; o.c = S().crew[id].c; o.post = ''; delete L().st().sub[id]; delete S().crew[id].wage; if (L().away(id)) S().crew[id].gone = 1; }
@@ -301,7 +308,7 @@
 
     for (const k in HANDS) { const W = a.words(); if (W) { W.ABOARD['m_' + k] = HANDS[k].say.map(x => [x]); W.WHO[k] = [`"I'm still looking for work, if you need ${an((HANDS[k].job || TRADE[Object.keys(HANDS[k].sk).find(t => TRADE[t])][2]).toLowerCase())}. <em>You know where I am.</em>"`]; } }
     return { hireOpt, marks, gain, hello, trades, free, fee, stay, lately, HANDS, TRADE, CRAFT, st, is, isChef: is, all, extra, at, first, title, mood, setMood, grade, knows, out, craft, helper, skill, relief, used, up, learnOpt, choose, work, bunks, hire, fill, back, died, pins, lead: () => { const k = lead(); return k ? tell(k) : null; }, canLead: () => !!lead(), an, event, moment, daily, paid, wages: () => extra().reduce((n, k) => n + pay(k), 0), mouths: () => extra().filter(k => !out(k)).length, pays: () => extra().map(k => [first(k), pay(k)]), pic, figure, faceOf, icons, residents, profile, about, call, brief, page, learned, click, source, doing, gone, sign, spot, person,
-      fuel: () => 1 - .03 * craft('fuel'), quick: () => 1 - .04 * craft('route'), wear: () => 1 - .08 * craft('wear'), deal: () => 1 - .02 * craft('deal') - .01 * craft('M'), sell: () => 1 + .03 * craft('sell'), salv: () => 4 * craft('salv'),
+      engine, engines, saves, fuel: () => { const f = S().flight; return (f ? f.eng || 1 : engine()) * (1 - .05 * craft('fuel')); }, quick: () => 1 - .04 * craft('route'), wear: () => 1 - .08 * craft('wear'), deal: () => 1 - .02 * craft('deal') - .01 * craft('M'), sell: () => 1 + .03 * craft('sell'), salv: () => 4 * craft('salv'),
       icon: '<svg viewBox="0 0 32 32" fill="none" stroke="#ffe6b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 26V7M8 14l8-8 8 8"/></svg>' };
   };
   // contacts.js reads these for people who are not aboard

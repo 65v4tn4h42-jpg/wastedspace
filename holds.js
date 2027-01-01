@@ -1,7 +1,7 @@
 // The cargo holds: how big each one is, what is stowed where, and what a search of the ship would turn up.
 // Quantities in the state (S.cargo, S.hold, a job's j.g.t) count stowage units of 10 m³. Everything the player reads is in cubic meters:
 // M3(n) turns units into cubic meters, and CAP is what all the holds take together. game.js calls it HOLDS.
-//   S.bays   what has been built to make the holds bigger: { racks: { t: when, at: 'ferrow' } }. See HOLD_WORK. swap: { n: cabins that are cargo space now }, see swaps() at the end
+//   S.bays   what has been built to make the holds bigger: { racks: { t: when, at: 'ferrow' } }. See HOLD_WORK. swap: { n: cabins that are cargo space now }, tank: { n: 1 } when half the fuel tank is, see swaps() at the end
 //   S.stow   where things are: { 'c-parts': { main: 4 }, 'g-meds': { side: 1 }, 'j-<job id>': { floor: 1 } }, in units
 // The rest of the game only changes how much there is. sync() notices, finds room for what is new and lets go of what has left.
 const HOLD_LIST = [
@@ -27,17 +27,19 @@ const HOLD_WORK = {
   shelf:  { to: 'aft', add: 1, cr: 900, h: 24, self: 4, n: 'Aft shelving', d: 'Three levels of shelves in the aft hold, so cargo can be stacked to the ceiling.', ok: 'The shelves are bolted to the frame. They don\'t move, even when Jory hangs from them.' },
   deck:   { to: 'main', add: 2, cr: 1600, h: 36, n: 'Second deck', d: 'A steel floor halfway up the main hold, with its own hoist.', ok: 'There are two floors in the main hold now, and the hoist runs smoothly.' },
   bulk:   { to: 'aft', add: 1.4, cr: 2600, h: 48, after: 'shelf', n: 'Moved bulkhead', d: 'The wall behind the aft hold moves back, into empty space by the engine.', ok: 'Tobiah complains that he has less room to work. Then he admits that he never used it.' },
-  long:   { to: 'main', add: 3, cr: 4200, h: 96, after: 'deck', n: 'Longer main hold', d: 'The yard cuts the ship open and welds in a new section. It\'s the biggest job they do.', ok: 'It takes them four days. You can see the new welds from outside, and the main hold is half as long again.' },
+  long:   { to: 'main', add: 3, cr: 4200, h: 96, after: 'deck', n: 'Longer main hold', d: 'The yard cuts the ship open and welds in a new section. It\'s the biggest job they do.', ok: 'It takes them four days. You can see the new welds from outside, and the main hold is a lot longer.' },
   bins:   { to: 'parts', add: .8, cr: 300, h: 6, self: 2, any: 1, n: 'More parts bins', d: 'Steel bins with labels on them, from the floor to the ceiling.', ok: 'Every part has its own place now. Tobiah writes the labels himself, and he won\'t let anybody else do it.' },
-  crawl:  { to: 'floor', add: 1, cr: 1100, h: 20, black: 1, n: 'Deeper floor space', d: 'They dig out the space under the floor, so it takes two sealed crates instead of one.', ok: 'They put the old floor plates back on top. You can\'t see that anything has changed.' },
+  crawl:  { to: 'floor', add: 1, cr: 1100, h: 20, black: 1, n: 'Deeper floor space', d: 'They dig out the space under the floor, so more sealed crates fit in there.', ok: 'They put the old floor plates back on top. You can\'t see that anything has changed.' },
   pipe:   { to: 'duct', add: .4, cr: 600, h: 10, self: 2, black: 1, n: 'Second coolant duct', d: 'Another empty duct beside the first one. It looks like it belongs there.', ok: 'It even has the right warning labels on it.' },
 };
+// The bigger the ship, the more room the same work makes, and the more it costs: on a big freighter a second deck is much bigger. 1 for the small ships (RimRefit.big in shops.js). id: another ship than the one we fly
+const workBy = id => window.RimRefit && RimRefit.big ? RimRefit.big(id) : 1, workAdd = (k, id) => Math.round(HOLD_WORK[k].add * workBy(id) * 10) / 10, workCr = (k, id) => Math.round(HOLD_WORK[k].cr * workBy(id) / 50) * 50;
 let partsMore = () => 0; // extra room that an older game got for what it had already (fitSave)
 let holdWork = () => ({}); // what has been built, from the saved game: { racks: { t, at } }
 const swapN = () => (holdWork().swap || {}).n || 0;
 // The ship you fly decides how big each hold is before any work, and how well it hides things (fleet.js).
 for (const h of HOLD_LIST) { const odds = h.odds; Object.defineProperty(h, 'odds', { enumerable: true, get: () => odds.map(n => Math.min(95, Math.round(n * MYSHIP.hide * (h.hid && window.RimFit ? RimFit('hide') : 1)))) });
-  Object.defineProperty(h, 'cap', { enumerable: true, get: () => { const w = holdWork(); let c = h.only ? (MYSHIP.bins || PARTS_CAP) + partsMore() : MYSHIP.hold[h.id] || 0; for (const k in w) if (HOLD_WORK[k] && HOLD_WORK[k].to === h.id) c += HOLD_WORK[k].add; return +c.toFixed(1); } }); }
+  Object.defineProperty(h, 'cap', { enumerable: true, get: () => { const w = holdWork(); let c = h.only ? (MYSHIP.bins || PARTS_CAP) + partsMore() : MYSHIP.hold[h.id] || 0; for (const k in w) if (HOLD_WORK[k] && HOLD_WORK[k].to === h.id) c += workAdd(k); return +c.toFixed(1); } }); }
 // CAP is always the size of the ship as it is now. Don't copy it into a const.
 Object.defineProperty(window, 'CAP', { get: () => +HOLD_LIST.reduce((a, h) => a + (h.only ? 0 : h.cap), 0).toFixed(1) });
 const M3 = t => +(t * 10).toFixed(1);
@@ -132,30 +134,30 @@ window.RimHolds = api => {
   }
   /* ------------------------------------------------------------ bigger holds */
   const W = HOLD_WORK, KEYS = Object.keys(W), built = k => !!holdWork()[k], open = k => !built(k) && (!W[k].after || built(W[k].after));
-  const m3 = u => `${M3(u)} m³`, low = t => t[0].toLowerCase() + t.slice(1), size = k => { const h = H[W[k].to]; return `${h.n}, ${M3(h.cap)} to ${M3(h.cap + W[k].add)} m³`; }, span = h => h < 48 ? `${h} h` : `${h / 24} days`;
-  const why = k => { const s = S(); return !W[k].self || !open(k) ? 'no' : s.flight || !['orbit', 'planet'].includes(s.phase) ? 'Not while flying' : !api.hand('T') ? 'Tobiah isn\'t aboard' : s.crates < W[k].self ? `You have ${s.crates} spares` : ''; };
+  const m3 = u => `${M3(u)} m³`, low = t => t[0].toLowerCase() + t.slice(1), size = k => { const h = H[W[k].to]; return `${h.n}, ${M3(h.cap)} to ${M3(h.cap + workAdd(k))} m³`; }, self = k => Math.ceil(W[k].self * workBy()), span = h => h < 48 ? `${h} h` : `${h / 24} days`;
+  const why = k => { const s = S(); return !W[k].self || !open(k) ? 'no' : s.flight || !['orbit', 'planet'].includes(s.phase) ? 'Not while flying' : !api.hand('T') ? 'Tobiah isn\'t aboard' : s.crates < self(k) ? `You have ${s.crates} spares` : ''; };
   // where: 'yard' does everything legal, 'any' only the small jobs, 'under' only the hiding places
   const sold = where => KEYS.filter(k => open(k) && (where === 'under' ? W[k].black : !W[k].black && (where === 'yard' || W[k].any)));
   function fits(back, where) {
     const l = sold(where); if (!l.length) return [];
     return [{ t: where === 'under' ? 'Bigger hiding places' : 'Bigger cargo holds', sub: where === 'under' ? 'Inspectors won\'t know about it' : `Now ${m3(CAP)} · ${l.map(k => low(W[k].n)).slice(0, 2).join(', ')}${l.length > 2 ? ' and more' : ''}`, icon: 'crate', fn: () => shop(back, where) }];
   }
-  const rows = (back, where) => [...sold(where).map(k => ({ t: W[k].n, sub: `<b class="mk up">+${m3(W[k].add)}</b> in the ${low(H[W[k].to].n)}`, icon: 'crate', cost: `${W[k].cr} cr <small>${span(W[k].h)}</small>`, fn: () => item(k, back) })), ...(where === 'yard' ? swaps(back) : [])]; // for a Shipyard (shops-yard.js)
+  const rows = (back, where) => [...sold(where).map(k => ({ t: W[k].n, sub: `<b class="mk up">+${m3(workAdd(k))}</b> in the ${low(H[W[k].to].n)}`, icon: 'crate', cost: `${workCr(k)} cr <small>${span(W[k].h)}</small>`, fn: () => item(k, back) })), ...(where === 'yard' ? [...swaps(back), tankRow(back)] : [])]; // for a Shipyard (shops-yard.js)
   function shop(back, where) {
     const l = sold(where); if (!l.length) return back();
-    api.card({ close: true, html: `<h3 class="shop">${where === 'under' ? 'Hiding places' : 'Cargo holds'}<small>${m3(CAP)} in all</small></h3>`, opts: [...l.map(k => ({ t: `${W[k].n}, +${m3(W[k].add)}`, sub: `${size(k)} · ${span(W[k].h)}`, icon: 'crate', cost: `${W[k].cr} cr`, fn: () => item(k, () => shop(back, where)) })), { t: 'Back', fn: back }] });
+    api.card({ close: true, html: `<h3 class="shop">${where === 'under' ? 'Hiding places' : 'Cargo holds'}<small>${m3(CAP)} in all</small></h3>`, opts: [...l.map(k => ({ t: `${W[k].n}, +${m3(workAdd(k))}`, sub: `${size(k)} · ${span(W[k].h)}`, icon: 'crate', cost: `${workCr(k)} cr`, fn: () => item(k, () => shop(back, where)) })), { t: 'Back', fn: back }] });
   }
   // back: a shop's card. Without it Tobiah builds it from spares.
   function item(k, back) {
-    const w = W[k], s = S(), no = back ? (s.credits < w.cr ? 'You don\'t have enough money' : '') : why(k), h = back ? w.h : w.h * 2, end = back || api.shut;
+    const w = W[k], s = S(), price = workCr(k), n = self(k), no = back ? (s.credits < price ? 'You don\'t have enough money' : '') : why(k), h = back ? w.h : w.h * 2, end = back || api.shut;
     api.card({ close: true, ship: { gads: ['h_' + k] }, ...(back ? {} : { who: ['T'], name: 'Tobiah', sub: 'Engine room' }), html: `<h3 class="shop">${w.n}</h3><p class="q">${w.d}</p><p class="sline">${size(k)}</p>`, opts: [
-      { t: back ? 'Build it' : 'Tobiah builds it', sub: no || span(h), icon: 'wrench', cost: back ? `${w.cr} cr` : `${w.self} spares`, dis: !!no, re: { T: 1 }, fn: () => {
-        if (back) api.money(-w.cr); else { s.crates -= w.self; api.note(`−${w.self} spares`, 'n'); }
+      { t: back ? 'Build it' : 'Tobiah builds it', sub: no || span(h), icon: 'wrench', cost: back ? `${price} cr` : `${n} spares`, dis: !!no, re: { T: 1 }, fn: () => {
+        if (back) api.money(-price); else { s.crates -= n; api.note(`−${n} spares`, 'n'); }
         api.hours(h); build(k); api.mood('T', back ? 3 : 6); api.travel(`${w.n} ${back ? `fitted at ${api.placeName()}` : 'built by Tobiah'}. ${w.to === 'parts' ? `The parts hold takes ${m3(H.parts.cap)}` : `The holds take ${m3(CAP)}`} now`);
         api.outcome({ ...(back ? { name: w.n } : { who: ['T'], name: 'Tobiah' }), ship: { gads: ['h_' + k] }, txt: `${w.ok}<br><span class="invdo">${H[w.to].n}: ${m3(H[w.to].cap)}. ${w.to === 'parts' ? '' : `All holds: ${m3(CAP)}.`}</span>`, then: end }); } },
       ...(back ? [{ t: 'Back', fn: back }] : [])] });
   }
-  function build(k) { const s = S(); (s.bays = s.bays || {})[k] = { t: s.t, at: s.phase === 'planet' ? s.place : '' }; api.note(`+${m3(W[k].add)} hold`, 'p'); api.markNew('SHIP'); }
+  function build(k) { const s = S(); (s.bays = s.bays || {})[k] = { t: s.t, at: s.phase === 'planet' ? s.place : '', cr: workCr(k) }; api.note(`+${m3(workAdd(k))} hold`, 'p'); api.markNew('SHIP'); }
   /* ------------------------------------------------------------ bunks out, cargo in */
   // Bunk space for cargo space, and the 3D model shows it. The ship stays as big as it is. One cabin at a time loses its bunks and becomes hold 'cab', and it can be turned back.
   // How much room each cabin has is measured in the 3D ship (SWAP in shiproom.js), and the same picture shows it being done. The first cabin always stays a cabin.
@@ -175,16 +177,31 @@ window.RimHolds = api => {
         api.outcome({ name: un ? 'Bunks' : 'Cargo space', ship: { gads: ['fl_cabins'] }, txt: `${un ? 'It smells of fresh paint. Somebody has already thrown a blanket on one of them.' : 'It still looks a bit like a bedroom, with a lamp by the door and a hook for a coat. But it takes a lot of crates.'}<br><span class="invdo">All holds: ${m3(CAP)}. Bunks: ${MYSHIP.bunks}.</span>`, then: back }); } },
       { t: 'Back', fn: back }] });
   }
+  /* ------------------------------------------------------------ fuel tank or cargo */
+  // Half of the ship's own tank can take cargo instead (S.bays.tank), and be a tank again. compose() in shops.js counts it. How much fuel she needs depends a lot on the mechanic (ENG in hands.js),
+  // so the card says how many long trips are left with a full hold, and what a better mechanic would make of it.
+  const tankIs = () => (holdWork().tank || {}).n || 0, tankM = () => Math.round(SHIPS[MYSHIP.id].tank / 2), tankCr = m => Math.max(150, Math.round(m * 2.5) * 10), trips = n => `${n} long trip${n === 1 ? '' : 's'}`, TANK_T = ['Turn half the fuel tank into cargo space', 'Make it a fuel tank again'];
+  function tankRow(back) { const un = tankIs(), m = tankM(); return { t: TANK_T[un], sub: un ? `<b class="mk up">+${m} m³</b> fuel, <b class="mk dn">−${m} m³</b> cargo` : `<b class="mk up">+${m} m³</b> cargo, <b class="mk dn">−${m} m³</b> fuel`, icon: un ? 'fuel' : 'crate', cost: `${tankCr(m)} cr <small>24 h</small>`, fn: () => tankCard(back) }; }
+  function tankCard(back) {
+    const s = S(), un = tankIs(), m = tankM(), cr = tankCr(m), sg = un ? -1 : 1, cap = +(CAP + sg * m / 10).toFixed(1), tank = TANK - sg * m, n0 = api.trips(TANK, CAP), n1 = api.trips(tank, cap), g = api.mech(), best = g < 4 ? api.trips(tank, cap, g < 3 ? 3 : 4) : 0, over = Math.max(0, Math.round(s.fuel - tank));
+    const no = s.credits < cr ? 'You don\'t have enough money' : un && api.cargoT() > cap + EPS ? `You have ${m3(+api.cargoT().toFixed(2))} aboard, and the holds would take ${m3(cap)}` : !un && !n1 ? 'With a full hold she couldn\'t reach another star. A better mechanic would help' : '';
+    api.card({ close: true, ship: { gads: [un ? 'tankback' : 'tankbay'] }, html: `<h3 class="shop">${TANK_T[un]}</h3><div class="shd"><p>${un ? 'The crates come out, and the old half of the tank is sealed and cleaned.' : 'They close off half of the tank, clean it, and put in a floor and a wide door. The ship doesn\'t get any bigger.'}</p><div class="shch">${api.shops().factRow([['Holds', m3(CAP), m3(cap), !un], ['Fuel tank', m3(TANK / 10), m3(tank / 10), un], ['Long trips', n0, n1, un]])}</div><p class="sline">${n1 ? `With a full hold, a full tank lasts for ${trips(n1)} to another star${un ? '' : `, not ${n0}`}.` : 'With a full hold, a full tank isn\'t enough to reach another star.'}${!un && best > n1 ? ` With a mechanic of grade ${g < 3 ? 'B' : 'A'} it would be ${best}.` : ''}${!un && over ? ` ${over} m³ of fuel won't fit any more. They buy it from you for ${over * 12} cr.` : ''}</p></div>`, opts: [
+      { t: un ? 'Make it a tank again' : 'Turn it into cargo space', sub: no || span(24), icon: 'wrench', cost: `${cr} cr`, dis: !!no, fn: () => {
+        api.money(-cr + (un ? 0 : over * 12)); api.hours(24); s.bays = s.bays || {}; if (un) delete s.bays.tank; else s.bays.tank = { n: 1, t: s.t, at: s.phase === 'planet' ? s.place : '' }; s.fuel = Math.min(s.fuel, TANK); restow();
+        api.note(un ? `+${m} m³ tank` : `+${m} m³ hold`, 'p'); api.markNew('SHIP'); api.travel(`${un ? 'Half the hold behind the engine is a fuel tank again' : 'Half the fuel tank turned into cargo space'} at ${api.placeName()}. The holds take ${m3(CAP)} now, and the tank ${TANK} m³`);
+        api.outcome({ name: un ? 'Fuel tank' : 'Cargo space', ship: { gads: [un ? 'tankback' : 'tankbay'] }, txt: `${un ? 'It takes them all day to get the last bit of straw out of it.' : 'It\'s dry and clean in there now, and the door is wide enough for any crate. It still smells a bit of fuel.'}<br><span class="invdo">All holds: ${m3(CAP)}. Fuel tank: ${TANK} m³.</span>`, then: back }); } },
+      { t: 'Back', fn: back }] });
+  }
   // What a hold is made of, for its 3D picture (holdview.js): [{ k, n, u }], the ship's own room first. u: units of 10 m³, with a minus for a part that stands where there was room. Without the minuses it comes to h.cap
   function pieces(id) {
-    const w = holdWork(), q = Q(), n = swapN(), more = [...KEYS.filter(k => w[k] && W[k].to === id).map(k => ({ k: 'h_' + k, n: W[k].n, u: W[k].add })), ...(window.RimRefit && RimRefit.holds && !H[id].only ? RimRefit.holds(id) : [])];
+    const w = holdWork(), q = Q(), n = swapN(), more = [...KEYS.filter(k => w[k] && W[k].to === id).map(k => ({ k: 'h_' + k, n: W[k].n, u: workAdd(k) })), ...(window.RimRefit && RimRefit.holds && !H[id].only ? RimRefit.holds(id) : [])];
     if (id === 'cab') return q ? q.cabins(MYSHIP.id, n).map(c => ({ k: 'cab', n: c[0], u: c[1].length * q.per(MYSHIP.id) / 10 })) : [];
     return [{ k: 'old', n: H[id].n, u: Math.max(.05, +(H[id].cap - more.reduce((a, x) => a + Math.max(0, x.u), 0)).toFixed(2)) }, ...more];
   }
   // The lines on the left screen: what can still be done to one hold, or to all of them, and where.
   function plans(id) {
-    const l = KEYS.filter(k => !built(k) && (!id || W[k].to === id)), q = !id || id === 'cab' ? swapQ() : null; if (!l.length && !q) return '';
-    return api.sec(id ? 'Make it bigger' : 'Make the holds bigger') + l.map(k => { const w = W[k], x = why(k); return `<p>${w.n}, +${m3(w.add)} <b class="upc">${w.cr} cr</b><br><span class="mute">${id ? '' : H[w.to].n + '. '}${w.after && !built(w.after) ? `Needs ${low(W[w.after].n)} first. ` : ''}${w.black ? 'Sold under the counter.' : 'At a shipyard.'}</span>${w.self && open(k) ? `<br>${x ? `<span class="mute">Tobiah can build it from ${w.self} spares. ${x}.</span>` : api.A('build:' + k, `Tobiah builds it from ${w.self} spares ▸`)}` : ''}</p>`; }).join('') + (q ? `<p>Turn a cabin into cargo space, +${q.m3} m³ <b class="upc">${swapCr(q)} cr</b><br><span class="mute">${bunksN(q.bunks)[0].toUpperCase() + bunksN(q.bunks).slice(1)} less. At a shipyard.</span></p>` : '');
+    const l = KEYS.filter(k => !built(k) && (!id || W[k].to === id)), q = !id || id === 'cab' ? swapQ() : null; if (!l.length && !q && (tankIs() || id && id !== 'main')) return '';
+    return api.sec(id ? 'Make it bigger' : 'Make the holds bigger') + l.map(k => { const w = W[k], x = why(k); return `<p>${w.n}, +${m3(workAdd(k))} <b class="upc">${workCr(k)} cr</b><br><span class="mute">${id ? '' : H[w.to].n + '. '}${w.after && !built(w.after) ? `Needs ${low(W[w.after].n)} first. ` : ''}${w.black ? 'Sold under the counter.' : 'At a shipyard.'}</span>${w.self && open(k) ? `<br>${x ? `<span class="mute">Tobiah can build it from ${self(k)} spares. ${x}.</span>` : api.A('build:' + k, `Tobiah builds it from ${self(k)} spares ▸`)}` : ''}</p>`; }).join('') + (q ? `<p>Turn a cabin into cargo space, +${q.m3} m³ <b class="upc">${swapCr(q)} cr</b><br><span class="mute">${bunksN(q.bunks)[0].toUpperCase() + bunksN(q.bunks).slice(1)} less. At a shipyard.</span></p>` : '') + (!tankIs() && (!id || id === 'main') ? `<p>${TANK_T[0]}, +${tankM()} m³ <b class="upc">${tankCr(tankM())} cr</b><br><span class="mute">The tank holds ${tankM()} m³ less. At a shipyard.</span></p>` : '');
   }
   return { kit, over, kitFits, kitLine, WORK: W, built, fits, rows, swaps, pieces, item, build, plans, LIST: HOLD_LIST, H, lots, sync, view, peek, where, move, room, restow, hot, risk, search, inside, used, free };
 };

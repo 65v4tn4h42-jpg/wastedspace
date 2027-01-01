@@ -164,11 +164,11 @@ window.RimFleet = a => {
 
   /* ------------------------------------------------------------------ buying */
   const avg = p => Object.values(p).reduce((x, y) => x + y, 0) / Math.max(1, Object.keys(p).length);
-  const built = b => Object.keys(b || {}).reduce((n, k) => n + (HOLD_WORK[k] ? HOLD_WORK[k].cr : 0), 0);
+  const built = b => Object.keys(b || {}).reduce((n, k) => n + (HOLD_WORK[k] ? b[k].cr || HOLD_WORK[k].cr : 0), 0); // what was paid for the work on her holds
   const worth = k => { const o = k === me() ? { parts: S().parts, bays: S().bays } : own()[k] || {}; return r50((SHIPS[k].cr * .6 + built(o.bays) * .5 + (a.shops && a.shops() ? a.shops().worth(k) : 0)) * (.6 + .4 * avg(o.parts || fresh()) / 100)); };
   const cutOf = k => (st().seen[k] && st().seen[k].cut || 0) + (st().off ? st().off.pct : 0), price = k => r50(SHIPS[k].cr * (1 - cutOf(k) / 100));
   const as = k => window.RimRefit ? window.RimRefit(k) : SHIPS[k]; // with what the mechanics have built into her (shops.js)
-  const sizeOf = k => { let c = 0; const w = own()[k] && own()[k].bays || {}; const H = as(k).hold; for (const h in H) c += H[h]; for (const x in w) if (HOLD_WORK[x]) c += HOLD_WORK[x].add; return +c.toFixed(1); };
+  const sizeOf = k => { let c = 0; const w = own()[k] && own()[k].bays || {}; const H = as(k).hold; for (const h in H) c += H[h]; for (const x in w) if (HOLD_WORK[x] && HOLD_WORK[x].to !== 'parts') c += workAdd(x, k); return +c.toFixed(1); };
   // why we can't move into this ship today, or ''
   function stay(k) {
     const n = a.needs().residents().length, c = +a.cargoT().toFixed(2);

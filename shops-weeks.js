@@ -130,7 +130,7 @@
     pod: ['T', 'I\'ve checked the pod\'s bolts. There are twelve of them, and I check them all, and then I check the first one again.'],
     scoop: ['S', 'I like the clouds of a gas giant. You put her nose in, and it\'s all orange. If we ever have an hour, I\'d like to do it slowly.'],
     nozzle: ['S', 'We got in four hours early. I had to fly round the planet twice, because nobody was awake yet.'],
-    lean: ['T', 'I\'ve kept a book of what we burn. It\'s an eighth less since they put that burner in. I read it to Sol, and he pretended to be asleep.'],
+    lean: ['T', 'I\'ve kept a book of what we burn. It\'s a quarter less since they put that burner in. I read it to Sol, and he pretended to be asleep.'],
     pump2: ['T', 'The first pump stopped last night, for about a minute. The second one took over. I only know because I was awake. You\'d never have noticed.'],
     vine: ['I', 'The vine has reached the sick bay. It\'s got one small flower. I\'m going to say that it was my idea.'],
     batt: ['T', 'I turned the reactor off for a minute, to test the batteries. Everything stayed on. Then Jory screamed. That was only Jory.'],

@@ -210,7 +210,8 @@
       for (const k of l) { const v = DG().lv(k), h = v && DG().st().hurt[k], s = k === 'C' ? 20 : P(k).s;
         if (v === 1 && h.ill && !treated(k) && roll(doc ? 5 : 12)) worse(k); // an illness gets worse when nobody looks at it
         else if (v === 2 && doc && k !== 'C' && !treated(k) && roll(h.ill ? 9 : 6)) worse(k);
-        else if (!v && S().t - (b.well && b.well[k] || -999) > 12 * D) { const near = sick.some(x => DG().st().hurt[x].cat), p = .3 * food * (s > 50 ? 1.7 : 1) * (S().t - (b.down || -99) < 3 * D ? 2 : 1) + (near ? doc ? 1.8 : 6 : 0); if (roll(p)) { const sk = near ? DG().st().hurt[sick.find(x => DG().st().hurt[x].cat)] : null, i = sk ? [sk.why, 1] : ILL[Math.floor(Math.random() * ILL.length)]; fall(k, i[0].replace('they', k === 'C' ? 'you' : he(k)), { ill: 1, cat: i[1] }); } }
+        else if (!v && S().t - (b.well && b.well[k] || -999) > 12 * D) { const near = sick.some(x => DG().st().hurt[x].cat), p = .3 * food * (s > 50 ? 1.7 : 1) * (S().t - (b.down || -99) < 3 * D ? 2 : 1) + (near ? doc ? 1.8 : 6 : 0); if (roll(p * (window.RimFit ? RimFit('well') : 1))) { // well: a laundry, warm floors (shops-parts.js)
+          const sk = near ? DG().st().hurt[sick.find(x => DG().st().hurt[x].cat)] : null, i = sk ? [sk.why, 1] : ILL[Math.floor(Math.random() * ILL.length)]; fall(k, i[0].replace('they', k === 'C' ? 'you' : he(k)), { ill: 1, cat: i[1] }); } }
       }
       const w = l.filter(k => k !== 'C' && !DG().lv(k)); if (S().flight && w.length) { const old = Object.values(S().parts).filter(v => v < 45).length, s = w.reduce((n, k) => n + P(k).s, 0) / w.length; if (roll(1.4 + old * 1.6 + s * .03)) { const h = pick(HURT), post = h[1] && (DG().holder(h[1]) || ''), k = w.includes(post) && roll(70) ? post : pick(w); fall(k, h[0].replace('their', his(k)), {}); if (roll(18)) { worse(k); if (roll(12)) worse(k); } } }
     }
@@ -226,7 +227,7 @@
       together(); health();
       for (const q in b.feud) { const F = b.feud[q], [x, y] = q.split('|'); if (!aboard(x) || !aboard(y)) { delete b.feud[q]; continue; } if (F.calm > s.t || !l.includes(x) || !l.includes(y) || s.t - F.last < 3 * D) continue; if (roll(13 + F.n * 2)) { spite(q); if (F.n >= 3) { const k = grit(x) < grit(y) ? x : y; if (roll(35) && s.t - (b.lastq || -999) > 8 * D) quit(k, 'feud', k === x ? y : x); } } }
       for (const q in b.pair) if (roll(.5)) { const [x, y] = q.split('|'); delete b.pair[q]; b.r[q] = -30; for (const [m, o] of [[x, y], [y, x]]) { setM(m, -12); strain(m, 12); jot(m, `Isn't with ${nm(o)} any more`, -1); } a.travel(`${nm(x)} and ${nm(y)} have split up`); }
-      if (s.t - (b.lastq || -999) > 10 * D) for (const k of l) { const p = P(k); if (p.quit || p.calm > s.t || days(k) < 6 || settled(k)) continue; const shaken = p.last && s.t - p.last.t < 9 * D && p.last.n >= 11; if (roll(cl((p.s - (shaken ? 35 : 62)) * (6 - grit(k)) * .11, 0, 22))) { quit(k, shaken ? 'shock' : 'tired'); break; } }
+      if (s.t - (b.lastq || -999) > 10 * D) for (const k of l) { const p = P(k); if (p.quit || p.calm > s.t || days(k) < 6 || settled(k)) continue; const shaken = p.last && s.t - p.last.t < 9 * D && p.last.n >= 11; if (!shaken && window.RimHas && RimHas('calm')) continue; /* a room where people get some rest */ if (roll(cl((p.s - (shaken ? 35 : 62)) * (6 - grit(k)) * .11, 0, 22))) { quit(k, shaken ? 'shock' : 'tired'); break; } }
       for (const k of l) { const p = P(k); if (p.light && p.light < s.t) delete p.light; if (p.quit && p.quit.k === 'feud' && !b.feud[key(k, p.quit.x)]) { unquit(k); } }
       friends();
     }

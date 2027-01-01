@@ -52,10 +52,11 @@ window.RimForm = (() => {
   };
   const cuts = new WeakMap(); // a ship without a line above: cut beside the middle of its hold, through its body and as few other things as possible, and as long as 30 m³ need
   function cut(id) {
-    const k = LONG[kin(id)], H = HULLS[id]; if (H && H.cut) return H.cut; if (k || !H) return k || LONG.hauler; if (cuts.has(H.hull)) return cuts.get(H.hull); fill(id); const m = window.RimRoom ? window.RimRoom.main(id) : [0, 0, 0, 2, 1, 3], f = H.hull, S = solids(f).map(l => [0, 1, 2].map(i => span(f, l, i))), area = z => S.reduce((a, s) => s[2][0] < z - .02 && s[2][1] > z + .02 && s[0][0] < .1 && s[0][1] > -.1 ? Math.max(a, (s[0][1] - s[0][0]) * (s[1][1] - s[1][0])) : a, 0), tail = Math.min(...S.map(s => s[2][0])), nose = Math.max(...S.map(s => s[2][1]));
+    const k = LONG[kin(id)], H = HULLS[id]; if (H && H.cut) return grown(id, H.cut); if (k || !H) return grown(id, k || LONG.hauler); if (cuts.has(H.hull)) return grown(id, cuts.get(H.hull)); fill(id); const m = window.RimRoom ? window.RimRoom.main(id) : [0, 0, 0, 2, 1, 3], f = H.hull, S = solids(f).map(l => [0, 1, 2].map(i => span(f, l, i))), area = z => S.reduce((a, s) => s[2][0] < z - .02 && s[2][1] > z + .02 && s[0][0] < .1 && s[0][1] > -.1 ? Math.max(a, (s[0][1] - s[0][0]) * (s[1][1] - s[1][0])) : a, 0), tail = Math.min(...S.map(s => s[2][0])), nose = Math.max(...S.map(s => s[2][1]));
     let best = 1e9, z0 = m[2]; const top = Math.max(...Array.from({ length: 21 }, (_, i) => area(m[2] + (i - 10) * m[5] * .06))) || 1; for (let i = -14; i <= 14; i++) { const z = m[2] + i * m[5] * .05 + .003, a = area(z), c = Math.abs(i) * .04 + (a < 1.2 ? 50 : (1 - a / top) * 2) + S.filter(s => s[2][0] < z - .02 && s[2][1] > z + .02).length * .3; if (c < best) { best = c; z0 = z; } }
-    const g = { z: z0, L: Math.max(.5, Math.min(2.6, 30 / M3U / WALL / (m[3] * m[4]))), rails: S.some(s => (s[0][0] > .2 || s[0][1] < -.2) && s[2][1] - s[2][0] > (nose - tail) * .5 && s[2][0] < z0 && s[2][1] > z0) ? 1 : 0 }; cuts.set(H.hull, g); return g;
+    const g = { z: z0, L: Math.max(.5, Math.min(2.6, 30 / M3U / WALL / (m[3] * m[4]))), rails: S.some(s => (s[0][0] > .2 || s[0][1] < -.2) && s[2][1] - s[2][0] > (nose - tail) * .5 && s[2][0] < z0 && s[2][1] > z0) ? 1 : 0 }; cuts.set(H.hull, g); return grown(id, g);
   }
+  const longer = new Map(); function grown(id, g) { const n = window.RimRefit && window.RimRefit.big ? window.RimRefit.big(id) : 1, L = n > 1 ? Math.max(g.L, Math.min(3.6, g.L * n)) : g.L, k = `${id} ${L}`; if (L === g.L) return g; if (!longer.has(k) || longer.get(k).of !== g) longer.set(k, { ...g, L, of: g }); return longer.get(k); } // in a bigger ship the same work makes more room, so the new piece is longer
   const long = (id, bays) => bays && bays.long && cut(id) || null;
   // Which faces belong to one solid: they share corners.
   function solids(faces) {
@@ -106,7 +107,7 @@ window.RimForm = (() => {
   };
   const COATS = Object.keys(COAT);
   // How much each of these adds, so that it can be drawn as big as it has to be: hold in units of 10 m³ (as everywhere in the game), tank in m³. grow: which way it gets bigger. n: how many there are of it (both sides).
-  const VOL = { sp_pod: { hold: 2.5 }, sp_bins: { hold: 1.5 }, sp_saddle: { tank: 30 }, sp_tankb: { tank: 50 }, sp_drum: { tank: 12 }, sp_hitch: { hold: 5 }, sp_skyscoop: { tank: 25 }, sp_roofbox: { hold: .4 }, reserve: { tank: 40 } };
+  const VOL = { sp_pod: { hold: 2.5 }, sp_bins: { hold: 1.5 }, sp_saddle: { tank: 60 }, sp_tankb: { tank: 100 }, sp_drum: { tank: 20 }, sp_hitch: { hold: 5 }, sp_skyscoop: { tank: 60 }, sp_roofbox: { hold: .4 }, reserve: { tank: 40 } };
   const volume = f => { let v = 0; for (const l of solids(f)) { const c = mid(l.map(i => f[i].m)); let w = 0; for (const i of l) { const q = f[i], a = q.p[0]; let ar = 0; for (let j = 2; j < q.p.length; j++) ar += Math.hypot(...cross(sub(q.p[j - 1], a), sub(q.p[j], a))) / 2; w += ar * dot(sub(q.m, c), q.n) / 3; } v += Math.abs(w); } return v; };
 
   /* ------------------------------------------------------------------ what is fitted now */
@@ -117,7 +118,7 @@ window.RimForm = (() => {
     const mine = id === on, own = !mine && s.fleet && s.fleet.own && s.fleet.own[id], bays = mine ? s.bays || {} : own && own.bays || {}, fit = (mine || own) && s.shop && s.shop.fit && s.shop.fit[id] || {}, gads = [], sh = boats(id, mine && s.phase === 'planet');
     if (mine) { const b = s.inv && s.inv.built || {}, u = s.up && s.up.fit || {}; for (const k in b) if (k !== 'green' && G[k] && !G[k].in && !G[k].alone) gads.push(k); for (const k in u) { const g = k === 'green' ? 'greenhouse' : k; if (k !== 'shuttle' && k !== 'hull' && G[g] && !G[g].in) gads.push(g); } if (u.hull) gads.push('hull'); for (const n of ['sh', 'sh2']) { const t = s.up && s.up[n]; if (t && !t.trip && !t.rent) sh.push(!t.m || t.m === 'sparrow' ? 'shuttle' : 'sh_' + t.m); } }
     if (gads.includes('hood') && gads.includes('gun')) gads.splice(gads.indexOf('gun'), 1);
-    const amount = {}, fx = window.RimRefit && window.RimRefit.fx; if (fx) for (const k in fit) { const v = VOL['sp_' + k]; if (!v) continue; const f = fx(k, fit[k], s.t), n = v.hold ? Object.values(f.hold || {}).reduce((a, b) => a + Math.max(0, b), 0) * 10 : f.tank; if (n > 0 && Math.abs(n - (v.hold ? v.hold * 10 : v.tank)) > .5) amount['sp_' + k] = Math.round(n); }
+    const amount = {}, fx = window.RimRefit && window.RimRefit.fx; if (fx) for (const k in fit) { const v = VOL['sp_' + k]; if (!v) continue; const f = fx(k, fit[k], s.t, id), n = v.hold ? Object.values(f.hold || {}).reduce((a, b) => a + Math.max(0, b), 0) * 10 : f.tank; if (n > 0 && Math.abs(n - (v.hold ? v.hold * 10 : v.tank)) > .5) amount['sp_' + k] = Math.round(n); }
     return { id, bays, fit, gads, sh, amount, swap: bays.swap && bays.swap.n || 0 };
   }
   const plain = id => (fill(id), { id, bays: {}, fit: {}, gads: [], sh: boats(id), amount: {}, swap: 0 });
@@ -136,6 +137,7 @@ window.RimForm = (() => {
   }
   // at: from the hauler's measures into this hull. grow: as big as what it adds. Both are the same at every moment of its animation.
   const spots = {}; function placer(id, k, amount) {
+    const V0 = VOL[k], z = V0 && amount === undefined && window.RimRefit && window.RimRefit.size ? window.RimRefit.size(k.slice(3), id) : 1; if (z > 1) amount = Math.round((V0.hold ? V0.hold * 10 : V0.tank) * z); // not built in yet: as big as it would be in this ship
     const key = [uid(id), k, amount].join(); if (spots[key]) return spots[key]; const c = G[k], K = LOOK[k] || {}, at = put(id, c), to = id === 'hauler' && !c.raw && !HULLS.hauler.fit, same = { at, to, grow: null }; if (!VOL[k]) return spots[key] = same;
     let f = c.parts(K.t === undefined ? 1.1 : K.t, { hull: id, still: 1 }); if (!to) f = f.map(q => setM({ ...q, p: q.p.map(at) })); const u = sized(k, f, amount); if (u === 1) return spots[key] = same;
     const ys = f.flatMap(q => q.p.map(p => p[1])), p0 = c.p ? at(typeof c.p === 'function' ? c.p({ hull: id }) : c.p) : mid(f.map(q => q.m)), low = p0[1] < 0 || k === 'sp_hitch', y0 = k === 'sp_bins' || k === 'sp_hitch' ? (Math.max(...ys) + Math.min(...ys)) / 2 : low ? Math.max(...ys) : Math.min(...ys), z0 = k === 'sp_hitch' ? Math.max(...f.flatMap(q => q.p.map(p => p[2]))) : p0[2];

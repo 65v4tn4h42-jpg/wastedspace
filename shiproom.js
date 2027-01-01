@@ -25,15 +25,16 @@ window.RimRoom = (() => {
   const WORK = {
     h_racks: { to: 'side', dir: 'y', view: [-.85, .34], kind: 'rack' }, h_chill: { to: 'cold', dir: 'z', view: [-.6, .34], kind: 'cold' }, h_shelf: { to: 'aft', dir: 'y', view: [-.95, .3], kind: 'rack' }, h_deck: { to: 'main', dir: 'y', view: [-.85, .34], kind: 'deck' }, h_bulk: { to: 'aft', dir: '-z', view: [-1.15, .3], kind: 'wall' },
     h_bins: { to: 'parts', dir: '-z', view: [-2.2, .32], kind: 'rack' }, h_crawl: { to: 'floor', dir: '-y', view: [-.8, .12], kind: 'under' }, h_pipe: { to: 'duct', dir: 'x', view: [-2.2, .34], kind: 'pipe' }, sp_crane: { to: 'main', dir: 'y', view: [-.85, .34], kind: 'crane' }, sp_floatfloor: { to: 'side', dir: '-y', view: [-.8, .3], kind: 'float' },
+    tankbay: { to: 'main', dir: '-z', view: [-.95, .34], kind: 'wall' }, tankback: { to: 'main', dir: '-z', view: [-.95, .34], kind: 'tank' }, // half the fuel tank for cargo, and back again (S.bays.tank)
   };
   const main = id => (HULLS[id] || {}).main || MAIN[kin(id)] || guess(id), hold1 = (id, k) => k === 'main' ? main(id) : (OWN[kin(id)] || {})[k] || (() => { const q = HOLD[k], f = F.fill(id).fit; return f ? [q[0] * f[0], q[1] * f[1] + (f[3] || 0), q[2] * f[2] + (f[4] || 0), q[3], q[4], q[5]] : q; })();
 
   // How many m³ each hold takes: the ship as it was built, the work done on it, and its parts
-  const SH = () => typeof SHIPS === 'undefined' ? {} : SHIPS, WK = () => typeof HOLD_WORK === 'undefined' ? {} : HOLD_WORK;
+  const SH = () => typeof SHIPS === 'undefined' ? {} : SHIPS, WK = () => typeof HOLD_WORK === 'undefined' ? {} : HOLD_WORK, WA = (k, id) => typeof workAdd === 'undefined' ? (WK()[k] || { add: 1 }).add : WK()[k] ? workAdd(k, id) : 1;
   function caps(id, st) {
     const s = SH()[id] || SH()[kin(id)] || SH().hauler || { hold: { main: 6, aft: 2.6, side: 1.2, cold: .8, floor: 1, duct: .4 } }, o = { parts: s.bins || 1.2 }; for (const k in s.hold) o[k] = s.hold[k]; const own = F.now(), mine = own && own.id === id && window.MYSHIP && window.MYSHIP.hold; if (mine) for (const k in o) if (k !== 'parts' && window.MYSHIP.hold[k] !== undefined) o[k] = window.MYSHIP.hold[k];
-    if (mine && typeof HOLD_LIST !== 'undefined') { const p = HOLD_LIST.find(h => h.id === 'parts'); if (p) { let c = p.cap; for (const k in st.bays || {}) if ((WK()[k] || {}).to === 'parts') c -= WK()[k].add; o.parts = c; } }
-    for (const k in st.bays || {}) { const w = WK()[k]; if (w && st.bays[k]) o[w.to] = (o[w.to] || 0) + w.add; } for (const k in o) o[k] = r1(o[k] * 10); return o;
+    if (mine && typeof HOLD_LIST !== 'undefined') { const p = HOLD_LIST.find(h => h.id === 'parts'); if (p) { let c = p.cap; for (const k in st.bays || {}) if ((WK()[k] || {}).to === 'parts') c -= WA(k, id); o.parts = c; } }
+    for (const k in st.bays || {}) { const w = WK()[k]; if (w && st.bays[k]) o[w.to] = (o[w.to] || 0) + WA(k, id); } for (const k in o) o[k] = r1(o[k] * 10); return o;
   }
 
   /* ------------------------------------------------------------------ a box of a given size that fits into the hull */
@@ -79,13 +80,14 @@ window.RimRoom = (() => {
 
   /* ------------------------------------------------------------------ added room, for the hologram. o.st: the ship (fig in holoship.js), o.done: built already */
   function work(k, amount) {
-    const w = WORK[k], my = k.slice(2), n = o => amount ? amount(o) : (WK()[my] || { add: 1 }).add * 10, get = o => { const st = o.st || F.now(), id = st.id, c = caps(id, st), add = n(o), had = Math.max(.1, r1((c[w.to] || 0) - (o.done ? add : 0) - (!o.done && st.bays && st.bays[my] && k[0] === 'h' ? add : 0))); return { id, st, add, had, r: rooms(id, st, w.to, had, add, w.dir) }; };
+    const w = WORK[k], my = k.slice(2), n = o => amount ? amount(o) : WA(my, (o.st || F.now()).id) * 10, get = o => { const st = o.st || F.now(), id = st.id, c = caps(id, st), add = n(o), had = Math.max(.1, r1((c[w.to] || 0) - (o.done ? add : 0) - (!o.done && st.bays && st.bays[my] && k[0] === 'h' ? add : 0))); return { id, st, add, had, r: rooms(id, st, w.to, had, add, w.dir) }; };
     const pipes = (b, n) => turn('z', [b.c[0], b.c[1], b.c[2] - b.s[2] / 2], [[0, 1], [b.s[2], 1]].map(([z]) => [z, Math.sqrt(b.s[0] * b.s[1] / 3.1416)]), 10);
     return { raw: 1, wd: 1, in: 1, mid: 1, view: w.view, far: .74, zoom: (t, o) => o.done || t % LOOP > .7 || calm.matches ? .72 : 1, aim: o => get(o).r.all.c.map((v, i) => i === 0 && TWO[w.to] ? 0 : v),
       parts: (t, o) => {
         const { add, had, r } = get(o), { u, a } = clock(t, o.done), b = r.add, L = []; let f = [];
         if (w.kind === 'pipe') { if (r.old) L.push(...tag(pipes(r.old), 'dim')); const q = { c: b.c.slice(), s: [b.s[0], b.s[1], Math.max(.05, b.s[2] * a)] }; q.c[2] = b.c[2] - b.s[2] / 2 + q.s[2] / 2; if (a > 0) L.push(...pipes(q)); return L; }
         if (r.old) f.push(...glass(r.old), ...plate(r.old, r.old.c[1] - r.old.s[1] / 2, 'floor'));
+        if (w.kind === 'tank') { f.push(...tag(pipes(b), 'mate')); if (a > 0) { const h = b.s[1] * .8 * a; f.push(...tag(turn('z', [b.c[0], b.c[1], b.c[2] - b.s[2] * .46], [[0, 1], [b.s[2] * .92, 1]].map(([z]) => [z, Math.sqrt(b.s[0] * b.s[1] / 3.1416) * .9 * Math.sqrt(a)]), 10), 'water')); } return f; }
         if (w.kind === 'rack') f.push(...(u > .05 ? [...posts({ c: b.c, s: [b.s[0], b.s[1] * u, b.s[2]] }), ...plate(b, b.c[1] - b.s[1] / 2)] : []));
         if (w.kind === 'deck' || w.kind === 'crane') f.push(...(u > .05 ? [...tag(box(b.c[0] - b.s[0] / 2 * (1 - u), b.c[1] - b.s[1] / 2, b.c[2], b.s[0] * u, .05, b.s[2]), 'mate')] : []));
         if (w.kind === 'crane') { const z = b.c[2] + b.s[2] * .42 * Math.sin(t * .8), y = b.c[1] + b.s[1] / 2 + .12; f.push(...tag([...box(b.c[0], y, b.c[2], .12, .08, b.s[2] + .2), ...box(b.c[0], y - .06, z, .3, .14, .3)], 'plain')); }
@@ -95,7 +97,7 @@ window.RimRoom = (() => {
         const lift = w.kind === 'float' ? .06 + .03 * Math.sin(t * 1.5) : 0; if (a > 0) f.push(...crates(lift ? { c: [b.c[0], b.c[1] + lift, b.c[2]], s: b.s } : b, add / (r.two ? 2 : 1), a));
         return r.two ? [...f, ...mirror(f)] : f;
       },
-      fx: (d, t, o) => { const { add, had, r } = get(o), { a } = clock(t, o.done), b = r.add; if (w.kind === 'cold') for (let i = 0; i < 9; i++) { const v = (t * .35 + i / 9) % 1; d.raw([b.c[0] + Math.sin(i * 2.3) * b.s[0] * .45, b.c[1] + b.s[1] * (.5 - v), b.c[2] + Math.cos(i * 1.9) * b.s[2] * .45], .035, W, (1 - v) * a); } if (r.old && had >= 1) { const p = top(r.old), side = r.ax === 1 ? [p[0], r.old.c[1], r.old.c[2] + r.old.s[2] / 2] : p; d.label(side, `${Math.round(had)} m³`, 'rgba(159,232,242,.95)'); } if (a > 0) { const q = top(b); d.label([q[0], q[1] + .12, q[2]], plus(add, a), '#ffd27a'); } },
+      fx: (d, t, o) => { const { add, had, r } = get(o), { a } = clock(t, o.done), b = r.add; if (w.kind === 'cold') for (let i = 0; i < 9; i++) { const v = (t * .35 + i / 9) % 1; d.raw([b.c[0] + Math.sin(i * 2.3) * b.s[0] * .45, b.c[1] + b.s[1] * (.5 - v), b.c[2] + Math.cos(i * 1.9) * b.s[2] * .45], .035, W, (1 - v) * a); } if (r.old && had >= 1) { const p = top(r.old), side = r.ax === 1 ? [p[0], r.old.c[1], r.old.c[2] + r.old.s[2] / 2] : p; d.label(side, `${Math.round(had)} m³`, 'rgba(159,232,242,.95)'); } if (a > 0) { const q = top(b); d.label([q[0], q[1] + .12, q[2]], plus(add, a) + (w.kind === 'tank' ? ' fuel' : ''), '#ffd27a'); } },
     };
   }
 
@@ -130,13 +132,13 @@ window.RimRoom = (() => {
   /* ------------------------------------------------------------------ parts that take room away, and the folding hold */
   const PT = k => ((window.RimShopParts || {}).PARTS || {})[k.slice(3)], taken = k => { const h = ((PT(k) || {}).fx || {}).hold || {}; for (const x in h) if (h[x] < 0) return [x, Math.round(-h[x] * 10)]; return null; };
   function takes(k, was) {
-    const [to, m3] = taken(k), corner = (PT(k) || {}).z === 'corner', get = o => { const st = o.st || F.now(), id = st.id, has = o.done || (F.now(id).fit || {})[k.slice(3)], had = Math.max(m3, r1((caps(id, st)[to] || 0) + (has ? m3 : 0))); return { id, st, had, ...once(['t', k, uid(id), st.bays && st.bays.long ? 1 : 0, had].join(), () => {
+    const [to, m0] = taken(k), corner = (PT(k) || {}).z === 'corner', get = o => { const st = o.st || F.now(), id = st.id, in1 = (F.now(id).fit || {})[k.slice(3)], has = o.done || in1, m3 = Math.round(m0 * (window.RimRefit && window.RimRefit.size && !(in1 && in1.old) ? window.RimRefit.size(k.slice(3), id) : 1)), had = Math.max(m3, r1((caps(id, st)[to] || 0) + (has ? m3 : 0))); return { id, st, had, m3, ...once(['t', k, uid(id), st.bays && st.bays.long ? 1 : 0, had, m3].join(), () => {
       const r = rooms(id, st, to, had, .01, '-z'), hold = r.old || r.all, B = [0, .7, 1.4, 2.1, 2.8, 3.5].map(t => bedBox(was.parts(t, { ...o, still: 0 }))), a = [0, 1, 2].map(i => Math.min(...B.map(q => q[0][i]))), b = [0, 1, 2].map(i => Math.max(...B.map(q => q[1][i]))), d = b.map((v, i) => Math.max(.1, v - a[i])), V = m3 / U, bare = !r.old, H = bare ? { c: [hold.c[0], main(id)[1] + .9, hold.c[2]], s: [2.2, 1.8, 2.2] } : hold;
       let s = Math.cbrt(V / (d[0] * d[1] * d[2])), w = Math.min(H.s[0] * .98, d[0] * s), h = Math.min(H.s[1] * .98, d[1] * s), l = V / (w * h); if (l > H.s[2]) { l = H.s[2]; w = Math.min(H.s[0], V / (h * l)); h = Math.min(H.s[1], V / (w * l)); }
       const c = [H.c[0] + (corner ? (H.s[0] - w) / 2 : 0), H.c[1] - H.s[1] / 2 + h / 2, H.c[2] - H.s[2] / 2 + l / 2], k3 = [w / d[0], h / d[1], l / d[2]], go = p => p.map((v, i) => c[i] + (v - (a[i] + b[i]) / 2) * k3[i]); return { hold: bare ? null : hold, box: { c, s: [w, h, l] }, go, k: Math.cbrt(k3[0] * k3[1] * k3[2]) }; }) }; };
-    return { n: was.n, at: was.at, col: was.col, part: 1, raw: 1, wd: 1, in: 1, mid: 1, view: was.view, far: m3 < 6 ? .5 : .66, aim: o => get(o).box.c,
+    return { n: was.n, at: was.at, col: was.col, part: 1, raw: 1, wd: 1, in: 1, mid: 1, view: was.view, far: m0 < 6 ? .5 : .66, aim: o => get(o).box.c,
       parts: (t, o) => { const { hold, go } = get(o); return [...(hold ? [...glass(hold), ...plate(hold, hold.c[1] - hold.s[1] / 2, 'floor')] : []), ...was.parts(t, o).map(q => ({ ...q, p: q.p.map(go), m: go(q.m) }))]; },
-      fx: (d, t, o) => { const { hold, box: b, go, had, k: s } = get(o), D = { ...d, raw: (p, r, ...x) => d.raw(go(p), r * s, ...x), dot: (p, r, ...x) => d.raw(go(p), r * s, ...x), line: (a, e, ...x) => d.line(go(a), go(e), ...x), ring: (p, r, ...x) => d.ring(go(p), r * s, ...x), poly: (l, ...x) => d.poly(l.map(go), ...x) }; if (was.fx) was.fx(D, t, o);
+      fx: (d, t, o) => { const { hold, box: b, go, had, m3, k: s } = get(o), D = { ...d, raw: (p, r, ...x) => d.raw(go(p), r * s, ...x), dot: (p, r, ...x) => d.raw(go(p), r * s, ...x), line: (a, e, ...x) => d.line(go(a), go(e), ...x), ring: (p, r, ...x) => d.ring(go(p), r * s, ...x), poly: (l, ...x) => d.poly(l.map(go), ...x) }; if (was.fx) was.fx(D, t, o);
         if (hold) d.label([hold.c[0], hold.c[1] - hold.s[1] * .2, hold.c[2] + hold.s[2] / 2], `${Math.round(had)} m³`, 'rgba(159,232,242,.95)'); const q = top(b); d.label([q[0], q[1] + .14, q[2]], `−${m3} m³`, '#ffd27a'); } };
   }
   // The folding hold: the walls go out on both sides, as far as the cargo needs, and then they come back
@@ -144,16 +146,17 @@ window.RimRoom = (() => {
     const get = o => { const st = o.st || F.now(), id = st.id, H = F.hullOf(id, st.bays); return { id, st, H, all: once(['f', uid(id), st.bays && st.bays.long ? 1 : 0].join(), () => { const b = F.bulge(id, H); return b.room || null; }) }; }, wave = t => calm.matches ? 1 : ease((1 - Math.cos((t % LOOP) / LOOP * 6.2832)) * .85 - .1);
     return { n: was.n, at: was.at, part: 1, raw: 1, wd: 1, in: 1, mid: 1, view: [-.75, .3], far: .8, aim: o => { const r = get(o).all; return r ? [0, r.c[1], r.c[2]] : [0, 0, 0]; },
       parts: (t, o) => { const { id, H, all } = get(o), u = Math.max(.06, wave(t)), f = F.bulge(id, H, u).map(q => ({ ...q, k: 'shut' })); if (!all) return was.parts(t, o); const b = { c: [all.c[0] - all.s[0] * (1 - u) * .55, all.c[1], all.c[2]], s: [Math.max(.05, all.s[0] * u), all.s[1], all.s[2]] }, c = u > .3 ? crates(b, 20, (u - .3) / .7) : []; return [...f, ...c, ...mirror(c)]; },
-      fx: (d, t, o) => { const { all } = get(o), u = wave(t); if (!all) return; for (const s of [-1, 1]) d.label([s * (all.c[0] + .1), all.c[1] + all.s[1] / 2 + .2, all.c[2]], `+${Math.max(0, Math.round(20 * u))} m³`, '#ffd27a'); } };
+      fx: (d, t, o) => { const { all, id } = get(o), u = wave(t), z = window.RimRefit && window.RimRefit.size ? window.RimRefit.size('foldhold', id) : 1; if (!all) return; for (const s of [-1, 1]) d.label([s * (all.c[0] + .1), all.c[1] + all.s[1] / 2 + .2, all.c[2]], `+${Math.max(0, Math.round(20 * z * u))} m³`, '#ffd27a'); } };
   }
 
   /* ------------------------------------------------------------------ the longer hold */
   // What stands in the new piece: 30 m³ of crates, as wide and as high as the hold beside it
-  const longBox = id => once('l' + uid(id), () => { const g = F.cut(id), q = main(id), V = 30 / U; if (g.box) return null; const h = q[4] * .98, w = Math.min(q[3], V / (h * g.L * .9)), l = Math.min(g.L * .94, V / (w * h)); return { c: [q[0], q[1] + h / 2, g.z + g.L / 2], s: [w, h, l], two: kin(id) === 'nightjar' || !!(HULLS[id] || {}).twin }; });
-  const longLoad = (id, u = 1) => { const b = longBox(id); if (!b) return []; const f = crates({ c: b.c, s: b.s }, b.two ? 15 : 30, u); return b.two ? [...f, ...mirror(f)] : f; };
+  const longBox = id => once('l' + uid(id), () => { const g = F.cut(id), q = main(id), V = WA('long', id) * 10 / U; if (g.box) return null; const h = q[4] * .98, w = Math.min(q[3], V / (h * g.L * .9)), l = Math.min(g.L * .94, V / (w * h)); return { c: [q[0], q[1] + h / 2, g.z + g.L / 2], s: [w, h, l], two: kin(id) === 'nightjar' || !!(HULLS[id] || {}).twin }; });
+  const longLoad = (id, u = 1) => { const b = longBox(id); if (!b) return []; const f = crates({ c: b.c, s: b.s }, WA('long', id) * (b.two ? 5 : 10), u); return b.two ? [...f, ...mirror(f)] : f; };
 
   for (const k in WORK) if (k[0] === 'h' && G[k]) { const was = G[k], now = work(k); G[k] = { ...was, ...now, n: was.n, at: was.at, parts: (t, o = {}) => o.still && !o.st ? was.parts(t, o) : now.parts(t, o), fx: (d, t, o = {}) => o.still && !o.st ? was.fx && was.fx(d, t, o) : now.fx(d, t, o) }; if (was.p) delete G[k].p; }
-  for (const k of ['crane', 'floatfloor']) { const g = G['sp_' + k]; if (g) { const was = g, now = work('sp_' + k, o => { const v = F.now(), f = window.RimRefit && window.RimRefit.fx, h = f && f(k, (v.fit || {})[k] || { t: 0, g: [] }, 0).hold, m = h ? Math.round(sum(Object.values(h)) * 10) : 0; return m > 0 ? m : k === 'crane' ? 12 : 15; }); G['sp_' + k] = { ...now, n: was.n, at: was.at, part: 1, parts: (t, o = {}) => o.still && !o.st ? was.parts(t, o) : now.parts(t, o), fx: (d, t, o = {}) => o.still && !o.st ? was.fx && was.fx(d, t, o) : now.fx(d, t, o) }; } }
+  { const half = o => { const s = SH()[(o.st || F.now()).id]; return s ? Math.round(s.tank / 2) : 50; }; G.tankbay = { n: 'Half the fuel tank', at: 'Behind the main hold', col: A, ...work('tankbay', half) }; G.tankback = { n: 'Fuel tank', at: 'Behind the main hold', col: A, ...work('tankback', half) }; }
+  for (const k of ['crane', 'floatfloor']) { const g = G['sp_' + k]; if (g) { const was = g, now = work('sp_' + k, o => { const v = F.now(), f = window.RimRefit && window.RimRefit.fx, h = f && f(k, (v.fit || {})[k] || { t: 0, g: [] }, 0, v.id).hold, m = h ? Math.round(sum(Object.values(h)) * 10) : 0; return m > 0 ? m : k === 'crane' ? 12 : 15; }); G['sp_' + k] = { ...now, n: was.n, at: was.at, part: 1, parts: (t, o = {}) => o.still && !o.st ? was.parts(t, o) : now.parts(t, o), fx: (d, t, o = {}) => o.still && !o.st ? was.fx && was.fx(d, t, o) : now.fx(d, t, o) }; } }
   for (const k of Object.keys(G)) if (/^sp_/.test(k) && taken(k)) { const was = G[k], now = takes(k, was); G[k] = { ...now, get col() { return was.col; }, parts: (t, o = {}) => o.still && !o.st ? was.parts(t, o) : now.parts(t, o), fx: (d, t, o = {}) => o.still && !o.st ? was.fx && was.fx(d, t, o) : now.fx(d, t, o) }; Object.defineProperty(G[k], 'p', { enumerable: false, get: () => was.p }); }
   if (G.sp_foldhold) { const was = G.sp_foldhold, now = folds(was); G.sp_foldhold = { ...now, parts: (t, o = {}) => o.still && !o.st ? was.parts(t, o) : now.parts(t, o), fx: (d, t, o = {}) => o.still && !o.st ? was.fx && was.fx(d, t, o) : now.fx(d, t, o) }; }
 

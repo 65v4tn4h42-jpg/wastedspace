@@ -29,7 +29,7 @@ window.RimHoldView = (() => {
   };
 
   // Which way the room gets bigger: +y up, -y down, +x to the side, -z the back wall moves back, mid: a new piece in the middle, as in the ship itself, two: a second duct, box: a room of its own outside the hold (a pod, a trailer)
-  const DIR = { h_racks: '+y', h_shelf: '+y', h_deck: '+y', h_crawl: '-y', h_chill: '+x', h_bins: '+x', h_bulk: '-z', h_long: 'mid', h_pipe: 'two', sp_crane: '+y', sp_floatfloor: '+y', sp_foldhold: '+x' };
+  const DIR = { h_racks: '+y', h_shelf: '+y', h_deck: '+y', h_crawl: '-y', h_chill: '+x', h_bins: '+x', h_bulk: '-z', tankbay: '-z', h_long: 'mid', h_pipe: 'two', sp_crane: '+y', sp_floatfloor: '+y', sp_foldhold: '+x' };
   // The room with everything that was added to it: { secs: [{ b: [x0, x1, y0, y1, z0, z1], n: places across, up and along, u, add, name }], warp: where the old walls are now, bb: all of it, man: how tall a person is in it }
   function build(room, id, L) {
     const s0 = room.s, V = s0[0] * s0[1] * s0[2], one = [(s0[0] - (room.aisle || 0)) / room.n[0], s0[1] / room.n[1], s0[2] / room.n[2]], cells = (d, i) => Math.max(1, Math.round((d - (i ? 0 : room.aisle || 0)) / one[i])), S1 = L => L.reduce((a, q) => a + q.u, 0), secs = [];

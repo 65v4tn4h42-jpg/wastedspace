@@ -67,7 +67,7 @@
     const FRIEND = { millbrook: 'hesper', orrin: 'bel', kelp: 'holloway' }; // towns on the painted planets where somebody has a yard
     const whoAt = p => FRIEND[p] || (a.SEC.places[p] && !G.KINDS[a.SEC.places[p].kind].dark && a.SEC.places[p].who) || '', R = id => S().res[id], gone = id => !R(id) || R(id).gone || R(id).dead;
     const nm = id => (R(id) || {}).name || 'A farmer', first = id => nm(id).split(' ').filter(x => !/^(Lt|Dr|Agent|Widow|Mother|Ma|Old)\.?$/.test(x))[0] || nm(id);
-    const pen = () => { const s = S(), up = s.up && s.up.fit && s.up.fit.pen ? 1 : 0, tk = s.up && s.up.fit && s.up.fit.tank ? 1 : 0, x = a.shops && a.shops() && a.shops().pen ? a.shops().pen() : null; return up || x || tk ? { tank: tk, size: up + (x ? x.size || 0 : 0), heat: !!(x && x.heat), pond: !!(x && x.pond), name: x && x.name || (up ? 'the animal pen' : 'the fish tank') } : null; };
+    const pen = () => { const s = S(), n = a.yard && a.yard() && a.yard().beasts ? a.yard().beasts() : 1, up = s.up && s.up.fit && s.up.fit.pen ? n : 0, tk = s.up && s.up.fit && s.up.fit.tank ? n : 0, x = a.shops && a.shops() && a.shops().pen ? a.shops().pen() : null; return up || x || tk ? { tank: tk, size: up + (x ? x.size || 0 : 0), heat: !!(x && x.heat), pond: !!(x && x.pond), name: x && x.name || (up ? 'the animal pen' : 'the fish tank') } : null; };
     // Can the captain keep animals at p? { who, share, room } or { no: why not }
     function host(p) {
       if (p === 'ship') { const x = pen(); return x ? { share: 1, room: x.size, who: '' } : { no: 'There\'s no pen on the ship' }; }
