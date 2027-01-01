@@ -22,8 +22,6 @@ svg.adi-town.adi{color:#f4f1e6}svg.adi-planet.adi{color:#7fe6f0}svg.adi-star.adi
 .cto>*,.cto .lh>*{flex:none;font-size:calc(18px*var(--fit,1))}.cto .cw{font-size:calc(24px*var(--fit,1))}.pk .cto>*,.pk .cto .lh>*{font-size:calc(14px*var(--fit,1))}.pk .cto .cw{font-size:calc(18px*var(--fit,1))}
 .cto.new::before{display:none}.cto.new .cw{position:relative}.cto.new .cw::before{content:"";position:absolute;left:-11px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#8ef59a}
 .cbar .cend{max-width:44%;flex:0 1 auto}.pk .cbar .cend{max-width:48%}.cbar .cline{min-width:34px}.cend>.adh{max-width:100%}.cend>.adh>span{overflow:hidden;text-overflow:ellipsis}.pk .cbar{gap:8px}#banner .cbar .cend{font-size:inherit}.pk #banner .cbar{font-size:13px}
-/* a task that has no planet to show uses the whole width */
-body:not(.pk) #jobHolo:has(>.gjl:empty):not(:has(>.gjz:not(:empty))){grid-template-columns:0 minmax(0,1fr);gap:0}
 /* the price table and the list of holds inside a hologram: other parts of it have the same class names */
 #feedHolo .mkt>.top{display:block;padding:8px 12px}#feedHolo .mkt>.top p{margin:0}#feedHolo .mkt>.top small{margin:0;color:inherit}#feedHolo p.cw{display:flex;align-items:center}.mkt .mkb>b{flex:1 1 auto;min-width:0}.mkt .mkb>em{flex:none;text-align:right}.mkt .mkb em small{white-space:nowrap}
 /* a name in the list of people never touches the words beside it */

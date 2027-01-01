@@ -141,8 +141,8 @@
     const short = () => { const n = 1 + F.kept().length + (H() ? H().mine().filter(k => !H().SHIP[k].fl).length : 0) + [1, 2].filter(n => U().slot(n)).length; return asks() ? 'Somebody needs you' : n > 1 ? `${n} ships` : 'What you own'; };
 
     /* ---------------------------------------------------------------- the fleet screen */
-    let tab = 'mine'; const TABS = { mine: ['Yours', 'ship'], sale: ['For sale', 'cart'] };
-    const tabs = at => `<div class="stabs fvtabs" role="tablist">${Object.keys(TABS).map(k => `<button type="button" role="tab" ${at('fleet:' + (k === 'mine' ? '' : k))} aria-selected="${k === tab}" class="t-${k}">${sg(TABS[k][1])}<span>${TABS[k][0]}</span></button>`).join('')}</div>`;
+    let tab = 'mine'; const TABS = { mine: ['Yours', 'ship'], open: ['Open jobs', 'crew'], yards: ['Shipyards', 'wrench'], sale: ['For sale', 'cart'] }, AP = () => root.RimApps && root.RimApps.now; // the two in the middle come from apps.js, and so does the top of the page (head()). A card has only the first and the last
+    const tabs = at => `<div class="stabs fvtabs" role="tablist">${['mine', 'sale'].map(k => `<button type="button" role="tab" ${at('fleet:' + (k === 'mine' ? '' : k))} aria-selected="${k === tab}" class="t-${k}">${sg(TABS[k][1])}<span>${TABS[k][0]}</span></button>`).join('')}</div>`;
     const button = (x, at) => `<button type="button" ${at(x.id)} class="fvtl s-${x.now ? x.now.c : 'sale'}">${T(x.now ? x : { ...x }).replace('<!--cost-->', x.cr ? `<span class="fvc s-sale ${S().credits < x.cr ? 'poor' : ''}">${tag(x.cr)}</span>` : '')}</button>`;
     // One line over the tiles: how many there are, who works, what comes in every week, and who waits for an answer
     function sum(l) { const go = l.filter(x => x.now.wk || /^(go|load)$/.test(x.now.c)).length, wk = l.reduce((n, x) => n + (x.now.wk || 0), 0), ask = l.filter(x => /ask|bad/.test(x.now.c)).length, it = (c, s, t) => `<span class="${c}">${sg(s)}${t}</span>`; return l.length < 2 ? '' : `<p class="fvsum">${it('', 'ship', `${l.length} ships`)}${go ? it('s-go', 'box', `${go} at work`) : ''}${wk > 0 ? it('s-go', 'coin', `About +${nn(Math.round(wk / 10) * 10)} cr a week`) : ''}${ask ? it('s-ask', 'bell', ask > 1 ? `${ask} need you` : '1 needs you') : ''}</p>`; }
@@ -150,16 +150,18 @@
       const p = S().sand; if (!p) return ''; const post = Object.entries(p.post || {}).filter(x => x[1] > 0), n = p.guard + post.reduce((s, x) => s + x[1], 0) + p.order.length; if (!n) return ''; const W = a.WORLDS;
       return `<button type="button" ${at('sn_guards:')} class="fvguard">${sg('shield')}<b>${n} guard ship${n > 1 ? 's' : ''}</b>${p.guard ? `<span>${p.guard} ready to go</span>` : ''}${post.sort((x, y) => y[1] - x[1]).slice(0, 5).map(([w, c]) => `<span>${c} at ${(W[w] || { name: 'a planet' }).name}</span>`).join('')}${p.order.length ? `<span class="s-build">${p.order.length} being built, day ${day(Math.max(...p.order))}</span>` : ''}</button>`;
     }
+    const asked = (x, at, b) => { const q = at === link && AP() ? AP().asked(x) : ''; return q ? `<div class="dzq">${b}${q}</div>` : b; }; // what a ship that waits can do next, beside her
     function board(at) {
+      if (tab === 'open' || tab === 'yards') return AP().part(tab);
       if (tab === 'sale') { const l = sale(), ME = ` <small>Against ${SHIPS[F.me()].the}: <i class="c-up">▲ better</i> <i class="c-dn">▼ worse</i></small>`; return ['fly', 'boat', 'haul'].map(g => { const q = l.filter(x => x.g === g); return q.length ? `<h5 class="ohd fvhd"><b>${GR[g][0]}</b>${g === 'fly' ? ME : `<small>${GR[g][1]}${g === 'haul' ? '. You can buy them from anywhere' : ''}</small>`}</h5><div class="fvgrid">${q.map(x => button(x, at)).join('')}</div>` : ''; }).join(''); }
-      const l = mine(), h = H(), m = h && h.mgr && h.mgr(); return `${sum(l)}<div class="fvgrid">${l.map(x => button(x, at)).join('')}</div>${guards(at)}${l.length < 2 ? `<button type="button" ${at('fleet:sale')} class="fvguard s-sale">${sg('cart')}<b>See what's for sale</b><span>A second ship can guard a planet, feed a town or carry big loads for you</span></button>` : ''}${h && (m || h.canMgr()) ? `<button type="button" ${at('hl_mgr:')} class="fvguard ${m ? '' : 'hire'}">${sg('crew')}<b>${m ? 'Your fleet manager' : 'Hire a fleet manager'}</b><span>${m ? h.about() : 'Somebody who answers the captains of your transporters, the way you want it'}</span></button>` : ''}`;
+      const l = mine(), h = H(), m = h && h.mgr && h.mgr(), all = at === link && h ? l.filter(x => h.own()[x.k] && h.asks(x.k)).length : 0; return `${sum(l)}${all > 1 ? `<button type="button" class="ap-big" data-go="ap_next:">${sg('bell')}Answer all ${all}</button>` : ''}<div class="fvgrid">${l.map(x => asked(x, at, button(x, at))).join('')}</div>${guards(at)}${l.length < 2 ? `<button type="button" ${at('fleet:sale')} class="fvguard s-sale">${sg('cart')}<b>See what's for sale</b><span>A second ship can guard a planet, feed a town or carry big loads for you</span></button>` : ''}${h && (m || h.canMgr()) ? `<button type="button" ${at('hl_mgr:')} class="fvguard ${m ? '' : 'hire'}">${sg('crew')}<b>${m ? 'Your fleet manager' : 'Hire a fleet manager'}</b><span>${m ? h.about() : 'Somebody who answers the captains of your transporters, the way you want it'}</span></button>` : ''}`;
     }
-    const link = id => `data-go="${id}"`, isTab = d => d.type === 'fleet' && (!d.id || !!TABS[d.id]), sameBoard = (x, y) => isTab(x) && isTab(y); // from one tab to the other there's nothing to go back to
+    const link = id => `data-go="${id}"`, inside = k => { tab = TABS[k] ? k : 'mine'; return board(link); }; // everything under the tabs
     // The top of a page on the bridge: her picture, and beside it what she's doing
     const top = o => `<div class="fvone"><div class="fvbig ${o.cls || ''}">${o.img}</div><div><h4>${o.n}</h4><p class="fvk">${o.kind}</p>${o.now ? `${chip(o.now)}${status(o.now, day)}` : ''}${o.rows ? `<div class="fvrows">${o.rows}</div>` : ''}</div></div>`;
     // On the bridge, over the windshield. id: '' ours, 'sale', a ship, or boat_ and a shuttle
     function html(id = '') {
-      if (!id || id === 'sale' || id === 'mine') { tab = id === 'sale' ? 'sale' : 'mine'; return `<div class="fvboard"><div class="fvhead"><h4>Fleet</h4>${tabs(link)}</div>${board(link)}</div>`; }
+      if (!id || TABS[id]) { const b = inside(id); return `<div class="fvboard">${AP().head('FLEET', tab)}${b}</div>`; }
       const o = about(id); if (!o) return html('');
       return `${top(o)}${lines(o.facts, o.note)}<p>${o.does}</p>${marks(o.good, o.bad)}<p class="fvgo">${F.own()[id] ? `<button class="hvb" data-go="fl_ship:${id}">What should she do?</button>` : ''}${o.see ? `<button class="hvb" data-go="see:${o.see}">See her in 3D</button>` : ''}<button class="hvb fvall" data-go="fleet:">All ships</button></p>`;
     }
@@ -188,6 +190,6 @@
     const pros = k => { const s = SHIPS[k], f = l => s.d ? l.filter(x => !/m³ of holds$|^Every trip takes|less damage$|^Burns |a day to run$/.test(x)) : l; return { does: s.d ? 'You designed her yourself.' : s.does, good: f(s.good), bad: f(F.badOf(k)) }; };
     // The ship that the captain flies, in a Shipyard
     const mePage = back => { const k = F.me(), again = () => mePage(back), s = SHIPS[k]; return page({ n: s.n, kind: s.kind, img: F.photo(k), facts: fly(k), now: flag().now, ...pros(k), again, opts: [F.in3d(k, again), { t: 'Back', fn: back }] }); };
-    return Object.assign(API, { asks, trips, short, sameBoard, pairs, row, kindOf, mePage, pros, tile: T, fly, haul, boat, page, group, mine, sale, board, html, screen, about, against, pic, boatPic, jobs, shuttle, of, top, parked, hauler, flag, span: (t0, t1) => cl(span(t0, t1), 0, 1), get tab() { return tab; } });
+    return Object.assign(API, { asks, trips, short, TABS, inside, pairs, row, kindOf, mePage, pros, tile: T, fly, haul, boat, page, group, mine, sale, board, html, screen, about, against, pic, boatPic, jobs, shuttle, of, top, parked, hauler, flag, span: (t0, t1) => cl(span(t0, t1), 0, 1), get tab() { return tab; } });
   }
 })(window);

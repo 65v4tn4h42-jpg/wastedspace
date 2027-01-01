@@ -419,7 +419,7 @@ function fitSave(s) {
   s = JSON.parse(JSON.stringify(s).replace(/\b([Dd]ay )(1[4-6]\d\d)\b/g, (m, a, n) => a + ymd(+n)[1])); // older saves counted days from the founding
   if (s.truth) s.truth = s.truth.map(k => k === 'murk' ? 'still' : k).filter(k => TRUTH[k]);
   if (s.detail && s.detail.id === 'murk') s.detail = null; if (s.side === 'FEED') s.side = 'JOBS'; // the feed is not a tab any more
-  if (!s.apps) { s.apps = { off: ['CONTACTS'], pin: {} }; s.side = 'HOME'; } // since 2027 the left screen is a page with apps (apps.js). An older game begins on it
+  if (!s.apps) { s.apps = { off: [], pin: {} }; s.side = 'HOME'; } // since 2027 the left screen has gauges (apps.js)
   const kit0 = !s.kit; if (s.shop && !s.shop.grew) { s.shop.grew = 1; for (const h in s.shop.fit || {}) for (const k in s.shop.fit[h]) if (s.shop.fit[h][k]) s.shop.fit[h][k].old = 1; } // parts grow with the ship since then (sizeBy in shops.js). What is built in already takes no more room than before
   Object.entries({ ...newState(), m3: 0, seen: {} }).forEach(([k, v]) => { if (s[k] === undefined) s[k] = v; });
   Object.entries({ dark: false, flight: null, gear: { decoy: 1, spoof: 0 }, o2: 100, press: 100, world: 'reach', pass: null, deals: {}, hold: {}, sat: {}, gj: {} }).forEach(([k, v]) => { if (s[k] === undefined) s[k] = v; });
@@ -664,7 +664,7 @@ function fadeTo(fn) {
 /* -------------------------------------------------------------- log */
 // The green terminal. NOW is a one-screen overview; every underlined word opens a detail page.
 const TABS = ['SHIP', 'JOBS', 'TASKS', 'CONTACTS']; // the enlarged log. On the bridge the right screen is the crew and the ships in range, with no tabs
-let APPS = null; // apps.js: the left screen, a home page with app icons. S.side is what is open on it
+let APPS = null; // apps.js: the gauges on the left screen, their pages over the windshield, and the same over a town. S.side is only for phones: what is open in the first tab
 const ICO = {
   truth: '<svg viewBox="0 0 16 16"><path d="M8 1.5l6.5 6.5L8 14.5 1.5 8z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2.2" fill="currentColor"/></svg>',
   dest: '<svg viewBox="0 0 16 16"><path d="M2 8h9M8 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
@@ -837,32 +837,37 @@ function statusPlain() {
   return { space: `Orbit in ${S.eta} h`, orbit: `Orbiting ${WORLDS[S.world].name}`, depart: 'Burning out', planet: `Down at ${S.place && PLACES[S.place].name}`, ended: 'Run complete' }[S.phase];
 }
 function renderLog() {
-  if (APPS && !APPS.is(S.side)) S.side = 'HOME';
+  if (APPS && (!RimPocket.on || !APPS.is(S.side))) S.side = 'HOME';
   if (!TABS.includes(S.tab)) S.tab = 'SHIP'; // older saves
-  const html = () => appsOn && onPlanet() ? `${APPS.head(APPS.over.k, 1)}<div class="body ${S.detail ? '' : 'ap-o'}">${S.detail ? withPic(logDetail(S.detail)) : APPS.inside(APPS.over.k, S.place)}</div>` : `<div class="tabs">${TABS.map(t => `<button data-tab="${t}" class="${t === S.tab && !S.detail ? 'on' : ''} ${t !== 'FEED' && S.newTabs.includes(t) || (t === 'SHIP' && S.newTabs.includes('WORLD')) ? 'new' : ''}">${t}</button>`).join('')}</div>
+  const html = () => appsOn && onPlanet() ? `${APPS.tabsT()}<div class="body ${deeper() ? '' : 'ap-o'}">${!deeper() ? APPS.inTown(S.place) : S.detail.type === 'job' && BOARD.find(S.detail.id) ? `<p class="back">${A('back:', '◂ Back')}</p>` + `<div class="gj1">${BOARD.panel(BOARD.find(S.detail.id))}</div>` : withPic(logDetail(S.detail))}</div>` : `<div class="tabs">${TABS.map(t => `<button data-tab="${t}" class="${t === S.tab && !S.detail ? 'on' : ''} ${t !== 'FEED' && S.newTabs.includes(t) || (t === 'SHIP' && S.newTabs.includes('WORLD')) ? 'new' : ''}">${t}</button>`).join('')}</div>
     <div class="body">${withPic(logBody(S.tab))}</div><div class="status"><span>${S.stranded || S.fire ? statusPlain() : ''}</span><button data-big aria-label="Close the log">×</button></div>`;
-  const keep = sel => { const b = $(sel + ' .body'); return b ? b.scrollTop : 0; };
+  const keep = sel => { const b = $(sel + ' .body'); return b ? [b.scrollTop, rolls(b)] : [0, {}]; };
   // The right screen is built once. Its ships come and go by themselves (range.js), so only the crew are redrawn.
   if (!$('#range')) $('#log').innerHTML = '<div class="lcrew"></div><div id="range" aria-label="Ships in range"></div>';
   $('#log .lcrew').innerHTML = crewBoard();
   const dk = S.detail ? S.detail.type + ':' + (S.detail.id || '') : '';
   $('#log').querySelectorAll('[data-go]').forEach(a => a.classList.toggle('sel', a.dataset.go === dk));
   renderSide(); BR.sync(); RANGE.render();
-  if (bigLog) { const s2 = keep('.logbig'); bigLog.className = appsOn && onPlanet() ? `logbig term amberterm ap-over ${S.detail ? 'det' : APPS.over.k === 'HOME' ? 'hom' : ''}` : 'logbig term'; if (appsOn) bigLog.style.setProperty('--t', underPlate() + 'px'); bigLog.innerHTML = money$(html()); bigLog.querySelector('.body').scrollTop = s2; }
-  if (appsOn && $('#sApps')) $('#sApps').innerHTML = APPS.sign();
+  if (bigLog) { const s2 = keep('.logbig'); bigLog.className = appsOn && onPlanet() ? 'logbig term amberterm ap-over' : 'logbig term'; if (appsOn) bigLog.style.setProperty('--t', underPlate() + 'px'); bigLog.innerHTML = money$(html()); const b = bigLog.querySelector('.body'); b.scrollTop = s2[0]; unroll(b, s2[1]); }
+  if (appsOn && $('#sApps')) $('#sApps').innerHTML = APPS.sign3();
   renderPlate();
 }
 let lastSide = 'HOME';
-// Over a town the apps close when something opens from them. When that is closed again, they come back where they were.
+// Over a town: is a page open that is deeper than those of the gauges? Then × and Back lead to the gauge first. An open job stands beside its list, except on a phone
+const deeper = () => !!S.detail && !(S.detail.type === 'job' && !RimPocket.on && APPS.root1(S.detail) === 'JOBS' && /^(JOBS|TASKS)$/.test(APPS.over.k));
+// What rolls by itself inside a page stays where it is when the page is written again. data-sc: its name
+const rolls = el => Object.fromEntries([...el.querySelectorAll('[data-sc]')].map(x => [x.dataset.sc, x.scrollTop])), unroll = (el, m) => el.querySelectorAll('[data-sc]').forEach(x => { if (m[x.dataset.sc]) x.scrollTop = m[x.dataset.sc]; });
+const seeJob = el => { const b = el && el.querySelector('.gjk [aria-current]'); if (b) b.scrollIntoView({ block: 'nearest' }); }; // the open job is in view in its list
+// Over a town the gauges close when something opens from them. When that is closed again, they come back where they were.
 function onLogClick(e) {
   if (!appsOn || !bigLog) return logClick(e); const at = { k: APPS.over.k, y: bigLog.querySelector('.body').scrollTop, d: S.detail, place: S.place };
   within({ src: 'apps', keys: Object.keys(S.seen), n: 0, out: () => { if (inTown() && S.place === at.place && !mapLevel && !bigLog && !cardOpen) openApps(at.k, at); } }, () => logClick(e));
   if (appsOn && bigLog) { const b = bigLog.querySelector('.body'), d = S.detail; if (!at.d && d) APPS.over.y = at.y; else if (at.d && !d && APPS.over.k === at.k) b.scrollTop = APPS.over.y || 0; else if (at.d && d && d !== at.d) { if (trail[trail.length - 1] === at.d) at.d.y = at.y; else b.scrollTop = d.y || 0; } } // a page with more closes: the list is where it was
 }
-const shutBig = () => { if (!appsOn || !S.detail) return toggleBig(); S.detail = null; snd.click(); renderLog(); bigLog.querySelector('.body').scrollTop = APPS.over.y || 0; }; // ×: one step back to the app first, then the town
+const shutBig = () => { if (!appsOn || !deeper()) return toggleBig(); S.detail = null; snd.click(); renderLog(); bigLog.querySelector('.body').scrollTop = APPS.over.y || 0; }; // ×: one step back to the gauge first, then the town
 function logClick(e) {
   const sd = e.target.closest('[data-side]');
-  if (sd) { const k = sd.dataset.side; snd.click(); S.detail = null; if (appsOn) { APPS.over.k = k; renderLog(); bigLog.querySelector('.body').scrollTop = 0; return; } const tab = k !== 'CONTACTS'; if (tab) lastSide = k; S.side = !tab && S.side === k ? lastSide : k; // a second tap on Contacts puts back what was there
+  if (sd) { const k = sd.dataset.side; snd.click(); S.detail = null; if (appsOn && bigLog) { showGauge(k); return; } const tab = k !== 'CONTACTS'; if (tab) lastSide = k; S.side = !tab && S.side === k ? lastSide : k; // a second tap on Contacts puts back what was there
     renderLog(); save(); return; }
   const t = e.target.closest('[data-tab]');
   if (t) { S.tab = t.dataset.tab; S.detail = null; S.newTabs = S.newTabs.filter(x => x !== S.tab); renderLog(); save(); return; }
@@ -870,8 +875,11 @@ function logClick(e) {
   const a = e.target.closest('[data-go]'); if (!a) return;
   const [type, id] = a.dataset.go.split(':');
   if (type === 'tp') return openTop(id);
+  if (type === 'ga') { // a gauge: its page opens, and a second tap closes it
+    snd.click(); if (appsOn && bigLog) return showGauge(id); const on = APPS.lit(id); closeFeed(); trail = []; S.detail = null;
+    if (RimPocket.on && /^(JOBS|TASKS)$/.test(id)) S.side = lastSide = id; else if (!on) S.detail = APPS.go(id); renderLog(); seeJob($('#jobHolo')); save(); return; }
   if (type === 'feedx') { snd.click(); closeFeed(); renderLog(); save(); return; }
-  const inHolo = a.closest('#feedHolo') || appsOn && a.closest('.logbig'), was = S.detail; if (type !== 'back' && (!inHolo || !was) && !/^ms_/.test(type)) trail = []; // over a town the apps keep the way back, too
+  const inHolo = a.closest('#feedHolo') || appsOn && a.closest('.logbig'), was = S.detail; if (type !== 'back' && (!inHolo || !was) && !/^ms_/.test(type)) trail = []; // over a town the gauges keep the way back, too
   if (type === 'back') S.detail = trail.pop() || null;
   else if (type === 'comms') S.detail = null;
   else if (type === 'part' && !inTown()) { if (canLeave()) { if (bigLog) toggleBig(); partPress(id); } return; }
@@ -881,13 +889,15 @@ function logClick(e) {
     if (!canLeave()) return; const town = appsOn && !!bigLog, big = !!bigLog; if (big) toggleBig();
     return BOARD.contact(id, type === 'jcall' ? 'call' : 'mail', () => { if (!BOARD.find(id)) return refresh(); if (town) openApps(BOARD.tabOf(id)); else if (big) openLog('JOBS'); S.detail = { type: 'job', id }; refresh(); });
   }
-  else if (/^jb_/.test(type)) { BOARD.act(type.slice(3), id); refresh(); if (type === 'jb_past' || S.detail) return; }
+  else if (/^jb_/.test(type)) { const at = S.detail; BOARD.act(type.slice(3), id);
+    if (type === 'jb_refuse' && at && !S.detail && !RimPocket.on && (!bigLog || appsOn)) { const n = BOARD.after(id, bigLog ? S.place : ''); if (n) { S.detail = { type: 'job', id: n }; BOARD.read(n); } } // on to the next offer, and the list stays
+    refresh(); if (type === 'jb_refuse') seeJob(bigLog || $('#jobHolo')); if (type === 'jb_past' || S.detail) return; }
   else if (/^up_/.test(type)) { if (!canLeave()) return; if (bigLog && !/crop|mend/.test(type)) toggleBig(); YARD.click(type, id); refresh(); return; }
   else if (type === 'crew') { if (canLeave()) { if (bigLog) toggleBig(); if (hired(id)) RANGE.again(id) ? hired(id).call(id) : crewCard(id); else BR.tap(id); } return; }
   else if (type === 'old' || type === 'oldpay') { if (!canLeave()) return; if (bigLog) toggleBig(); OLDCREW.page(id, type === 'oldpay' ? 'send' : ''); refresh(); return; }
   else if (type === 'blood') { if (!canLeave()) return; if (bigLog) toggleBig(); snd.click(); BLOOD.infirmary(); refresh(); return; }
   else if (type === 'lab') { if (!canLeave()) return; if (bigLog) toggleBig(); snd.click(); LAB.page(); refresh(); return; }
-  else if (/^ap_/.test(type)) { const v = type.slice(3), x = a.dataset.go.slice(type.length + 1), stays = /^(home|pin|send|put)$/.test(v); if (!stays && !canLeave()) return; snd.click(); if (!stays && bigLog) toggleBig(); APPS.click(v, x); refresh(); return; } // the apps
+  else if (/^ap_/.test(type)) { const v = type.slice(3), x = a.dataset.go.slice(type.length + 1), stays = /^(home|pin|send|put)$/.test(v); if (!stays && !canLeave()) return; snd.click(); if (!stays && bigLog) toggleBig(); APPS.click(v, x); refresh(); return; } // what the pages of the gauges have to press
   else if (type === 'hand') return RANGE.tapHand(id);
   else if (type === 'ship') return RANGE.tapShip(id);
   else if (/^prod_/.test(type)) { if (type === 'prod_tea') { if (!canLeave()) return; if (bigLog) toggleBig(); } PROD.click(type, id); refresh(); return; }
@@ -929,9 +939,11 @@ function logClick(e) {
   else if (type === 'mapat') { if (bigLog) toggleBig(); const w = worldOf(id), here = w === S.world; // another planet: show where it is in its own star system, with its panel open
     openMap(here ? 'planet' : sysOf(w), w); if (here) mapTown = id; else mapSel = w; return renderMap(); }
   else if (type === 'fix') { if (bigLog) toggleBig(); if (!inTown()) partCard(id); return; }
+  else if (type === 'app' && /^(JOBS|TASKS)$/.test(id)) S.detail = APPS.go(id); // the other tab on the page of the jobs
   else { S.detail = S.detail && !bigLog && ['kit', 'truth', 'arc', 'rig', 'yard', 'fleet', 'fitted'].includes(type) && S.detail.type === type && (S.detail.id || '') === (id || '') && a.closest('#banner') ? null : { type, id }; if (type === 'job') BOARD.read(id); }
+  if (appsOn && bigLog && S.detail && S.detail !== was && type !== 'back' && (S.detail.type !== 'job' || !RimPocket.on) && APPS.take(S.detail)) { if (S.detail.type !== 'job') S.detail = null; trail = []; } // over a town the gauges lead to their pages, and nothing has to be closed first
   if (isPage(S.detail) && was !== S.detail && type !== 'back') { // a page hangs over the windshield; pressing its control again puts it away
-    if (inHolo && (isPage(was) || appsOn && was)) { if (!FLEET.VIEW.sameBoard(was, S.detail)) trail.push(was); if (feedOn === 'page') S.detail.h = 1; } else if (!bigLog && !inTown() && isPage(was) && was.type === S.detail.type && (was.id || '') === (S.detail.id || '')) S.detail = null; }
+    if (inHolo && (isPage(was) || appsOn && was)) { if (!APPS.same(was, S.detail)) trail.push(was); if (feedOn === 'page') S.detail.h = 1; } else if (!bigLog && !inTown() && isPage(was) && was.type === S.detail.type && (was.id || '') === (S.detail.id || '')) S.detail = null; }
   renderLog(); save();
   document.querySelectorAll(type === 'job' || type === 'back' ? '.logbig .body' : '.logbig .body, #side .body').forEach(b => b.scrollTop = 0); // the list of jobs stays where it was
 }
@@ -950,14 +962,15 @@ function sideVisual(d) {
   if (d.type === 'planet') return `<div class="vis planet">${planetImg(WORLDS[d.id || 'reach'].art)}</div>`;
   return '';
 }
-// An open job on the bridge is all on the hologram, and the list stays on the left screen. In the large log and in towns it is a page with its planet in it.
+// An open job on the bridge is a page over the windshield, with the list of the jobs beside it (jobs() in apps.js). On a phone only the job is up there, and the list stays below it. In the large log it is a page with its planet in it.
 const jobPic = () => S.detail && S.detail.type === 'job' ? (h => h && `<div class="jholo in">${h}</div>`)(BOARD.holo(BOARD.find(S.detail.id))) : '';
 const withPic = h => { const p = jobPic(); return !p ? h : /^<p class="back">.*?<\/p>/.test(h) ? h.replace(/^<p class="back">.*?<\/p>/, m => m + p) : p + h; }; // under the way back
 let holoWas = '';
 function renderJobHolo() {
-  const el = $('#jobHolo'), h = !bigLog && !inTown() && S.detail && S.detail.type === 'job' ? money$(BOARD.panel(BOARD.find(S.detail.id))) : '', k = h && S.detail.id;
-  if (el.dataset.h === h) return; const at = k === holoWas && h ? [el.scrollTop, el.querySelector('.gjx').scrollTop] : [0, 0]; el.dataset.h = h; el.innerHTML = h ? h + '<i class="hbeam"></i>' : ''; el.classList.toggle('on', !!h);
-  if (h) { el.scrollTop = at[0]; el.querySelector('.gjx').scrollTop = at[1]; } if (h && !holoWas) { el.classList.remove('rise'); void el.offsetWidth; el.classList.add('rise'); } holoWas = k; // from one job to the next it only changes
+  const el = $('#jobHolo'), j = !bigLog && !inTown() && S.detail && S.detail.type === 'job' ? BOARD.find(S.detail.id) : null; if (j && !holoWas) BOARD.fresh(); // the list is in its best order when the page opens, and keeps it until it's closed
+  const h = j ? money$(`<button class="jx" data-go="back:" aria-label="Close">×</button>${RimPocket.on ? BOARD.panel(j) : APPS.jobs(j)}`) : '', k = h && S.detail.id;
+  if (el.dataset.h === h) return; const at = k === holoWas && h ? el.scrollTop : 0, in1 = rolls(el); el.dataset.h = h; el.innerHTML = h ? h + '<i class="hbeam"></i>' : ''; el.classList.toggle('on', !!h);
+  if (h) { el.scrollTop = at; unroll(el, in1); if (!holoWas) seeJob(el); } if (h && !holoWas) { el.classList.remove('rise'); void el.offsetWidth; el.classList.add('rise'); } holoWas = k; // from one job to the next it only changes
 }
 // John, 2026-12-29: the feed is a hologram over the windshield. The strip of news across the sill opens it, and a second tap closes it.
 // A message opens in the same hologram. Anything else that opens (a job, a hold, a page) takes its place.
@@ -1018,10 +1031,10 @@ function renderFeedHolo() {
 let sideWas = ''; // the left screen is only written again when something on it has changed
 function renderSide() {
   const el = $('#side'); if (!el || !APPS) return; lift();
-  if (S.detail && S.detail.type === 'job') { if (!BOARD.find(S.detail.id)) S.detail = null; else if (/^(JOBS|TASKS)$/.test(S.side)) S.side = BOARD.tabOf(S.detail.id); } // another app stays open beside the job
+  if (S.detail && S.detail.type === 'job') { if (!BOARD.find(S.detail.id)) S.detail = null; else if (/^(JOBS|TASKS)$/.test(S.side)) S.side = BOARD.tabOf(S.detail.id); }
   const inHold = HOLDVIEW.open(), page = S.detail && S.detail.type !== 'job' && !inHold && !inFeed() ? S.detail : null, // an open hold hangs over the windshield too
     key = page ? page.type + ':' + page.id : S.side, old = el.querySelector('.body'), top = old && el.dataset.k === key ? old.scrollTop : 0; el.dataset.k = key;
-  const body = page ? `<p class="back">${A('back:', '◂ Back')}</p>` + sideVisual(page) + logDetail(page).replace(/^<p class="back">.*?<\/p>/, '') : APPS.inside(S.side, ''), h = money$((S.side === 'HOME' ? '' : APPS.head(S.side)) + `<div class="body">${body}</div>`); if (sideWas !== h || !el.firstChild) { sideWas = h; el.innerHTML = h; } el.querySelector('.body').scrollTop = top; renderFeedHolo(); renderJobHolo(); HOLDVIEW.render(); RimPocket.side(inHold || inFeed() ? null : S.detail, S.side, CONTACTS.waiting(), RimPocket.on && APPS.needs());
+  const body = page ? `<p class="back">${A('back:', '◂ Back')}</p>` + sideVisual(page) + logDetail(page).replace(/^<p class="back">.*?<\/p>/, '') : APPS.side(S.side), h = money$(`<div class="body">${body}</div>`); if (sideWas !== h || !el.firstChild) { sideWas = h; el.innerHTML = h; } el.querySelector('.body').scrollTop = top; renderFeedHolo(); renderJobHolo(); HOLDVIEW.render(); RimPocket.side(inHold || inFeed() ? null : S.detail, S.side, CONTACTS.waiting(), RimPocket.on && APPS.needs());
 }
 /* ------------------------------------------------------ console glass */
 // The three panes under the windshield, placed by console.css. Writing stands upright; what follows the
@@ -1242,10 +1255,14 @@ function toggleBig(force) {
   bigLog = document.createElement('section'); bigLog.className = 'logbig term'; bigLog.setAttribute('aria-label', "Ship's log");
   bigLog.addEventListener('click', onLogClick); RimPocket.host().appendChild(bigLog); renderLog();
 }
-function openApps(k = 'HOME', at) { // over a town: the same apps as on the left screen of the bridge
-  appsOn = true; APPS.over.k = k; S.newTabs = S.newTabs.filter(x => x !== 'JOBS'); S.detail = at && at.d || null; toggleBig(true); renderLog(); if (at) bigLog.querySelector('.body').scrollTop = at.y;
+// Over a town: the same gauges as on the left screen of the bridge, as the tabs of one page. at: where it was closed
+const workOf = k => { if (RimPocket.on || !/^(JOBS|TASKS)$/.test(k)) return null; const d = APPS.go(k, S.place); return d.type === 'job' ? d : null; }; // the jobs open with one of them beside the list
+function openApps(k = APPS.first(), at) {
+  appsOn = true; APPS.over.k = k; S.newTabs = S.newTabs.filter(x => x !== 'JOBS'); S.detail = at ? at.d || null : workOf(k); toggleBig(true); renderLog(); if (at) bigLog.querySelector('.body').scrollTop = at.y; else seeJob(bigLog);
 }
-function openApp(k) { if (inTown()) return openApps(k); S.side = lastSide = k; S.detail = null; renderLog(); save(); }
+function showGauge(k) { APPS.over.k = k; S.detail = workOf(k); trail = []; renderLog(); bigLog.querySelector('.body').scrollTop = 0; seeJob(bigLog); save(); }
+function openApp(k) { // the page of a gauge, wherever we are
+  if (inTown()) return openApps(k); closeFeed(); trail = []; S.detail = null; if (k === 'HOME' || RimPocket.on && APPS.is(k)) S.side = lastSide = k; else S.detail = APPS.go(k); renderLog(); save(); }
 function openLog(tab, detail) { if (tab) { S.tab = tab; S.newTabs = S.newTabs.filter(x => x !== tab); } S.detail = detail || null; toggleBig(true); renderLog(); }
 /* --------------------------------------------------------- bridge ui */
 // The top screen is the course (John, 2026-12-28): where we are going, how far along we are, when we arrive and what fuel it takes.
@@ -2985,7 +3002,7 @@ function renderScene() {
   $('#party').innerHTML = five.map(id => `<button data-c="${id}" aria-label="${id === 'C' ? CREW.C.name : crewName(id)}">${face(id)}</button>`).join('') + (more ? `<button class="more" data-all title="Everybody aboard" aria-label="Everybody aboard">+${more}</button>` : '') + INV.chip();
   $('#party').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { if (canLeave()) crewCard(b.dataset.c); }); if (more) $('#party [data-all]').onclick = () => { if (canLeave()) QUARTERS.open(); };
   $('#sTools').innerHTML = (S.job.stage === 3 ? '<button class="tool amb" id="sSerum">Serum crate: decide</button>' : '') +
-    (sandy() ? WATCH.tool() : '') + `<button class="tool amb ap-go" id="sApps" title="Your apps" aria-label="Your apps: jobs, fleet, support and settlements">${APPS.sign()}</button>${STAY && !STAY.no() ? `<button class="tool amb" id="sStay" title="Stay a while">Stay ${STAY.MOON}</button>` : ''}<button class="tool amb" id="sLift">${p.strand ? 'Cast off' : 'Lift off'} ▲</button>`;
+    (sandy() ? WATCH.tool() : '') + `<button class="tool amb ap-go" id="sApps" title="Fleet, settlements, crew and jobs" aria-label="Fleet, settlements, crew and jobs">${APPS.sign3()}</button>${STAY && !STAY.no() ? `<button class="tool amb" id="sStay" title="Stay a while">Stay ${STAY.MOON}</button>` : ''}<button class="tool amb" id="sLift">${p.strand ? 'Cast off' : 'Lift off'} ▲</button>`;
   $('#sApps').onclick = () => { if (canLeave()) { snd.click(); openApps(); } }; if ($('#sStay')) $('#sStay').onclick = () => { if (canLeave()) { snd.click(); STAY.page(); } };
   $('#sLift').onclick = takeOff; if ($('#sWatch')) $('#sWatch').onclick = () => { if (canLeave()) WATCH.press(); }; if ($('#sWatch2')) $('#sWatch2').onclick = () => { if (canLeave()) WATCH.card(); };
   if ($('#sSerum')) $('#sSerum').onclick = () => { if (canLeave()) decide(); };
@@ -3964,7 +3981,7 @@ RECRUIT = window.RimRecruit.game(Object.assign(Object.create(SECTOR), { CREW, co
 FSHIP = window.RimFactoryShip(Object.assign(Object.create(SECTOR), { later: () => LATER, voyage: () => VOYAGE, meet, SEC, worlds: () => WORLDS, maps: () => MAPS, ground: () => GROUND, arrivals: () => ARRIVE, placeInfo: () => PLACE_INFO, art: () => ART, bodies: () => BODY_OF, common: commonPins, orbit: orbitPos, worldOf, sysOf, landers, roll, courseState, setCourse, close: closeCard, loud: g => HUSH ? HUSH.loud(g) : g(), idle: quiet1, war: () => WAR, kind: g => GOOD.kind(g), price: g => (GEN.GOODS[g] || [])[1] || 0,
   worldName: w => w === 'reach' ? "Calder's Reach" : (WORLDS[w] || {}).name || '', sysDays: y => y === sysOf(S.world || 'reach') ? 0 : CH.days(sysOf(S.world || 'reach'), y) })); // rumors of the factory ship, and one look at it
 SECTOR.fship = () => FSHIP; CONTACTS.WORDS.extra.push(id => FSHIP.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => FSHIP.brief(id));
-APPS = window.RimApps(Object.assign(Object.create(SECTOR), { ADR, SEC, WORLDS, face, day, A, board: () => BOARD, fleet: () => FLEET, shops: () => SHOPS, settle: () => SETTLE, contacts: () => CONTACTS, hush: () => HUSH, br: () => BR, ships: () => SHIPS, worldOf, days: (x, y) => sysOf(x) === sysOf(y) ? hopH(x, y) / 24 : jumpDays(x, y), aboard: () => [...['S', 'I', 'J', 'T'].filter(i => !(S.crew[i] || {}).gone && (!LIFE || LIFE.aboard(i))), ...(GALLEY && GALLEY.chef() ? [GALLEY.chef()] : []), ...(MATES ? MATES.extra() : [])], tap: id => BR.sign(id)[0] === 'call' ? BR.tap(id) : crewCard(id), wayTo, goTo, planet: (w, y) => { const here = w === S.world && !!WORLDS[w]; openMap(here ? 'planet' : y, WORLDS[w] ? w : S.world); if (!here) mapSel = w; renderMap(); } })); Object.assign(ICON, APPS.icons); // the left screen: a home page with app icons, here and in every town
+APPS = window.RimApps(Object.assign(Object.create(SECTOR), { ADR, SEC, WORLDS, face, day, A, globe: w => WORLDS[w] ? planetImg(WORLDS[w].art) : BODY_OF['x-' + w] ? planetImg('x-' + w) : '', role: id => CREW[id] ? CREW[id].role : GALLEY && GALLEY.isChef(id) ? 'Ship\'s cook' : hired(id) && hired(id).title ? hired(id).title(id) : (S.res[id] || {}).role || '', board: () => BOARD, fleet: () => FLEET, shops: () => SHOPS, settle: () => SETTLE, contacts: () => CONTACTS, hush: () => HUSH, br: () => BR, ships: () => SHIPS, worldOf, days: (x, y) => sysOf(x) === sysOf(y) ? hopH(x, y) / 24 : jumpDays(x, y), aboard: () => [...['S', 'I', 'J', 'T'].filter(i => !(S.crew[i] || {}).gone && (!LIFE || LIFE.aboard(i))), ...(GALLEY && GALLEY.chef() ? [GALLEY.chef()] : []), ...(MATES ? MATES.extra() : [])], tap: id => BR.sign(id)[0] === 'call' ? BR.tap(id) : crewCard(id), wayTo, goTo, planet: (w, y) => { const here = w === S.world && !!WORLDS[w]; openMap(here ? 'planet' : y, WORLDS[w] ? w : S.world); if (!here) mapSel = w; renderMap(); } })); Object.assign(ICON, APPS.icons); // the gauges: the left screen, and the same over every town
 SECTOR.recruit = () => RECRUIT; CONTACTS.WORDS.extra.push(id => RECRUIT.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => RECRUIT.brief(id));
 
 window.__rw = { get APPS() { return APPS; }, openApps: (k, at) => openApps(k, at), openApp: k => openApp(k), get FSHIP() { return FSHIP; }, get TERRA() { return TERRA; }, get RECRUIT() { return RECRUIT; }, get STAY() { return STAY; }, get SAND() { return SAND; }, get WATCH() { return WATCH; }, get FINDS() { return FINDS; }, get MARKET() { return MARKET; }, get STRAND() { return STRAND; }, get OLDCREW() { return OLDCREW; }, get LATER() { return LATER; }, get FIN() { return FIN; }, BONDS, sellersOf, townPays,
