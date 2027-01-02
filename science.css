@@ -27,6 +27,7 @@
 .scmade{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 14px;font-size:17px;line-height:1.35}.scmade .sct{min-width:42px}.scmade sub{font-size:.72em;vertical-align:-.25em;line-height:0}.scmade .scfo{font-size:21px;color:#eafcff}.scmade p{margin:0;flex:1 1 260px;min-width:0;font-size:17px;color:inherit}
 .scmade.odd .none{border-style:dashed;--c:#9fb4c4;cursor:default}.scmade .scnow{flex-basis:100%;color:#ffe2a8}
 /* what a mine digs for */
+#cards .card.stbld:has(.scpick)>.stbig{aspect-ratio:auto;height:150px;object-fit:cover;object-position:50% 64%}.pk #cards .card.stbld:has(.scpick)>.stbig{height:112px}
 .scpick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0 0 14px}.scpick>p{grid-column:1/-1;margin:0;font-size:17px}
 .card .scp{display:flex;align-items:center;gap:10px;min-width:0;min-height:54px;margin:0;padding:5px 9px;text-align:left;border-radius:5px;border:1px solid rgba(127,230,240,.3);background:rgba(127,230,240,.05);color:inherit;font:inherit;cursor:pointer}.scp .sct{flex:none;pointer-events:none}.scp span:last-child{min-width:0}.scp b{display:block;font-weight:400;font-size:18px;line-height:1.2;color:#eafcff}.scp small{display:block;font-size:16px;line-height:1.25}.card .scp.on{border-color:#8ef59a;background:rgba(110,255,140,.1)}.card .scp[disabled]{opacity:.6;cursor:default}.card .scp:not([disabled]):is(:hover,:focus-visible){filter:brightness(1.2);outline:2px solid rgba(127,230,240,.6)}
 .scp .sct b{font-size:21px;line-height:1}
