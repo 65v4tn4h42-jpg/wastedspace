@@ -186,7 +186,7 @@
     function hire(k, then) {
       if (RC()) return RC().meet(k, then || undefined);
       const c = HANDS[k], r = person(k); stay(k, S().place || r.place); r.known = true; st().met[k] = 1;
-      a.card({ who: [{ id: k }], name: c.n, sub: c.was, html: marks(k) + `<p class="roll">${gain(k)}</p>`, q: hello(k), close: true, opts: [hireOpt(k, then), { t: 'Not now', fn: then }] });
+      a.card({ who: [{ id: k }], name: c.n, sub: c.was, html: marks(k) + `<p class="roll">${gain(k)}</p>`, q: hello(k), close: true, ask: { k: 'hire', id: k }, opts: [{ ...hireOpt(k, then), v: 'go' }, { t: 'Not now', v: 'no', fn: then }] });
     }
     // A post is empty: somebody already aboard, whoever turns up at the ramp, or nobody. crew.js calls this.
     const RAMP = { S: 'dray', I: 'low', J: 'tansey', T: 'fry' };
@@ -275,7 +275,7 @@
         main: (bd() ? bd().reasons(k) : '') + `<p>${helps(k) ? `${helps(k)}.` : `Works as ${title(k).toLowerCase()}.`}</p>`,
         now: [...of('now'), ...learnOpt(k).map(x => ({ ...x, g: 'work', hot: 1 })), ...(p ? [{ t: `Make ${first(k)} the ${TRADE[p][2].toLowerCase()}`, g: 'work', icon: 'badge', sub: 'The post is empty', fn: () => { post(k, p); a.travel(`${c.n} took over as ${TRADE[p][2].toLowerCase()}`); profile(k); } }] : []),
           { t: 'Call', g: 'work', sub: out(k) ? 'Away with the shuttle' : 'On the intercom', dis: out(k), icon: 'talk', fn: () => call(k) }],
-        groups: [{ k: 'work', t: 'Skills and pay', icon: 'bars', sub: `Paid ${pay(k)} cr a day`, html: SEC('Skills', work(k)) + SEC('Pay', `<p>${pay(k)} cr a day.</p>`), opts: [...of('money'), { t: `Let ${first(k)} go`, icon: 'door', sub: orb ? 'They leave the ship here' : 'Only in orbit around a planet', dis: !orb || out(k), fn: () => a.card({ ...who(k), q: `"You want me to leave?" says ${first(k)}.`, close: true, opts: [{ t: 'Yes. I\'m sorry', fn: () => { gone(k); a.outcome({ txt: `"All right," says ${first(k)}. "I'll get my things."` }); } }, { t: 'No, stay', fn: () => profile(k) }] }) }] },
+        groups: [{ k: 'work', t: 'Skills and pay', icon: 'bars', sub: `Paid ${pay(k)} cr a day`, html: SEC('Skills', work(k)) + SEC('Pay', `<p>${pay(k)} cr a day.</p>`), opts: [...of('money'), { t: `Let ${first(k)} go`, icon: 'door', sub: orb ? 'They leave the ship here' : 'Only in orbit around a planet', dis: !orb || out(k), fn: () => a.card({ ...who(k), q: `"You want me to leave?" says ${first(k)}.`, close: true, opts: [{ t: 'Yes. I\'m sorry', sub: a.pairs && a.pairs() ? a.pairs().loss(k) : '', fn: () => { gone(k); a.outcome({ txt: `"All right," says ${first(k)}. "I'll get my things."` }); } }, { t: 'No, stay', fn: () => profile(k) }] }) }] },
           ...(bd() ? [lately(k, of('people'))] : []),
           { k: 'about', t: `About ${first(k)}`, icon: 'person', sub: 'Past and likes', html: `<p class="past">${c.past}</p>` + (bd() ? `<p class="dim">${bd().about(k)}.</p>` : '') + (aboard(c.crew[0]) ? SEC(`${a.name(c.crew[0])} says`, `<p>"${c.crew[1]}"</p>`) : '') + SEC('Likes · can\'t stand', `<div class="two"><ul class="plus">${c.likes.map(x => `<li>${x}</li>`).join('')}</ul><ul class="minus">${c.hates.map(x => `<li>${x}</li>`).join('')}</ul></div>`) }] });
       a.mark(); return el;

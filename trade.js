@@ -144,7 +144,7 @@
     const found = g => ((st().up || {})[g] || { x: 1 }).x; // S.mkt.up { good: { x, why } }: a new use that our research found (finds.js). Towns pay x times as much, and it costs more to buy too
     const mul = (w, g) => { const m = (st().mul || {})[g]; return (m ? m[secAt(w)] || m.all || 1 : 1) * found(g); };
     // how far today's price is from the usual one: x for what a town pays, y for what it asks
-    function pays(p, g) { let x = drift(p.id, g); for (const e of now()) if (e.g === g) { const f = force(e); if (e.w === p.world) { if (e.k === 'need' || e.k === 'full') x *= 1 + (e.x - 1) * f; } else if (e.k === 'fail') x *= 1 + .22 * f; else if (e.k === 'glut') x *= 1 - .08 * f; } return clamp(x, .6, 1.7) * mul(p.world, g); }
+    function pays(p, g) { let x = drift(p.id, g) * (root.RimBloomPay ? root.RimBloomPay(p.world, g) : 1); for (const e of now()) if (e.g === g) { const f = force(e); if (e.w === p.world) { if (e.k === 'need' || e.k === 'full') x *= 1 + (e.x - 1) * f; } else if (e.k === 'fail') x *= 1 + .22 * f; else if (e.k === 'glut') x *= 1 - .08 * f; } return clamp(x, .6, 1.7) * mul(p.world, g); }
     function asks(id, w, g) { let x = drift(id, g); for (const e of now()) if (e.g === g && e.w === w) { if (e.k === 'fail') x *= 1 + .35 * force(e); if (e.k === 'glut') x *= 1 + (e.x - 1) * force(e); } x = clamp(x, .7, 1.45) * (1 + (found(g) - 1) * .6); for (const e of gaps()) if (e.k === 'low' && e.g === g && e.w === w) x *= 1 + (e.x - 1) * gforce(e); return x; }
     G.trade = p => {
       const o = fixed(p); if (!a.S || !open(p)) return o; const t = {};

@@ -115,7 +115,7 @@
     const mixed = h => h.mix && h.mix.end > S().t ? h.mix : null, dogs = p => helper(p, 'dog') ? 1.15 : 1;
     // units a week, before the keeper takes a share: { good: units }
     function yields(k, h, p) {
-      const x = fit(k, p, h), m = mixed(h) && mixOf(h.mix.g, k), y = x.y * RATE * dogs(p) * (h.sick ? .3 : 1) * (h.tired > S().t ? .5 : 1) * (m && m.fast || 1), o = {};
+      const x = fit(k, p, h), m = mixed(h) && mixOf(h.mix.g, k), y = x.y * RATE * dogs(p) * (h.sick ? .3 : 1) * (h.tired > S().t ? .5 : 1) * (m && m.fast || 1) * (root.RimMore ? root.RimMore.herd() : 1), o = {};
       for (const [g, n] of Object.entries(B[k].gives)) { const v = n * h.n * y; if (m && m.make && (m.from === '*' || m.from === g)) { const w = { mendmilk: 1, goldmilk: 1 }[m.make] && Object.keys(B[k].gives).length > 1 ? .7 : 1; o[m.make] = (o[m.make] || 0) + v * m.x * w; } else o[g] = (o[g] || 0) + v; }
       if (B[k].does === 'dig' && p !== 'ship') { const s = ECO.sig(wOf(p)); if (s && ['gem', 'metal', 'power', 'build'].includes(a.market().kind(s))) o[s] = (o[s] || 0) + .14 * h.n * y; }
       return o;

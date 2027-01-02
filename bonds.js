@@ -86,7 +86,7 @@
       const b = st(), k = key(x, y), v = tie(x, y);
       if (v <= -45 && !b.feud[k] && Object.keys(b.feud).length < 2 && S().t - (b.over && b.over[k] || -999) > 15 * D) { b.feud[k] = { t: S().t, n: 0, last: S().t }; b.day0 = S().t; for (const [p, q] of [[x, y], [y, x]]) jot(p, `Isn't speaking to ${nm(q)}`, -1); a.travel(`${nm(x)} and ${nm(y)} aren't speaking to each other`); }
       if (b.feud[k] && v > -20) { delete b.feud[k]; jot(x, `Is talking to ${nm(y)} again`, 1); jot(y, `Is talking to ${nm(x)} again`, 1); }
-      if (v >= 78 && !b.pair[k] && FREE.includes(x) && FREE.includes(y) && ![x, y].some(p => Object.keys(b.pair).some(q => q.split('|').includes(p)))) { b.pair[k] = S().t; for (const [p, q] of [[x, y], [y, x]]) { jot(p, `Is together with ${nm(q)}`, 1); setM(p, 8); } a.travel(`${nm(x)} and ${nm(y)} are together. Everybody knew before they did`); }
+      if (v >= 78 && !b.pair[k] && a.pairs && a.pairs()) a.pairs().love(x, y); else if (v >= 78 && !b.pair[k] && FREE.includes(x) && FREE.includes(y) && ![x, y].some(p => Object.keys(b.pair).some(q => q.split('|').includes(p)))) { b.pair[k] = S().t; for (const [p, q] of [[x, y], [y, x]]) { jot(p, `Is together with ${nm(q)}`, 1); setM(p, 8); } a.travel(`${nm(x)} and ${nm(y)} are together. Everybody knew before they did`); }
     }
     // Somebody gets back at somebody. x does it to y. It always costs something real, and is always written down
     function spite(k) {
@@ -226,7 +226,7 @@
       for (const q in b.r) { const [x, y] = q.split('|'); if (aboard(x) && aboard(y)) { const g = b.peace[q] ? Math.max(12, suits(x, y)) : suits(x, y); b.r[q] += b.r[q] < g ? .5 : b.r[q] > g ? -.5 : 0; if (b.feud[q] && Math.random() < .25) b.r[q] += 1.5; after(x, y); } }
       together(); health();
       for (const q in b.feud) { const F = b.feud[q], [x, y] = q.split('|'); if (!aboard(x) || !aboard(y)) { delete b.feud[q]; continue; } if (F.calm > s.t || !l.includes(x) || !l.includes(y) || s.t - F.last < 3 * D) continue; if (roll(13 + F.n * 2)) { spite(q); if (F.n >= 3) { const k = grit(x) < grit(y) ? x : y; if (roll(35) && s.t - (b.lastq || -999) > 8 * D) quit(k, 'feud', k === x ? y : x); } } }
-      for (const q in b.pair) if (roll(.5)) { const [x, y] = q.split('|'); delete b.pair[q]; b.r[q] = -30; for (const [m, o] of [[x, y], [y, x]]) { setM(m, -12); strain(m, 12); jot(m, `Isn't with ${nm(o)} any more`, -1); } a.travel(`${nm(x)} and ${nm(y)} have split up`); }
+      for (const q in b.pair) if (!(a.pairs && a.pairs()) && roll(.5)) { /* couples live in pairs.js now */ const [x, y] = q.split('|'); delete b.pair[q]; b.r[q] = -30; for (const [m, o] of [[x, y], [y, x]]) { setM(m, -12); strain(m, 12); jot(m, `Isn't with ${nm(o)} any more`, -1); } a.travel(`${nm(x)} and ${nm(y)} have split up`); }
       if (s.t - (b.lastq || -999) > 10 * D) for (const k of l) { const p = P(k); if (p.quit || p.calm > s.t || days(k) < 6 || settled(k)) continue; const shaken = p.last && s.t - p.last.t < 9 * D && p.last.n >= 11; if (!shaken && window.RimHas && RimHas('calm')) continue; /* a room where people get some rest */ if (roll(cl((p.s - (shaken ? 35 : 62)) * (6 - grit(k)) * .11, 0, 22))) { quit(k, shaken ? 'shock' : 'tired'); break; } }
       for (const k of l) { const p = P(k); if (p.light && p.light < s.t) delete p.light; if (p.quit && p.quit.k === 'feud' && !b.feud[key(k, p.quit.x)]) { unquit(k); } }
       friends();
@@ -263,7 +263,7 @@
       if (p.s >= 50 && p.last && S().t - p.last.t < 12 * D && !p.quit) l.push([`Can't forget ${p.last.why.replace(/^lying in that bed$/, 'being hurt')}`, 'a']);
       if (long > 8) l.push([`No time off the ship for ${long} days`, long > 16 ? 'r' : 'a']); else if (p.s >= 60) l.push(['Worn out', 'a']);
       if (p.light) l.push([`On light work until day ${a.day(p.light)}`, 'a']);
-      const pr = Object.keys(b.pair).find(q => q.split('|').includes(k)); if (pr) l.push([`Together with ${nm(pr.split('|').find(x => x !== k))}`, 'g']); else { const y = all().filter(o => o !== k).sort((m, n) => tie(k, n) - tie(k, m))[0]; if (y && tie(k, y) >= 60) l.push([`Close to ${nm(y)}`, 'g']); }
+      const pq = a.pairs && a.pairs() ? a.pairs().why(k) : null, pr = Object.keys(b.pair).find(q => q.split('|').includes(k)); if (pq) l.push(pq); else if (pr) l.push([`Together with ${nm(pr.split('|').find(x => x !== k))}`, 'g']); else { const y = all().filter(o => o !== k).sort((m, n) => tie(k, n) - tie(k, m))[0]; if (y && tie(k, y) >= 60) l.push([`Close to ${nm(y)}`, 'g']); }
       return l;
     }
     const seen = k => { const p = P(k); if (p.quit) p.quit.saw = 1; if (p.want) p.saw = p.want; for (const y of feudOf(k)) { const F = st().feud[key(k, y)]; F.saw = F.n + 1; } if (window.RimDreamFlag) p.dsaw = window.RimDreamFlag(k); };
@@ -286,9 +286,9 @@
     const unhappy = () => all().filter(k => why(k).some(x => x[1] === 'r')).length;
     // The plain answer to tired people is a day in one place: rest() in stay.js. st().hol is the last day off
     // A steady sign on a face, for bridge.js. Only when there is something to answer
-    const flag = k => { if (!S() || !S().bond || !aboard(k)) return ''; const p = S().bond.p[k], y = feudOf(k).find(y => { const F = st().feud[key(k, y)]; return !(F.calm > S().t) && F.saw !== F.n + 1; }), d = window.RimDreamFlag ? window.RimDreamFlag(k) : ''; return !p ? '' : p.quit && !p.quit.saw ? 'Thinking of leaving' : p.want && st().asking === k && p.saw !== p.want ? 'Would like more money' : y ? `Not speaking to ${nm(y)}` : d && d !== p.dsaw ? d : ''; };
+    const flag = k => { if (!S() || !S().bond || !aboard(k)) return ''; const p = S().bond.p[k], y = feudOf(k).find(y => { const F = st().feud[key(k, y)]; return !(F.calm > S().t) && F.saw !== F.n + 1; }), d = window.RimDreamFlag ? window.RimDreamFlag(k) : ''; return !p ? '' : p.quit && !p.quit.saw ? 'Thinking of leaving' : p.want && st().asking === k && p.saw !== p.want ? 'Would like more money' : y ? `Not speaking to ${nm(y)}` : a.pairs && a.pairs() && a.pairs().flag(k) ? a.pairs().flag(k) : d && d !== p.dsaw ? d : ''; };
     const brief = id => { if (!S() || !S().bond || !aboard(id)) return ''; const l = why(id).map(x => x[0]); return l.length ? `How things are for you just now: ${l.join('. ')}.` : ''; };
     const light = id => { if (!S() || !S().bond) return 0; const k = own(id) && L().away(id) ? M().at(id) : id, p = k && S().bond.p && S().bond.p[k]; return p && p.light > S().t ? 1 : 0; };
-    return { st, daily, landed, rested, shock, quit, reason, offers, eased, firm, sour, raise, give, refuse, more, pay, tie, warm, line, why, reasons, about, people, jots, opts, crewList, unhappy, flag, seen, mend, meal, table, pairs, cold, brief, light, far, helpFar, grit, test: { ways, peace, ease, heat, P, step, spite, together, health, fall, worse, watch, goal, key, after, fair, all, friends, strain, setM } };
+    return { jot, st, daily, landed, rested, shock, quit, reason, offers, eased, firm, sour, raise, give, refuse, more, pay, tie, warm, line, why, reasons, about, people, jots, opts, crewList, unhappy, flag, seen, mend, meal, table, pairs, cold, brief, light, far, helpFar, grit, test: { free: k => FREE.includes(k), warmTo: (x, y, v) => { tie(x, y); const k = key(x, y); st().r[k] = Math.max(st().r[k], v); }, ways, peace, ease, heat, P, step, spite, together, health, fall, worse, watch, goal, key, after, fair, all, friends, strain, setM } };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

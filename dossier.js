@@ -23,6 +23,8 @@ window.RimDossier = api => {
     let groups = d.groups.filter(Boolean).map(g => ({ ...g, opts: [...(g.opts || [])] })); spare.push(...post.filter(p => !front(p))); const hl = window.RimHauls && RimHauls.crewOpt(d.id); if (hl) spare.push({ ...hl, g: 'work' });
     for (const o of spare) (groups.find(g => g.k === o.g) || groups[0]).opts.unshift(o);
     const pro = api.projects ? api.projects(d.id) : []; if (pro.length) groups.splice(Math.min(2, groups.length), 0, { k: 'projects', t: 'Projects', icon: 'wrench', sub: `${pro.length} thing${pro.length > 1 ? 's' : ''} you could talk about`, html: '<p class="dim">Only if you want to. Nobody will ask you again about something you said no to.</p>', opts: pro });
+    const said = api.said && api.said(d.id), pg = said && groups.find(g => g.k === 'people'); if (pg) pg.html = said + (pg.html || ''); // what they said around the table (table.js)
+    const two = api.two && !d.page ? api.two(d.id, () => d.again('')) : null; if (two) groups.splice(Math.min(1, groups.length), 0, { k: 'two', t: two.t, opts: [two] }); // who belongs with whom (pairs.js)
     const busy = api.busy(d.id); groups = groups.filter(has); const g = d.page && groups.find(x => x.k === d.page);
     const note = o => `<li><b>${o.t}</b>${o.sub || o.cost ? `<span>${o.sub || `It costs ${o.cost}`}</span>` : ''}</li>`, off = g ? g.opts.filter(o => o.dis) : [];
     const list = g ? g.opts.filter(can) : first, menu = g ? [] : groups.map(x => {
