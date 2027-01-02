@@ -25,7 +25,7 @@
       const DR = X.DR(); if (DR && DR.fits) for (const q of DR.fits(w)) put(q.k, q.fx); // places that somebody has built here for themselves, see settle-dream.js
       memo.set(x, m); return m;
     }
-    const fx = (w, f) => sum(w).sum[f] || 0, fk = (w, k, f) => (sum(w).by[k] || {})[f] || 0, has = (w, k, id) => !!(((at(w) || {}).add || {})[k] || []).includes(id);
+    const fx = (w, f) => (sum(w).sum[f] || 0) + (root.RimNewThings ? root.RimNewThings.fx(w, f) : 0), fk = (w, k, f) => (sum(w).by[k] || {})[f] || 0, has = (w, k, id) => !!(((at(w) || {}).add || {})[k] || []).includes(id);
 
     /* ================================================================ teams */
     const rank = w => (at(w) || {}).rk || 0, places = (w, k) => lv(w, k) ? Math.min(TM(k).length, lv(w, k) + (rank(w) > 4 ? 1 : 0)) : 0;

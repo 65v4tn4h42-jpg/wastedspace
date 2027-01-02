@@ -82,5 +82,5 @@
     mendmilk: bottle('#eef7ea', '#5aa66a', P('M29 40h6v4h4v6h-4v4h-6v-4h-4v-6h4z', '#5aa66a')), goldmilk: bottle('#ffd75e', '#8a6a24', O(32, 47, 6.500, '#fff3bd') + L('M32 43v8M28.500 45l7 4M35.500 45l-7 4', '#c98a1c', 1.800)),
   };
   const pic = (k, x = '') => ART[k] ? `<svg class="hpic" viewBox="0 0 64 64"${x ? ' ' + x : ''} aria-hidden="true">${ART[k]}</svg>` : '';
-  root.RimHerdArt = { pic, art: k => ART[k] || '', has: k => !!ART[k], keys: Object.keys(ART) };
+  root.RimHerdArt = { pic, art: k => ART[k] || '', has: k => !!ART[k], keys: Object.keys(ART), D: { P, E, O, L, eye, legs, sea, glow, jar, ball, bottle, sack, cow, ART } }; // D: for other files that draw more of these (newthings.js)
 })(typeof window !== 'undefined' ? window : globalThis);

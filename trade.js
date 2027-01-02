@@ -50,20 +50,21 @@
   const daysOff = (w, v) => sysAt(w) === sysAt(v) ? 0 : root.RimChart.days(sysAt(w), sysAt(v));
   const COMMON = new Set(['feedcorn', 'egg']); G.common = g => !ECO.WHERE[g] || COMMON.has(g); // is it an ordinary good, which is made in many places?
   G.far = (w, g) => G.common(g) ? 1 : 1 + STEEP * Math.max(0, daysOff(w, ECO.WHERE[g]) - 1);
-  const C = root.RimCore, X = root.RimStock, A5 = root.RimAcres, M6 = root.RimMiddle, N7 = [root.RimKilns, root.RimOldSuns, root.RimMorePlanets], KN = root.RimKinds, late = g => root.RimUnder && root.RimUnder.good(g) ? 6 : KN && KN.good(g) ? 5 : N7.some(X => X && X.good(g)) ? 4.5 : M6 && M6.good(g) ? 4 : A5 && A5.good(g) ? 3 : X && X.good(g) ? 2 : C && C.good(g) ? 1 : 0, inCore = w => /^g[4-8]\d/.test(w); // the Core Sector came last (core.js). What it added must not move the prices, the news and the gaps that a saved game already has
+  const C = root.RimCore, X = root.RimStock, A5 = root.RimAcres, M6 = root.RimMiddle, N7 = [root.RimKilns, root.RimOldSuns, root.RimMorePlanets], KN = root.RimKinds, NT = root.RimNewThings, late = g => NT && NT.good(g) ? 7 : root.RimUnder && root.RimUnder.good(g) ? 6 : KN && KN.good(g) ? 5 : N7.some(X => X && X.good(g)) ? 4.5 : M6 && M6.good(g) ? 4 : A5 && A5.good(g) ? 3 : X && X.good(g) ? 2 : C && C.good(g) ? 1 : 0, inCore = w => /^g[4-8]\d/.test(w); // the Core Sector came last (core.js). What it added must not move the prices, the news and the gaps that a saved game already has
   const plain = G.trade; let RARE = null;
   function rare() { // { town: [goods] }
     if (RARE) return RARE; RARE = {}; const T = Object.values(SEC.places).filter(p => !G.KINDS[p.kind].dark && SEC.worlds[p.world]), secs = [...new Set(T.map(p => secAt(p.world)))], want = {};
     for (const p of T) { const t = plain(p); for (const g in t) if (t[g].sell) want[secAt(p.world) + g] = 1; }
-    for (const g of Object.keys(ECO.WHERE).sort((x, y) => late(x) - late(y))) for (const s of secs) if (!want[s + g] && s !== secAt(ECO.WHERE[g]) && !(late(g) === 5 && ['acres', 'kilns', 'olds'].includes(s))) T.filter(p => secAt(p.world) === s).map(p => [(RARE[p.id] || []).length + G.hash('rare' + p.id + g) % 100 / 101, p.id]).sort((x, y) => x[0] - y[0]).slice(0, late(g) === 5 ? 1 : 2).forEach(([, id]) => (RARE[id] = RARE[id] || []).push(g));
+    if (NT) for (const g of Object.getOwnPropertyNames(NT.GOODS)) for (const w in NT.GOODS[g][5]) if (SEC.worlds[w]) want[secAt(w) + g] = 1; // also those that he hasn't found yet, so nothing changes when he does
+    for (const g of Object.getOwnPropertyNames(ECO.WHERE).sort((x, y) => late(x) - late(y))) for (const s of secs) if (!want[s + g] && s !== secAt(ECO.WHERE[g]) && !(late(g) === 5 && ['acres', 'kilns', 'olds'].includes(s))) T.filter(p => secAt(p.world) === s).map(p => [(RARE[p.id] || []).length + G.hash('rare' + p.id + g) % 100 / 101, p.id]).sort((x, y) => x[0] - y[0]).slice(0, late(g) === 5 || late(g) === 7 ? 1 : 2).forEach(([, id]) => (RARE[id] = RARE[id] || []).push(g));
     return RARE;
   }
   // The usual prices of a town never change, so they are worked out once for each town and kept in FIX: a list of all prices needs them 20,000 times. Nobody may change what comes back, only copy it.
   // One thing can add goods to them later: what the captain grows from a kind of his own (LOCAL in kinds.js).
-  const FIX = {}, grown = () => KN && KN.LOCAL ? Object.keys(KN.LOCAL).map(g => KN.own(KN.FAMOF[g]) ? 1 : 0).join('') : ''; let grownK = '';
+  const FIX = {}, grown = () => (KN && KN.LOCAL ? Object.keys(KN.LOCAL).map(g => KN.own(KN.FAMOF[g]) ? 1 : 0).join('') : '') + (NT ? NT.key() : ''); let grownK = '';
   function usual(p) {
     const o = plain(p); if (G.KINDS[p.kind].dark) return o;
-    for (const g of rare()[p.id] || []) if (!o[g]) o[g] = { sell: r5(G.GOODS[g][1] * (1.5 + G.hash('pay' + p.id + g) % 30 / 100)) };
+    for (const g of rare()[p.id] || []) if (!o[g] && !(NT && NT.hid(g))) o[g] = { sell: r5(G.GOODS[g][1] * (1.5 + G.hash('pay' + p.id + g) % 30 / 100)) };
     for (const g in o) if (o[g].sell) o[g] = { ...o[g], sell: r5(o[g].sell * G.far(p.world, g)) };
     if (!p.shelf && G.melts(p.biome)) for (const g of G.MELT) if (G.GOODS[g] && !(o[g] && o[g].sell)) o[g] = { sell: r5(G.GOODS[g][1] * (1.35 + G.hash(g + p.id) % 30 / 100)) };
     return o;

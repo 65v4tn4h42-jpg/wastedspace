@@ -87,7 +87,7 @@
     cores: ['the purifiers', 1, { purify: 3, water: 1 }], stores: ['our own food', .5, { food: 2, gift: 1 }], serum: ['the serum', .2, { fever: 3 }], seed: ['seed stock', 1, { grow: 3, food: 1 }], arms: ['the rifles', 1, { threat: 3 }], crystal: ['glowcrystal', 1, { light: 3, gift: 2 }],
     kessit: ['kessit', 1, { bane: 3, fever: 3, seal: 2, heal: 1 }], quick: ['quickiron', .5, { lure: 3, armor: 3, build: 2, pay: 3 }], gas: ['brightgas', 1, { fuel: 3, heat: 2, blast: 2, burn: 1 }], ice: ['ring ice', 1, { water: 3, cool: 3, douse: 2 }], oil: ['mireback oil', 1, { light: 2, lube: 3, fuel: 2, burn: 1 }], pearl: ['a pearl', 1, { gift: 3, pay: 3 }], parts: ['the machine parts', 1, { fix: 3, build: 1 }],
   };
-  for (const X of [root.RimSelvage, root.RimWindfall, root.RimCore, root.RimAcres, root.RimMiddle, root.RimKilns, root.RimOldSuns, root.RimMorePlanets, root.RimStock, root.RimKinds, root.RimUnder]) if (X) Object.assign(GOODS, X.PROPS);
+  for (const X of [root.RimSelvage, root.RimWindfall, root.RimCore, root.RimAcres, root.RimMiddle, root.RimKilns, root.RimOldSuns, root.RimMorePlanets, root.RimStock, root.RimKinds, root.RimUnder, root.RimNewThings]) if (X) Object.assign(GOODS, X.PROPS);
   const CREW_P = { C: { lead: 2, talk: 2, truth: 2, calm: 1, law: 1 }, S: { fly: 3, weather: 1, decoy: 2, find: 1 }, I: { heal: 2, fever: 1, poison: 1, blood: 1, calm: 2, talk: 3, law: 1 }, J: { threat: 2, lift: 2, talk: 1, reach: 1, gift: 1 }, T: { fix: 3, seal: 1, power: 1, build: 1, jam: 1, reach: 1, cut: 1 } };
   const RIG = { foam: { douse: 3, seal: 1 }, gun: { threat: 3, blast: 1 }, hush: { jam: 3, hush: 2, sleep: 1 }, hood: { decoy: 1 }, wake: { decoy: 3 }, mule: { lift: 2, find: 1, move: 1 }, green: { air: 2, scrub: 2 }, still: { calm: 2, sleep: 2 }, burner: { fuel: 1, power: 1 }, ear: { find: 1, truth: 1, signal: 1 }, tells: { truth: 2, talk: 1 }, coast: { time: 1 }, bypass: { fly: 1, power: 1 }, reserve: { fuel: 2, burn: 1 }, kick: { fly: 3, blast: 1 }, magnet: { find: 1, lift: 1 }, jig: { fix: 2, build: 1 }, scope: { find: 2, light: 1 } };
   const TRAIT = ['burn', 'licence', 'forget', 'vile'];
@@ -347,7 +347,7 @@
       const wd = S().world, dist = w => !SEC.worlds[w] || !SEC.worlds[wd] ? 2 : sysOf(w) === sysOf(wd) ? 0 : jumpDays(wd, w), used = new Set([def.ask && def.ask[0]]);
       return def.levers.map((l, i) => {
         const p = Object.entries(l.need).sort((a, b) => b[1] - a[1])[0][0], who = here(PROP[p][1]) ? PROP[p][1] : 'C';
-        const g = Object.keys(GOODS).filter(x => ECO.WHERE[x] && !used.has(x)).map(x => [fitOf([GOODS[x]], l).fit * 2 - dist(ECO.WHERE[x]) * .6 - (hazards(def, [{ props: GOODS[x] }]).length ? 9 : 0) + G.rng(G.hash(x + (def.seed || '') + i))() * 1.2, x]).sort((a, b) => b[0] - a[0])[0]; if (g) used.add(g[1]);
+        const g = Object.keys(GOODS).filter(x => ECO.WHERE[x] && !used.has(x) && !(root.RimNewThings && root.RimNewThings.good(x))).map(x => [fitOf([GOODS[x]], l).fit * 2 - dist(ECO.WHERE[x]) * .6 - (hazards(def, [{ props: GOODS[x] }]).length ? 9 : 0) + G.rng(G.hash(x + (def.seed || '') + i))() * 1.2, x]).sort((a, b) => b[0] - a[0])[0]; if (g) used.add(g[1]);
         return `<b>${who === 'C' ? 'You' : crewName(who)}</b> · ${l.n}. ${g ? `<em>${cap(gname(g[1]))}</em> might work. You can get it from ${ECO.whereMade(g[1])}.` : ''}`;
       }).join('<br>') + '<br><span class="dimx">Those are only guesses. Anything that does the same job will work.</span>';
     }

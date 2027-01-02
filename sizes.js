@@ -27,6 +27,7 @@
   };
   if (root.RimUnder) Object.assign(LOAD, root.RimUnder.LOAD); // sold under the counter (under.js)
   if (root.RimKinds) Object.assign(LOAD, root.RimKinds.LOAD); // teas, dyes, opals and so on (kinds.js)
+  if (root.RimNewThings) Object.assign(LOAD, root.RimNewThings.LOAD); // from the empty planets (newthings.js)
   const J = '\u2060', bare = k => String(k).slice(0, 2) === 'g-' ? String(k).slice(2) : k, of = k => LOAD[bare(k)] || 10, u = k => of(k) / 10, one = n => +n.toFixed(1);
   const t = (k, n = 1) => `${one(n * of(k))}${J} m³`;
   const ALSO = { 'seed stock': 'seed', seed: 'seed', glowcrystal: 'crystal', tools: 'tools' }, NUM = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
@@ -43,5 +44,5 @@
   }
   // For an amount that is measured already, such as freight that belongs to a job
   const real = s => String(s).replace(/(\d)( m³| cubic)/g, `$1${J}$2`);
-  root.RimSize = { LOAD, of, u, t, fix, real };
+  root.RimSize = { LOAD, of, u, t, fix, real, again: () => { re = null; } }; // again: a good has got a new name
 })(typeof window !== 'undefined' ? window : globalThis);

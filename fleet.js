@@ -325,7 +325,7 @@ window.RimFleet = a => {
     }
   }
   const EVS = { customs: 1, broken: 1, scavs: 1, wreck: 1, offer: 1, found: 1, books: 1, late: 1, taken: 1, share: 1, ill: 1, done: 1 };
-  function pickEv(k, w) { const c = CAPTS[w.c], l = ['customs', 'broken', 'scavs', 'wreck', 'found', 'late']; if (k !== 'hauler') l.push('offer'); if (c.bent) l.push('books', 'books'); if (c.kind) l.push('wreck', 'wreck'); if (w.r === 'any') l.push('taken', 'customs', 'scavs'); if (w.weeks > 4 && share(w.c) < CAPTS[w.c].share + 12) l.push('share', 'share'); if (w.weeks > 2) l.push('ill'); if (w.weeks > 3 && ['scavs', 'taken', 'broken'].includes(w.last) && c.nerve < 65) l.push('done', 'done', 'done', 'done'); const x = l.filter(e => e !== w.last); return w.last = pick(x); }
+  function pickEv(k, w) { const c = CAPTS[w.c], l = ['customs', 'broken', 'scavs', 'wreck', 'found', 'late']; if (k !== 'hauler') l.push('offer'); if (c.bent) l.push('books', 'books'); if (c.kind) l.push('wreck', 'wreck'); if (w.r === 'any') l.push('taken', 'customs', 'scavs'); if (w.weeks > 4 && share(w.c) < CAPTS[w.c].share + 12) l.push('share', 'share'); if (w.weeks > 2) l.push('ill'); if (w.weeks > 3 && ['scavs', 'taken', 'broken'].includes(w.last) && c.nerve < 65) l.push('done', 'done', 'done', 'done'); const NT = root.RimNewThings, safe = NT && NT.fit('safe'), x = l.filter(e => e !== w.last && !(safe && (e === 'scavs' || e === 'taken'))); return w.last = pick(x); }
   const waiting = () => { const f = S().fleet; return f && f.ev && f.ev.find(e => own()[e.k] && own()[e.k].work); };
   function moment() { const e = waiting(); if (!e || S().dark) return false; event(e); return true; }
   function event(e, then) {
