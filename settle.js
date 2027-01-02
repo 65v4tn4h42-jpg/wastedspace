@@ -351,8 +351,8 @@
     const beasts = w => { const h = a.herd && a.herd(), B = (root.RimStock || {}).BEASTS; return h && h.list && B && lv(w, 'barn') ? ((h.list().find(q => q.place === pid(w)) || {}).herds || []).filter(q => B[q.k] && q.n > .04) : []; };
     function pets(w, st1) {
       const ART = root.RimHerdArt, B = (root.RimStock || {}).BEASTS, P = V.pens(land(w), w, lv(w, 'barn'), st1), o = []; if (!ART || !P) return o; const used = P.map(() => 0);
-      beasts(w).filter(h => !B[h.k].tank && B[h.k].per && B[h.k].per <= 100).forEach((h, i) => { const b = B[h.k], n = cl(Math.round(h.n * b.per * .5), 1, 6), size = Math.cbrt(10 / b.per) * .95; for (let j = 0; j < n; j++) { let p = i % P.length; for (let t = 0; t < P.length && !P[p][used[p]]; t++) p = (p + 1) % P.length; const s = P[p][used[p]++]; if (!s) break;
-        o.push({ raw: 1, tint: 0xd9d2c8, url: `data:image/svg+xml;utf8,${encodeURIComponent(ART.pic(h.k).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" '))}`, x: s[0], y: s[1] + 1, w: r1(Math.max(6, size * 1.7 * s[2])), far: s[3], flip: H(w + h.k + j, 2) }); } });
+      const BR = a.herd().breed; beasts(w).filter(h => !B[h.k].tank && B[h.k].per && B[h.k].per <= 100).forEach((h, i) => { const b = B[h.k], n = cl(Math.round(h.n * b.per * .5), 1, 6), size = Math.cbrt(10 / b.per) * .95; for (let j = 0; j < n; j++) { let p = i % P.length; for (let t = 0; t < P.length && !P[p][used[p]]; t++) p = (p + 1) % P.length; const s = P[p][used[p]++]; if (!s) break;
+        o.push({ raw: 1, tint: BR && BR.tint(pid(w), h.k) || 0xd9d2c8, url: `data:image/svg+xml;utf8,${encodeURIComponent(ART.pic(h.k).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" '))}`, x: s[0], y: s[1] + 1, w: r1(Math.max(6, size * 1.7 * s[2])), far: s[3], flip: H(w + h.k + j, 2) }); } });
       return o;
     }
     // The yard of a building on the picture, for things that other files want to draw there: { x, y, w, h, far }.

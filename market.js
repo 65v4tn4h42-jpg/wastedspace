@@ -67,7 +67,7 @@
     let memo = {}, stamp = '', whose = null; // whose: the game that it was worked out for
     // every town that wants it, and what the next 10 m³ would fetch there today. Best first
     function buyers(k) {
-      const now = `${S().t}|${home()}|${S().place}|${JSON.stringify(S().sat || {})}|${JSON.stringify((S().mkt || {}).up || 0)}`; if (now !== stamp || whose !== S()) { memo = {}; stamp = now; whose = S(); }
+      const now = `${S().t}|${home()}|${S().place}|${JSON.stringify(S().sat || {})}|${JSON.stringify((S().mkt || {}).up || 0)}|${a.breed ? a.breed() : ''}`; if (now !== stamp || whose !== S()) { memo = {}; stamp = now; whose = S(); }
       if (memo[k]) return memo[k]; const g = k.slice(0, 2) === 'g-' ? k.slice(2) : '', out = [];
       const add = (id, v) => { const w = a.worldOf(id); out.push({ id, w, v, sec: secOf(w), d: a.away(w) }); };
       if (g) { for (const id of a.towns(g)) { const v = a.price(id, g); if (v) add(id, v); } }

@@ -95,7 +95,7 @@ window.RimWatch = a => {
   const aboard = () => a.holds().lots().filter(l => l.k.slice(0, 2) === 'g-').map(l => [l.k.slice(2), Math.floor((l.n - sum(l.parts.map(p => p.n))) * 100) / 100]).filter(x => x[1] > .05);
   function sellBest(l = aboard()) {
     if (!l.length) return null; const t = table(), s = S(), base = s.flight && s.flight.to || s.world, need = N().payroll() + 60, q = []; let best = null;
-    for (const B in t.buy) { if (closed(B)) continue; let v = 0; const g = []; for (const [x, n] of l) { const y = brings(B, x, n); if (y > 40) { v += y; g.push([x, n, 0, y]); } } const d = days(base, wof(B)); if (v > 0 && d < 9) q.push([B, v, g, v - d * (need + 45)]); }
+    for (const B in t.buy) { if (closed(B)) continue; let v = 0; const g = []; for (const [x, n] of l) { const y = brings(B, x, n) * (a.breed ? a.breed(x, n) : 1); if (y > 40) { v += y; g.push([x, n, 0, y]); } } const d = days(base, wof(B)); if (v > 0 && d < 9) q.push([B, v, g, v - d * (need + 45)]); }
     for (const [B, v, g] of q.sort((x, y) => y[3] - x[3]).slice(0, 8)) { const here = S().phase === 'planet' && S().place === B, w = here ? { h: 0, f: 0, legs: [{ h: 0, f: 0 }] } : way('', B, sum(g.map(x => x[1] * size(x[0])))); if (!here && (!canFly(B, w) || risky(B, w.h))) continue; const val = v - w.f * FUEL - w.h / 24 * need; if (!best || val > best.val) best = { b: B, g, rev: v, h: w.h, f: w.f, val, gain: Math.round(v - w.f * FUEL) }; }
     return best;
   }
@@ -134,7 +134,7 @@ window.RimWatch = a => {
   }
   // Sell whatever this town pays for. Returns what came in.
   function sell(id, l = aboard()) {
-    let all = 0; const done = []; for (const [g, n0] of l) { const v = table().buy[id] && table().buy[id][g]; if (!v) continue; const m = Math.min(n0, a.holdOf(g)); if (m < .01) continue; const got = brings(id, g, m), sat = S().sat = S().sat || {}; sat[id + g] = { n: a.satOf(id, g) + m * (a.satX ? a.satX(id + g) : 1), t: S().t }; a.drop('g-' + g, m); a.sold(id, 'g-' + g, m); SA().spend(id, got); all += got; done.push([g, m]); T.k = ''; }
+    let all = 0; const done = []; for (const [g, n0] of l) { const v = table().buy[id] && table().buy[id][g]; if (!v) continue; const m = Math.min(n0, a.holdOf(g)); if (m < .01) continue; const got = Math.round(brings(id, g, m) * (a.breed ? a.breed(g, m) : 1)), sat = S().sat = S().sat || {}; sat[id + g] = { n: a.satOf(id, g) + m * (a.satX ? a.satX(id + g) : 1), t: S().t }; a.drop('g-' + g, m); a.sold(id, 'g-' + g, m); SA().spend(id, got); all += got; done.push([g, m]); T.k = ''; }
     if (all) { a.money(all); a.travel(`Sold ${goods(done)} at ${TN(id)} for ${cr(all)} cr`); a.markNew('SHIP'); a.dirty(); } return all;
   }
   function next() {

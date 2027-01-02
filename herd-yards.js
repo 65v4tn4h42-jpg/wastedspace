@@ -361,13 +361,17 @@
   const last = new Map(), ground = p => { if (last.has(p)) { const v = last.get(p); last.delete(p); last.set(p, v); return v; } const k = `art/yards/${p}.webp`, P = root.RimPacks, v = (P && P.has(k) ? P.image(k) : pic(k)).catch(e => { last.delete(p); throw e; }); last.set(p, v); while (last.size > 8) last.delete(last.keys().next().value); return v; }, animals = () => sheet || (sheet = pic('art/yards/animals.webp').catch(e => { sheet = null; throw e; }));
   // One animal in the light of the place, and its shadow
   const made = new Map(); function keep(k, f) { if (made.has(k)) return made.get(k); if (made.size > 260) made.clear(); const v = f(); made.set(k, v); return v; }
-  function lit(img, k, i, tint) {
+  // look: what its feed has done to it (breed.js), like glow3-frost1. Then the light that comes from it lies on top
+  let coats = null; const coatPic = () => coats || (coats = pic('art/yards/coats.webp').catch(e => { coats = null; throw e; })), BP = () => root.RimBreedPaint, where1 = new Map();
+  function coated(img, k, i, look) { const [x, y, w, h] = SHEET[k].s[i], c = canvas(w, h), g = c.getContext('2d', { willReadFrequently: true }), n = canvas(w, h), q = n.getContext('2d', { willReadFrequently: true }); g.drawImage(img, x, y, w, h, 0, 0, w, h); q.drawImage(coats.img, x, y, w, h, 0, 0, w, h); const d = q.getImageData(0, 0, n.width, n.height).data, m = new Uint8Array(n.width * n.height); for (let j = 0; j < m.length; j++) m[j] = d[j * 4]; c.glow = BP().small(c, m, BP().read(look), i, STILL.has(k)); return c; }
+  function lit(img, k, i, tint, look) {
+    if (look && coats && coats.img && BP()) return keep(`${k}${i}${tint}${look}`, () => { const a = coated(img, k, i, look), w = a.width, h = a.height, c = canvas(w, h), g = c.getContext('2d'); g.drawImage(a, 0, 0); if (tint !== 'ffffff') { g.globalCompositeOperation = 'multiply'; g.fillStyle = '#' + tint; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'destination-in'; g.drawImage(a, 0, 0); } if (a.glow) { g.globalCompositeOperation = 'lighter'; g.drawImage(a.glow, 0, 0); c.glow = a.glow; } return c; });
     return keep(`${k}${i}${tint}`, () => { const [x, y, w, h] = SHEET[k].s[i], c = canvas(w, h), g = c.getContext('2d'); for (let r = 0; r < (tint === 'ffffff' ? 1 : 6); r++) g.drawImage(img, x, y, w, h, 0, 0, w, h); /* six times, so that the soft edges are full and take the color too */ if (tint !== 'ffffff') { g.globalCompositeOperation = 'multiply'; g.fillStyle = '#' + tint; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'destination-in'; g.drawImage(img, x, y, w, h, 0, 0, w, h); } return c; });
   }
   const dark = (img, k, i) => keep(`${k}${i}dark`, () => { const [x, y, w, h] = SHEET[k].s[i], c = canvas(w / 3, h / 3), g = c.getContext('2d'); g.drawImage(img, x, y, w, h, 0, 0, c.width, c.height); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0b0a10'; g.fillRect(0, 0, c.width, c.height); return c; }); // small, so that it's soft when it's drawn big
   const mixc = (a, b, t) => [0, 2, 4].map(i => Math.round(n16(a, i) * (1 - t) + n16(b, i) * t).toString(16).padStart(2, '0')).join(''), n16 = (s, i) => parseInt(s.slice(i, i + 2), 16);
   function put(g, img, o, q) {
-    const { k, i, x, y, m, flip } = o, S = SHEET[k], [, , w, h, ax, ay] = S.s[i], z = m / S.p * (o.z || 1), side = q.side < 0 ? -1 : 1, t = o.sick ? mixc(q.tint, '9aa57a', .45) : LAMP.has(k) || k === 'heat' ? mixc(q.tint, 'ffffff', .55) : q.tint, c = lit(img, k, i, t);
+    const { k, i, x, y, m, flip } = o, S = SHEET[k], [, , w, h, ax, ay] = S.s[i], z = m / S.p * (o.z || 1), side = q.side < 0 ? -1 : 1, t = o.sick ? mixc(q.tint, '9aa57a', .45) : LAMP.has(k) || k === 'heat' ? mixc(q.tint, 'ffffff', .55) : q.tint, c = lit(img, k, i, t, o.look);
     g.save(); g.translate(x, y);
     if (!o.flat && !o.wet) {
       if (!q.inside) { g.save(); g.globalAlpha = .46; g.transform(1, 0, -side * 1.15, .26, 0, 0); g.scale(flip ? -z : z, z); g.drawImage(dark(img, k, i), -ax, -ay, w, h); g.restore(); } // the long shadow, away from the sun
@@ -375,6 +379,7 @@
     }
     g.scale(flip ? -z : z, z);
     if (o.wet) { const up = ay * (1 - o.wet); g.drawImage(c, 0, 0, w, up, -ax, -up, w, up); } else g.drawImage(c, -ax, -ay);
+    if (c.glow && !o.wet) { const s = keep('soft' + k + i + o.look, () => { const b = canvas(w / 6 + 6, h / 6 + 6), x1 = b.getContext('2d'); x1.drawImage(c.glow, 3, 3, w / 6, h / 6); return b; }); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .6; g.drawImage(s, -ax - 18, -ay - 18, s.width * 6, s.height * 6); g.globalAlpha = .4; g.drawImage(s, -ax - w * .12 - 18, -ay - h * .12 - 18, s.width * 7.4, s.height * 7.4); } // the air around it shines
     g.restore();
     if (o.wet) { g.save(); g.translate(x, y); g.scale(1, .22); g.strokeStyle = 'rgba(226,244,250,.55)'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, w * z * .42, 0, 7); g.stroke(); g.restore(); }
   }
@@ -389,18 +394,20 @@
     if (F.has('shade')) { const s = near(q.big, sideX > 0 ? 380 : 800, 392), m = (Math.min(s.y, 398) - q.hz) / q.cam; back.push(thing('shade', s.x, Math.min(s.y, 398), m, { z: BIG('shade') ? 1.3 : 1.05, flip: false })); }
     // the big fish tank stands on the side where nothing else does. The animals that there are most of are in it
     let TK = null; if (F.has('tank')) { const l = herds.filter(h => SHEET['tank-' + h[0]]).sort((a, b) => b[1] - a[1]), sd = F.has('heat') && F.has('dark') ? 0 : sideX ? -sideX : q.pond ? (q.pond[0] < 600 ? 1 : -1) : R() < .5 ? -1 : 1, s = near(q.big, 600 + sd * 285, 384), x = sd ? cl(s.x, 250, 950) : 600, y = Math.min(s.y, 394), m = (y - q.hz) / q.cam; TK = l[0] || null;
-      for (let i = 0; i < (BIG('tank') ? 2 : 1); i++) { const h = l[i] || l[0], x1 = x - i * (sd || 1) * 4.6 * m, y1 = y - i * 5; out.push(thing(h ? 'tank-' + h[0] : 'tank', x1, y1, m, { z: 1.04, flip: sun })); block(x1, y1, 4.7 * m, 170); block(x1, y1 + 8, 4.4 * m, 10); } }
+      for (let i = 0; i < (BIG('tank') ? 2 : 1); i++) { const h = l[i] || l[0], x1 = x - i * (sd || 1) * 4.6 * m, y1 = y - i * 5; out.push(thing(h ? 'tank-' + h[0] : 'tank', x1, y1, m, { z: 1.04, flip: sun, look: h && (h[3] || '').split('~')[0] || '' })); block(x1, y1, 4.7 * m, 170); block(x1, y1 + 8, 4.4 * m, 10); } }
     const free = s => !taken.some(([a, b, c, d]) => s.x > a - 14 && s.x < b + 14 && s.y > c && s.y < d + 6) && !(q.pond && Math.hypot((s.x - q.pond[0]) / q.pond[2], (s.y - q.pond[1]) / q.pond[3] / 1.6) < 1);
     const L = herds.filter(h => SHEET[h[0]] && h !== TK), walk = L.filter(h => !LAMP.has(h[0]) || h[0] === 'lacbeetle'), tot = walk.reduce((n, h) => n + Math.max(.6, h[1]), 0) || 1, wide = k => SHEET[k].s[0][2] / SHEET[k].p * (BIGGER[k] || 1);
-    const want = L.map(([k, n, sick]) => ({ k, sick, w: wide(k), n: cl(Math.round((LAMP.has(k) ? 1 + n / 4 : 17 * Math.max(.6, n) / Math.max(4.5, tot))), 1, FEW[k] || (wide(k) > 1.1 ? 8 : 12)) })).sort((a, b) => b.w - a.w);
+    const want = L.map(([k, n, sick, look]) => ({ k, sick, now: (look || '').split('~')[0], then: (look || '').split('~')[1] || '', w: wide(k), n: cl(Math.round((LAMP.has(k) ? 1 + n / 4 : 17 * Math.max(.6, n) / Math.max(4.5, tot))), 1, FEW[k] || (wide(k) > 1.1 ? 8 : 12)) })).sort((a, b) => b.w - a.w);
     let sum = want.filter(w => w.w > 1.1).reduce((n, w) => n + w.n, 0); while (sum > 14) { const m = want.filter(w => w.w > 1.1).sort((a, b) => b.n - a.n)[0]; if (m.n < 2) break; m.n--; sum--; }
     let swim = 0; const hit = (x, y, w, h) => out.some(o => o.w && Math.abs(o.x - x) < (o.w + w) * .36 && (y < o.y ? o.y - y < o.h * .5 : y - o.y < h * .5)); // nobody stands where somebody else would hide them
     const line = []; for (let r = 0; r < 12; r++) for (const w of want) if (r < w.n) line.push(w); // one of each kind first, then the second of each
-    for (const { k, sick, w } of line) {
+    const nth = {}, grown = q => 1 + .12 * +((/big(\d)/.exec(q) || [0, 0])[1]); // one in three is a young one that looks like the next generation
+    for (const { k, sick, w, now, then } of line) {
+      const c3 = nth[k] = (nth[k] || 0) + 1, kid = then && c3 % 3 === 2 && !STILL.has(k) ? 1 : 0, look = kid || then && STILL.has(k) && c3 % 3 === 2 ? then : now, zz = kid ? .6 * grown(then) : grown(now);
       const S = SHEET[k], tall = S.s[0][3] / S.p * (BIGGER[k] || 1), alt = sick && !STILL.has(k) ? 2 : STILL.has(k) ? Math.floor(R() * S.s.length) : [0, 1, 0, 1, 2, 0, 1][Math.floor(R() * 7)], fl = STILL.has(k) ? false : sun; let s = null;
-      if (q.pond && SWIM.has(k) && !sick && swim < (k === 'riverox' ? 1 : 4)) { const a = 2.2 + swim * 2.4 + R(), r = k === 'riverox' ? 0 : .52; s = { x: q.pond[0] + Math.cos(a) * r * q.pond[2], y: q.pond[1] + Math.sin(a) * r * q.pond[3], m: q.pond[2] / 2.2 }; swim += k === 'riverox' ? 9 : 1; out.push({ k, i: 0, x: s.x, y: s.y, m: s.m, z: BIGGER[k] || 1, flip: fl !== R() < .5, wet: { duck: .30, goose: .34, swellpup: .30, riverox: .36 }[k], w: w * s.m, h: 20 }); continue; }
+      if (q.pond && SWIM.has(k) && !sick && swim < (k === 'riverox' ? 1 : 4)) { const a = 2.2 + swim * 2.4 + R(), r = k === 'riverox' ? 0 : .52; s = { x: q.pond[0] + Math.cos(a) * r * q.pond[2], y: q.pond[1] + Math.sin(a) * r * q.pond[3], m: q.pond[2] / 2.2 }; swim += k === 'riverox' ? 9 : 1; out.push({ k, i: 0, x: s.x, y: s.y, m: s.m, z: (BIGGER[k] || 1) * zz, look, flip: fl !== R() < .5, wet: { duck: .30, goose: .34, swellpup: .30, riverox: .36 }[k], w: w * s.m, h: 20 }); continue; }
       for (const pool of w > 1.1 ? [big, small] : [small]) { for (let j = 0; j < pool.length; j++) { const c = pool[j], ww = w * c.m; if (!free(c) || c.x - ww / 2 < 14 || c.x + ww / 2 > W - 14 || hit(c.x, c.y, ww, tall * c.m)) continue; s = c; pool.splice(j, 1); break; } if (s) break; }
-      if (s) out.push({ k, i: alt, x: s.x + (R() - .5) * 8, y: s.y + (R() - .5) * 5, m: s.m, z: BIGGER[k] || 1, flip: fl, sick, w: w * s.m, h: tall * s.m, live: !STILL.has(k) && !sick });
+      if (s) out.push({ k, i: alt, x: s.x + (R() - .5) * 8, y: s.y + (R() - .5) * 5, m: s.m, z: (BIGGER[k] || 1) * zz, look, flip: fl, sick, w: w * s.m, h: tall * s.m, live: !STILL.has(k) && !sick });
     }
     if (F.has('air') && !q.inside) front.push(thing('air', 600, 424, 66, { flat: 1, flip: sun }));
     out.sort((a, b) => a.y - b.y); return { q, back: back.filter(Boolean), out: out.filter(Boolean), front: front.filter(Boolean) };
@@ -412,9 +419,9 @@
   function cut(w, h, s) { const cw = w >= 500 ? W : w >= 300 ? 920 : 720, ch = cw * h / w, c = ch > H ? H * w / h : cw, hh = c * h / w, l = s.out.filter(o => o.w), f = l.length ? l.reduce((n, o) => n + o.x, 0) / l.length : 600; return [cl(f - c / 2, 0, W - c), cl(486 - hh, 0, H - hh), c]; }
   const still = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)');
   async function show(el) {
-    const p = el.dataset.yard, herds = (el.dataset.h || '').split(',').filter(Boolean).map(t => { const [k, n, s] = t.split(':'); return [k, +n, s === '1']; }), fix = (el.dataset.f || '').split(',').filter(Boolean), cv = root.document.createElement('canvas');
+    const p = el.dataset.yard, herds = (el.dataset.h || '').split(',').filter(Boolean).map(t => { const [k, n, s, q] = t.split(':'); return [k, +n, s === '1', q || '']; }), fix = (el.dataset.f || '').split(',').filter(Boolean), cv = root.document.createElement('canvas');
     try {
-      const need = herds.length || fix.length, [bg, img] = await Promise.all([ground(p), need ? animals() : null]), s = scene(p, el.dataset.seed || p, img ? herds : [], img ? fix : []); if (!el.isConnected) return;
+      const need = herds.length || fix.length, [bg, img] = await Promise.all([ground(p), need ? animals() : null, herds.some(h => h[3]) && BP() ? coatPic().then(i => { coats.img = i; }).catch(() => 0) : null]), s = scene(p, el.dataset.seed || p, img ? herds : [], img ? fix : []); if (!el.isConnected) return;
       let last = ''; const size = () => { const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return false; const r = Math.min(2, Math.max(1, root.devicePixelRatio || 1)), k = w + 'x' + h; if (k !== last) { last = k; cv.width = Math.round(Math.min(W * 1.4, w * r)); cv.height = Math.round(cv.width * h / w); } return true; }, paint = () => { if (size()) draw(cv, bg, img, s, cut(el.clientWidth, el.clientHeight, s)); };
       paint(); el.prepend(cv); el.classList.add('on'); if (root.ResizeObserver) new root.ResizeObserver(() => { if (el.isConnected && el.clientWidth + 'x' + el.clientHeight !== last) paint(); }).observe(el);
       const move = s.out.filter(o => o.live); if (!move.length || still && still.matches || el.classList.contains('small')) return;
@@ -424,7 +431,7 @@
   const find = n => { if (!n || !n.querySelectorAll) return; const l = [...n.querySelectorAll('.hyard')]; if (n.matches && n.matches('.hyard')) l.push(n); for (const x of l) if (!x.dataset.on) { x.dataset.on = 1; show(x); } };
   if (root.MutationObserver && root.document) { const go = () => { find(root.document.body); new root.MutationObserver(l => { for (const m of l) for (const n of m.addedNodes) if (n.nodeType === 1) find(n); }).observe(root.document.body, { childList: true, subtree: true }); }; if (root.document.body) go(); else root.document.addEventListener('DOMContentLoaded', go); }
   const esc = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
-  // p: which picture. o: { seed: whose place it is, herds: [[animal, m³ / 10, ill]], fix: ['heat', ...], small: a tile, label, over: something to lay over it }
-  const html = (p, o = {}) => !AT[p] ? '' : `<div class="hyard${o.small ? ' small' : ''}" data-yard="${p}" data-seed="${esc(o.seed || p)}" data-h="${(o.herds || []).map(([k, n, s]) => `${k}:${+n.toFixed(2)}:${s ? 1 : 0}`).join(',')}" data-f="${(o.fix || []).join(',')}" role="img" aria-label="${esc(o.label || '')}">${o.over || ''}</div>`;
-  const api = root.RimYards = { has: p => !!AT[p], html, say: p => SAY[p] ? SAY[p].split('|') : null, scene, list: () => Object.keys(AT), plain: null };
+  // p: which picture. o: { seed: whose place it is, herds: [[animal, m³ / 10, ill, look~look of the young]], fix: ['heat', ...], small: a tile, label, over: something to lay over it }
+  const html = (p, o = {}) => !AT[p] ? '' : `<div class="hyard${o.small ? ' small' : ''}" data-yard="${p}" data-seed="${esc(o.seed || p)}" data-h="${(o.herds || []).map(([k, n, s, q]) => `${k}:${+n.toFixed(2)}:${s ? 1 : 0}${q ? ':' + q : ''}`).join(',')}" data-f="${(o.fix || []).join(',')}" role="img" aria-label="${esc(o.label || '')}">${o.over || ''}</div>`;
+  const api = root.RimYards = { has: p => !!AT[p], html, ground, say: p => SAY[p] ? SAY[p].split('|') : null, scene, list: () => Object.keys(AT), plain: null };
 })(window);
