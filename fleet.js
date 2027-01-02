@@ -70,7 +70,8 @@ window.RimFleet = a => {
   const me = () => shipOn(), own = () => { if (WR) WR.sync(); return S().fleet && S().fleet.own || {}; }, kept = () => Object.keys(own()).filter(k => SHIPS[k]), has = k => k === me() || !!own()[k];
   const total = k => M3(Object.values(SHIPS[k].hold).reduce((x, y) => x + y, 0)), aboard = i => { const l = a.life(); return l ? l.aboard(i) : true; };
   const fresh = () => ({ reactor: 92, coolant: 90, injector: 91, nav: 94, clamps: 90 });
-  const who = (n, sub, look) => `<div class="who">${look ? `<div class="face npc pic" style="--p:60;--c:#7fe6f0;background-image:url(${window.RimPortrait.uri('fleet' + n, look)});background-size:142%;background-position:50% 34%"></div>` : ''}<div class="nm"><b>${n}</b>${sub}</div></div>`;
+  const pic1 = (n, look) => look ? `<div class="face npc pic" style="--p:60;--c:#7fe6f0;background-image:url(${window.RimPortrait.uri('fleet' + n, look)});background-size:142%;background-position:50% 34%"></div>` : '';
+  const who = (n, sub, look) => `<div class="who">${pic1(n, look)}<div class="nm"><b>${n}</b>${sub}</div></div>`;
 
   /* ------------------------------------------------------------------ the yards */
   const YARDS = SHIPYARDS;
@@ -328,10 +329,13 @@ window.RimFleet = a => {
   function pickEv(k, w) { const c = CAPTS[w.c], l = ['customs', 'broken', 'scavs', 'wreck', 'found', 'late']; if (k !== 'hauler') l.push('offer'); if (c.bent) l.push('books', 'books'); if (c.kind) l.push('wreck', 'wreck'); if (w.r === 'any') l.push('taken', 'customs', 'scavs'); if (w.weeks > 4 && share(w.c) < CAPTS[w.c].share + 12) l.push('share', 'share'); if (w.weeks > 2) l.push('ill'); if (w.weeks > 3 && ['scavs', 'taken', 'broken'].includes(w.last) && c.nerve < 65) l.push('done', 'done', 'done', 'done'); const NT = root.RimNewThings, safe = NT && NT.fit('safe'), x = l.filter(e => e !== w.last && !(safe && (e === 'scavs' || e === 'taken'))); return w.last = pick(x); }
   const waiting = () => { const f = S().fleet; return f && f.ev && f.ev.find(e => own()[e.k] && own()[e.k].work); };
   function moment() { const e = waiting(); if (!e || S().dark) return false; event(e); return true; }
-  function event(e, then) {
+  // What has happened, in a few words, for the block on the page of the fleet (settle-need.js)
+  const HEAD = { share: (c, s) => `${c.n} wants a bigger share`, ill: (c, s) => `${c.n} is ill`, done: (c, s) => `${c.n} wants to stop`, customs: (c, s) => `Customs have stopped ${s.the}`, broken: (c, s) => `Engine trouble on ${s.the}`, scavs: (c, s) => `Scavs want the cargo of ${s.the}`, wreck: (c, s) => 'People in a ship with no power', found: (c, s) => 'A crate with nobody\'s name on it', late: (c, s) => `${c.n} wants two weeks off`, offer: (c, s) => `Somebody wants to buy ${s.the}`, books: (c, s) => 'Some of the money is missing', taken: (c, s) => `Pirates have ${s.the}` };
+  const need = (k, back) => { const e = ((S().fleet || {}).ev || []).find(e => e.k === k), w = e && own()[k] && own()[k].work; if (!w || !w.stop) return null; const q = event(e, back, 1), c = CAPTS[w.c]; return { k: 'ev', hot: 1, t: cap((HEAD[e.e] || HEAD.customs)(c, SHIPS[k])), f: pic1(c.n, c.look), by: `${c.n}, flying ${SHIPS[k].the}`, q: q.q, until: 0, opts: q.opts }; };
+  function event(e, then, bare) { // bare: only the words and the choices
     const f = st(), k = e.k, o = own()[k], w = o.work, c = CAPTS[w.c], s = SHIPS[k], wk = pay(k, w.c, w.r), the = s.the, C = html => ({ line: 1, html: who(c.n, `Flying ${the}`, c.look) + (html || '') });
     const go = () => { f.ev = f.ev.filter(x => x !== e); if (o.work) { w.stop = 0; w.next = S().t + 7 * D; } }, end = (txt, x = {}) => { go(); a.outcome({ ...C(), roll: x.roll, txt, then }); }, idle = (txt, x) => { go(); delete o.work; end2(txt, x); }, end2 = (txt, x = {}) => a.outcome({ ...C(), roll: x.roll, txt, then });
-    const num = (n, r = 10) => Math.round(n / r) * r, no = n => S().credits < n, roll = p => { const ok = a.roll(p); return { ok, roll: `${c.n} · ${p}% · ${ok ? 'success' : 'failed'}` }; }, card = (q, opts) => a.card({ ...C(), q, opts });
+    const num = (n, r = 10) => Math.round(n / r) * r, no = n => S().credits < n, roll = p => { const ok = a.roll(p); return { ok, roll: `${c.n} · ${p}% · ${ok ? 'success' : 'failed'}` }; }, card = (q, opts) => bare ? { q, opts } : a.card({ ...C(), q, opts });
     const fee = num(s.cr * .02 + 80), fix = num(s.cr * .035 + 100), big = num(s.cr * .2 + 300, 50), offer = num(s.cr * 1.1, 50);
     const E = {
       share: () => card(`"I've been flying ${the} for ${w.weeks} weeks," says ${c.n}. "I get ${share(w.c)}% of what she earns. <em>I'd like ${share(w.c) + 5}%. I think I've earned it.</em>"`, [
@@ -379,7 +383,7 @@ window.RimFleet = a => {
         { t: 'Keep them talking while the captain tries something', sub: 'If it goes wrong, you lose the ship', odds: c.nerve, fn: () => { const r = roll(c.nerve); if (r.ok) { a.money(wk); return end('There\'s a crash, and then some shouting. "They forgot that I know where the air valves are," says the captain. <em>"We\'re on our way home."</em>', r); } go(); delete own()[k]; a.travel(`Pirates took ${the}`); end2(`The line goes dead. Two days later ${c.n} calls you from an escape pod. "I'm sorry. I'm so sorry. <em>She's gone.</em>"`, r); } },
         ...(s.cr < 20000 ? [{ t: 'Let them have the ship, for the captain', sub: 'You lose the ship', fn: () => { go(); delete own()[k]; a.travel(`Gave ${the} to pirates to get ${c.n} back`); end2('They put the captain down on a moon with a radio and a sandwich. <em>"It was a good sandwich,"</em> the captain tells you later.'); } }] : [])]),
     };
-    a.snd.static(); (E[e.e] || E.customs)();
+    if (!bare) a.snd.static(); return (E[e.e] || E.customs)();
   }
   function hire(k, back) {
     const l = Object.keys(CAPTS).filter(c => !busy().includes(c)), n = Math.floor(S().t / (6 * D)), show = l.length ? [0, 1, 2].map(i => l[(n + i) % l.length]).filter((c, i, x) => x.indexOf(c) === i) : [];
@@ -452,6 +456,6 @@ window.RimFleet = a => {
   const brief = () => { const k = me(), l = kept(); return k === 'hauler' && !l.length ? '' : `The captain ${k === 'hauler' ? 'flies an old hauler' : `now flies ${SHIPS[k].the}, a ${SHIPS[k].kind.toLowerCase()}`}${l.length ? ` and also owns ${l.map(x => SHIPS[x].the).join(' and ')}` : ''}.`; };
   VIEW = window.RimFleetView.make(a, { st, me, own, kept, has, as, sizeOf, price, worth, sellerOf, whereIs, avg, pay, photo, badOf, see, in3d, berth, event, waiting, CAPTS, ROUTES, job, role, does, nameOf, out, ours1 });
   WR = window.RimWright.make(a, { st, own, kept, me, has, ours, facts, YARDS, shop: () => yardCard() }); window.RimWright.wants = WR.wants;
-  return { WR, VIEW, role, job, does, posts, post1, station, sendOpt, names, force, EXT, out, nameOf, as, sizeOf, where: k => out(k) ? RimHauls.state(k) : own()[k].way ? `On her way to ${own()[k].way.post ? nameOf(own()[k].way.post) : (a.PLACES[own()[k].way.p] || {}).name}` : own()[k].post ? `Works on ${nameOf(own()[k].post)}` : own()[k].work ? `${cap(low(ROUTES[own()[k].work.r].n))}, with ${CAPTS[own()[k].work.c].n}` : whereIs(own()[k].at), SHIPS, YARDS, CAPTS, ROUTES, EVS, st, me, own, kept, worth, price, stay, swap, sale, tour, buy, yardCard, rows, build: WR.build, launch, alone, land: w => a.land(w), PL: a.PLACES, says, berth, event, moment, waiting, detail, click, see, arrived, daily, tick, brief, pic, pay,
+  return { WR, VIEW, role, job, does, posts, post1, station, sendOpt, names, force, EXT, out, nameOf, as, sizeOf, where: k => out(k) ? RimHauls.state(k) : own()[k].way ? `On her way to ${own()[k].way.post ? nameOf(own()[k].way.post) : (a.PLACES[own()[k].way.p] || {}).name}` : own()[k].post ? `Works on ${nameOf(own()[k].post)}` : own()[k].work ? `${cap(low(ROUTES[own()[k].work.r].n))}, with ${CAPTS[own()[k].work.c].n}` : whereIs(own()[k].at), SHIPS, YARDS, CAPTS, ROUTES, EVS, st, me, own, kept, worth, price, stay, swap, sale, tour, buy, yardCard, rows, build: WR.build, launch, alone, land: w => a.land(w), PL: a.PLACES, says, berth, event, need, moment, waiting, detail, click, see, arrived, daily, tick, brief, pic, pay,
     news: () => !!here() && !!YARDS[here()].sells && !has(YARDS[here()].sells) && !((S().fleet || {}).met || {})[here()], keep: () => MYSHIP.keep, count: () => 1 + kept().length, earning: () => kept().filter(k => own()[k].work || own()[k].post || out(k)).length };
 };

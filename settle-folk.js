@@ -78,21 +78,22 @@
       if (r) l.push(`${fn(id)} and ${fn(foe(r, id))} haven't spoken to each other since day ${a.dayOf(r.t)}.`); if (o.ask) l.push(`Would like ${o.ask.c} cr more, and an answer by day ${a.dayOf(o.ask.t + 21 * D)}.`);
       if (o.want) l.push(`${why1(w, id, o.why)} ${FOUR.includes(id) ? 'Would like to come back to the ship.' : `Wants to go home on day ${a.dayOf(o.want + 21 * D)}.`}`); else if (low1(id)) l.push(why1(w, id, worst(w, id))); else if (pal && !s && !r) l.push(`Is glad that ${fn(pal)} lives here too.`); return l.map(t => `<p class="sttip">${t}</p>`).join('');
     };
+    // of: what a choice is about, for the block that says what a town needs (settle-need.js)
     function opts(w, id, again) {
       const s = sick(id), o = out(id), r = rowOf(w, id), l = [], who = X.who(id), live = here() === w, inS = live && (at(w).goods || {}).meds || 0, mine = S().hold.meds || 0, store = mine < .2 && inS >= .2, meds = store ? inS : mine, say = (t, roll) => a.outcome({ ...who, roll, txt: t, then: again });
       if (s && s.bad && !s.help) {
-        if (live && S().party.includes('I') && aboard('I')) { const v = a.chance(52, 10, a.sk('I', 'Medicine')); l.push({ t: 'Ines sits with them tonight', sub: '10 h', need: ['I'], odds: v, icon: 'cross', fn: () => { a.hours(10); const c = a.check(['I'], v, 'treat them'); if (!out(id)) return again(); s.help = c.ok ? 2 : 1; if (c.ok) s.t = Math.min(s.t, S().t + 3 * D); say(T().INES(id, c.ok), c.txt); } }); }
-        if (near(w)) l.push({ t: `Give them medicine from ${store ? 'the store' : 'your hold'}`, sub: meds < .2 ? 'You don\'t have any' : X.m3(.2, 'meds'), icon: 'cross', dis: meds < .2, fn: () => { const h = store ? at(w).goods : S().hold; h.meds = +(meds - .2).toFixed(3); if (h.meds < .002) delete h.meds; a.sync(); s.help = 1; say(T().MEDS(id, 1)); } });
-        if (!S().dark || live) l.push({ t: 'Send for the best medicine there is', sub: 'A fast ship brings it', icon: 'coin', cost: '280 cr', dis: S().credits < 280, fn: () => { a.money(-280); s.help = 1; say(T().MEDS(id, 0)); } });
+        if (live && S().party.includes('I') && aboard('I')) { const v = a.chance(52, 10, a.sk('I', 'Medicine')); l.push({ of: 'ill', t: 'Ines sits with them tonight', sub: '10 h', need: ['I'], odds: v, icon: 'cross', fn: () => { a.hours(10); const c = a.check(['I'], v, 'treat them'); if (!out(id)) return again(); s.help = c.ok ? 2 : 1; if (c.ok) s.t = Math.min(s.t, S().t + 3 * D); say(T().INES(id, c.ok), c.txt); } }); }
+        if (near(w)) l.push({ of: 'ill', t: `Give them medicine from ${store ? 'the store' : 'your hold'}`, sub: meds < .2 ? 'You don\'t have any' : X.m3(.2, 'meds'), icon: 'cross', dis: meds < .2, fn: () => { const h = store ? at(w).goods : S().hold; h.meds = +(meds - .2).toFixed(3); if (h.meds < .002) delete h.meds; a.sync(); s.help = 1; say(T().MEDS(id, 1)); } });
+        if (!S().dark || live) l.push({ of: 'ill', t: 'Send for the best medicine there is', sub: 'A fast ship brings it', icon: 'coin', cost: '280 cr', dis: S().credits < 280, fn: () => { a.money(-280); s.help = 1; say(T().MEDS(id, 0)); } });
       }
       if (r) {
         const q = foe(r, id), v = a.chance(live ? 48 : 34, 11, a.sk('C', 'Lead')), wait = r.try && S().t - r.try < 4 * D;
-        l.push({ t: `Get ${fn(id)} and ${fn(q)} to talk`, sub: wait ? 'You\'ve just tried. Give it a few days' : live ? '2 h' : S().dark ? 'No radio here' : 'On the radio · 1 h', odds: wait ? undefined : v, icon: 'talk', dis: wait || !live && S().dark, fn: () => { a.hours(live ? 2 : 1); const c = a.check(['C'], v, 'calm them down'), n = r.n; r.try = S().t; if (c.ok) peace(w, 12); say(T().SIT(id, q, c.ok, live), c.txt); } });
-        l.push({ t: `Say that ${fn(id)} is right`, sub: `${fn(q)} won't like that`, icon: 'talk', dis: !live && S().dark, fn: () => { peace(w, 0); add(id, 10); add(q, -24); say(T().RIGHT(id, q)); } });
+        l.push({ of: 'row', t: `Get ${fn(id)} and ${fn(q)} to talk`, sub: wait ? 'You\'ve just tried. Give it a few days' : live ? '2 h' : S().dark ? 'No radio here' : 'On the radio · 1 h', odds: wait ? undefined : v, icon: 'talk', dis: wait || !live && S().dark, fn: () => { a.hours(live ? 2 : 1); const c = a.check(['C'], v, 'calm them down'), n = r.n; r.try = S().t; if (c.ok) peace(w, 12); say(T().SIT(id, q, c.ok, live), c.txt); } });
+        l.push({ of: 'row', t: `Say that ${fn(id)} is right`, sub: `${fn(q)} won't like that`, icon: 'talk', dis: !live && S().dark, fn: () => { peace(w, 0); add(id, 10); add(q, -24); say(T().RIGHT(id, q)); } });
       }
       const raise = c => { a.money(-c); o.raise = S().t; delete o.ask; add(id, 24); calm(o); say(T().RAISE(id)); };
-      if (o.ask) { const c = o.ask.c; l.push({ t: 'Pay it', sub: 'They asked for more money', icon: 'coin', cost: `${c} cr`, dis: S().credits < c, fn: () => raise(c) }, { t: 'Say no', sub: 'They won\'t ask again for a while', icon: 'talk', fn: () => { delete o.ask; o.asked = S().t; add(id, -14); say(T().NOPAY(id)); } }); }
-      else if (!FOUR.includes(id) && gl(id) < 46 && !(o.raise && S().t - o.raise < 60 * D)) { const c = pay(id); l.push({ t: 'Pay them more', sub: 'Then it\'s worth it to stay', icon: 'coin', cost: `${c} cr`, dis: S().credits < c, fn: () => raise(c) }); }
+      if (o.ask) { const c = o.ask.c; l.push({ of: 'pay', t: 'Pay it', sub: 'They asked for more money', icon: 'coin', cost: `${c} cr`, dis: S().credits < c, fn: () => raise(c) }, { of: 'pay', t: 'Say no', sub: 'They won\'t ask again for a while', icon: 'talk', fn: () => { delete o.ask; o.asked = S().t; add(id, -14); say(T().NOPAY(id)); } }); }
+      else if (!FOUR.includes(id) && gl(id) < 46 && !(o.raise && S().t - o.raise < 60 * D)) { const c = pay(id); l.push({ of: 'pay', t: 'Pay them more', sub: 'Then it\'s worth it to stay', icon: 'coin', cost: `${c} cr`, dis: S().credits < c, fn: () => raise(c) }); }
       return l;
     }
     // Talking to somebody makes them like it better. What they say when there's something wrong, or '' if all is well. fresh: the last talk was some days ago.
@@ -101,9 +102,8 @@
       if (was) return o.want ? T().GOES(id, t, FOUR.includes(id)) : T().STAYS(id); if (r) return T().ROWSAY(id, T().ROWS[r.n][r.a === id ? 0 : 1](fn(foe(r, id)))); return l1 ? T().SAD(id, t) : '';
     }
     const moved = id => { const o = out(id); if (o) { calm(o); o.gl = Math.max(gl(id), 55); o.in = 0; } }, newJob = (id, k) => { const o = out(id); if (o.why === 'job') calm(o); add(id, dream(id, k) || grade(id, k) > 3 ? 12 : 4); }; // to another of the captain's towns, or to another job
-    const tip = w => { const l = here1(w), s = l.find(id => (sick(id) || {}).bad && !sick(id).help); if (s) return `${nm(s)} is very ill. Medicine would help${lv(w, 'clinic') > 1 ? '' : lv(w, 'clinic') ? ', and so would a bigger clinic' : ', and so would a clinic'}.`; const q = l.find(id => out(id).want); if (q) return `${nm(q)} ${FOUR.includes(q) ? 'would like to come back to the ship' : 'wants to go home. You could talk about it'}.`; const r = at(w).row; return r && out(r.a) && out(r.b) ? `${nm(r.a)} and ${nm(r.b)} aren't speaking to each other.` : ''; };
     const shift = (w, d) => { const r = at(w).row; if (r) { r.t += d; r.next += d; } for (const id of people(w)) { const o = out(id); if (o.sick) o.sick.t += d; if (o.want) o.want += d; if (o.ask) o.ask.t += d; } }; // the town stood empty for d hours
     EXT.push({ id: 'folk', day });
-    return { add, sick, gl, low: low1, care, fall, day, tag, line, opts, talked, moved, newJob, tip, shift, leave, goal, parts, shock, row: rowOf, peace };
+    return { add, sick, gl, low: low1, care, fall, day, tag, line, why: (w, id) => why1(w, id, out(id).why || worst(w, id)), said: r => `"${T().ROWS[r.n][0](fn(r.b))}"`, opts, talked, moved, newJob, shift, leave, goal, parts, shock, row: rowOf, peace };
   };
 })(window);

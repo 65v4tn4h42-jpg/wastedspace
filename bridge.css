@@ -47,7 +47,7 @@
 .holo .go{background:rgba(var(--h),.2)!important;border-color:rgb(var(--h))!important;color:#f0fdff!important;box-shadow:0 0 18px rgba(var(--h),.3)!important}.holo .go:hover{background:rgba(var(--h),.34)!important}
 .holo .x{color:rgba(var(--h),.8);z-index:3}.holo .cardpic{height:130px;filter:saturate(.6) brightness(1.05)}
 .holo.alarm .q,.holo.alarm .outcome,.holo.alarm .opt,.holo.alarm .cost,.holo.alarm .go,.holo.alarm .who .nm b{color:#fff1ea!important}
-#cards .card.holo.wide:not(.dossier){display:grid;grid-template-columns:1fr 1fr;gap:8px}.holo.wide>*:not(.opt){grid-column:1/-1}.holo.wide .opt{margin-top:0;font-size:18px}.holo.wide .q{margin-bottom:6px}.holo.wide .who{margin-bottom:2px}
+#cards .card.holo.wide:not(.dossier){display:grid;grid-template-columns:1fr 1fr;gap:8px}.holo.wide>*:not(.opt){grid-column:1/-1}body:not(.pk) #cards .card.holo.wide:not(.dossier)>.x{grid-column:auto;top:18px;right:12px}.holo.wide .opt{margin-top:0;font-size:18px}.holo.wide .q{margin-bottom:6px}.holo.wide .who{margin-bottom:2px}
 /* the light it is made of: a slot in the console edge, and the beam above it */
 .beam{position:absolute;left:calc(var(--x) - 300px);top:690px;width:600px;height:62px;pointer-events:none!important;z-index:19;background:linear-gradient(0deg,rgba(var(--h),.6),rgba(var(--h),.12) 75%,transparent);clip-path:polygon(0 0,100% 0,66% 100%,34% 100%);animation:beam 3.1s ease-in-out infinite}
 .beam.call{--x:846px;left:446px;width:850px}

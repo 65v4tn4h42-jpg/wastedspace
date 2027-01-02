@@ -14,13 +14,14 @@
 
     /* ================================================================ people */
     // How somebody is right now: c the color, i the sign on their face, t in words, p how far along (on the way, or getting better)
+    // Red (bad) only when they could die and nobody has sent medicine, gold (warn) when they aren't happy or want something, grey (off) when they can't work and nobody has to do anything about it. The same as in settle-need.js
     function state(w, id, k) {
       const o = out(id) || {}, t = S().t, s = FO().sick(id), tag = FO().tag(id), h = k && !(o.i >= 0) && (at(w).ill || {})[k];
       if (o.t > t) return { c: 'way', i: 'line', t: `On the way, ${left(o.t)} d`, p: pct(o.on || o.t - 3 * D, o.t) };
-      if (s) return { c: 'bad', i: 'ill', t: `${up1(tag)}, ${left(s.t)} d`, p: pct(s.t0, s.t) }; if (h > t) return { c: 'bad', i: 'ill', t: `Hurt, ${left(h)} d` };
-      if (/^wants to/.test(tag)) return { c: 'bad', i: 'leave', t: up1(tag) }; if (tag === 'wants more money') return { c: 'warn', i: 'coin', t: up1(tag) };
+      if (s) return { c: s.bad && !s.help ? 'bad' : 'off', i: 'ill', t: `${up1(tag)}, ${left(s.t)} d`, p: pct(s.t0, s.t) }; if (h > t) return { c: 'off', i: 'ill', t: `Hurt, ${left(h)} d` };
+      if (/^wants to/.test(tag)) return { c: 'warn', i: 'leave', t: up1(tag) }; if (tag === 'wants more money') return { c: 'warn', i: 'coin', t: up1(tag) };
       if (tag === 'not speaking') { const r = FO().row(w, id) || {}, e = r.a === id ? r.b : r.a; return { c: 'warn', i: 'talk', t: e ? `Not speaking to ${fn(e)}` : 'Not speaking' }; }
-      if (tag) return { c: 'bad', i: 'sad', t: up1(tag) }; if (!k) return X.DR().jobT(id) || { c: 'no', i: '', t: 'No job' }; if (hurt(w, k)) return { c: 'warn', i: 'mend', t: 'Waiting for repairs' };
+      if (tag) return { c: 'warn', i: 'sad', t: up1(tag) }; if (!k) return X.DR().jobT(id) || { c: 'no', i: '', t: 'No job' }; if (hurt(w, k)) return { c: 'off', i: 'mend', t: 'Waiting for repairs' };
       return { c: 'ok', i: '', t: 'At work' };
     }
     const COL = n => n >= 60 ? '#7fe6f0' : n >= 35 ? '#ffc65a' : '#ff6a4a', bubble = (id, s) => { const far = s.c === 'way', n = far ? s.p * 100 : FO().gl(id); return `<span class="stfc${far ? ' far' : ''}" style="--sc:${COL(far ? 99 : n)};--sp:${Math.round(n)}">${face(id)}${s.i ? badge(s.i, s.c) : ''}</span>`; };
@@ -33,12 +34,14 @@
     const mini = (w, k) => { const n = GR().places(w, k), b = GR().bots(w); return n ? `<span class="stmini">${Array.from({ length: n }, (q, i) => GR().mate(w, k, i)).map(id => id ? `<span class="sk-${state(w, id, k).c}">${face(id)}</span>` : `<i class="${b ? 'bot' : ''}"></i>`).join('')}</span>` : ''; };
     // Every place as one piece of a bar, and how many there are of each
     function tally(w, l) {
-      l = l || seats(w).map(({ k, id }) => id ? state(w, id, k).c : 'no'); const n = (...c) => l.filter(q => c.includes(q)).length, ORD = ['ok', 'way', 'warn', 'bad', 'no'], many = l.length > 44;
-      const T = [['ok', n('ok'), 'at work', 'person'], ['way', n('way'), 'on the way', 'line'], [n('bad') ? 'bad' : 'warn', n('warn', 'bad'), n('warn', 'bad') === 1 ? 'needs you' : 'need you', 'warn'], ['no', n('no'), 'open', '']];
-      return { n, need: n('warn', 'bad'), open: n('no'), html: `<span class="stseg">${ORD.map(c => many ? n(c) ? `<i class="sk-${c}" style="flex:${n(c)}"></i>` : '' : `<i class="sk-${c}"></i>`.repeat(n(c))).join('')}</span><span class="stleg">${T.filter(q => q[1]).map(([c, m, t, i]) => `<span class="sk-${c}">${i ? ic(i) : '<i class="stdash"></i>'}<b>${m}</b> ${t}</span>`).join('')}</span>` };
+      l = l || seats(w).map(({ k, id }) => id ? state(w, id, k).c : 'no'); const n = (...c) => l.filter(q => c.includes(q)).length, ORD = ['ok', 'way', 'off', 'warn', 'bad', 'no'], many = l.length > 44;
+      const T = [['ok', n('ok'), 'at work', 'person'], ['way', n('way'), 'on the way', 'line'], ['bad', n('bad'), 'very ill', 'ill'], ['warn', n('warn'), 'not happy', 'sad'], ['off', n('off'), 'can\'t work', 'mend'], ['no', n('no'), 'open', '']];
+      return { n, open: n('no'), html: `<span class="stseg">${ORD.map(c => many ? n(c) ? `<i class="sk-${c}" style="flex:${n(c)}"></i>` : '' : `<i class="sk-${c}"></i>`.repeat(n(c))).join('')}</span><span class="stleg">${T.filter(q => q[1]).map(([c, m, t, i]) => `<span class="sk-${c}">${i ? ic(i) : '<i class="stdash"></i>'}<b>${m}</b> ${t}</span>`).join('')}</span>` };
     }
+    // The number on the tab: [how many, the color]. Everybody counts, with a job or without
+    const need = w => { const l = X.people(w).map(id => state(w, id, (out(id) || {}).k).c), b = l.filter(c => c === 'bad').length; return [b || l.filter(c => c === 'warn').length, b ? 'bad' : 'warn']; };
     // The same with everybody's face, for the first page
-    function strip(w) { const ORD = { bad: 0, warn: 1, way: 2 }, l = seats(w).filter(q => q.id).map(q => ({ ...q, s: state(w, q.id, q.k) })).sort((p, q) => (ORD[p.s.c] ?? 3) - (ORD[q.s.c] ?? 3)), more = l.length - 13; return `<button class="sttally" data-t="people">${l.length ? `<span class="stfaces">${l.slice(0, more > 1 ? 12 : 14).map(q => bubble(q.id, q.s)).join('')}${more > 1 ? `<span class="stmore">+${more + 1}</span>` : ''}</span>` : ''}${tally(w).html}</button>`; }
+    function strip(w) { const ORD = { bad: 0, warn: 1, off: 2, way: 2 }, l = seats(w).filter(q => q.id).map(q => ({ ...q, s: state(w, q.id, q.k) })).sort((p, q) => (ORD[p.s.c] ?? 3) - (ORD[q.s.c] ?? 3)), more = l.length - 13; return `<button class="sttally" data-t="people">${l.length ? `<span class="stfaces">${l.slice(0, more > 1 ? 12 : 14).map(q => bubble(q.id, q.s)).join('')}${more > 1 ? `<span class="stmore">+${more + 1}</span>` : ''}</span>` : ''}${tally(w).html}</button>`; }
     function peopleTab(w) {
       const x = at(w), P1 = posts(w), on = P1.filter(k => x.post[k]), no = P1.filter(k => !x.post[k]), rest = X.people(w).filter(id => !out(id).k), s0 = SETT[lv(w, 'school')];
       return `<div class="sttally">${tally(w).html}</div>${on.length ? `<div class="stposts">${on.map(k => cell(w, k, x.post[k], { more: mini(w, k) })).join('')}</div>` : ''}${rest.length ? `<p class="sthead">They live here too</p><div class="stposts">${rest.map(id => cell(w, '', id)).join('')}</div>` : ''}${no.length ? `<p class="sthead"><b>Open jobs</b> Settlers do them for now, at grade ${chipG(s0)}. The better somebody is at a job, the more the town gets out of it.</p><div class="stposts free">${no.map(k => empty(w, k, { more: mini(w, k) })).join('')}</div>` : ''}`;
@@ -67,8 +70,8 @@
     const fact = (i, k, v, p, c, o = {}) => `<${o.b ? 'button' : 'div'} class="stmr sk-${c} ${o.up ? 'up' : ''}" ${o.b || ''}>${ic(i)}<b>${k}</b><em>${v}</em>${p == null ? '' : `<span class="stmb${o.two ? ' two' : ''}"><i style="width:${w1(cl(p, 0, 1))}"></i>${o.u ? `<u style="left:${o.u}%"></u>` : ''}</span>`}</${o.b ? 'button' : 'div'}>`;
     const signC = v => v < 40 ? 'bad' : v < 75 ? 'warn' : 'ok';
     function facts(w) {
-      const x = at(w), r = X.room(w), f = X.fed(w), n = X.net(w), l = X.books(w), inc = l.reduce((q, y) => q + Math.max(0, y[1]), 0), cost = inc - n, m = x.mood, full = x.pop / Math.max(1, r), eat = f / Math.max(1, x.pop);
-      return fact('people', 'People', `${nn(x.pop)}, beds for ${nn(r)}`, full, full >= 1 ? 'bad' : full > .92 ? 'warn' : 'ok') + fact(m < 50 ? 'sad' : 'smile', 'Mood', X.moodW(m), m / 100, m < 35 ? 'bad' : m < 60 ? 'warn' : 'ok')
+      const x = at(w), r = X.room(w), f = X.fed(w), n = X.net(w), l = X.books(w), inc = l.reduce((q, y) => q + Math.max(0, y[1]), 0), cost = inc - n, m = x.mood, full = x.pop / Math.max(1, r), eat = f / Math.max(1, x.pop), more = full >= 1 && ['homes', 'block'].map(k => X.doing(w, k)).filter(Boolean).sort((p, q) => p.t1 - q.t1)[0]; // when every bed is taken it says when there are more, and the bar leads to the homes
+      return fact('people', 'People', `${nn(x.pop)}, ${full < 1 ? `beds for ${nn(r)}` : more ? `more beds on ${dayT(more.t1)}` : 'every bed is taken'}`, full, full > .92 ? 'warn' : 'ok', full >= 1 ? { b: `data-b="${more ? more.k : lv(w, 'homes') > 2 ? 'block' : 'homes'}"` } : {}) + fact(m < 50 ? 'sad' : 'smile', 'Mood', X.moodW(m), m / 100, m < 35 ? 'bad' : m < 60 ? 'warn' : 'ok')
         + fact('food', 'Food', x.hungry ? 'They\'re hungry' : `Enough for ${nn(f)}`, eat, x.hungry ? 'bad' : eat < 1 ? 'warn' : 'ok') + (X.selfRun(w) ? '' : fact('coin', 'A week', `${n >= 0 ? '+' : '−'}${nn(Math.abs(n))} cr`, inc + cost ? inc / (inc + cost) : 1, n < 0 ? 'bad' : 'ok', { two: cost > 0 }));
     }
     // Rows of money: green comes in, red goes out, and the longest bar is the largest sum
@@ -78,6 +81,6 @@
     // The same people on the building's page, with their faces
     const asking = l => l && l.length ? `<div class="stwants"><span class="stfaces">${l.slice(0, 5).map(id => face(id)).join('')}</span><span>${X.and([...l.slice(0, l.length > 4 ? 3 : 4).map(nm), ...(l.length > 4 ? [`${l.length - 3} more`] : [])])} would move here if there was one</span></div>` : '';
     const tabN = (n, c) => n ? `<i class="stct sk-${c}">${n}</i>` : '';
-    return { ic, badge, chipG, state, bubble, line, seats, mini, cell, empty, tally, strip, peopleTab, sizes, tile, work, works, study, fact, facts, signC, money, whoLine, asking, tabN, left, pct };
+    return { ic, badge, chipG, state, bubble, line, seats, mini, cell, empty, tally, need, strip, peopleTab, sizes, tile, work, works, study, fact, facts, signC, money, whoLine, asking, tabN, left, pct };
   };
 })(window);

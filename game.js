@@ -864,7 +864,7 @@ const rolls = el => Object.fromEntries([...el.querySelectorAll('[data-sc]')].map
 const seeJob = el => { const b = el && el.querySelector('.gjk [aria-current]'); if (b) b.scrollIntoView({ block: 'nearest' }); }; // the open job is in view in its list
 // Over a town the gauges close when something opens from them. When that is closed again, they come back where they were.
 function onLogClick(e) {
-  if (!appsOn || !bigLog) return logClick(e); const at = { k: APPS.over.k, y: bigLog.querySelector('.body').scrollTop, d: S.detail, place: S.place };
+  if (!appsOn || !bigLog) return logClick(e); const at = { k: APPS.over.k, y: bigLog.querySelector('.body').scrollTop, d: S.detail, open: APPS.openT(S.detail), place: S.place };
   within({ src: 'apps', keys: Object.keys(S.seen), n: 0, out: () => { if (inTown() && S.place === at.place && !mapLevel && !bigLog && !cardOpen) openApps(at.k, at); } }, () => logClick(e));
   if (appsOn && bigLog) { const b = bigLog.querySelector('.body'), d = S.detail; if (!at.d && d) APPS.over.y = at.y; else if (at.d && !d && APPS.over.k === at.k) b.scrollTop = APPS.over.y || 0; else if (at.d && d && d !== at.d) { if (trail[trail.length - 1] === at.d) at.d.y = at.y; else b.scrollTop = d.y || 0; } } // a page with more closes: the list is where it was
 }
@@ -902,7 +902,7 @@ function logClick(e) {
   else if (type === 'blood') { if (!canLeave()) return; if (bigLog) toggleBig(); snd.click(); BLOOD.infirmary(); refresh(); return; }
   else if (type === 'things') { if (!canLeave()) return; if (bigLog) toggleBig(); snd.click(); THINGS.list(() => { closeCard(); refresh(); }); refresh(); return; }
   else if (type === 'lab') { if (!canLeave()) return; if (bigLog) toggleBig(); snd.click(); LAB.page(); refresh(); return; }
-  else if (/^ap_/.test(type)) { const v = type.slice(3), x = a.dataset.go.slice(type.length + 1), stays = /^(home|pin|send|put)$/.test(v); if (!stays && !canLeave()) return; snd.click(); if (!stays && bigLog) toggleBig(); APPS.click(v, x); refresh(); return; } // what the pages of the gauges have to press
+  else if (/^ap_/.test(type)) { const v = type.slice(3), x = a.dataset.go.slice(type.length + 1), stays = /^(home|pin|send|put|see)$/.test(v); if (!stays && !canLeave()) return; snd.click(); if (!stays && bigLog) toggleBig(); APPS.click(v, x); refresh(); return; } // what the pages of the gauges have to press
   else if (type === 'hand') return RANGE.tapHand(id);
   else if (type === 'ship') return RANGE.tapShip(id);
   else if (/^prod_/.test(type)) { if (type === 'prod_tea') { if (!canLeave()) return; if (bigLog) toggleBig(); } PROD.click(type, id); refresh(); return; }
@@ -1260,10 +1260,10 @@ function toggleBig(force) {
   bigLog = document.createElement('section'); bigLog.className = 'logbig term'; bigLog.setAttribute('aria-label', "Ship's log");
   bigLog.addEventListener('click', onLogClick); RimPocket.host().appendChild(bigLog); renderLog();
 }
-// Over a town: the same gauges as on the left screen of the bridge, as the tabs of one page. at: where it was closed
+// Over a town: the same gauges as on the left screen of the bridge, as the tabs of one page. at: where it was closed. at.open: a task was open there, and if that is finished now, the next one takes its place
 const workOf = k => { if (RimPocket.on || !/^(JOBS|TASKS)$/.test(k)) return null; const d = APPS.go(k, S.place); return d.type === 'job' ? d : null; }; // the jobs open with one of them beside the list
 function openApps(k = APPS.first(), at) {
-  appsOn = true; APPS.over.k = k; S.newTabs = S.newTabs.filter(x => x !== 'JOBS'); S.detail = at ? at.d || null : workOf(k); toggleBig(true); renderLog(); if (at) bigLog.querySelector('.body').scrollTop = at.y; else seeJob(bigLog);
+  appsOn = true; APPS.over.k = k; S.newTabs = S.newTabs.filter(x => x !== 'JOBS'); S.detail = at && !(at.open && !APPS.openT(at.d)) ? at.d || null : workOf(k); toggleBig(true); renderLog(); if (at) bigLog.querySelector('.body').scrollTop = at.y; else seeJob(bigLog);
 }
 function showGauge(k) { APPS.over.k = k; S.detail = workOf(k); trail = []; renderLog(); bigLog.querySelector('.body').scrollTop = 0; seeJob(bigLog); save(); }
 function openApp(k) { // the page of a gauge, wherever we are
@@ -3943,7 +3943,9 @@ if (CONTACTS.TALK) CONTACTS.TALK.extra.push(() => SHOPS.brief());
 // The signs that every town has: goods to hand over, the next stop of a job, the doctor, and somebody to bring home.
 const commonPins = k => [{ t: 'Hand over', x: 700, y: 1010, show: () => !!CONTACTS.ready(k), hotIf: () => true, fn: () => CONTACTS.handOver(k) }, { get t() { return BOARD.label(k); }, board: 1, x: 996, y: 1010, show: () => !!BOARD.here(k), hotIf: () => true, fn: () => BOARD.run(k) },
   { t: 'Doctor', x: 1290, y: 1092, show: () => DANGER.pin(k), hotIf: () => true, fn: () => DANGER.clinic(k) }, { get t() { const d = DANGER.homePin(k); return d ? `Bring ${CREW[d].name} home` : ''; }, x: 540, y: 1010, show: () => !!DANGER.homePin(k), hotIf: () => true, fn: () => DANGER.takeHome(k) }];
-SETTLE = window.RimSettle(Object.assign(Object.create(SECTOR), { wayTo, goTo, hoursTo, openShop: shop, payNow: ownPays, paysAt: (id, g) => townPays(id, g) / Math.max(.6, 1 - .04 * satOf(id, g)), // what they pay when they haven't bought any lately
+// Choices that stand on a page and not in a card (settle-need.js). choices: as a card would show them, without those that nobody is left for. press: one of them was chosen
+const choices = l => { l = (l || []).filter(Boolean); if (S.party.some(k => !CREW[k])) l = l.map(actOpt); l = l.filter(p => !nobody(p)); return DANGER && l.length ? DANGER.fit({ opts: l }).opts : l; }, press = fn => { ledger = []; closeCard(); fn(); refresh(); };
+SETTLE = window.RimSettle(Object.assign(Object.create(SECTOR), { choices, press, war: () => WAR, wayTo, goTo, hoursTo, openShop: shop, payNow: ownPays, paysAt: (id, g) => townPays(id, g) / Math.max(.6, 1 - .04 * satOf(id, g)), // what they pay when they haven't bought any lately
    farm: () => FARM, lots: () => HOLDS.lots(), drop: dropGoods, nameOf: STORES_NAME, townsOn: w => w === 'reach' ? reachTowns() : (WORLDS[w] || { towns: [] }).towns, flyTo: p => { if (owed()) return; shopBack = null; closeCard(); hop(p); }, terra: () => TERRA, board: () => BOARD, old: () => OLDCREW, fleet: () => FLEET, market: () => MARKET, planetImg, worlds: () => WORLDS, SEC, GEN, maps: () => MAPS, ground: () => GROUND, arrivals: () => ARRIVE, placeInfo: () => PLACE_INFO, common: commonPins, CREW, face, worldOf, sysOf, courseState, setCourse, mapGo, close: closeCard, refresh, alert, news, sync: () => HOLDS.sync(), dayOf: day, helps: w => INV.helps(w), hours, msg, travel, markNew,
   card: o => card({ raw: 1, purse: 1, ...o }), outcome: o => outcome({ raw: 1, ...o }), canReach: y => mapLevel !== 'driftless' && (y === sysOf(S.world || 'reach') || CH.days(y, sysOf(S.world || 'reach')) < 40), sysDays: y => y === sysOf(S.world || 'reach') ? 0 : CH.days(sysOf(S.world || 'reach'), y), hops: (x, y) => sysOf(x) === sysOf(y) ? 0 : jumpDays(x, y),
   away: () => { const out = flow && flow.out; ledger = []; closeCard(); if (out) out(); refresh(); if (mapLevel) renderMap(); }, /* out: it began in the Watcher's menu, so that's where he goes back to */ redraw: () => { if (onPlanet() && S.place && PLACES[S.place].stl) { showScene(S.place).catch(e => console.error(e)); if (inTown()) renderScene(); } }, free: () => !cardOpen || !!cardOpen.o && !!cardOpen.o.close,
