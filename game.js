@@ -818,7 +818,7 @@ function belongings() {
     ['Only one of each', '', UNDER ? UNDER.items().map(x => ({ ic: ICO.sig, ...x })) : []],
     ['Collections', '', KINDS ? KINDS.items().map(x => ({ ic: ICO.sig, ...x })) : []],
     ['The Round', '', MIDW ? MIDW.items().map(x => ({ ic: ICO.sig, ...x })) : []],
-    ['The Kilns and the Old Suns', '', NEWL ? NEWL.items().map(x => ({ ic: ICO.sig, ...x })) : []],
+    ['Planets with good air', '', NEWL ? NEWL.items().map(x => ({ ic: ICO.sig, ...x })) : []],
     ['Field book', '', ACRES ? ACRES.items().map(x => ({ ic: ICO.sig, ...x })) : []],
     ['Your settlements', '', SETTLE ? SETTLE.items().map(x => ({ ic: ICO.sig, ...x })) : []],
     ['Settler ships', 'tp:strand|list', STRAND ? STRAND.items().map(x => ({ ic: ICO.sig, ...x })) : []],
@@ -1465,7 +1465,7 @@ MAPS.kilns = { title: 'The Kilns', seed: 71, pins: [{ id: 'backkilns', gate: 1, 
 MAPS.olds = { title: 'The Old Suns', seed: 73, pins: [{ id: 'backolds', gate: 1, x: 900, y: 60, t: 'Middle Worlds ▸', s: 'The way back', col: 0xd8e0ff, go: 'middle' }, ...wildPins('olds')] };
 const low1 = t => /^(Earth|The Core)\b/.test(t) ? t : t[0].toLowerCase() + t.slice(1); // 'Ice moon' in the middle of a line
 SEC.systems.forEach((y, i) => {
-  MAPS[y.id] = { title: y.map || y.name + ' system', gen: 1, sec: y.sec, seed: 100 + i * 7, star: [y.name, y.sun[0], y.about || `${y.sun[0]}. ${y.bodies.length} planets, ${y.bodies.filter(b => b.live).length} of them settled.`, y.sun[1]], belt: (() => { const j = Math.floor(y.bodies.length / 2), a = y.bodies[j - 1].rx, b = y.bodies[j].rx, m = (a + b) / 2; return [m - 18, m + 18]; })(),
+  MAPS[y.id] = { title: y.map || y.name + ' system', gen: 1, sec: y.sec, seed: 100 + i * 7, star: [y.name, y.sun[0], y.about || `${y.sun[0]}. ${y.bodies.length} planets, ${y.bodies.filter(b => b.live).length} of them settled.`, y.sun[1]], belt: (() => { const l = y.bodies.filter(b => !b.added), j = Math.floor(l.length / 2), a = l[j - 1].rx, b = l[j].rx, m = (a + b) / 2; return [m - 18, m + 18]; })(),
     pins: y.bodies.map(b => { const w = SEC.worlds[b.id], n = w && w.towns.length, p = BODY(b.id, b.name, w ? `${n} settlement${n > 1 ? 's' : ''} · ${w.bio && w.bio.t ? low1(w.bio.t) : GEN.BIOMES[b.biome].t.toLowerCase()}` : b.s, 'x-' + b.id, b.rx, b.a, b.sc, '', { ...(w ? { world: 1 } : {}), ...(b.rx > 1180 ? { left: 1 } : {}) }); Object.defineProperty(p, 'info', { enumerable: true, get: () => b.info || '' }); [p.x, p.y] = orbitPos(p.rx, p.a); p.ox = Math.max(26, 150 * p.sc); return p; }) };
 });
 // The Driftless: John's paintings of worlds the glitter is eating. You see the light first and learn what it is later.

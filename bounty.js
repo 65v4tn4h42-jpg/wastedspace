@@ -105,15 +105,15 @@
 
   // Earth and its delicacies (core.js). Its four towns sell different things (R.at). The seventh entry of a good says how rare it is: that many loads a week, for a very small place (week() below).
   if (root.RimCore) { Object.assign(GOODS, root.RimCore.GOODS); Object.assign(RICH, root.RimCore.RICH); }
-  const WILD = root.RimAcres; if (WILD) Object.assign(GOODS, WILD.GOODS); const NEW2 = [root.RimKilns, root.RimOldSuns].filter(Boolean); // what you can gather on the empty planets of Far Acres (acres.js)
+  const WILD = root.RimAcres; if (WILD) Object.assign(GOODS, WILD.GOODS); const NEW2 = [root.RimKilns, root.RimOldSuns, root.RimMorePlanets].filter(Boolean); // what you can gather on the empty planets of Far Acres (acres.js)
   const STOCK = root.RimStock; if (STOCK) { Object.assign(KIND, STOCK.KIND); Object.assign(GOODS, STOCK.GOODS); } // animals, and what they give (herd-goods.js). Always last, so that the prices of older goods stay as they were
   const KN = root.RimKinds; if (KN) { Object.assign(KIND, KN.KIND); for (const g in KN.GOODS) GOODS[g] = KN.GOODS[g]; } // goods that come in several kinds, on many planets (kinds.js). After everything else, for the same reason
   const UN = root.RimUnder; if (UN) for (const g in UN.GOODS) GOODS[g] = UN.GOODS[g]; // rare goods sold under the counter (under.js). They have no home planet, and only their own list of towns wants them
-  for (const X of NEW2) for (const g in X.GOODS) GOODS[g] = X.GOODS[g]; // what you can gather in the Kilns and the Old Suns (kilns.js, oldsuns.js). At the end, for the same reason
+  for (const X of NEW2) for (const g in X.GOODS) GOODS[g] = X.GOODS[g]; // what you can gather in the Kilns and the Old Suns (kilns.js, oldsuns.js) and on the planets of more-planets.js. At the end, for the same reason
   const kindsAt = (id, w) => KN ? KN.here(id, w) : [], allOf = w => [...(RICH[w] ? RICH[w].goods : []), ...(KN ? KN.of(w) : [])];
   const goodsAt = (id, w) => [...(!RICH[w] ? [] : RICH[w].at ? RICH[w].at[id] || [] : RICH[w].goods), ...kindsAt(id, w)]; // what one town sells besides the goods that worldgen.js and economy.js gave it
 
-  const wildOf = w => [WILD, ...NEW2].find(X => X && X.WILD[w]), worldName = w => SEC.worlds[w] ? SEC.worlds[w].name : wildOf(w) ? wildOf(w).WILD[w].name : 'Brannock', starName = w => SEC.worlds[w] ? ECO.starOf(w) : wildOf(w) ? wildOf(w).STARS[w.slice(0, 3)].n : 'Calder';
+  const wildOf = w => [WILD, ...NEW2].find(X => X && X.WILD[w]), worldName = w => SEC.worlds[w] ? SEC.worlds[w].name : wildOf(w) ? wildOf(w).WILD[w].name : 'Brannock', starName = w => SEC.worlds[w] ? ECO.starOf(w) : wildOf(w) ? wildOf(w).STARS[w.split('p')[0]].n : 'Calder';
   const FROM = {};
   for (const [w, R] of Object.entries(RICH)) [...R.goods, ...(R.more || [])].forEach(g => { FROM[g] = w; });
   if (WILD) Object.assign(FROM, WILD.HOME); for (const X of NEW2) Object.assign(FROM, X.HOME); if (STOCK) Object.assign(FROM, STOCK.HOME); if (KN) Object.assign(FROM, KN.HOME);

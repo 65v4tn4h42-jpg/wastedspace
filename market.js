@@ -42,6 +42,7 @@
 
   put('food', 'quickbean shipwheat prizemarrow plumbrandy seasiderock'); put('leaf', 'smoketea'); put('cloth', 'tentcloth'); put('tool', 'truepaper copyink'); put('power', 'monthcandle'); put('metal', 'bladesteel greytin'); put('build', 'belloak cliffwax'); // Windfall and the Middle Worlds
   put('metal', 'pourmetal rainiron'); put('power', 'sunplate lampoil'); put('gem', 'mooncrumb greenglass loadstone bridgestone starglass duskshell'); put('leaf', 'warmmoss firstfern stillmoss'); put('food', 'walkbarley shipseed summerpeach noonpepper lampfish'); put('build', 'darkwood'); // the Kilns and the Old Suns
+  put('metal', 'redgold'); put('gem', 'lakepearl lightstone dominoshell handstone riveropal'); put('leaf', 'candleflower paintpetal houserose'); put('food', 'yellowdust wildcomb caveblue'); put('cloth', 'softdown grasswool seasilk'); put('build', 'corkbark'); // more-planets.js
 
   const bare = k => k.slice(0, 2) === 'g-' ? k.slice(2) : k; // 'g-grain' (holds.js) or 'grain'
   const kind = k => { const g = bare(k); return B.GOODS[g] ? B.GOODS[g][1] : CLASS[g] || ''; };

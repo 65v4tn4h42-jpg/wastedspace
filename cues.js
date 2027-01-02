@@ -251,7 +251,10 @@ window.RimCues = (() => {
     g70p1t0: 'wind works:.5 | clank steam hammer winch', g71p1t0: 'wind | tin clank gust dig', g71p1t1: 'hall:.5 | steps stamp laugh type pages', g72p1t0: 'wind | tin type steps gust', g73p1t0: 'tavern:.4 | laugh clink rocks cheer',
     g80p1t0: 'camp:.7 | laugh kettle dog bell axe', g80p1t1: 'frost | boat ice steps', g81p0t0: 'works:.5 wind:.5 | stomp creak clank bell', g82p0t0: 'hall:.4 fields:.5 | creak school hen laugh',
     g70p2s0: 'wind:.5 | steam drip leaves', g71p0s0: 'wind | gust ice', g71p2s0: 'wind | tin gust rocks', g72p2s0: 'surf jungle:.4 | bird leaves splash', g73p2s0: 'spring:.7 | drip rocks', g73p3s0: 'wind | rocks gust rocks',
-    g80p2s0: 'wind:.6 | gust bees', g81p1s0: 'night | leaves critter leaves', g82p1s0: 'frost | splash ice gust', g83p0s0: 'surf | splash bird', g83p1s0: 'night:.4 | leaves' });
+    g80p2s0: 'wind:.6 | gust bees', g81p1s0: 'night | leaves critter leaves', g82p1s0: 'frost | splash ice gust', g83p0s0: 'surf | splash bird', g83p1s0: 'night:.4 | leaves',
+    // more-planets.js
+    g1p8s0: 'spring:.7 | splash bird', g4p8s0: 'wind:.4 | bees bees', g6p4s0: 'wind:.5 | gust bird', g7p7s0: 'night | leaves critter', g8p6s0: 'wind:.5 | rocks dig', g9p8s0: 'wind | bird bird gust', g11p6s0: 'jungle:.5 | leaves critter', g20p5s0: 'spring:.7 | bees bird',
+    g22p3s0: 'jungle:.4 | leaves creak bird', g24p5s0: 'night:.3 | drip rocks', g26p3s0: 'night:.5 | steam rocks', g31p4s0: 'wind:.4 | leaves bird', g33p4s0: 'wind | gust ice', g60p4s0: 'spring:.5 | bees leaves', g62p5s0: 'wind:.6 | gust', g63p4s0: 'surf:.5 | splash' });
   // What a foot treads on, where it isn't gravel, a floor or the snow of an ice planet. HERE: on that planet another sound stands in for the usual one. ROCKY: places where a sound comes back from the other side.
   const WALK = { g50p3s0: 'wade', g51p5s0: 'snow', g50p2s0: 'leaves' }, HERE = { g50p2s0: { cow: 'lowing', beast: 'lowing', gravel: 'leaves' }, g50p3s0: { gravel: 'wade', skitter: 'crabs' }, g51p5s0: { gravel: 'snow' }, g52p3s0: { beast: 'moan', cow: 'moan' }, g53p3s0: { skitter: 'crabs' } }, ROCKY = ['g52p2s0', 'g53p2s0'];
   // Nobody is out at night, so these are left out then.

@@ -50,7 +50,7 @@
   const daysOff = (w, v) => sysAt(w) === sysAt(v) ? 0 : root.RimChart.days(sysAt(w), sysAt(v));
   const COMMON = new Set(['feedcorn', 'egg']); G.common = g => !ECO.WHERE[g] || COMMON.has(g); // is it an ordinary good, which is made in many places?
   G.far = (w, g) => G.common(g) ? 1 : 1 + STEEP * Math.max(0, daysOff(w, ECO.WHERE[g]) - 1);
-  const C = root.RimCore, X = root.RimStock, A5 = root.RimAcres, M6 = root.RimMiddle, N7 = [root.RimKilns, root.RimOldSuns], KN = root.RimKinds, late = g => root.RimUnder && root.RimUnder.good(g) ? 6 : KN && KN.good(g) ? 5 : N7.some(X => X && X.good(g)) ? 4.5 : M6 && M6.good(g) ? 4 : A5 && A5.good(g) ? 3 : X && X.good(g) ? 2 : C && C.good(g) ? 1 : 0, inCore = w => /^g[4-8]\d/.test(w); // the Core Sector came last (core.js). What it added must not move the prices, the news and the gaps that a saved game already has
+  const C = root.RimCore, X = root.RimStock, A5 = root.RimAcres, M6 = root.RimMiddle, N7 = [root.RimKilns, root.RimOldSuns, root.RimMorePlanets], KN = root.RimKinds, late = g => root.RimUnder && root.RimUnder.good(g) ? 6 : KN && KN.good(g) ? 5 : N7.some(X => X && X.good(g)) ? 4.5 : M6 && M6.good(g) ? 4 : A5 && A5.good(g) ? 3 : X && X.good(g) ? 2 : C && C.good(g) ? 1 : 0, inCore = w => /^g[4-8]\d/.test(w); // the Core Sector came last (core.js). What it added must not move the prices, the news and the gaps that a saved game already has
   const plain = G.trade; let RARE = null;
   function rare() { // { town: [goods] }
     if (RARE) return RARE; RARE = {}; const T = Object.values(SEC.places).filter(p => !G.KINDS[p.kind].dark && SEC.worlds[p.world]), secs = [...new Set(T.map(p => secAt(p.world)))], want = {};
