@@ -70,15 +70,16 @@
   const bin = l => { for (const x of l) if (x.close) x.close(); else if (x.getContext) x.width = x.height = 0; l.length = 0; }; // an iPad has little room for canvases, and lets go of them late
   async function paint(view, f, L, ok) { // the finished picture on a canvas, or null if nobody wants it any more. bin() what it used once the picture is a file
     const P = await open(packOf(view)), n = parts(P, view, f, L); await Promise.all([colors(), want(P, n.need)]); if (!ok()) return null;
-    const g = cv(W, H), used = [], draw = async e => { const i = await pic(P, e); used.push(i); g.drawImage(i, e[0], e[1], e[2], e[3]); }; g.imageSmoothingQuality = 'high'; await draw(n.plate); /* light behind a door: where two of them meet, the brighter one stays */ g.globalCompositeOperation = 'lighten'; for (const d of n.doors) await draw(d); g.globalCompositeOperation = 'source-over'; if (L.doors) plates(g, P, L.doors);
-    for (const [k, e] of n.things) if (BEHIND[k]) await draw(e);
-    g.globalCompositeOperation = 'multiply'; for (const w of n.who) if (w.s.m) await draw(w.s.m); g.globalCompositeOperation = 'lighter'; for (const w of n.who) if (w.s.g) await draw(w.s.g); g.globalCompositeOperation = 'source-over';
-    const late = n.things.filter(([k]) => !BEHIND[k]); let put = view[1] === 't' ? 0 : 1; const heap = async () => { for (const [, e] of late) await draw(e); put = 2; };
-    for (const w of n.who) { if (!put && SEAT(w.slot)) await heap(); const T = dress(w.look), body = T.body.slice(), A = w.s.b[w.b[0] + '1'], M = w.s.b[w.b], k = M[6] / A[6]; if (L.things && L.things.hand) body[3] = table(lin(L.things.hand).map(x => x / .42));
-      for (const [e, t, hide, head] of w.l) { const i = await pic(P, e), c = tint(i, e[2], e[3], t === 'plain' ? [T.plain] : t === 'body' ? body : T[t], hide === undefined ? -1 : hide, t === 'body'), old = head && w.b[1] === '2'; used.push(i, c); // an older body: the same hair, moved to where its head is
+    const ready = new Map(await Promise.all([...new Set(n.need)].map(async e => [e, await pic(P, e)]))), used = [...ready.values()]; if (!ok()) { bin(used); return null; } // all at once: one after the other, each of them would wait for the next frame of the game
+    const g = cv(W, H), draw = e => g.drawImage(ready.get(e), e[0], e[1], e[2], e[3]); g.imageSmoothingQuality = 'high'; draw(n.plate); /* light behind a door: where two of them meet, the brighter one stays */ g.globalCompositeOperation = 'lighten'; for (const d of n.doors) draw(d); g.globalCompositeOperation = 'source-over'; if (L.doors) plates(g, P, L.doors);
+    for (const [k, e] of n.things) if (BEHIND[k]) draw(e);
+    g.globalCompositeOperation = 'multiply'; for (const w of n.who) if (w.s.m) draw(w.s.m); g.globalCompositeOperation = 'lighter'; for (const w of n.who) if (w.s.g) draw(w.s.g); g.globalCompositeOperation = 'source-over';
+    const late = n.things.filter(([k]) => !BEHIND[k]); let put = view[1] === 't' ? 0 : 1; const heap = () => { for (const [, e] of late) draw(e); put = 2; };
+    for (const w of n.who) { if (!put && SEAT(w.slot)) heap(); const T = dress(w.look), body = T.body.slice(), A = w.s.b[w.b[0] + '1'], M = w.s.b[w.b], k = M[6] / A[6]; if (L.things && L.things.hand) body[3] = table(lin(L.things.hand).map(x => x / .42));
+      for (const [e, t, hide, head] of w.l) { const c = tint(ready.get(e), e[2], e[3], t === 'plain' ? [T.plain] : t === 'body' ? body : T[t], hide === undefined ? -1 : hide, t === 'body'), old = head && w.b[1] === '2'; used.push(c); // an older body: the same hair, moved to where its head is
         g.drawImage(c, 0, 0, e[2], e[3], old ? M[2] + (e[0] - A[2]) * k : e[0], old ? M[3] + (e[1] - A[3]) * k : e[1], old ? e[2] * k : e[2], old ? e[3] * k : e[3]); }
       await nap(); if (!ok()) { bin(used); return null; } }
-    if (put !== 2) await heap(); return { g, used, who: n.who };
+    if (put !== 2) heap(); return { g, used, who: n.who };
   }
   function plates(g, P, doors) { // the names on the doors
     for (const d of doors) { const m = (P.ix.names || {})[d.d], t = (Array.isArray(d.plate) ? d.plate : [d.plate]).slice(0, 3).join('  ').toUpperCase(); if (!m || !t) continue; g.save(); g.transform(...m); g.fillStyle = '#1a1511'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 50px "Share Tech Mono",monospace'; const w = g.measureText(t).width, k = Math.min(1, 300 / w); g.scale(k, 1); g.fillText(t, 0, 3); g.restore(); }
@@ -87,7 +88,7 @@
   // where everybody's head and chest are, for the name tags (parts of the picture's size)
   const spot = w => { const b = w.s.b[w.b], top = Math.min(b[1], ...w.l.filter(x => x[3]).map(x => x[0][1])); return { k: w.p.k, n: w.p.n, x: b[0] / W, y: top / H, cx: b[4] / W, cy: b[5] / H, fx: b[2] / W, fy: b[3] / H, r: 130 * b[6] / H }; };
   async function shoot(L, ok) { // both stills of a camera, in two sizes
-    const o = { tags: {}, url: [] }; for (const f of ['a', 'b']) { if (f === 'b' && !L.in.length && !(L.doors || []).some(d => d.dark)) { Object.assign(o, { b: o.a, sb: o.sa }); o.tags.b = []; break; } const r = await paint(L.view, f, L, ok); if (!r) { drop(o); return null; } const small = cv(384, 216); small.imageSmoothingQuality = 'high'; small.drawImage(r.g.canvas, 0, 0, 384, 216); const s = file(small.canvas, .86); o['s' + f] = await s; o[f] = await file(r.g.canvas, .88); o.url.push(o[f], o['s' + f]); o.tags[f] = r.who.map(spot); bin([...r.used, r.g.canvas, small.canvas]); await nap(); }
+    const o = { tags: {}, url: [] }; for (const f of ['a', 'b']) { if (f === 'b' && !L.in.length && !(L.doors || []).some(d => d.dark)) { Object.assign(o, { b: o.a, sb: o.sa }); o.tags.b = []; break; } const r = await paint(L.view, f, L, ok); if (!r) { drop(o); return null; } const small = cv(384, 216); small.imageSmoothingQuality = 'high'; small.drawImage(r.g.canvas, 0, 0, 384, 216); [o['s' + f], o[f]] = await Promise.all([file(small.canvas, .86), file(r.g.canvas, .88)]); o.url.push(o[f], o['s' + f]); o.tags[f] = r.who.map(spot); bin([...r.used, r.g.canvas, small.canvas]); await nap(); }
     return o;
   }
   const drop = o => o && o.url.forEach(u => URL.revokeObjectURL(u));
@@ -134,22 +135,25 @@
       return all.map((a, n) => `<span class="tag door" style="left:${(a.x / w * 100).toFixed(2)}%;top:${(a.y / h * 100).toFixed(2)}%;--s:${won[n].s};--m:${(won[n].m * 50).toFixed(0)}%"><b>${BED}${esc(a.t)}</b></span>`).join('');
     }
     const still = (o, sm, over) => ['a', 'b'].map(f => `<span class="fr"><img alt="" src="${o[(sm ? 's' : '') + f]}">${over ? over[f] : ''}</span>`).join('');
-    function put(box, html, cut) { // the new stills are ready first, then the camera cuts to them
-      const t = box.t = (box.t || 0) + 1, n = document.createElement('span'); n.innerHTML = html; return Promise.all([...n.querySelectorAll('img')].map(i => i.decode().catch(() => 0))).then(() => { if (box.t !== t) return false; const had = box.querySelector('img'); box.replaceChildren(...n.childNodes); if (cut && had) { box.classList.remove('cut'); void box.offsetWidth; box.classList.add('cut'); } return true; });
+    function put(box, html, cut, then) { // the new stills are ready first, then the camera cuts to them
+      const t = box.t = (box.t || 0) + 1, n = document.createElement('span'); n.innerHTML = html; return Promise.all([...n.querySelectorAll('img')].map(i => i.decode().catch(() => 0))).then(() => { if (box.t !== t) return false; const had = box.querySelector('img'); box.replaceChildren(...n.childNodes); if (then) then(); if (cut && had) { box.classList.remove('cut'); void box.offsetWidth; box.classList.add('cut'); } return true; });
     }
 
     /* ---- showing it ---- */
     const label = (r, L) => `${ROOM[r][0]}: ${L.say}`;
     async function showMini(e, cut) { const L = e.room[e.first], o = await shot(L, e.i); if (!o || E !== e) return false; mini.setAttribute('aria-label', `Open the ship cameras. ${label(e.first, L)}`); return put(mini.querySelector('.pic'), still(o, 1) + `<span class="nm">${ROOM[e.first][1]}</span><span class="fcs">${faces(there(L))}</span>`, cut); }
-    async function showBig(e, cut) { const r = room || e.first, L = e.room[r]; say.textContent = L.say; ev.textContent = `Evening ${e.i} of ${days(S().flight || flight)}`; holo.querySelectorAll('[data-room]').forEach(b => b.setAttribute('aria-pressed', b.dataset.room === r)); cam.setAttribute('aria-label', full ? 'Back to half a screen' : 'Show this camera on the whole screen');
-      const o = await shot(L, e.i); if (!o || E !== e || (room || e.first) !== r) return; const wide = Math.max(300, cam.clientWidth / (parseFloat(getComputedStyle(holo).getPropertyValue('--u')) || 1)), t = tags(o.tags, wide), d = doorTags(L, t.over, wide), nm = `<span class="nm">${ROOM[r][0]}</span>`; await put(cam.firstElementChild, still(o, 0, { a: t.a + d + '<span class="tm">19:41</span>', b: t.b + d + '<span class="tm">19:42</span>' }) + nm, cut); }
-    function showRooms(e, cut) { for (const r of ORDER) { const L = e.room[r], b = holo.querySelector(`[data-room="${r}"]`), l = there(L), k = id(L); b.setAttribute('aria-label', `${ROOM[r][0]}: ${l.length ? l.map(p => p.n).join(', ') : 'nobody'}`); if (b.k === k) continue; shot(L, e.i).then(o => { if (!o || E !== e) return; b.k = k; b.className = l.length ? '' : 'none'; put(b.firstElementChild, still(o, 1) + `<span class="nm">${ROOM[r][1]}</span><span class="fcs">${faces(l)}</span>`, cut); }).catch(oops); } }
+    async function showBig(e, cut) { const r = room || e.first, L = e.room[r], N = days(S().flight || flight), words = () => { say.textContent = L.say; ev.textContent = `Evening ${e.i} of ${N}`; }; if (!cam.querySelector('img')) words(); holo.querySelectorAll('[data-room]').forEach(b => b.setAttribute('aria-pressed', b.dataset.room === r)); cam.setAttribute('aria-label', full ? 'Back to half a screen' : 'Show this camera on the whole screen');
+      const o = await shot(L, e.i); if (!o || E !== e || (room || e.first) !== r) return; const wide = Math.max(300, cam.clientWidth / (parseFloat(getComputedStyle(holo).getPropertyValue('--u')) || 1)), t = tags(o.tags, wide), d = doorTags(L, t.over, wide), nm = `<span class="nm">${ROOM[r][0]}</span>`; await put(cam.firstElementChild, still(o, 0, { a: t.a + d + '<span class="tm">19:41</span>', b: t.b + d + '<span class="tm">19:42</span>' }) + nm, cut, words); }
+    function showRooms(e, cut, after) { // after: when the large picture has changed. All the faces change with it, or somebody would stand under two cameras. A small picture that isn't ready then goes dark until it is
+      for (const r of ORDER) { const L = e.room[r], b = holo.querySelector(`[data-room="${r}"]`), l = there(L), k = id(L), s = shot(L, e.i); let o = null; s.then(x => { o = x; }, () => 0); b.setAttribute('aria-label', `${ROOM[r][0]}: ${l.length ? l.map(p => p.n).join(', ') : 'nobody'}`);
+        after.then(async () => { const turn = on => { const f = b.querySelector('.fcs'); if (f) { f.innerHTML = faces(l); b.classList.toggle('wait', on); } }; if (E !== e) return; turn(!o && b.k !== k); if (b.k === k) return; if (!await s || E !== e) return; b.k = k;
+          if (await put(b.firstElementChild, still(o, 1) + `<span class="nm">${ROOM[r][1]}</span><span class="fcs">${faces(l)}</span>`, cut)) b.className = l.length ? '' : 'none'; }).catch(oops); } }
     const oops = x => { if (root.console) console.warn(String(x && x.message || x)); };
-    const show = (e, cut) => { const m = showMini(e, cut); if (big) { showBig(e, cut).catch(oops); showRooms(e, cut); } return m; };
+    const show = (e, cut) => { const m = showMini(e, cut); if (big) showRooms(e, cut, showBig(e, cut).catch(oops)); return m; };
     const draw = () => { const b = busy(); mini.classList.toggle('on', live && !big && !other()); mini.classList.toggle('aside', b); mini.disabled = b; };
 
     /* ---- small, half a screen, the whole screen ---- */
-    function open(on, quick) { if (on === big || on && (!E || !live || busy())) return; big = on; full = false; room = ''; clearTimeout(shut); holo.classList.remove('full', 'on', 'off'); document.body.classList.remove('camfull'); if (!on && busy()) { document.body.classList.add('camgo'); setTimeout(() => document.body.classList.remove('camgo'), 1500); } if (on) { a.close(); holo.classList.add('on'); showBig(E).catch(oops); showRooms(E); } else if (!quick) { holo.classList.add('off'); shut = setTimeout(() => holo.classList.remove('off'), 290); } draw(); }
+    function open(on, quick) { if (on === big || on && (!E || !live || busy())) return; big = on; full = false; room = ''; clearTimeout(shut); holo.classList.remove('full', 'on', 'off'); document.body.classList.remove('camfull'); if (!on && busy()) { document.body.classList.add('camgo'); setTimeout(() => document.body.classList.remove('camgo'), 1500); } if (on) { a.close(); holo.classList.add('on'); showRooms(E, false, showBig(E).catch(oops)); ahead(E.i).catch(oops); } else if (!quick) { holo.classList.add('off'); shut = setTimeout(() => holo.classList.remove('off'), 290); } draw(); }
     const whole = on => { full = on; holo.classList.toggle('full', on); document.body.classList.toggle('camfull', on); if (E) showBig(E).catch(oops); };
     mini.addEventListener('click', () => { a.click(); open(true); });
     holo.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; a.click(); if (b.className === 'cx') { if (full) whole(false); else open(false); } else if (b === cam) whole(!full); else if (b.dataset.room) { room = b.dataset.room; if (E) showBig(E, true).catch(oops); } });
@@ -157,9 +161,12 @@
     /* ---- the flight ---- */
     function off() { live = false; E = null; key = ''; day = 0; flight = null; const me = ++run; open(false, 1); draw(); setTimeout(() => { if (run === me) { // unless another evening has begun already
       for (const p of [mini, cam, ...holo.querySelectorAll('[data-room]')]) { p.k = ''; const x = p.querySelector('.pic'); if (x) x.replaceChildren(); } sweep(1e9); } }, 500); }
+    async function ahead(i) { // the next evening gets ready while this one is on: its first camera, or all five while they're on the screen
+      const f = S().flight, me = run; await new Promise(r => setTimeout(r, 2500)); if (me !== run || !f || S().flight !== f || i + 1 >= days(f)) return; const n = WHO.evening(ctx(f), i + 1);
+      for (const r of [n.first, ...(big ? ORDER : [])]) { if (me !== run) return; await shot(n.room[r], i + 1).catch(() => 0); } }
     async function evening(f, i) { const e = WHO.evening(ctx(f), i), k = JSON.stringify([i, e.first, ORDER.map(r => [id(e.room[r]), e.room[r].say])]); if (k === key) return; const me = ++run, cut = !!E; E = e; key = k; if (!live) room = '';
       const ok = await show(e, cut); if (me !== run) return; if (!ok && !live) return; const wait = t0 + FIRST - performance.now(); if (!live && wait > 0) await new Promise(r => setTimeout(r, wait)); if (me !== run || !should(S().flight)) return; live = true; draw(); sweep(i);
-      if (i + 2 < days(f)) { await new Promise(r => setTimeout(r, 2500)); if (me !== run || !S().flight) return; const n = WHO.evening(ctx(f), i + 1); shot(n.room[n.first], i + 1).catch(() => 0); } } // the next evening gets ready while this one is on
+      await ahead(i); }
     function tick() {
       const f = S() && S().flight; if (!should(f) || a.away()) { if (live || E) off(); return; }
       if (f !== flight) { if (flight) off(); flight = f; t0 = performance.now(); if (f.cam === undefined) f.cam = Math.floor(S().t / DAY); dead = rest = 0; }
