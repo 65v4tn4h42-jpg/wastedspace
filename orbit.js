@@ -70,20 +70,22 @@
     function ships(l) { const out = []; safe(() => ours(l, out)); safe(() => danger(l, out)); safe(() => others(l, out)); for (const x of out) { x.btns = x.btns.filter(Boolean); x.say = (x.say || []).filter(Boolean); } return out.filter(x => a.pin(x.w)).sort((x, y) => x.pri - y.pri || (x.key < y.key ? -1 : 1)); }
 
     /* ---------------------------------------------------------------- who holds a planet */
-    // The same colors as the rings on the galaxy map. Where the captain has towns on somebody else's planet, the ring is shared by the number of settlements
+    // The same colors as the rings on the galaxy map. Every slice is a part of the people who live there (favor.js). A broken line around it: somebody holds the planet with money or warships only, in the color of that side
+    const FV = () => a.favor && a.favor();
     function power(w) {
+      const P1 = a.WORLDS[w]; if (FV()) return P1 && !P1.strand ? FV().shares('p', w) : [];
       const F = a.sides(), P = a.WORLDS[w]; if (!F || !P || P.strand) return []; const h = F.holder(w), own = a.ownThere(w).length, all = (w === 'reach' ? a.reach() : P.towns || []).length + own; if (!all) return []; const col = id => id ? F.col(id) : '#8b9aa3', name = id => id === 'core' && !F.on() ? 'The Core' : id ? F.name(id) : 'Independent';
       const l = h === 'you' ? [['you', all]] : [['you', own], [h, all - own]].filter(x => x[1]); return l.map(([id, n]) => ({ id, n, part: n / all, col: col(id), name: name(id) }));
     }
     const radius = p => 145 * (p.sc || .1);
     function rings(l) {
-      return a.MAPS[l].pins.filter(p => a.WORLDS[p.id]).map(p => { const q = power(p.id); if (!q.length) return ''; const R = radius(p) + 9, one = q.length < 2; let t = 0;
+      return a.MAPS[l].pins.filter(p => a.WORLDS[p.id]).map(p => { const q = power(p.id); if (!q.length) return ''; const R = radius(p) + 11, one = q.length < 2, H = FV() && FV().holdOf(p.id); let t = 0;
         const arc = (r, x, y) => { const pt = v => `${(p.x + r * Math.sin(v * 2 * Math.PI)).toFixed(1)} ${(p.y - r * Math.cos(v * 2 * Math.PI)).toFixed(1)}`; return `M${pt(x)}A${r} ${r} 0 ${y - x > .5 ? 1 : 0} 1 ${pt(y)}`; };
-        return `<g class="pwr" data-w="${p.id}"><circle cx="${p.x}" cy="${p.y}" r="${R}" stroke="rgba(2,8,12,.75)" stroke-width="9"/>${one ? `<circle cx="${p.x}" cy="${p.y}" r="${R}" stroke="${q[0].col}" stroke-width="${q[0].id ? 4.500 : 2.500}"/>` : q.map(x => { const d = `<path d="${arc(R, t + .012, t + x.part - .012)}" stroke="${x.col}" stroke-width="${x.id === 'you' ? 6 : x.id ? 4.500 : 2.500}"/>`; t += x.part; return d; }).join('')}</g>`; }).join('');
+        return `<g class="pwr" data-w="${p.id}"><circle cx="${p.x}" cy="${p.y}" r="${R}" stroke="rgba(2,8,12,.75)" stroke-width="13"/>${one ? `<circle cx="${p.x}" cy="${p.y}" r="${R}" stroke="${q[0].col}" stroke-width="${q[0].id === 'you' ? 9 : q[0].id ? 6 : 3}"/>` : q.map(x => { const g = Math.min(.008, x.part * .2), d = `<path d="${arc(R, t + g, t + x.part - g)}" stroke="${x.col}" stroke-width="${x.id === 'you' ? 9 : x.id ? 6 : 3}"/>`; t += x.part; return d; }).join('')}${H ? `<circle cx="${p.x}" cy="${p.y}" r="${R + 9}" stroke="${FV().col(H.by)}" stroke-width="2.500" stroke-dasharray="9 7"/>` : ''}</g>`; }).join('');
     }
     // One line for the window of a planet, when more than one holds it
-    const key = l => { const m = {}; for (const p of a.MAPS[l].pins) for (const x of power(p.id)) m[x.id] = x; const q = Object.values(m); return q.length ? `<p class="pwk">${q.map(x => `<span style="--c:${x.col}"><i class="${x.id || 'no'}"></i>${x.name}</span>`).join('')}</p>` : ''; }; // what the colors on this map mean
-    const legend = w => { const q = power(w); return q.length === 1 && !a.sides().on() ? `<p class="pwk"><span style="--c:${q[0].col}"><i class="${q[0].id || 'no'}"></i>${q[0].name}</span></p>` : q.length > 1 ? `<p class="pwk">${q.map(x => `<span style="--c:${x.col}"><i class="${x.id || 'no'}"></i>${x.name}<b>${x.n} of ${q.reduce((n, y) => n + y.n, 0)} settlements</b></span>`).join('')}</p>` : ''; };
+    const key = l => { const V0 = FV(); if (V0 && V0.level('y', l).n) return `<p>${V0.major('y', l)}</p>${V0.legend('y', l)}`; const m = {}; for (const p of a.MAPS[l].pins) for (const x of power(p.id)) if (x.part > .03) m[x.id] = x; const q = FV() ? FV().KEYS.filter(k => m[k]).map(k => m[k]) : Object.values(m); return q.length ? `<p class="pwk">${q.map(x => `<span style="--c:${x.col}"><i class="${x.id === 'you' ? 'you' : x.id ? 'vc' : 'no'}"></i>${x.name}</span>`).join('')}</p>` : ''; }; // what the colors on this map mean
+    const legend = w => { const q = power(w); if (FV()) return q.length ? FV().block(w) : ''; return q.length === 1 && !a.sides().on() ? `<p class="pwk"><span style="--c:${q[0].col}"><i class="${q[0].id === 'you' ? 'you' : q[0].id ? 'vc' : 'no'}"></i>${q[0].name}</span></p>` : q.length > 1 ? `<p class="pwk">${q.map(x => `<span style="--c:${x.col}"><i class="${x.id === 'you' ? 'you' : x.id ? 'vc' : 'no'}"></i>${x.name}<b>${x.n} of ${q.reduce((n, y) => n + y.n, 0)} settlements</b></span>`).join('')}</p>` : ''; };
 
     /* ---------------------------------------------------------------- where they stand */
     // Every ship tries the places around its planet and takes the one that covers the least: names, planets, other ships. The same ships always get the same places.
@@ -124,6 +126,6 @@
       el.className = 'mapPanel small osw'; el.innerHTML = `<div class="osh1" style="--c:${x.col}"><i>${x.pic}</i><div><h3>${x.name}</h3><p class="sub">${x.own && !/^Yours$|yours/.test(x.kind) ? 'Yours · ' : ''}${x.kind}</p></div></div>${chip(x.now)}${x.say.map(t => `<p>${t}</p>`).join('')}${x.no ? `<p class="sub">${x.no}</p>` : ''}<div class="mbtns">${x.btns.map((b, i) => `<button class="go ${i ? 'ghost' : ''}" data-b="${i}" ${b.dis ? 'disabled' : ''}>${b.t}${b.sub ? `<small>${b.sub}</small>` : ''}</button>`).join('')}</div>${x.hid && mates.length > 1 ? `<button class="linkish" data-all>All ${mates.length} ships at ${W(x.w)}</button>` : ''}`;
       el.querySelectorAll('[data-b]').forEach(b => b.onclick = () => x.btns[+b.dataset.b].fn()); const q = el.querySelector('[data-all]'); if (q) q.onclick = () => a.tap('s:+' + x.w, 1); return true;
     }
-    return { draw, panel, key, power, dot: w => (power(w).slice(-1)[0] || {}).col, legend, ships, row, chips: w => list.filter(x => x.w === w), tap: k => a.tap('s:' + k), get list() { return list; } };
+    return { draw, panel, key, power, dot: w => { const q = power(w); return !q.length ? undefined : FV() ? FV().col(a.sides().holder(w)) : q.slice(-1)[0].col; }, legend, ships, row, chips: w => list.filter(x => x.w === w), tap: k => a.tap('s:' + k), get list() { return list; } };
   };
 })(window);

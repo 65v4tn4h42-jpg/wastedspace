@@ -281,7 +281,7 @@
     const gId = w => { const p = PW(); return p && SN() && p.keeps ? p.keeps(w) : ''; }, gov = (w, f) => { const id = gId(w), q = id && DO.gov[way(id)]; return q && q[f] || 0; };
     function kindly() { // the planets around a kind governor hear about it
       const s = SN(), p = PW(); if (!s || !p || !p.keeps) return; for (const w of s.mine()) { const id = gId(w); if (!id || way(id) !== 'kind') continue; const key = `gov+|${id}`, m = st(); if (!m.w[key]) { m.w[key] = now(); continue; } if (now() - m.w[key] < 30 * D) continue; m.w[key] = now();
-        const l = a.sides().peopled().filter(v => v !== w && s.of(v) !== 'you' && s.towns(v).length && s.gw(v) < 7), v = l.sort((x, y) => s.test.hops(w, x) - s.test.hops(w, y))[0], t = v && s.towns(v)[0]; if (!t) continue; a.good(t, 1); a.travel(`People on ${a.worldName(v)} have heard how ${nm(id)} runs ${a.worldName(w)}. +1 goodwill there`); return; }
+        const l = a.sides().peopled().filter(v => v !== w && s.of(v) !== 'you' && s.towns(v).length && s.gw(v) < 7), v = l.sort((x, y) => s.test.hops(w, x) - s.test.hops(w, y))[0], t = v && s.towns(v)[0]; if (!t) continue; a.good(t, 1); a.travel(`People on ${a.worldName(v)} have heard how ${nm(id)} runs ${a.worldName(w)}. More people there are for you now`); return; }
     }
 
     /* ================================================================ every day */

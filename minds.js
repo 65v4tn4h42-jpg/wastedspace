@@ -89,7 +89,7 @@
       price: (id, x) => { const p = at(id); if (ownT(p)) return GAIN.good(id, x); put(p, .04, 45, `${nm(id)} speaks well of you`, { k: x.k, id }); return `They pay you 4% more in ${here(id)} now.`; },
       gift: (id, x) => { if (a.room() >= 2) { const g = { farm: 'grain', heal: 'meds', works: 'tools' }[kind(id)] || 'grain'; if (GEN.GOODS[g] && a.give(g, 1)) return `There's a crate of ${a.gName(g)} in your hold, with your name on it.`; } const n = 200 + 50 * (hash(id + x.k) % 7); a.money(n); return `${nn(n)} cr came with it.`; },
       tip: (id, x) => { const t = a.trade(), e = t && t.open && t.open({ x: 4.5, days: 26 }); return e ? `${t.gapTxt(e)}.` : GAIN.gift(id, x); },
-      good: (id, x) => { const p = at(id), b = ownT(p) && SET().wof ? SET().wof(p) : ''; if (b) { SET().feel(b, 4); return `People in ${here(id)} like it better with you now.`; } if (SN() && F() && F().of(wo(p)) === 'you') { const y = S().sand.you[wo(p)]; if (y) y.mood = cl(y.mood + 8, 0, 100); return `People on ${W(wo(p))} are happier with you now.`; } a.good(p, 1); return `Goodwill in ${here(id)}: +1.`; },
+      good: (id, x) => { const p = at(id), b = ownT(p) && SET().wof ? SET().wof(p) : ''; if (b) { SET().feel(b, 4); return `People in ${here(id)} like it better with you now.`; } if (SN() && F() && F().of(wo(p)) === 'you') { const y = S().sand.you[wo(p)]; if (y) y.mood = cl(y.mood + 8, 0, 100); return `People on ${W(wo(p))} are happier with you now.`; } a.good(p, 1); return `More people in ${here(id)} are for you now.`; },
     };
     const words = n => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'][n] || String(n);
     function glad(x) {

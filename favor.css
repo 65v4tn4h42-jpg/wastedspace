@@ -1,0 +1,36 @@
+/* favor.css: how many people are for whom (favor.js). The ring in cards, in rows and on pages, and the page behind it.
+   The text stays white: the colors are only on the ring and on the small marks beside the names. */
+.vtr{position:relative;display:block;flex:none;font-style:normal}.vtr .pring{position:absolute;inset:0;width:100%;height:100%;margin:0;overflow:visible}
+.vtr>b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:400 1em/1 'Share Tech Mono',monospace;color:#f2fdff;white-space:nowrap}.vtr>b u{text-decoration:none;font-size:.62em;margin-left:.06em;opacity:.8}
+.vtr>b>span{display:grid;justify-items:center;gap:.12em}.vtr>b small{font-size:.46em;opacity:.85}.vtr>b>span.lg{font-size:.78em}.vtr>b>span.lg small{font-size:.59em}.vtr.s1{width:46px;height:46px;font-size:15px}.vtr.s1>b u{display:none}.vtr.s2{width:104px;height:104px;font-size:29px}.vtr.s3{width:196px;height:196px;font-size:46px}
+/* in a card */
+.vtb{display:flex;gap:18px;align-items:center;margin:2px 0 12px}.vtb>div{min-width:0;flex:1}.vtg{flex:none;padding:0;border:0;border-radius:50%;background:none;font:inherit;color:inherit;cursor:pointer}.vtg:hover .pring,.vtg:focus-visible .pring{filter:brightness(1.25)}
+.vth{margin:0}.vth b{display:block;font-weight:500;color:#fff3dc}.vth small{display:block;font-size:.86em;line-height:1.35;color:var(--dim)}
+.vtl{display:flex;flex-wrap:wrap;gap:2px 16px;margin:7px 0 0!important;font-size:.84em;color:var(--dim)}.vtl span{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}.vtl b{font-weight:500;color:#fff3dc}
+.vtl i,.vtt i{flex:none;width:15px;height:8px;border-radius:2px;background:var(--c)}.vtl i.you,.vtt i.you{height:12px;box-shadow:0 0 7px var(--c)}.vtl i.no,.vtt i.no{height:4px}
+/* on the maps: around every star where people live, and on the towns of a planet */
+.star>.pring{position:absolute;left:0;top:0;width:62px;height:62px;max-width:none;pointer-events:none}.star .mine{color:#8fe6ff}.star>.pring circle:first-child{stroke:rgba(2,8,12,.62)}#pkPins .pring{position:static;transform:none!important}#mapPins .pl{display:none}#pkPins button:has(.pp) small.mine{grid-row:3}.pwk b{color:#fff3dc}
+.pin.town-pin:has(>.pring){padding:4px 12px 4px 6px;gap:9px;transform:translate(-23px,-50%)}.town-pin>.pring{width:34px;height:34px}.pin small.mine{color:#8fe6ff}
+.pk .town-pin>.pring{width:52px;height:52px}.pk .town-pin .mine{display:none}.pk .pin.town-pin:has(>.pring){padding:0;border:0;background:none;transform:translate(-50%,-50%)}.pk .town-pin.sel>.pring{filter:drop-shadow(0 0 7px #ffc65a)}
+body:not(.pk) .mapPanel.chartHint{max-width:1130px}.vtn{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;color:#eafbff}.vtn .pring{width:28px;height:28px}
+.vts{display:inline-flex;align-items:center;gap:8px;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer}.vts .pring{width:30px;height:30px}.vts b{font-weight:inherit}
+.mapPanel .vtb{margin:12px 0 10px}.mapPanel .vtr.s2{width:84px;height:84px;font-size:24px}
+/* the gauge on the bridge: five of them share the pane now, so the numbers are a little smaller. The mark over the bar is half of everybody */
+.need .half{position:relative;align-self:center;width:0;height:0}.need .half::before{content:"";position:absolute;left:-5px;bottom:1px;border:5px solid transparent;border-top:6px solid #eafcff;border-bottom:0}
+body:not(.pk) #needs{grid-template-columns:144px minmax(0,1.1fr) repeat(3,minmax(0,1fr));gap:0 12px}
+body:not(.pk) .need .nb b,body:not(.pk) .need[data-go="need:food"] .nb b{font-size:54px}body:not(.pk) .need[data-go="need:food"] .nb b{font-size:46px}body:not(.pk) .need .nb b.l5{font-size:46px}body:not(.pk) .need .nb b.l6{font-size:41px}body:not(.pk) .need .nb b.l6.l7{font-size:34px}body:not(.pk) .need .nb b.l4u{font-size:42px}body:not(.pk) .need[data-go="need:food"] .nb b.l4{font-size:36px}
+body:not(.pk) .need .nb{gap:5px}body:not(.pk) .need .nl{left:50%;width:138px;margin-left:-69px;max-width:none;text-align:center;line-height:19px}body:not(.pk) .need:not(.pair) .nl{white-space:normal;text-wrap:balance}body:not(.pk) .need[data-go="need:crew"] .nl{margin-left:-61px}body:not(.pk) .need .rsv{left:-14px;right:-14px;text-align:center;white-space:nowrap}body:not(.pk) .need .rsv small{display:none}
+/* long and short numbers stand on the same line */
+.need .nb::before{content:"\200b";width:0;font-size:24px;margin-right:-2px}body:not(.pk) .need .nb::before{font-size:54px;margin-right:-5px}.need .nl em{font-style:normal}
+.pk #needs{grid-template-columns:minmax(0,1.1fr) repeat(4,minmax(0,1fr))}.pk .need[data-go="need:food"] .nb b{font-size:22px}.pk .need[data-go="need:food"] .nb b.l4{font-size:18px}.pk .need[data-go="need:food"] .nl{white-space:normal;width:88px;margin-left:-9px;text-align:center}.pk .need .nb b.l5{font-size:21px}.pk .need .nb b.l6{font-size:19px}.pk .need .nb b.l6.l7{font-size:16px}.pk .need .nl em{display:none}.pk .need.vote .nl{display:block;position:static;margin:3px 0 0;font-size:12px;line-height:14px;max-width:none}.pk .need .half::before{left:-3px;bottom:0;border-width:3px;border-top-width:4px;border-bottom:0}
+/* on a page in the hologram, and in a card in a town */
+.vttop{display:flex;gap:30px;align-items:center;margin:10px 0 16px}.vttop>div{flex:1;min-width:0}.vtt{display:grid;gap:3px;margin-top:10px;max-width:760px}
+#feedHolo .vtt p,.card .vtt p{display:grid;grid-template-columns:15px minmax(7em,11em) minmax(40px,1fr) 3.2em 6.4em;gap:0 12px;align-items:center;margin:0;min-height:30px;font-size:18px}.vtt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#eafbff}.vtt u{display:block;height:8px;border-radius:2px;background:rgba(var(--h,127,230,240),.1);text-decoration:none}.vtt s{display:block;height:8px;border-radius:0 2px 2px 0;background:var(--c)}.vtt b{font-weight:400;text-align:right;color:#fff}.vtt em{font-style:normal;text-align:right;color:rgba(var(--h,127,230,240),.8)}
+.vtx .sdlog b{width:2.6em}.vtx .tpr>.vtr{margin:0}
+.pk .vtr.s2{width:84px;height:84px;font-size:24px}.pk .vtb{gap:14px}.pk .vttop{display:block}.pk .vttop>.vtr{margin:0 auto 12px}.pk .vtr.s3{width:170px;height:170px;font-size:44px}
+.pk #feedHolo .vtt p,.pk .card .vtt p{grid-template-columns:15px minmax(0,1fr) 3em 5.6em;font-size:16px}.pk .vtt u{display:none}
+@media (max-width:700px){.vtr.s2{width:84px;height:84px;font-size:24px}.vtb{gap:14px}}
+.pk .sdt .tpw em{white-space:normal;text-align:left}.pk #feedHolo .sdt .tpr .tpw:not(:empty){max-width:none;padding-left:0}
+.vtcard .tpx h4{margin:0 0 6px;font-weight:500;font-size:1.2em;color:#fff3dc}.vtcard .tpx h4~h4{margin-top:16px;font-size:1em}.vtcard .tps{color:var(--dim)}.vtcard .tpt{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}.vtcard .tpr{display:flex;align-items:center;gap:12px}.vtcard .tpr small{display:block;color:var(--dim)}.vtcard .sdlog p{display:flex;gap:10px;margin:2px 0!important}.vtcard .sdlog b{width:2.6em;flex:none}
+.vtcard .vtt p{grid-template-columns:15px minmax(0,1fr) 3em 4.6em;font-size:1em;min-height:27px}.vtcard .vtt u{display:none}.vtcard .now{color:#fff3dc;margin:0 0 4px}.vtcard .vttop{gap:22px}.vtcard .vtr.s3{width:160px;height:160px;font-size:40px}
+.vtx .tpr.off{opacity:1;cursor:default}

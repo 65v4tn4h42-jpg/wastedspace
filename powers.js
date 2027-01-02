@@ -342,7 +342,7 @@
     function begin(id) {
       const p = P(id), k = kind(id), s = SA(), m = mode(), again = p.mode; p.on = p.on || now(); p.mode = m; if (COUNT[k] && !p.next) p.next = now() + every(id) * D; if (['spy', 'envoy'].includes(k) && m !== 'early' && !there(p.to)) p.to = there(fix(id)) ? '' : worst(id);
       if (k === 'hunt' && s && !p.got && !s.st().nest.gone) { p.got = 1; const q = s.st().nest; if (q.tr < 3) { q.tr++; line(`${nm(id)} found one of the three tracks to the nest`); did(id, 'found one of the three tracks to the nest'); } }
-      if (k === 'gov') { if (s) rule(id, 1); else { if (!p.got) { p.got = 1; const w = at(id), l = (a.worlds()[w] || {}).towns || []; for (const t of l) a.good(t, 2); for (const q in S().res) if (S().res[q].known && !S().res[q].gone && l.includes(S().res[q].place) && q !== id && S().res[q].att < 3) a.att(q, 1); } if (m === 'late' && at(id) && F().of(at(id)) !== 'you') { F().setOwn(at(id), 'you', 1); line(`${nm(id)} has talked to everybody on ${W(at(id))}, and it's yours now`); } } }
+      if (k === 'gov') { if (s) rule(id, 1); else { if (!p.got) { p.got = 1; const w = at(id), l = (a.worlds()[w] || {}).towns || []; for (const t of l) a.good(t, 2); for (const q in S().res) if (S().res[q].known && !S().res[q].gone && l.includes(S().res[q].place) && q !== id && S().res[q].att < 3) a.att(q, 1); } if (m === 'late' && at(id) && F().of(at(id)) !== 'you') { a.favor().win(at(id)); F().setOwn(at(id), 'you', 1); line(`${nm(id)} has talked to everybody on ${W(at(id))}, and it's yours now`); } } }
       if (k === 'voice' && s) aimAt(id); if (k === 'envoy' && s) calm(id); return again;
     }
     // Everything that happens by itself. It's called at every redraw, so nothing in here may take long or happen twice
