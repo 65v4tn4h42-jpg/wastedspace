@@ -663,7 +663,7 @@ function setView(v) {
   if (v === 'bridge' && S && inTown()) v = 'scene'; // while you are in a town, the town is home: closing a map comes back to it, not to the bridge
   if (app && L.map) { L.bridge.visible = v === 'bridge'; L.scene.visible = v === 'scene'; L.map.visible = v === 'map'; }
   $('#bgimg').style.visibility = v === 'bridge' ? 'visible' : 'hidden';
-  for (const id of ['#banner', '#helm', '#log', '#side', '#lights', '#comLamp', '#warnLamp', '#resSw', '#coreBox', '#life', '#rigs', '#needs', '#feedBar', '#goTown', '#hold', '#hots', '#cues', '#jobHolo', '#holdHolo', '#feedHolo']) { const e = $(id); if (e) e.style.display = v === 'bridge' ? '' : 'none'; }
+  for (const id of ['#banner', '#helm', '#log', '#side', '#lights', '#comLamp', '#warnLamp', '#resSw', '#coreBox', '#life', '#rigs', '#needs', '#feedBar', '#goTown', '#hold', '#hots', '#cues', '#jobHolo', '#holdHolo', '#feedHolo', '#camMini', '#camHolo']) { const e = $(id); if (e) e.style.display = v === 'bridge' ? '' : 'none'; }
   $('#scene').classList.toggle('on', v === 'scene');
   $('#map').classList.toggle('on', v === 'map');
   $('#menuBtn').style.display = $('#sndBtn').style.display = v === 'map' ? 'none' : '';
@@ -677,6 +677,7 @@ function fadeTo(fn) {
 /* -------------------------------------------------------------- log */
 // The green terminal. NOW is a one-screen overview; every underlined word opens a detail page.
 const TABS = ['SHIP', 'JOBS', 'TASKS', 'CONTACTS']; // the enlarged log. On the bridge the right screen is the crew and the ships in range, with no tabs
+let CAMS = null; // cams.js: what the crew do on long flights, on the ship cameras
 let APPS = null; // apps.js: the gauges on the left screen, their pages over the windshield, and the same over a town. S.side is only for phones: what is open in the first tab
 const ICO = {
   truth: '<svg viewBox="0 0 16 16"><path d="M8 1.5l6.5 6.5L8 14.5 1.5 8z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2.2" fill="currentColor"/></svg>',
@@ -1839,6 +1840,7 @@ function clearHolos() {
   for (let i = 0; cardOpen && i < 5; i++) { const el = cardOpen; dismiss(el); if (cardOpen === el) break; }
   if (!S.flight) aside.forEach(a => { if (!a.place) { a.gate = false; a.late = 1; } });
   closeFeed(); S.detail = null; // jobs, holds and pages
+  if (CAMS) CAMS.small();
   refresh();
 }
 const asideHere = () => aside.filter(a => a.place === (inTown() ? S.place : null));
@@ -3757,17 +3759,17 @@ $('#life').addEventListener('click', e => { const b = e.target.closest('[data-pa
 $('#mapClose').addEventListener('click', closeMap);
 for (const el of [$('#log')]) el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('a[data-go]')) e.target.click(); });
 addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (bigLog) shutBig(); else if (mapLevel && !cardOpen) closeMap(); else if (cardOpen) cardOpen.querySelector('.x')?.click(); }
+  if (e.key === 'Escape') { if (CAMS && CAMS.esc()) return; if (bigLog) shutBig(); else if (mapLevel && !cardOpen) closeMap(); else if (cardOpen) cardOpen.querySelector('.x')?.click(); }
 });
 
 /* A tap outside a card, or outside the large log, closes it and does nothing else. The screens and switches round the bridge still
    work with a card open: the tap reaches them, and the card closes too unless they put up another. */
 const CONTROLS = '#side,#log,#helm,#needs,#feedBar,#hold,#core,#lights,#life,#warnLamp,#resSw,#rigs,#banner,#comLamp,#idSw,#menuBtn,#pkNav,#mapPanel,#crumbs,#mapClose';
 { let down = null, quietTo = 0;
-  const holos = [$('#jobHolo'), $('#holdHolo'), $('#feedHolo')], job = () => holos.find(h => h.classList.contains('on') && h.getClientRects().length); // the open job or hold, over the windshield
-  const box = () => bigLog || cardOpen || job(), shut = b => b === bigLog ? toggleBig() : b === cardOpen ? dismiss(b) : holos.includes(b) && (closeFeed(), S.detail = null, refresh());
+  const holos = [$('#jobHolo'), $('#holdHolo'), $('#feedHolo'), $('#camHolo')], job = () => holos.find(h => h.classList.contains('on') && h.getClientRects().length); // the open job or hold, over the windshield
+  const box = () => bigLog || cardOpen || job(), shut = b => b === bigLog ? toggleBig() : b === cardOpen ? dismiss(b) : b.id === 'camHolo' ? CAMS.small() : holos.includes(b) && (closeFeed(), S.detail = null, refresh());
   addEventListener('pointerdown', e => {
-    down = null; const b = box(), t = e.target; if (!b || !(t instanceof Element) || t.closest('.card,.hfig,.hship,#shipBig,.logbig,#jobHolo,#holdHolo,#feedHolo,#later,#sndBtn,#pkSwap,#intro,#film') || e.button) return;
+    down = null; const b = box(), t = e.target; if (!b || !(t instanceof Element) || t.closest('.card,.hfig,.hship,#shipBig,.logbig,#jobHolo,#holdHolo,#feedHolo,#camHolo,#later,#sndBtn,#pkSwap,#intro,#film') || e.button) return;
     const typing = b.contains(document.activeElement) && document.activeElement.matches('input,textarea'), press = t.closest(CONTROLS) && t.closest('button,a,[data-go],[data-crew],[data-part],[data-c],[role=button]');
     const r = holos.includes(b) && b.getBoundingClientRect(), on = r && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom; if (r && (press || t.closest('#side'))) return; // the left screen goes with the job
     down = { b, typing, press, on, x: e.clientX, y: e.clientY }; if (!press) e.stopPropagation(); if (typing) document.activeElement.blur(); // the first tap only puts the keyboard away
@@ -4035,7 +4037,10 @@ SECTOR.fship = () => FSHIP; CONTACTS.WORDS.extra.push(id => FSHIP.chat(id)); if 
 APPS = window.RimApps(Object.assign(Object.create(SECTOR), { ADR, SEC, WORLDS, face, day, A, globe: w => WORLDS[w] ? planetImg(WORLDS[w].art) : BODY_OF['x-' + w] ? planetImg('x-' + w) : '', role: id => CREW[id] ? CREW[id].role : GALLEY && GALLEY.isChef(id) ? 'Ship\'s cook' : hired(id) && hired(id).title ? hired(id).title(id) : (S.res[id] || {}).role || '', board: () => BOARD, fleet: () => FLEET, shops: () => SHOPS, settle: () => SETTLE, contacts: () => CONTACTS, hush: () => HUSH, br: () => BR, ships: () => SHIPS, worldOf, days: (x, y) => sysOf(x) === sysOf(y) ? hopH(x, y) / 24 : jumpDays(x, y), aboard: () => [...['S', 'I', 'J', 'T'].filter(i => !(S.crew[i] || {}).gone && (!LIFE || LIFE.aboard(i))), ...(GALLEY && GALLEY.chef() ? [GALLEY.chef()] : []), ...(MATES ? MATES.extra() : [])], tap: id => BR.sign(id)[0] === 'call' ? BR.tap(id) : crewCard(id), wayTo, goTo, planet: (w, y) => { const here = w === S.world && !!WORLDS[w]; openMap(here ? 'planet' : y, WORLDS[w] ? w : S.world); if (!here) mapSel = w; renderMap(); } })); Object.assign(ICON, APPS.icons); // the gauges: the left screen, and the same over every town
 SECTOR.recruit = () => RECRUIT; CONTACTS.WORDS.extra.push(id => RECRUIT.chat(id)); if (CONTACTS.TALK) CONTACTS.TALK.extra.push(id => RECRUIT.brief(id));
 
-window.__rw = { get TABLE() { return TABLE; }, get BLOOM() { return BLOOM; }, get PAIRS() { return PAIRS; }, get BENCH() { return BENCH; }, get SCI() { return SCI; }, get THINGS() { return THINGS; }, get APPS() { return APPS; }, openApps: (k, at) => openApps(k, at), openApp: k => openApp(k), get FSHIP() { return FSHIP; }, get TERRA() { return TERRA; }, get RECRUIT() { return RECRUIT; }, get STAY() { return STAY; }, get SAND() { return SAND; }, get WATCH() { return WATCH; }, get FINDS() { return FINDS; }, get MARKET() { return MARKET; }, get STRAND() { return STRAND; }, get OLDCREW() { return OLDCREW; }, get LATER() { return LATER; }, get FIN() { return FIN; }, BONDS, sellersOf, townPays,
+CAMS = window.RimCams({ get S() { return S; }, rooms: () => QUARTERS.rooms(), galley: () => GALLEY, danger: () => DANGER, bonds: () => BONDS, mates: () => MATES, inv: () => INV, needs: () => NEEDS, gName, click: () => snd.click(), phone: () => RimPocket.on,
+  away: () => inTown() || RimFilm.on || S.fire || S.stranded || !!DANGER.st().power || !!DANGER.lost(), close: () => { if (feedOn || S.detail) { closeFeed(); S.detail = null; refresh(); } } });
+
+window.__rw = { get CAMS() { return CAMS; }, get TABLE() { return TABLE; }, get BLOOM() { return BLOOM; }, get PAIRS() { return PAIRS; }, get BENCH() { return BENCH; }, get SCI() { return SCI; }, get THINGS() { return THINGS; }, get APPS() { return APPS; }, openApps: (k, at) => openApps(k, at), openApp: k => openApp(k), get FSHIP() { return FSHIP; }, get TERRA() { return TERRA; }, get RECRUIT() { return RECRUIT; }, get STAY() { return STAY; }, get SAND() { return SAND; }, get WATCH() { return WATCH; }, get FINDS() { return FINDS; }, get MARKET() { return MARKET; }, get STRAND() { return STRAND; }, get OLDCREW() { return OLDCREW; }, get LATER() { return LATER; }, get FIN() { return FIN; }, BONDS, sellersOf, townPays,
   get HAUL() { return HAUL; }, get MINDS() { return MINDS; }, get FAVOR() { return FAVOR; }, get RISE() { return RISE; }, get MARKS() { return MARKS; }, get WAYS() { return WAYS; }, ORBIT, get SETTLE() { return SETTLE; }, get SHOPS() { return SHOPS; }, get HERD() { return HERD; }, get KINDS() { return KINDS; }, get UNDER() { return UNDER; }, EXPO, LAW, FAC, AHEAD, WAR, topPage: (k, i) => topPage(k, i), arrive: () => arrive(), PL: PLACES, get HUSH() { return HUSH; }, msg: (...x) => msg(...x), outcome: o => outcome(o), get QUARTERS() { return QUARTERS; }, get HOLDVIEW() { return HOLDVIEW; }, get LAB() { return LAB; }, FLEET, VOYAGE, get TRUST() { return TRUST; }, SPHERE, FALL, RETURN, JUMP, BLOOD, BEYOND, WEAVE, DANGER, CAPT, get TRADE() { return TRADE; }, get MARKET() { return MARKET; }, courseState, SELV, WINF, SOLAR, get ACRES() { return ACRES; }, get MIDW() { return MIDW; }, get NEWL() { return NEWL; }, PODS, MATES, YARD, SAVES, fitSave, cargoT: () => cargoT(), enter, PROD, STORES, GROUND, WORLDS, HOLDS, RANGE, BOARD, BR, GALLEY, ARC, beltLab, endRun, SOLVE, card, LIFE, CONTACTS, NEEDS, BT, ghall, INV, flightTick, evPatrol, ambush, search, liftOff, crewBeat, held, reach, gate, enterBelt, evHeld, heldTown, chart, mapSelect: id => { mapSel = id; renderMap(); }, mapGo, arriveNow: () => scene('pad', arrive), get L() { return L; }, get S() { return S; }, openMap, setCourse: w => { setCourse(w); burnNow(); }, course: setCourse, coreDate, descend, fns: { gwho, seenCard, kesh, iceField, hesper, vaskDeal, cardGame, teo, orchard, marn, raid, villas, yards, dish, eastWood }, burn: startBurn, refresh, newRun, evFire, evStrand, EVENTS, DEEP_IN, ghall, learn, GEN, ECO, fast(ms) { HOUR_MS = ms; }, snd };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

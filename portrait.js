@@ -7,10 +7,18 @@ window.RimPortrait = (() => {
   const SKIN = { pale: ['#d9b096', '#8a5a46'], tan: ['#b98862', '#6b442e'], brown: ['#8d5f40', '#48291a'], dark: ['#5f3d2a', '#2a1710'] };
   const HAIR = { black: ['#2b2623', '#0d0b0a'], fair: ['#b5925c', '#6a4f2b'], red: ['#8a4526', '#43200f'], grey: ['#a3a09a', '#56534e'], brown: ['#54392a', '#241710'] };
   const COAT = [['#4a4033', '#1d1812'], ['#39433a', '#141a15'], ['#3a3f4a', '#14171d'], ['#553428', '#20120d'], ['#565047', '#211e19'], ['#2c2a2b', '#0e0d0e']];
-  const made = {};
+  const made = {}, known = new Map(); // known: image address -> [seed, look], for of()
+  // the first three rolls of the dice: skin, hair and coat. A word in look goes before the dice
+  function colors(R, h) {
+    const one = (o, d) => Object.keys(o).find(h) || d[Math.floor(R() * d.length)];
+    return { skin: one(SKIN, Object.keys(SKIN)), hair: h('old') && !Object.keys(HAIR).some(h) ? 'grey' : one(HAIR, ['black', 'brown', 'fair', 'red', 'brown']), coat: h('peak') ? -1 : Math.floor(R() * COAT.length) };
+  }
+  // what is in a picture, so that somebody looks the same elsewhere (cams-who.js): { seed, look, skin, hair, coat }, or null if it isn't one of these
+  const of = url => { const k = known.get(url); if (!k) return null; const w = new Set(k[1].split(' ')), c = colors(rng(k[0]), x => w.has(x)); return { seed: k[0], look: k[1], skin: c.skin, hair: c.hair, coat: c.coat < 0 ? '#30353d' : COAT[c.coat][0] }; };
+  const keep = (seed, look, url) => { known.set(url, [seed, look]); return url; };
   function svg(seed, look = '') {
-    const R = rng(seed), w = new Set(look.split(' ')), h = k => w.has(k), one = (o, d) => Object.keys(o).find(h) || d[Math.floor(R() * d.length)], j = (a, b) => +(a + R() * (b - a)).toFixed(1);
-    const f = h('f'), old = h('old'), sk = SKIN[one(SKIN, Object.keys(SKIN))], hr = HAIR[old && !Object.keys(HAIR).some(h) ? 'grey' : one(HAIR, ['black', 'brown', 'fair', 'red', 'brown'])], ct = h('peak') ? ['#30353d', '#0f1216'] : COAT[Math.floor(R() * COAT.length)];
+    const R = rng(seed), w = new Set(look.split(' ')), h = k => w.has(k), j = (a, b) => +(a + R() * (b - a)).toFixed(1);
+    const f = h('f'), old = h('old'), c = colors(R, h), sk = SKIN[c.skin], hr = HAIR[c.hair], ct = h('peak') ? ['#30353d', '#0f1216'] : COAT[c.coat];
     const fw = f ? j(18.5, 20.5) : j(20.5, 23.5), jaw = f ? j(10, 12.5) : j(13.5, 17.5), chin = f ? j(73, 76) : j(75, 79), sh = f ? j(31, 35) : j(37, 43), ey = j(48, 50), hl = j(24, 27), x = 50;
     const head = `M${x - fw} 46C${x - fw - 1} ${hl - 5} ${x + fw + 1} ${hl - 5} ${x + fw} 46C${x + fw} 58 ${x + jaw + 3} 67 ${x + jaw} 70C${x + jaw - 4} ${chin} ${x - jaw + 4} ${chin} ${x - jaw} 70C${x - jaw - 3} 67 ${x - fw} 58 ${x - fw} 46z`;
     const g = (id, [a, b], o = '') => `<linearGradient id="${id}" x1="0" y1=".1" x2="1" y2=".7" ${o}><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
@@ -38,7 +46,7 @@ window.RimPortrait = (() => {
 <ellipse cx="${x - fw}" cy="52" rx="3" ry="5" fill="${sk[0]}"/><ellipse cx="${x + fw}" cy="52" rx="3" ry="5" fill="${sk[1]}"/><path d="${head}" fill="url(#s)"/><path d="${head}" fill="url(#d)"/><path d="M${x - 14} 58q5 5 9 1M${x + 6} 59q5 3 9 -1" fill="none" stroke="${sk[1]}" stroke-width="2.500" opacity=".3"/>${eye(-1)}${eye(1)}${nose}${lines}${h('beard') ? beard + mouth : mouth + beard}${fringe}${scar}${spec}${hat}${gog}
 <rect x="8" y="6" width="84" height="100" filter="url(#n)" opacity=".22" style="mix-blend-mode:overlay"/></svg>`;
   }
-  const uri = (seed, look) => made[seed] || (made[seed] = 'data:image/svg+xml,' + encodeURIComponent(svg(seed, look)).replace(/[()']/g, c => '%' + c.charCodeAt(0).toString(16)));
+  const uri = (seed, look) => made[seed] || (made[seed] = keep(seed, look || '', 'data:image/svg+xml,' + encodeURIComponent(svg(seed, look)).replace(/[()']/g, c => '%' + c.charCodeAt(0).toString(16))));
   // People from lifepods who don't look like everyone else (pods.js). The first word of look says how.
   const ODD = {
     neri: s => s.replace('</svg>', `<rect x="8" y="6" width="84" height="100" fill="#0d5a63" opacity=".42"/><g fill="none" stroke="#05262b" stroke-width="1.700" opacity=".8"><path d="M39 76q3 3 8 3M38 80q4 3 9 3M39 84q4 3 8 3M61 76q-3 3-8 3M62 80q-4 3-9 3M61 84q-4 3-8 3"/></g><g fill="#d6fbff" opacity=".75"><circle cx="41.500" cy="49" r="2.600"/><circle cx="58.500" cy="49" r="2.600"/></g><g fill="none" stroke="#bff4f7" stroke-width=".9" opacity=".6"><circle cx="24" cy="38" r="2.500"/><circle cx="21" cy="27" r="1.500"/><circle cx="78" cy="60" r="3"/><circle cx="81" cy="48" r="1.700"/></g><path d="M12 12L34 100M22 8L42 60" stroke="#dffcff" stroke-width="3" opacity=".1"/></svg>`),
@@ -54,11 +62,11 @@ window.RimPortrait = (() => {
       const many = Array.from({ length: 46 }, () => { const t = R() * 6.283, d = 6 + R() * 13; return bug(50 + Math.cos(t) * d, 46 + Math.sin(t) * d * .85, .55 + R() * .4); }).join(''), arm = Array.from({ length: 14 }, () => bug(20 + R() * 60, 78 + R() * 24, .6)).join('');
       return FRAME(`<path d="M14 108C14 88 28 80 50 80s36 8 36 28z" fill="#8a7f68"/><path d="M14 108C14 88 28 80 50 80v28z" fill="#a89c82"/><circle cx="50" cy="46" r="30" fill="#8d8674"/><circle cx="50" cy="46" r="30" fill="none" stroke="#4c4638" stroke-width="2"/><circle cx="50" cy="46" r="23" fill="#0a0c0d"/><path d="M40 40c0-8 20-8 20 0 0 6-2 8-3 9v5h-14v-5c-1-1-3-3-3-9z" fill="#b8ae97" opacity=".8"/><circle cx="45.500" cy="42" r="2.800" fill="#0a0c0d"/><circle cx="54.500" cy="42" r="2.800" fill="#0a0c0d"/>${many}<path d="M34 34q6-10 16-10" fill="none" stroke="#fff" stroke-width="2.500" opacity=".22" stroke-linecap="round"/><path d="M80 74l4-22M84 52l-3-7M84 52l1-9M84 52l5-7M84 52l6-3" stroke="#a89c82" stroke-width="5" stroke-linecap="round"/>${arm}`); },
   };
-  const odd = (seed, look) => { const k = look.split(' ')[0]; if (!ODD[k] && !BEAST[k]) return uri(seed, look); return made[seed] || (made[seed] = 'data:image/svg+xml,' + encodeURIComponent(BEAST[k] ? BEAST[k](rng(seed)) : ODD[k](svg(seed, look))).replace(/[()']/g, c => '%' + c.charCodeAt(0).toString(16))); };
+  const odd = (seed, look) => { const k = look.split(' ')[0]; if (!ODD[k] && !BEAST[k]) return uri(seed, look); return made[seed] || (made[seed] = keep(seed, look, 'data:image/svg+xml,' + encodeURIComponent(BEAST[k] ? BEAST[k](rng(seed)) : ODD[k](svg(seed, look))).replace(/[()']/g, c => '%' + c.charCodeAt(0).toString(16)))); };
   // A person whom nobody has painted: the same face on every page. look: { age, sex } from worldgen.js. The first name says more than its dice do
   const SHE = ' Ada Della Etta Flora Hanne Josie Lottie Minna Noor Petra Rosalind Sabine Tamsin Ulla Vera Zora Beatriz Dinah Farrah Hester Juno Keziah Mirela Oona Winnie Sunniva Marguerite Billie Ingrid Odile Hilda Anwen Delphine Octavia Nettie Marisol Imogen Trixie Lorraine Carmela Saida Sigrid Enid Nuala Agatha Gertrude Queenie Rhoda Hettie Maud Adelaide Agnes Hannah Saskia ', HE = ' Abel Bram Clem Eben Gideon Idris Lev Marek Nadir Otis Quentin Rafe Silas Tomas Wendell Yusuf Amos Cyrus Emeka Goran Ivo Lucan Nils Pascal Edric Dov Harlan Ezra Amadou Cato Barnaby Gus Lorenzo Hollis Fergus Harcourt Tunde Torvald Bernard Wil Lucian Ichiro Kofi Amory Omar Cornelius Dace ';
   const WEAR = [[/boss|foreman|yard|chief|scrap|shift|miner|smith|cutter|warden of the cave|cave/i, ['cap', 'goggles', 'cap', '']], [/farm|grow|herd|ranch|seed|cook|baker|miller|dairy/i, ['brim', 'scarf', '', 'brim']], [/fence|fixer|dealer|caller/i, ['hood', 'scarf', '']], [/doctor|heal|research|registr|judge|letters|teacher|mistress|banker|comptroller|survey|measur/i, ['glasses', 'glasses', '']], [/agent|captain|harbour|officer|marshal/i, ['peak', '', 'peak']]];
   const person = (id, name, look = {}, role = '') => { const n = ` ${String(name).split(' ')[0]} `, f = SHE.includes(n) ? 1 : HE.includes(n) ? 0 : look.sex === 'woman' ? 1 : 0, R = rng('who' + id), pick = l => l[Math.floor(R() * l.length)], w = (WEAR.find(x => x[0].test(role)) || [0, ['', '', '', 'scarf', 'glasses']])[1];
     return uri('w_' + id, [f ? 'f' : 'm', /young|old/.test(look.age) ? look.age : '', f ? pick(['short', 'long', 'bun', 'curly', 'braid', 'long']) : pick(['short', 'crop', 'curly', 'bald', 'crop', 'short']), f ? '' : pick(['', 'beard', 'tache', 'stubble', '']), pick(w), look.age === 'weathered' ? pick(['scar', '', 'grey']) : ''].filter(Boolean).join(' ')); };
-  return { uri, svg, odd, person };
+  return { uri, svg, odd, person, of };
 })();
