@@ -9,16 +9,16 @@ window.RimPortrait = (() => {
   const COAT = [['#4a4033', '#1d1812'], ['#39433a', '#141a15'], ['#3a3f4a', '#14171d'], ['#553428', '#20120d'], ['#565047', '#211e19'], ['#2c2a2b', '#0e0d0e']];
   const made = {}, known = new Map(); // known: image address -> [seed, look], for of()
   // the first three rolls of the dice: skin, hair and coat. A word in look goes before the dice
-  function colors(R, h) {
+  function colors(R, h, c = {}) { // c.skin: 'brown' is a word for skin and for hair, so a face that has to have one of them says which
     const one = (o, d) => Object.keys(o).find(h) || d[Math.floor(R() * d.length)];
-    return { skin: one(SKIN, Object.keys(SKIN)), hair: h('old') && !Object.keys(HAIR).some(h) ? 'grey' : one(HAIR, ['black', 'brown', 'fair', 'red', 'brown']), coat: h('peak') ? -1 : Math.floor(R() * COAT.length) };
+    return { skin: c.skin || one(SKIN, Object.keys(SKIN)), hair: h('old') && !Object.keys(HAIR).some(h) ? 'grey' : one(HAIR, ['black', 'brown', 'fair', 'red', 'brown']), coat: h('peak') ? -1 : Math.floor(R() * COAT.length) };
   }
   // what is in a picture, so that somebody looks the same elsewhere (cams-who.js): { seed, look, skin, hair, coat }, or null if it isn't one of these
   const of = url => { const k = known.get(url); if (!k) return null; const w = new Set(k[1].split(' ')), c = colors(rng(k[0]), x => w.has(x)); return { seed: k[0], look: k[1], skin: c.skin, hair: c.hair, coat: c.coat < 0 ? '#30353d' : COAT[c.coat][0] }; };
   const keep = (seed, look, url) => { known.set(url, [seed, look]); return url; };
-  function svg(seed, look = '') {
+  function svg(seed, look = '', o = {}) { // o.skin: see colors()
     const R = rng(seed), w = new Set(look.split(' ')), h = k => w.has(k), j = (a, b) => +(a + R() * (b - a)).toFixed(1);
-    const f = h('f'), old = h('old'), c = colors(R, h), sk = SKIN[c.skin], hr = HAIR[c.hair], ct = h('peak') ? ['#30353d', '#0f1216'] : COAT[c.coat];
+    const f = h('f'), old = h('old'), c = colors(R, h, o), sk = SKIN[c.skin], hr = HAIR[c.hair], ct = h('peak') ? ['#30353d', '#0f1216'] : COAT[c.coat];
     const fw = f ? j(18.5, 20.5) : j(20.5, 23.5), jaw = f ? j(10, 12.5) : j(13.5, 17.5), chin = f ? j(73, 76) : j(75, 79), sh = f ? j(31, 35) : j(37, 43), ey = j(48, 50), hl = j(24, 27), x = 50;
     const head = `M${x - fw} 46C${x - fw - 1} ${hl - 5} ${x + fw + 1} ${hl - 5} ${x + fw} 46C${x + fw} 58 ${x + jaw + 3} 67 ${x + jaw} 70C${x + jaw - 4} ${chin} ${x - jaw + 4} ${chin} ${x - jaw} 70C${x - jaw - 3} 67 ${x - fw} 58 ${x - fw} 46z`;
     const g = (id, [a, b], o = '') => `<linearGradient id="${id}" x1="0" y1=".1" x2="1" y2=".7" ${o}><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
@@ -66,7 +66,8 @@ window.RimPortrait = (() => {
   // A person whom nobody has painted: the same face on every page. look: { age, sex } from worldgen.js. The first name says more than its dice do
   const SHE = ' Ada Della Etta Flora Hanne Josie Lottie Minna Noor Petra Rosalind Sabine Tamsin Ulla Vera Zora Beatriz Dinah Farrah Hester Juno Keziah Mirela Oona Winnie Sunniva Marguerite Billie Ingrid Odile Hilda Anwen Delphine Octavia Nettie Marisol Imogen Trixie Lorraine Carmela Saida Sigrid Enid Nuala Agatha Gertrude Queenie Rhoda Hettie Maud Adelaide Agnes Hannah Saskia ', HE = ' Abel Bram Clem Eben Gideon Idris Lev Marek Nadir Otis Quentin Rafe Silas Tomas Wendell Yusuf Amos Cyrus Emeka Goran Ivo Lucan Nils Pascal Edric Dov Harlan Ezra Amadou Cato Barnaby Gus Lorenzo Hollis Fergus Harcourt Tunde Torvald Bernard Wil Lucian Ichiro Kofi Amory Omar Cornelius Dace ';
   const WEAR = [[/boss|foreman|yard|chief|scrap|shift|miner|smith|cutter|warden of the cave|cave/i, ['cap', 'goggles', 'cap', '']], [/farm|grow|herd|ranch|seed|cook|baker|miller|dairy/i, ['brim', 'scarf', '', 'brim']], [/fence|fixer|dealer|caller/i, ['hood', 'scarf', '']], [/doctor|heal|research|registr|judge|letters|teacher|mistress|banker|comptroller|survey|measur/i, ['glasses', 'glasses', '']], [/agent|captain|harbour|officer|marshal/i, ['peak', '', 'peak']]];
-  const person = (id, name, look = {}, role = '') => { const n = ` ${String(name).split(' ')[0]} `, f = SHE.includes(n) ? 1 : HE.includes(n) ? 0 : look.sex === 'woman' ? 1 : 0, R = rng('who' + id), pick = l => l[Math.floor(R() * l.length)], w = (WEAR.find(x => x[0].test(role)) || [0, ['', '', '', 'scarf', 'glasses']])[1];
+  const sex = (name, look = {}) => { const n = ` ${String(name).split(' ')[0]} `; return SHE.includes(n) ? 1 : HE.includes(n) ? 0 : look.sex === 'woman' ? 1 : 0; }; // 1: she, 0: he
+  const person = (id, name, look = {}, role = '') => { const f = sex(name, look), R = rng('who' + id), pick = l => l[Math.floor(R() * l.length)], w = (WEAR.find(x => x[0].test(role)) || [0, ['', '', '', 'scarf', 'glasses']])[1];
     return uri('w_' + id, [f ? 'f' : 'm', /young|old/.test(look.age) ? look.age : '', f ? pick(['short', 'long', 'bun', 'curly', 'braid', 'long']) : pick(['short', 'crop', 'curly', 'bald', 'crop', 'short']), f ? '' : pick(['', 'beard', 'tache', 'stubble', '']), pick(w), look.age === 'weathered' ? pick(['scar', '', 'grey']) : ''].filter(Boolean).join(' ')); };
-  return { uri, svg, odd, person, of };
+  return { uri, svg, odd, person, sex, of };
 })();

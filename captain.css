@@ -9,6 +9,9 @@
 #intro .cappick .caps button:hover{opacity:.92}
 #intro .cappick .caps .on{opacity:1!important;border-color:var(--amber);box-shadow:0 0 0 1px var(--amber),0 0 26px rgba(255,170,70,.22)}
 .cappick .caps img{display:block;width:100%;aspect-ratio:5/6;object-fit:cover;object-position:50% 0;margin-bottom:10px}
+/* a fifth one: the player's own (own.js) */
+.cappick .caps.five{grid-template-columns:repeat(5,232px);gap:22.5px}.cappick .five .capf{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2px;padding:0!important;aspect-ratio:5/6;margin-bottom:10px;overflow:hidden}.cappick .five .capf img{margin:0;height:100%;min-height:0;aspect-ratio:auto;object-position:50% 20%}
+#intro .cappick .caps .cown{border-style:dashed;border-color:rgba(127,230,240,.5)}#intro .cappick .caps .cown.on{border-style:solid;border-color:#7fe6f0;box-shadow:0 0 0 1px #7fe6f0,0 0 26px rgba(127,230,240,.2)}.cappick .caps .cown b{color:#c9f6fb}
 .cappick .caps b{font-size:22px;font-weight:600;padding:0 16px;color:#fff3dc}
 .cappick .caps span{padding:0 16px;color:#cfc6b4;text-wrap:balance}
 .cappick .capd{box-sizing:border-box;width:1250px;min-height:236px;display:grid;grid-template-columns:minmax(0,1fr) 420px;grid-template-rows:auto 1fr;gap:16px 44px;padding:24px 28px;background:rgba(12,10,8,.82);border:1px solid rgba(255,220,170,.18);border-radius:6px}
@@ -21,7 +24,7 @@
 .pk .cappick h2{font-size:21px!important;letter-spacing:.06em!important}
 /* phone, upright: four faces in a row, the chosen one's story under them */
 .pk #intro.pick .cappick{gap:12px;padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));justify-content:flex-start}
-.pk .cappick .caps{width:100%;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex:none}
+.pk .cappick .caps{width:100%;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex:none}.pk .cappick .caps.five{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.pk .cappick .five .capf{position:static!important;width:auto!important;height:auto!important;clip-path:none!important;margin:0}
 .pk #intro .cappick .caps button{padding:0;border-radius:5px}
 .pk .cappick .caps img{margin:0}.pk .cappick .caps b,.pk .cappick .caps span{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
 .pk .cappick .capd{width:auto;align-self:stretch;flex:1;min-height:0;display:block;overflow-y:auto;padding:14px 16px}
@@ -31,7 +34,7 @@
 /* phone, sideways */
 .pk.wide #intro.pick .cappick{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;align-items:stretch;gap:8px 16px;padding:12px calc(16px + env(safe-area-inset-right)) 12px calc(16px + env(safe-area-inset-left))}
 .pk.wide .cappick .caps{grid-template-columns:repeat(2,minmax(0,1fr));grid-row:2/4;align-self:stretch;grid-template-rows:repeat(2,minmax(0,1fr))}
-.pk.wide .cappick .caps button{min-height:0}.pk.wide .cappick .caps img{aspect-ratio:auto;height:100%;object-position:50% 12%}
+.pk.wide .cappick .caps.five{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.pk.wide .cappick .five .capf{aspect-ratio:auto;height:100%!important}.pk.wide .cappick .caps button{min-height:0}.pk.wide .cappick .caps img{aspect-ratio:auto;height:100%;object-position:50% 12%}
 .pk.wide .cappick .capd{grid-column:2;grid-row:1/3}.pk.wide .capgo{grid-column:2}
 /* the captain's own story in the profile keeps clear of the close button */
 .dossier .past.mine{padding-right:36px}

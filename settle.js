@@ -112,7 +112,7 @@
     const fn = id => FOUR.includes(id) ? a.CREW[id].name : isPod(id) || isHand(id) || isCook(id) ? nm(id).split(' ')[0] : K() ? K().firstOf(id) : nm(id);
     const who = id => FOUR.includes(id) ? { raw: 1, who: [{ id: L().away(id) ? 'was:' + id : id }], name: nm(id) } : { who: [{ id }], name: nm(id) }, face = (id, o) => a.face(FOUR.includes(id) && L().away(id) ? 'was:' + id : id, { sm: 1, ...o });
     const aboard = id => FOUR.includes(id) ? !!(L() && L().aboard(id)) && !(S().crew[id] || {}).gone : isHand(id) ? MT().is(id) : isCook(id) ? GA().chef() === id : isPod(id) ? !!((S().pods || {}).on || {})[id.split(':')[1]] : false;
-    const dead = id => FOUR.includes(id) ? !!((L().st().out[id] || {}).dead) : isHand(id) ? !!(MT().st().lost || {})[id] : !!(R(id) && (R(id).dead || R(id).gone || ((S().con || {}).c || {})[id] && S().con.c[id].gone));
+    const dead = id => FOUR.includes(id) ? (o => !!(o && (o.dead || o.none)))(L().st().out[id]) : isHand(id) ? !!(MT().st().lost || {})[id] : !!(R(id) && (R(id).dead || R(id).gone || ((S().con || {}).c || {})[id] && S().con.c[id].gone));
     const out = id => has() ? st().out[id] : null, busy = id => (sides() && sides().busy(id)) || (a.expose && a.expose() && a.expose().jailed().includes(id) ? 'In prison' : '') || (a.terra && a.terra() && a.terra().busy(id) ? 'Works in your building team' : ''), close = id => a.trust && a.trust() && R(id) ? a.trust().close(id) : 0;
     const attOf = id => FOUR.includes(id) ? L().away(id) ? 2 : 3 : aboard(id) ? 3 : R(id) ? R(id).att : 0;
     // How good somebody is at a post, 0 to 5: from their skills, from what kind of contact they are, or from PEOPLE when the story knows better.

@@ -4,7 +4,7 @@
 // What was chosen stays in S.start { ship, ines }. arc.js uses it later: Ines remembers what you said to her at the yard.
 window.RimStart = (cap, key, box, done) => {
   const pay = n => s => { s.credits += n; s.startCredits += n; }, mood = n => s => { s.crew.I.c += n; }, got = {}, fx = [];
-  const YARD = {
+  const YARD = cap.yard || {
     vega: { who: 'The breakers\' yard', q: 'You had six ships in the war. Two were lost, and the rest were sold for scrap. You\'ve been looking for them for nearly four years. Today, in a breakers\' yard on Harrow, you find the last one. There\'s a cross painted on her side. <em>"She gets cut up on Monday," says the owner of the yard. "Unless you want her."</em>',
       ask: 'What happened to her?', told: '"Nobody wanted her," says the owner. "She has forty-one marks scratched into the wall behind the pilot\'s seat. I always wondered what they were." You scratched them. One for every trip. <em>He looks at you, and he goes and gets a crate of spare parts. He won\'t say why.</em>' },
     cole: { who: 'A shipyard', q: 'You flew other people\'s freight for twenty-two years, and you saved all of it. Today you\'re standing in a yard on Harrow with a bag of money. It\'s enough for the oldest hauler they have. <em>"She isn\'t pretty," says the owner of the yard, and he pats the hull. Something falls off. "But she always comes home."</em>',
@@ -24,10 +24,11 @@ window.RimStart = (cap, key, box, done) => {
       { t: 'I\'m not a taxi. Can you pay?', sub: '+150 cr', k: 'pay', fx: s => { pay(150)(s); mood(-6)(s); }, txt: 'She looks at you for a moment, and she takes out her purse. It\'s nearly all of it. "That\'s for the trip," says Ines. "After that, you pay me." <em>By the evening she has thrown out everything in your medicine cupboard, and she has made you a list.</em>' } ] },
     { pic: 'ship.jpg', at: 'Harrow · day 265', h: 'The others', q: 'It takes a few weeks to get the ship ready. Sol turns up first. He\'s a pilot, and he doesn\'t like talking about the war. Tobiah comes to look at the engine, and he never goes home. Jory says that he knows about cargo. <em>On day 265 you take off for the first time, with forty cubic meters of machine parts for Tobiah\'s aunt. Ines stands next to you and holds on to your chair.</em>', go: 'Take the helm ▸' } ];
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.innerHTML = x; return e; };
+  let over = 0;
   function show(i, said) {
     const p = page[i], w = el('div', 'opn'), im = el('div', 'opic' + (p.face ? ' fc' : '')), b = el('div', 'obody'), list = el('div', 'oopts'); im.style.backgroundImage = `url(art/${p.pic})`;
     b.append(el('p', 'k', p.at), el('h2', '', p.h), el('p', 'oq', said ? said.txt : p.q));
-    const next = () => { if (i + 1 < page.length) return show(i + 1); box.classList.remove('isopen'); done(s => { for (const f of fx) f(s); s.crew.I.c = Math.max(0, Math.min(100, s.crew.I.c)); s.start = { ...got }; }); };
+    const next = () => { if (over) return; if (i + 1 < page.length) return show(i + 1); over = 1; box.classList.remove('isopen'); /* the page is there for another second while it fades: a second tap must not hand everything out twice */ done(s => { for (const f of fx) f(s); s.crew.I.c = Math.max(0, Math.min(100, s.crew.I.c)); s.start = { ...got }; }); };
     const btn = (t, sub, fn, c) => { const x = el('button', c, `<b>${t}</b>${sub ? `<small>${sub}</small>` : ''}`); x.onclick = fn; list.append(x); };
     if (said || !p.opts) btn(p.go || 'Go on ▸', '', next, 'ogo'); else for (const o of p.opts) btn(o.t, o.sub, () => { got[p.k] = o.k; fx.push(o.fx); show(i, o); });
     b.append(list); w.append(im, b); box.innerHTML = ''; box.classList.add('isopen'); box.append(w); w.setAttribute('aria-live', 'polite'); list.firstChild.focus({ preventScroll: true });

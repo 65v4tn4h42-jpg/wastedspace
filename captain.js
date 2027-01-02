@@ -4,6 +4,7 @@
 //   A new captain without one can borrow somebody's: in a game where the captain wears that face, the other person gets a drawn picture from `spare`.
 //   skills: Read, Lead and Nerve, nine points between them. start: what is different on the first day. ask: a talk with one of the crew.
 // A new captain is an entry in CAPS and the three pictures that art-source/captains/captains.py cuts.
+// 'own' is a captain that the player has made (own.js, and the screen for it in uni-start.js). Everything about that one stays in S.own.
 window.RimCaptain = api => {
   const S = () => api.S, C = api.CREW.C, OLD = { name: C.name, skills: { ...C.skills }, home: C.home, loyal: C.loyal, values: C.values };
   const CAPS = {
@@ -44,30 +45,43 @@ window.RimCaptain = api => {
         ['I should have gone a tenth time', 0, 2, 7, 'Jory doesn\'t make a joke. He puts his hand on your shoulder for a second, and then he goes to check the locks.', 'Asked you about the mine'] ] } },
   };
   const SAND = () => (window.RimSandOpen || {}).CAPT || {}; // the same four people, for a sandbox game (sandbox.js): they haven't bought a ship yet
-  const ORDER = ['vega', 'cole', 'callan', 'grant'], me = () => { const c = S() && CAPS[S().cap] || null; return c && S().sand ? { ...c, ...SAND()[S().cap] } : c; }, SK = { Read: 'Read people', Lead: 'Lead', Nerve: 'Nerve' };
+  const O = () => window.RimOwn, made = { o: null, c: null }, own = () => { const o = S() && S().cap === 'own' && O() && S().own; if (!o) return null; if (made.o !== o) { made.o = o; made.c = O().cap(o); } return made.c; };
+  const four4 = () => Object.fromEntries(ORDER.map(k => [k, { ...CAPS[k], ...SAND()[k] }])); // how the four of them look in a sandbox
+  const ORDER = ['vega', 'cole', 'callan', 'grant'], me = () => { const c = S() && (S().cap === 'own' ? own() : CAPS[S().cap]) || null; return c && S().sand ? { ...c, ...SAND()[S().cap] } : c; }, SK = { Read: 'Read people', Lead: 'Lead', Nerve: 'Nerve' };
   function know(s, id, note) { const r = s.res[id]; if (!r) return; r.att = Math.max(r.att, 1); r.notes = [...r.notes, note]; }
   // The crew sheet holds the captain's skills, so it has to be put right each time a game is opened.
   function wear() { const c = me() || OLD; C.skills = { ...c.skills }; C.home = c.home; C.loyal = c.loyal; C.values = c.values; }
-  function choose(k, sand) { const s = S(), c = sand ? { ...CAPS[k], ...SAND()[k] } : CAPS[k]; s.cap = k; s.desig.C = c.file; c.start(s); for (const i in s.crew) s.crew[i].c = Math.max(0, Math.min(100, s.crew[i].c)); wear(); }
-  const face = () => (me() || { face: 'C' }).face;
+  function choose(k, sand) { const s = S(), c = k === 'own' ? O().cap(s.own) : sand ? { ...CAPS[k], ...SAND()[k] } : CAPS[k]; s.cap = k; s.desig.C = c.file; c.start(s); for (const i in s.crew) s.crew[i].c = Math.max(0, Math.min(100, s.crew[i].c)); wear(); }
+  const face = () => (me() || { face: 'C' }).face, drawn = () => own() ? O().face(S().own) : ''; // drawn: the picture of somebody the player has made, or nothing
   const lent = id => !!me() && id !== 'C' && me().face === id, spare = id => window.RimPortrait ? window.RimPortrait.uri('cap_' + id, me().spare) : '';
   // One of the crew asks about it, a few days in. crew.js plays it like its other talks.
   const scene = { get who() { return me() ? me().ask.who : 'S'; }, about: 'C', w: 5 };
-  const said = () => { const c = me(); return c ? `The captain is ${c.name}, a ${c.she ? 'woman' : 'man'} of ${c.age} from ${c.home.replace(' (rim)', '')}. ${c.past} You may have heard some of this. Only mention it if it comes up.` : ''; };
+  const said = () => { const c = me(); return c && c.own ? `The captain is ${c.name}, a ${c.she ? 'woman' : 'man'} of ${c.age}. This is what the captain knows about themselves: "${c.past}" You may have heard some of this. Only mention it if it comes up.` : c ? `The captain is ${c.name}, a ${c.she ? 'woman' : 'man'} of ${c.age} from ${c.home.replace(' (rim)', '')}. ${c.past} You may have heard some of this. Only mention it if it comes up.` : ''; };
 
   const pips = n => `<span class="pips">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
   // The choice, drawn into box. done(key) once somebody is picked.
-  function pick(box, done, sand) { // sand: for a sandbox game
-    let at = ORDER[0]; const CAPS1 = sand ? Object.fromEntries(ORDER.map(k => [k, { ...CAPS[k], ...SAND()[k] }])) : CAPS;
-    box.innerHTML = `<h2>Choose your captain</h2><div class="caps" role="radiogroup" aria-label="Captains">${ORDER.map(k => `<button role="radio" data-cap="${k}"><img src="art/faces/${CAPS1[k].pic}.jpg" alt=""><b>${CAPS1[k].name}</b><span>${CAPS1[k].line}</span></button>`).join('')}</div><div class="capd" aria-live="polite"></div><button class="capgo"></button>`;
-    const show = k => { at = k; const c = CAPS1[k];
+  // build(): the player wants one of their own. In a sandbox that's on the screen before this one already (uni-start.js)
+  function pick(box, done, sand, build) { // sand: for a sandbox game
+    let at = ORDER[0]; const CAPS1 = sand ? four4() : CAPS, K = build ? [...ORDER, 'own'] : ORDER, last = build && start() && start().cap, mine = last && !last.ready && last.look && last.nm ? last : null;
+    const SHOW = [['f', 'young curly black brown'], ['m', 'beard grey pale'], ['m', 'short black dark glasses'], ['f', 'long red pale']], four = () => mine ? `<img src="${O().face(mine)}" alt="">` : `<span class="capf">${SHOW.map(([x, l], i) => `<img src="${window.RimPortrait.uri('capown' + i, `${x} ${l}`)}" alt="">`).join('')}</span>`;
+    box.innerHTML = `<h2>Choose your captain</h2><div class="caps${build ? ' five' : ''}" role="radiogroup" aria-label="Captains">${K.map(k => k === 'own' ? `<button role="radio" data-cap="own" class="cown">${four()}<b>Your own captain</b><span>${mine ? `The last one was ${mine.nm.replace(/</g, '&lt;')}` : 'A face, a name and four questions'}</span></button>` : `<button role="radio" data-cap="${k}"><img src="art/faces/${CAPS1[k].pic}.jpg" alt=""><b>${CAPS1[k].name}</b><span>${CAPS1[k].line}</span></button>`).join('')}</div><div class="capd" aria-live="polite"></div><button class="capgo"></button>`;
+    const show = k => { at = k; const c = CAPS1[k] || {};
       box.querySelectorAll('[data-cap]').forEach(b => { const on = b.dataset.cap === k; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; });
       const d = box.querySelector('.capd'); d.scrollTop = 0;
+      if (k === 'own') { d.innerHTML = `<div class="capt"><h3>Your own captain</h3><p>Choose a face and a name, or use a picture of your own. Then answer four questions: where you're from, what you did until now, what went wrong, and what you want. <br><br>Your answers decide who knows you, who likes you, and what you start with.</p></div>`; box.querySelector('.capgo').textContent = 'Make your captain ▸'; return; }
       d.innerHTML = `<div class="capt"><h3>${c.name}<small>${c.age} · ${c.home.replace(' (rim)', '')}</small></h3><p>${c.past}</p></div><div class="caps5">${Object.entries(c.skills).map(([n, v]) => `<span>${SK[n]}</span>${pips(v)}`).join('')}</div><ul>${c.plus.map(x => `<li class="p">${x}</li>`).join('')}${c.minus.map(x => `<li class="n">${x}</li>`).join('')}</ul>`;
       box.querySelector('.capgo').textContent = `Fly as ${c.name.split(' ')[0]} ▸`; };
-    box.onclick = e => { const b = e.target.closest('[data-cap]'); if (b) show(b.dataset.cap); else if (e.target.closest('.capgo')) { box.onclick = box.onkeydown = null; done(at); } };
-    box.onkeydown = e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d || !e.target.closest('[data-cap]')) return; e.preventDefault(); show(ORDER[(ORDER.indexOf(at) + d + ORDER.length) % ORDER.length]); box.querySelector('.on').focus(); };
+    box.onclick = e => { const b = e.target.closest('[data-cap]'); if (b) show(b.dataset.cap); else if (e.target.closest('.capgo')) { box.onclick = box.onkeydown = null; at === 'own' ? build() : done(at); } };
+    box.onkeydown = e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d || !e.target.closest('[data-cap]')) return; e.preventDefault(); show(K[(K.indexOf(at) + d + K.length) % K.length]); box.querySelector('.on').focus(); };
     show(at);
   }
-  return { CAPS, ORDER, me, wear, choose, face, lent, spare, scene, said, pick };
+  // What was designed the last time, on this device: { num, set, who, cap }. It only saves the player some taps, and no game reads it
+  const KEY = 'rimward-start'; let last = null; const start = () => { if (!last) try { last = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* a private window */ } return last; }, keep = o => { last = o; try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* then it's only there until the page is closed */ } };
+  // Somebody knows the captain from before (S.me). tools: what own.js needs to let the two of them talk about it
+  // Whoever knows the captain from before is in the contacts from the first day. l: who it is, c: the captain's answers. Ids are people of this game
+  function before(l, c) { const s = S(); s.me = O().meets(l, c); for (const [id, , n] of s.me.l) { if (!s.res[id] && api.person) api.person(id); const r = s.res[id]; if (r) { r.att = n; r.known = true; } } return s.me.l.map(x => x[0]); }
+  const rel = id => O() && S() && S().me ? O().rel(S().me, id) : null, under = l => { for (const w of l || []) { const x = rel(w && w.id || w); if (x) return `<small class="bfo" style="--c:${x.col}">${x.t}</small>`; } return ''; }; // under: the line below a name on a card
+  const trusted = () => !!S() && (S().cap === 'grant' || S().cap === 'own' && !!O() && O().trusted(S().own)); // every planet trusts them a little from the first day, in a sandbox
+  const matter = id => O() && S() && S().me ? O().open(S().me, id) : null, talk = (id, tools) => O().talk(S().me, id, tools);
+  return { CAPS, ORDER, sand: four4, me, own, drawn, wear, choose, face, lent, spare, scene, said, pick, start, keep, before, rel, under, trusted, matter, talk };
 };

@@ -12,7 +12,7 @@
   root.RimFavor = a => {
     const D = 24, DAYS = 30, NOTICE = 7, GEN = root.RimGen, SEC = GEN.sector, PL = a.PLACES, S = () => a.S, now = () => S().t, cl = (v, x, y) => Math.max(x, Math.min(y, v)), nn = n => Math.round(n).toLocaleString('en-US'), r50 = n => Math.round(n / 50) * 50;
     const h01 = t => Math.abs(GEN.hash('fav:' + t)) % 1000 / 1000, up = s => s ? s[0].toUpperCase() + s.slice(1) : '', many = (n, x, y) => `${nn(n)} ${n === 1 ? x : y || x + 's'}`;
-    const F = () => a.sides && a.sides(), on = () => !!(F() && F().on()), SN = () => { const s = a.sand && a.sand(); return s && s.on && s.on() ? s : null; }, SET = () => a.settle && a.settle(), TR = () => a.trust && a.trust(), M = () => a.minds && a.minds();
+    const F = () => a.sides && a.sides(), on = () => !!(F() && F().on()), SN = () => { const s = a.sand && a.sand(); return s && s.on && s.on() ? s : null; }, SET = () => a.settle && a.settle(), TR = () => a.trust && a.trust(), M = () => a.minds && a.minds(), FK = a.folk && a.folk() || null; // FK: what the people there are like (folk.js). Without it, or in a game that wasn't started with it, all of it is 1
     const IDS = F().IDS, WN = w => w === 'reach' ? 'Calder\'s Reach' : (a.worlds()[w] || {}).name || '', of = w => F().of(w), towns = w => F().towns(w), sysOf = w => a.sysOf(w), sec = w => F().sector(w);
     const has = () => !!(S() && S().fav), st = () => { const s = S(), f = s.fav || (s.fav = {}); for (const k of ['hold', 'x', 'y', 'own', 'f']) if (!f[k]) f[k] = {}; return f; };
 
@@ -24,12 +24,12 @@
     const peopled = () => [...new Set([...F().peopled().filter(w => a.worlds()[w] && !a.worlds()[w].strand), ...homes().map(x => x.w)])];
 
     /* ================================================================ how many of them are for the captain */
-    const good = p => cl((S().good || {})[p] || 0, -6, 20), plus = w => SN() && S().cap === 'grant' && !of(w) ? 1 : 0;
+    const good = p => cl((S().good || {})[p] || 0, -6, 20), plus = w => SN() && a.capt().trusted() && !of(w) ? 1 : 0;
     // What a town has heard of him. Its own goodwill counts the most, and the other towns on the planet talk. add: { p, n } what it would be with more of it
     const heard = (p, l, add) => { const v = q => good(q) + (add && add.p === q ? add.n : 0), all = l.reduce((n, q) => n + v(q), 0); return l.length < 2 ? v(p) : 1.25 * v(p) + .75 * (all - v(p)); };
     const taken0 = () => { let n = 0; const o = on() ? S().fac.own : {}; for (const w in o) if (o[w] === 'you' && towns(w).length) n++; return n; };
     // How much goodwill it takes until half of a planet is for him. Another side's people take longer, and the more planets he has, the more careful everybody gets
-    const need = w => { const o = F().holder(w); return o === 'you' ? 4 : !on() ? o ? 10 : 6 : o ? 8 : SN() ? Math.min(8, 4 + taken0() / 4) : 6; };
+    const need = w => { const o = F().holder(w); return (o === 'you' ? 4 : !on() ? o ? 10 : 6 : o ? 8 : SN() ? Math.min(8, 4 + taken0() / 4) : 6) * (FK ? FK.need(w) : 1); };
     const curve = (g, k) => g <= 0 ? Math.max(0, .02 + g * .01) : g < k ? .02 + .49 * g / k : .51 + .43 * (1 - Math.exp((k - g) / 4));
     const lands = () => { const t = TR(); return t && t.lands ? t.lands() : []; }, near = w => { const y = sysOf(w), o = on() ? S().fac.own : {}; let n = 0; for (const x in o) if (o[x] === 'you' && x !== w && sysOf(x) === y) n++; return n; };
     // Everything that isn't goodwill: [how many people in a hundred, and why]
@@ -47,17 +47,17 @@
     }
     const sum = l => l.reduce((n, x) => n + x[0], 0);
     // People remember. After a planet has been taken from him, or has left him, it takes sixty days until they think like everybody else there
-    const memory = w => { const x = has() && S().fav.x[w]; return x ? x.v * Math.max(0, 1 - (now() - x.t) / D / 60) : 0; };
+    const memory = w => { const x = has() && S().fav.x[w]; return x ? x.v * Math.max(0, 1 - (now() - x.t) / D / (60 * (FK && x.v < 0 ? FK.grudge(w) : 1))) : 0; };
     const met = (w, l) => SN() ? S().sand.seen['at_' + w] !== undefined || l.some(p => good(p)) : l.some(p => (S().good || {})[p] !== undefined || (S().res[(SEC.places[p] || {}).who] || {}).known);
     // A town on a planet that isn't his
     // In a story game the five sides never lose the planet where their leader lives, so at least half of the people there are always for them
     const seat = w => !SN() && on() && Object.values(F().seats()).includes(w), top = w => seat(w) || !on() && F().holder(w) === 'core' ? .49 : .97;
     const other1 = (p, w, l, k, add) => { const g = heard(p, l, add) + plus(w); return cl((g || add || met(w, l) ? curve(g, k) : 0) + sum(points(p, w)) / 100 + memory(w), 0, top(w)); };
     // A planet of his, in percent. TAX: what low, normal and high taxes do. In a story game nobody pays taxes
-    const TAX = [12, 0, -18], guns = w => SN() ? SN().guns(w) : 0, since = w => { const y = SN() ? S().sand.you[w] : st().y[w]; return y ? (now() - y.t) / D : 0; }, habit = w => Math.min(12, Math.max(0, since(w)) * .4);
+    const TAX = [12, 0, -18], guns = w => SN() ? SN().guns(w) : 0, since = w => { const y = SN() ? S().sand.you[w] : st().y[w]; return y ? (now() - y.t) / D : 0; }, habit = w => Math.min(12, Math.max(0, since(w)) * .4) * (FK ? FK.habit(w) : 1), taxed = (w, v) => FK ? FK.tax(w, v) : v, armed = w => FK ? FK.arms(w, guns(w)) : guns(w) * 1.5;
     const base = (w, add) => { const l = towns(w), n = l.reduce((n, p) => n + ppl(p), 0) || 1; return l.reduce((x, p) => x + (ppl(p) || (n === 1 ? 1 / l.length : 0)) * (curve(heard(p, l, add), 4) * 100 + sum(points(p, w, 1))), 0) / n; };
     const keeper = w => SN() && SN().keeps && SN().keeps(w); // a governor who lives there: never fewer than sixty in a hundred
-    const want = w => { const y = SN() ? S().sand.you[w] || { tax: 1 } : null, v = base(w) + (y ? TAX[y.tax] + guns(w) * 1.5 + (y.off || 0) : 12) + habit(w); return cl(!y && towns(w).every(p => good(p) >= 0) ? Math.max(52, v) : v, 3, 97); };
+    const want = w => { const y = SN() ? S().sand.you[w] || { tax: 1 } : null, v = base(w) + (y ? taxed(w, TAX[y.tax]) + armed(w) + (y.off || 0) : 12) + habit(w); return cl(!y && towns(w).every(p => good(p) >= 0) ? Math.max(52, v) : v, 3, 97); };
     function kept(w) {
       const s = S(), y = SN() && s.sand.you[w]; if (y) return y.mood; const t = (s.tr || {}).w; if (t && t[w]) return cl(40 + t[w].mood * .6, 3, 97);
       const q = st().y; if (!q[w]) { q[w] = { m: 60, t: now() }; q[w].m = Math.max(60, want(w)); } return q[w].m;
@@ -73,8 +73,8 @@
       const o = { you: y }, rest = 1 - y; if (rest <= 0) return o;
       if (!on()) { const h = F().holder(w), C = root.RimCore, c = h === 'core' ? .62 + .18 * h01(p) : C && C.lawful && C.lawful('') ? .1 + .14 * h01(p) : .04 + .05 * h01(p), v = h === 'core' ? Math.min(c, rest) : c * rest; return { ...o, core: v, '': rest - v }; }
       const h = of(w), H = holdOf(w), v = {}, d = dist(w), c = claim(w), t = has() && S().fav.own[w], age = t ? (now() - t.t) / D : 99; let lead = '';
-      for (const id of IDS) v[id] = SIZE[id] * CLOSE[Math.min(5, Math.round(d[id]))] * (.6 + .8 * h01(p + id)) * (h && h !== 'you' ? .6 : 1) * (1 - .8 * y);
-      if (IDS.includes(h)) { const full = .6 + .2 * h01(p + h), k = H && H.by === h && H.k === 'force' ? cl((now() - H.t) / D / DAYS, 0, 1) : 1; lead = h; v[h] = k < 1 ? .3 + (full - .3) * k : .53 + (full - .53) * cl(age / 20, 0, 1); if (k < 1 && IDS.includes(H.was) && H.was !== h) v[H.was] = Math.max(v[H.was], .55 * (1 - k)); }
+      const own = FK && FK.on() && FK.part(w, 'free') !== null; for (const id of IDS) v[id] = own ? Math.min(h ? .6 : .48, FK.part(w, id)) * (.85 + .3 * h01(p + id)) * (h && h !== 'you' && FK.part(w, h) < .5 ? .7 : 1) * (1 - .8 * y) : SIZE[id] * CLOSE[Math.min(5, Math.round(d[id]))] * (.6 + .8 * h01(p + id)) * (h && h !== 'you' ? .6 : 1) * (1 - .8 * y);
+      if (IDS.includes(h)) { const full = own && FK.part(w, h) > .5 ? cl(FK.part(w, h) * (.95 + .1 * h01(p + h)), .54, .9) : .6 + .2 * h01(p + h), k = H && H.by === h && H.k === 'force' ? cl((now() - H.t) / D / DAYS, 0, 1) : 1; lead = h; v[h] = k < 1 ? .3 + (full - .3) * k : .53 + (full - .53) * cl(age / 20, 0, 1); if (k < 1 && IDS.includes(H.was) && H.was !== h) v[H.was] = Math.max(v[H.was], .55 * (1 - k)); }
       if (h === 'you' && t && IDS.includes(t.was)) v[t.was] = Math.max(v[t.was], .6 * rest * (1 - cl(age / 90, 0, .9))); // who held it before him still has people there
       if (c && !h) { const k = cl((now() - c.t) / Math.max(1, c.at - c.t), 0, 1); lead = c.by; v[c.by] += (.53 - v[c.by]) * k; } // somebody is talking to them, and it works a little better every day
       const L = lead ? Math.min(v[lead], Math.max(Math.min(rest, .51), rest * .93)) : 0, room = rest - L, oth = IDS.reduce((n, id) => n + (id === lead ? 0 : v[id]), 0), f = oth > room * .85 ? room * .85 / oth : 1; for (const id of IDS) o[id] = id === lead ? L : v[id] * f; o[''] = Math.max(0, room - oth * f); return o;
@@ -100,7 +100,7 @@
     const calc = (w, add) => { const l = towns(w), k = need(w); let y = 0, n = 0; for (const p of l) { const q = ppl(p); y += q * yours(p, w, l, k, add); n += q; } for (const q of homes(w)) { y += q.f * q.pop; n += q.pop; } return n ? y / n : 0; };
     const best = w => { const f = of(w) === 'you' ? add => base(w, add) : add => calc(w, add); return towns(w).map(p => [p, f({ p, n: 2 })]).sort((x, y) => y[1] - x[1]).map(x => x[0])[0]; }; // the town where it's worth the most to do something
     // A planet of his in thirty days, in percent, if nothing else happens. tax: 0 low, 1 normal, 2 high. n: with so much more goodwill. It works for a planet that isn't his yet as well: what would be left when the money doesn't count any more
-    const aim = (w, tax, n) => { const y = SN() ? S().sand.you[w] : null, p = n ? best(w) : ''; return cl(Math.max(keeper(w) ? 60 : 0, base(w, p && { p, n }) + (SN() ? TAX[tax === undefined ? y ? y.tax : 1 : tax] + guns(w) * 1.5 + (y ? y.off || 0 : 0) : 12) + 12), 3, 97); };
+    const aim = (w, tax, n) => { const y = SN() ? S().sand.you[w] : null, p = n ? best(w) : ''; return cl(Math.max(keeper(w) ? 60 : 0, base(w, p && { p, n }) + (SN() ? taxed(w, TAX[tax === undefined ? y ? y.tax : 1 : tax]) + armed(w) + (y ? y.off || 0 : 0) : 12) + 12 * (FK ? FK.habit(w) : 1)), 3, 97); };
     const later = (w, tax, n) => { const s = part(w) * 100 + (of(w) === 'you' ? 0 : 4), to = aim(w, tax, n); return show((to < s ? Math.max(to, s - 66) : Math.min(to, s + 42)) / 100); };
     const short = w => { for (let n = 0; n < 12; n++) if (later(w, undefined, n) > 52) return n; return 12; }; // how much goodwill is missing until they'd stay with him
     // What n more goodwill brings, in percent. On a planet of his own it takes some days
@@ -108,7 +108,7 @@
     const missing = w => memo('m:' + w, () => { if (of(w) === 'you' || part(w) > .5) return { n: 0 }; const p = best(w); for (let n = 1; n < 20; n++) if (calc(w, { p, n }) > .5) return { n }; return { n: 20 }; }).n;
     const RATE = { wayfarer: 1, selvage: .8, windfall: 1.7, core: 2.2, acres: .6, middle: 1.5, kilns: 1.2, olds: .7, calder: 1.1 };
     // What they want for joining him right away. Everybody who isn't for him yet has a price: a rich planet wants more, and so does one whose people like the side that holds it
-    const price = w => { const f = part(w); if (f > .5) return 0; const t = planet(w), o = of(w), h = IDS.includes(o) ? (t[o] || 0) / t.n : 0, dep = M() && towns(w).some(p => M().needs(p)); return Math.max(150, r50((160 * Math.log10(t.n + 10) + 200) * (.5 + 1.7 * (.505 - f) / .5) * Math.sqrt(RATE[sec(w)] || 1) * (1 + .1 * taken0()) * (1 + .9 * h) * (S().cap === 'vega' ? .8 : 1) * (dep ? .85 : 1))); };
+    const price = w => { const f = part(w); if (f > .5) return 0; const t = planet(w), o = of(w), h = IDS.includes(o) ? (t[o] || 0) / t.n : 0, dep = M() && towns(w).some(p => M().needs(p)); return Math.max(150, r50((160 * Math.log10(t.n + 10) + 200) * (.5 + 1.7 * (.505 - f) / .5) * Math.sqrt(RATE[sec(w)] || 1) * (1 + .1 * taken0()) * (1 + .9 * h) * (S().cap === 'vega' ? .8 : 1) * (dep ? .85 : 1) * (FK ? FK.price(w) : 1))); };
 
     /* ================================================================ who holds a planet */
     const ago = t => (now() - t) / D, touch = () => { N++; };
@@ -118,7 +118,7 @@
       else if (was === 'you' && f !== undefined) { delete s.x[w]; const v = f - calc(w); if (v > .01) s.x[w] = { v, t: now() }; } touch();
     }
     const left = w => { const h = holdOf(w); return h ? Math.max(0, Math.ceil((h.until - now()) / D)) : 0; };
-    const step = (m, to) => cl(m + cl(to - m, -2.2, 1.4), 0, 100); // one day
+    const step = (m, to, w) => { const k = FK && w ? FK.pace(w) : 1; return cl(m + cl(to - m, -2.2 * k, 1.4 * k), 0, 100); }; // one day
     // Somebody has talked to the people of a planet until more than half of them are for him (an ambassador, a governor)
     function win(w) { for (let i = 0; i < 20 && of(w) !== 'you' && part(w) <= .5 && !seat(w); i++) { const p = best(w); if (!p) return; S().good[p] = (S().good[p] || 0) + 1; touch(); } }
     // Why a planet doesn't join him yet although more than half of its people are for him. Only in a story game
@@ -142,7 +142,7 @@
     }
     // In a story game: his own planets change a little every day, and a week after he has lost the half they leave him
     function days(n) {
-      const q = st().y, own = S().fac.own, tr = (S().tr || {}).w || {}; for (const w in own) { if (own[w] !== 'you' || tr[w] || !towns(w).length || homes(w).length) continue; kept(w); const y = q[w]; for (let i = 0; i < n; i++) y.m = step(y.m, want(w)); touch();
+      const q = st().y, own = S().fac.own, tr = (S().tr || {}).w || {}; for (const w in own) { if (own[w] !== 'you' || tr[w] || !towns(w).length || homes(w).length) continue; kept(w); const y = q[w]; for (let i = 0; i < n; i++) y.m = step(y.m, want(w), w); touch();
         if (part(w) > .5) { delete y.go; continue; } const p = towns(w)[0]; if (!y.go) { y.go = now() + NOTICE * D; a.msg(PL[p].name, `Only ${pct(w)}% of the people on ${WN(w)} are for you now, captain. <em>If it isn't more than half in a week, we'll leave.</em>`); } else if (y.go <= now()) { F().setOwn(w, ''); taken(w, '', '', 'you', part(w)); a.msg(PL[p].name, `We've had another vote, captain. ${WN(w)} isn't with you any more. <em>You know why.</em>`); } }
     }
     function daily() { // it's called at every redraw

@@ -129,10 +129,10 @@
       const tr = trades(id).map(t => [t, TRADE[t][0], tradeDoes(id, t), grade(id, t)]), of = HANDS[id] ? [...new Set(trades(id).slice(0, 2).flatMap(t => OF[t]))] : OF[id] || [];
       return [...own, ...tr, ...of.map(k => [k, CRAFT[k][0], CRAFT[k][1], grade(id, k)])];
     }
-    const tradeDoes = (id, t) => { const o = st().on[id]; return t === 'M' ? 'Markets charge 1% less for each grade' : o && o.post === t ? `Better at the job of ${TRADE[t][2].toLowerCase()}` : grade(id, t) >= 3 ? `${at(t) ? first(at(t)) : a.name(t)} works a grade better with this help` : `At grade B, helps ${at(t) ? first(at(t)) : a.name(t)} work a grade better`; };
+    const tradeDoes = (id, t) => { const o = st().on[id]; return t === 'M' ? 'Markets charge 1% less for each grade' : o && o.post === t ? `Better at the job of ${TRADE[t][2].toLowerCase()}` : (n => grade(id, t) >= 3 ? `${n} work${n === 'You' ? '' : 's'} a grade better with this help` : `At grade B, helps ${n === 'You' ? 'you' : n} work a grade better`)(at(t) ? first(at(t)) : a.name(t)); }; // 'You': nobody has that post, so the captain does it
 
     /* ----------------------------------------------------------------- practice */
-    const need = id => (4 + 1.5 * (st().ups[id] || 0)) * (HANDS[id] && HANDS[id].quick ? .5 : 1);
+    const need = id => (4 + 1.5 * (st().ups[id] || 0)) * (HANDS[id] && HANDS[id].quick ? .5 : HANDS[id] && HANDS[id].slow ? 1.5 : 1);
     function learn(id, n) {
       const h = st(); if (h.up[id] || !can(id).some(x => x[3] < 5)) return; h.xp[id] = +((h.xp[id] || 0) + n * (1 + (root.RimFit ? root.RimFit('learn') : 0))).toFixed(2); // learn: a library, quiet cabins (shops-parts.js)
       if (h.xp[id] < need(id)) return; h.xp[id] = 0; h.up[id] = 1; a.markNew('SHIP'); a.alert(id === 'C' ? 'You learned a skill · tap Quarters to choose' : `${first(id)} learned a skill · choose which`);
@@ -191,7 +191,7 @@
     // A post is empty: somebody already aboard, whoever turns up at the ramp, or nobody. crew.js calls this.
     const RAMP = { S: 'dray', I: 'low', J: 'tansey', T: 'fry' };
     function fill(id, then, only, left) { // only: nobody new can come, as in deep space. left: who just walked out of this job
-      const role = TRADE[id][2].toLowerCase(), own = extra().filter(k => grade(k, id) && !out(k)).sort((x, y) => grade(y, id) - grade(x, id)), k = RAMP[id], c = HANDS[k], none = only || is(k) || k === left || went(k) || st().lost[k] || (st().rest || {})[k] > S().t, o = [];
+      const role = TRADE[id][2].toLowerCase(), own = extra().filter(k => grade(k, id) && !out(k)).sort((x, y) => grade(y, id) - grade(x, id)), k = RC() && RC().ramp(id) || RAMP[id], c = HANDS[k], none = !(RC() && RC().ok(k)) || only || is(k) || k === left || went(k) || st().lost[k] || (st().rest || {})[k] > S().t, o = [];
       for (const x of own) o.push({ t: `Give the job to ${first(x)}`, sub: `Already aboard · ${TRADE[id][0].toLowerCase()} ${LET[grade(x, id)]}`, fn: () => { post(x, id); a.travel(`${HANDS[x].n} took over as ${role}`); a.outcome({ who: [{ id: x }], name: HANDS[x].n, txt: `"All right," says ${first(x)}. "I'll do my best."`, then }); } });
       if (!none) { person(k).known = true; o.push(hireOpt(k, then, { t: `Hire ${c.n}` })); }
       o.push({ t: 'Fly short-handed', sub: 'Someone else has to do the job, and they won\'t be good at it', fn: () => { if (!at(id)) S().crew[id].gone = 1; then(); } });
@@ -256,7 +256,7 @@
     const paid = how => extra().forEach(k => setMood(k, [-10, -4, 4][how]));
 
     /* ------------------------------------------------- shown with the rest of the crew */
-    const img = k => root.RimPortrait ? root.RimPortrait.uri('hand_' + k, HANDS[k].look) : '', col = v => v >= 60 ? '#7fe6f0' : v >= 35 ? '#ffc65a' : '#ff6a4a';
+    const img = k => root.RimFolk && root.RimFolk.pic && root.RimFolk.pic(k) || (root.RimPortrait ? root.RimPortrait.uri('hand_' + k, HANDS[k].look) : ''), col = v => v >= 60 ? '#7fe6f0' : v >= 35 ? '#ffc65a' : '#ff6a4a';
     const pic = k => HANDS[k] && img(k) ? `background-image:url(${img(k)});background-size:142%;background-position:50% 34%;` : '', figure = k => HANDS[k] && img(k) ? { url: img(k), full: false } : null;
     const faceOf = (k, o = {}) => { const m = mood(k); return `<div class="face npc pic ${o.sm ? 'sm' : ''} ${o.off ? 'off' : ''}" style="--p:${m};--c:${col(m)};${pic(k)}" title="${HANDS[k].n}"></div>`; };
     const NOW = { S: 'Checking the course', I: 'In the infirmary', J: 'Checking the hold', T: 'In the engine room', M: 'Going over the accounts' };
@@ -264,9 +264,9 @@
     // hires in a post are drawn by the post's own icon, see crewBoard in game.js
     const icons = () => extra().map(k => { person(k); const t = `${HANDS[k].n}, ${title(k).toLowerCase()}. ${doing(k)}. ${a.danger() && a.danger().flag(k) ? a.danger().flag(k)[0] : up(k) ? 'Learned a skill. Choose which' : a.moodWord(mood(k))}`; return `<button data-go="crew:${k}" data-crew="${k}" class="${out(k) ? 'gone' : ''}" title="${t}" aria-label="${t}">${faceOf(k)}<span ${mood(k) < 45 ? `style="color:${col(mood(k))}"` : ''}>${first(k)}</span></button>`; }).join('');
     const residents = () => extra().map(k => ({ n: first(k), role: out(k) ? 'Away with the shuttle' : title(k), out: out(k), face: faceOf(k), go: 'crew:' + k }));
-    const helps = k => { const o = st().on[k]; return o && o.post ? '' : IDS.filter(i => helper(i) === k).map(i => `Helps ${at(i) ? first(at(i)) : a.name(i)}, who works a grade better`).join('. '); };
+    const helps = k => { const o = st().on[k]; return o && o.post ? '' : IDS.filter(i => helper(i) === k).map(i => at(i) ? first(at(i)) : a.name(i)).map(n => n === 'You' ? 'Helps you work a grade better' : `Helps ${n}, who works a grade better`).join('. '); };
     // what has happened to them, and how they get on with the others. The cook's page uses it too
-    const lately = (k, opts) => { const j = bd().jots(k), p = bd().people(k); return { k: 'people', t: 'Lately, and people', icon: 'people', sub: 'What happened, and who they get on with', html: `<section><h5>Lately</h5>${j.length ? `<ul class="jots">${j.map(x => `<li class="${x.d > 0 ? 'up' : x.d < 0 ? 'dn' : ''}"><i>${a.day(x.t)}</i><span>${x.x}</span></li>`).join('')}</ul>` : '<p class="dim">Nothing unusual lately.</p>'}</section><section><h5>People</h5>${p ? `<ul class="who2">${p}</ul>` : '<p class="dim">Gets on all right with everybody.</p>'}</section>`, opts }; };
+    const lately = (k, opts) => { const j = bd().jots(k), p = bd().people(k); return { k: 'people', t: 'Lately, and people', icon: 'people', sub: 'What happened, and who they get on with', html: `<section><h5>Lately</h5>${j.length ? `<ul class="jots">${j.map(x => `<li class="${x.d > 0 ? 'up' : x.d < 0 ? 'dn' : ''}"><i>${a.day(x.t)}</i><span>${x.x}</span></li>`).join('')}</ul>` : '<p class="dim">Nothing unusual lately.</p>'}</section><section><h5>People</h5>${p ? `<ul class="who2">${p}</ul>` : '<p class="dim">Gets on all right with everybody.</p>'}</section>${a.play && a.play() ? a.play().page(k) : ''}`, opts }; };
     // The profile, laid out by dossier.js. page: which part is open
     function profile(k, page) {
       if (!is(k)) return; person(k); a.snd.click(); const c = HANDS[k], o = st().on[k], m = mood(k), days = Math.floor((S().t - o.since) / DAY), SEC = (t, b) => b ? `<section><h5>${t}</h5>${b}</section>` : '', p = o.post ? '' : fits(k), orb = S().phase === 'orbit', f = a.jmp && a.jmp() && a.jmp().flag(k), B = bd() ? bd().opts(k) : [], of = g => B.filter(o => o.g === g);

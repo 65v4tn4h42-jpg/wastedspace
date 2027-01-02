@@ -20,13 +20,14 @@
     /* ================================================================ the way they are */
     const WAY0 = { tull: 'kind', pike: 'proud', marn: 'kind', hesper: 'careful', nell: 'kind', ona: 'proud', kesh: 'proud', bel: 'careful', mae: 'greedy', vask: 'greedy', corwin: 'careful', varga: 'proud', pip: 'kind', arden: 'careful', teo: 'greedy', dessa: 'proud', cassian: 'careful', cade: 'careful', ruth: 'kind', posy: 'kind', delphine: 'kind', rusk: 'proud', gage: 'greedy', crane: 'careful', hale: 'careful', ostry: 'proud', holloway: 'kind', quill: 'careful', daws: 'greedy', fen: 'kind', pim: 'kind', dace: 'proud', 'sd:lomond': 'proud', 'sd:leonora': 'careful', 'sd:ravel': 'greedy', 'sd:hartley': 'greedy', g20p1t0w: 'careful', S: 'careful', I: 'kind', J: 'proud', T: 'kind' };
     const LEAN = { core: 'proud careful careful proud greedy', was: 'proud careful kind proud', soldier: 'proud proud careful kind', trade: 'greedy greedy careful kind proud', fix: 'greedy greedy careful proud', keeper: 'kind careful careful proud', heal: 'kind kind careful proud', farm: 'kind kind careful proud', works: 'kind proud careful greedy', yard: 'kind proud greedy careful', fuel: 'careful kind greedy proud', pilot: 'proud kind careful greedy', friend: 'kind kind careful proud greedy' };
-    const way = id => { if (WAY0[id]) return WAY0[id]; const l = (LEAN[kind(id)] || LEAN.friend).split(' '); return l[hash('way:' + id) % l.length]; };
+    const way = id => { const fo = a.folk && a.folk(), w = fo && fo.on() && R(id) ? fo.wayOf(id, WAY0[id], LEAN[kind(id)] || LEAN.friend, hash) : ''; if (w) return w; if (WAY0[id]) return WAY0[id]; const l = (LEAN[kind(id)] || LEAN.friend).split(' '); return l[hash('way:' + id) % l.length]; };
 
     /* ================================================================ what they feel, and what shows */
     const HARD = 25, SURE = 60, CERTAIN = 85, SEEMS = ['Seems to hate you', 'Seems to hate you', 'Seems wary of you', 'Seems neutral', 'Seems to like you a bit', 'Seems to like you', 'Seems to trust you', 'Seems close to you', 'Seems very close to you'], KNOWN = ['Hates you', 'Hates you', 'Wary of you', 'Neutral', 'Likes you a bit', 'Likes you', 'Trusts you', 'Close to you', 'Very close to you'], COL = ['#ff7d63', '#ff7d63', '#ffb45a', '#b9c8cb', '#bfe6c6', '#7ff0a8', '#7ff0a8', '#7ff0a8', '#7ff0a8'];
     const truth = id => { const r = R(id), c = r && TR() ? TR().close(id) : 0; return !r ? 0 : c ? 3 + c : cl(r.att || 0, -3, 3); }, base = () => 6 + 5 * read();
     const mask = (id, v) => ({ proud: cl(v, 0, 1), careful: cl(v, -1, 1), greedy: Math.max(1, v), kind: v })[way(id)]; // what somebody like that lets you see
-    const fresh = id => { const r = R(id) || {}, t = S().tr || {}, c = r.known ? cl(base() + Math.abs(r.att || 0) * 7 + (TR() ? TR().close(id) : 0) * 20 + Math.min(20, ((t.jb || {})[id] || 0) * 7), 5, 92) : base(), v = truth(id); return { c, v: c >= SURE ? v : mask(id, v), w: c >= SURE ? 1 : 0 }; }; // old friends from a saved game aren't strangers
+    const old = id => { const m = S().me; return !!m && m.l.some(x => x[0] === id && x[3] !== 'same'); }; // somebody from before the game began (own.js)
+    const fresh = id => { const r = R(id) || {}, t = S().tr || {}, c = old(id) ? 74 : r.known ? cl(base() + Math.abs(r.att || 0) * 7 + (TR() ? TR().close(id) : 0) * 20 + Math.min(20, ((t.jb || {})[id] || 0) * 7), 5, 92) : base(), v = truth(id); return { c, v: c >= SURE ? v : mask(id, v), w: c >= SURE ? 1 : 0 }; }; // old friends from a saved game aren't strangers
     const know = id => has() && S().mnd.cf[id] || fresh(id), keep = id => { const m = st(); return m.cf[id] || (m.cf[id] = { ...fresh(id), t: now() }); };
     const ok = id => !!R(id) && !crew(id) && !R(id).hand && kind(id) !== 'guest' && id !== 'father';
     function seen(id) { const m = know(id), c = Math.round(m.c), v = c < HARD ? null : m.v; return { c, v, w: m.w ? way(id) : '', word: v === null ? 'Hard to read' : (c < SURE ? SEEMS : KNOWN)[v + 3] }; }
@@ -65,7 +66,7 @@
     // Why the prices in a town aren't the usual ones: one line each, for the store and for the page of the town
     const LINES = []; // rise.js: who sells for the captain in a town, and who has the say there
     function lines(p) {
-      if (!has() || !PL[p] || ownT(p)) return []; const o = LINES.flatMap(f => f(p)), n = needs(p), d = dep(p), q = T.NAME[S().mnd.nm.k], x = nameX(p);
+      if (!PL[p] || ownT(p)) return []; const o = LINES.flatMap(f => f(p)); if (!has()) return o; const n = needs(p), d = dep(p), q = T.NAME[S().mnd.nm.k], x = nameX(p);
       for (const e of live(p)) o.push(e.buy ? ['g', `Everything costs ${pct(e.buy)} less for you here until ${until(e.end)}. ${up(e.why)}.`] : e.x < 0 && n && !e.hard ? ['n', `They'd like to pay you less, because ${e.why}. But they need you too much.`] : [e.x > 0 ? 'g' : 'b', `They pay you ${pct(e.x)} ${e.x > 0 ? 'more' : 'less'} here until ${until(e.end)}, because ${e.why}.`]);
       if (n) o.push(['g', `${share(d)}% of what they need comes from you. They pay you 5% more.`, share(d)]); if (x) o.push([x > 0 ? 'g' : 'b', `They call you ${q.n} here, and ${x > 0 ? 'they like it' : 'they don\'t like it'}. They pay you ${pct(x)} ${x > 0 ? 'more' : 'less'}.`]); return o;
     }
@@ -217,7 +218,9 @@
     // somebody hears who he is before they have met
     // In a call, now and then
     const hello = id => { const q = name(); if (!q || !ok(id) || !R(id) || R(id).att <= -2 || silent) return ''; const m = st(), f = 'h_' + id, k = kind(id); if (now() - (m.f[f] === undefined ? -1e9 : m.f[f]) < 45 * D || R0() > .35) return ''; m.f[f] = now(); return fill(pick(T.HELLO[q.open.includes(k) ? 'open' : q.shut.includes(k) ? 'shut' : 'rest']), { x: q.n }, id); };
-    const met = id => { const q = name(); if (!q || !ok(id) || silent) return; const k = kind(id), d = q.open.includes(k) ? 1 : q.shut.includes(k) ? -1 : 0, r = R(id); if (!d || r.att) return; r.att = d; const t = `Has heard of you: ${q.n}`; if (!r.notes.includes(t)) r.notes.push(t); };
+    // What the captain wants out of life matters to people as well, if it's one that the player has made (own.js): a kind person likes somebody who wants to help
+    const met = id => { met1(id); const o = S().own, r = R(id), n = o && ok(id) && !silent && !r.att && root.RimOwn ? root.RimOwn.likes(o, way(id)) : 0; if (!n) return; r.att = n; r.notes.push(`${n > 0 ? 'Likes' : 'Doesn\'t like'} what you want: ${o.values[0].toLowerCase()}${o.values.slice(1)}`); };
+    const met1 = id => { const q = name(); if (!q || !ok(id) || silent) return; const k = kind(id), d = q.open.includes(k) ? 1 : q.shut.includes(k) ? -1 : 0, r = R(id); if (!d || r.att) return; r.att = d; const t = `Has heard of you: ${q.n}`; if (!r.notes.includes(t)) r.notes.push(t); };
 
     // What the AI has to know when it plays one of them (talk.js): how they show what they feel, what bothers them, and what people call the captain
     const brief = id => { if (!ok(id)) return ''; const x = has() && S().mnd.op[id], q = name(); return `${T.BRIEF[way(id)]}${x && T.KIND[x.k] ? ` Something that the captain did bothers you${x.hid ? ', and you haven\'t told them' : ''}: "${fill(line1(T.KIND[x.k].mind, id), x, id)}"` : ''}${q ? ` People call the captain ${q.n}.` : ''}`; };
