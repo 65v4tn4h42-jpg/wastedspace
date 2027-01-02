@@ -86,7 +86,9 @@
     if (!el || !el.querySelectorAll) return; const l = [...el.querySelectorAll('[data-pack]')]; if (el.matches && el.matches('[data-pack]')) l.push(el);
     for (const x of l) { const k = x.dataset.pack; if (x.dataset.packed === k) continue; x.dataset.packed = k; url(k).then(u => { if (x.dataset.pack !== k) return; if (x.tagName === 'IMG') x.src = u; else x.style.backgroundImage = `url("${u}")`; }).catch(() => { delete x.dataset.packed; }); }
   }
-  const A = root.PIXI && root.PIXI.Assets; if (A && !A.packed) { const load = A.load; A.packed = 1; A.load = function (u, p) { return typeof u === 'string' && has(u) ? texture(u) : load.call(A, u, p); }; }
+  // A picture that stands in the code as data:… (planets-art.js) goes through an Image. PixiJS would fetch it, and the pages that show the Claude version don't allow that: the game would wait there for ever.
+  const inl = {}, inline = u => inl[u] = inl[u] || new Promise((ok, no) => { const i = new root.Image(); i.onload = () => ok(new root.PIXI.Texture(new root.PIXI.BaseTexture(i))); i.onerror = () => { delete inl[u]; no(new Error('bad picture in the code')); }; i.src = u; });
+  const A = root.PIXI && root.PIXI.Assets; if (A && !A.packed) { const load = A.load; A.packed = 1; A.load = function (u, p) { return typeof u !== 'string' ? load.call(A, u, p) : has(u) ? texture(u) : u.startsWith('data:image') ? inline(u) : load.call(A, u, p); }; }
   if (root.MutationObserver && root.document) { const go = () => { fill(root.document.body); new root.MutationObserver(l => { for (const m of l) if (m.type === 'attributes') fill(m.target); else for (const n of m.addedNodes) if (n.nodeType === 1) fill(n); }).observe(root.document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-pack'] }); }; if (root.document.body) go(); else root.document.addEventListener('DOMContentLoaded', go); }
   root.RimPacks = { add, made: m => MADE.push(m), has, url, image, texture, fill, bytes, list: () => Object.keys(AT) };
 })(window);
