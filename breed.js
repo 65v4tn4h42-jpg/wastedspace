@@ -98,7 +98,7 @@
   function paint(img, num, tr, o = {}) {
     const f = Math.min(1, (o.w || img.width) / img.width), W = Math.round(img.width * f), H = Math.round(img.height * f), L = L3(tr), pad = o.pad == null ? Math.round(H * .10) : o.pad, a = cv(W, H), x = g2(a, 1); x.drawImage(img, 0, 0, W, H); let E = null, lit = false;
     if (L.length) {
-      const D = x.getImageData(0, 0, W, H), nc = cv(W * 4, H * 2), nx = g2(nc, 1); for (let i = 0; i < 8; i++) nx.drawImage(num, i % 4 * img.width, (i >> 2) * img.height, img.width, img.height, i % 4 * W, (i >> 2) * H, W, H); const N = nx.getImageData(0, 0, W * 4, H * 2).data, R4 = W * 16, W4 = W * 4, star = L.some(t => t[0] === 'air') ? stars(W, H, 560, H / 656) : null; nc.width = nc.height = 1; E = new Uint8ClampedArray(W * H * 4);
+      const D = x.getImageData(0, 0, W, H), nc = cv(W * 4, H * 2), nx = g2(nc, 1); for (let i = 0; i < 8; i++) nx.drawImage(num, i % 4 * img.width, (i >> 2) * img.height, img.width, img.height, i % 4 * W, (i >> 2) * H, W, H); const N = nx.getImageData(0, 0, W * 4, H * 2).data, R4 = W * 16, W4 = W * 4, star = L.some(t => t[0] === 'air') ? stars(W, H, H < 300 ? 190 : 560, H < 300 ? 1.15 : H / 656) : null; nc.width = nc.height = 1; E = new Uint8ClampedArray(W * H * 4);
       lit = coat(D.data, E, W * H, L, (i, p) => {
         const y = i / W | 0, e = (i - y * W) * 4, r0 = y * R4 + e, K = N[r0 + W4 * 2] / 255; if (K < .02) return 0; const r1 = (y + H) * R4 + e;
         p.c = N[r0] / 255; p.m = N[r0 + W4] / 255; p.n = N[r0 + W4 * 3] / 255; p.u = N[r1] / 255; p.s = N[r1 + W4] / 255; p.d = N[r1 + W4 * 2] / 255; p.k = N[r1 + W4 * 3] / 255; if (star) p.x = star[i]; return K;
