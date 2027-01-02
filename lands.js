@@ -24,11 +24,12 @@
   let goodOf = () => null, landOf = () => '', liveOf = () => false; const loan = {}, lent = (p, i) => { const n = p + '_' + i; if (n in loan) return loan[n]; const k = landOf(p), l = k ? Object.keys(D()).filter(q => D()[q].k === k) : []; if (!l.length) return p; let h = 7; for (const c of p) h = h * 31 + c.charCodeAt(0) >>> 0; return loan[n] = l[(h + i * 37) % l.length]; };
   // wo(w): the name of the landscape that a town sees. nth: the first, second, ... town of the captain's there. Where people live already, the planet itself isn't his (settle.js), so his first town is number 1
   const nth = w => Math.max(0, no(w) - (liveOf(String(w).split('~')[0]) ? 1 : 0)), wo = w => { const p = String(w).split('~')[0], i = nth(w), n = `${p}_${i}`; return !D()[p] ? made[p] ? p : lent(p, i) : i && D()[p + '_1'] && rec(n) ? n : p; }, rec = n => D()[n] || (n in made ? made[n] : made[n] = borrow(n)), has = w => !!w && !!rec(wo(w)), of = w => rec(wo(w));
-  // The land for the fourth town and all that come after it. It has to have the same kind of ground, and two pictures if this planet has two. The nearest colors come first, and nothing that is special on this planet already. src: whose pictures they are
+  // The land for the fourth town and all that come after it. It has to have the same kind of ground, and two pictures if this planet has two. The nearest colors come first, and nothing that is special on this planet already. src: whose pictures they are.
+  // New planets never lend theirs (n), and those with people only to each other. Otherwise an older town would suddenly stand in another landscape when the game gets more of them
   const made = {}, LOOK = ['ga', 'gb', 'sa', 'sb', 'fa', 'fb'], OWN = ['ta', 'tb', 'sa', 'sb', 'ga', 'gb', 'fa', 'fb', 'la', 'lb', 'qa', 'qb'];
   function borrow(n) {
     const m = /^(\w+)_(\d)$/.exec(n), p = m && m[1], d = p && D()[p]; if (!d || !D()[p + '_1']) return null;
-    const off = q => LOOK.reduce((v, k) => v + (d[k] && D()[q][k] ? Math.hypot(...d[k].map((x, i) => x - D()[q][k][i])) : 0), 0) + [...p + q].reduce((h, c) => h * 31 + c.charCodeAt(0) >>> 0, 7) % 100 / 400, all = Object.keys(D()).filter(q => /_\d$/.test(q) && q.slice(0, -2) !== p && D()[q].k === d.k && !D()[q].a === !d.a).map(q => [off(q), q]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+    const off = q => LOOK.reduce((v, k) => v + (d[k] && D()[q][k] ? Math.hypot(...d[k].map((x, i) => x - D()[q][k][i])) : 0), 0) + [...p + q].reduce((h, c) => h * 31 + c.charCodeAt(0) >>> 0, 7) % 100 / 400, all = Object.keys(D()).filter(q => /_\d$/.test(q) && q.slice(0, -2) !== p && D()[q].k === d.k && !D()[q].a === !d.a && !D()[q].n && (liveOf(p) || !liveOf(q.slice(0, -2)))).map(q => [off(q), q]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
     const seen = new Set(['_1', '_2'].map(k => (D()[p + k] || {}).z)), l = all.filter(q => { const z = D()[q].z; if (!z || seen.has(z)) return !z; seen.add(z); return true; }), src = [...l, ...all.filter(q => !l.includes(q))][Math.max(0, m[2] - 3)]; if (!src) return null;
     const r = { ...D()[src], src }; for (const k of OWN) if (d[k]) r[k] = d[k]; return r;
   }
@@ -61,13 +62,14 @@
   function shows(p, id) { for (const n of [1, 2]) { const d = D()[`${p}_${n}`], q = d && (d.w || '').split(' ').map(v => v.split(':')).find(v => v[0] === id); if (q) return { w: `${p}~${n + (liveOf(p) ? 1 : 0)}`, at: q.length > 3 ? q.slice(1).map(Number) : null }; } return null; }
   // A borrowed landscape in the colors of this planet: its sky, the air far away, and the ground. Water shows the sky. What stands up at the horizon has some of the color of the air
   function dye(d, e, g, s, t) {
-    const [c, u] = canvas(W0, H0), q = (r, k) => r.a ? mixv(r[k + 'a'], r[k + 'b'], t) : r[k + 'b'], gainOf = k => { const a = q(d, k), b = q(e, k); return a.map((v, i) => cl(((v + .02) / (b[i] + .02)) ** .9, .4, 2.2)); }, S = gainOf('s'), A = gainOf('f'), G = gainOf('g'), Z = W / W0, hz = d.hz / Z, w1 = s ? s.w : 1, h1 = s ? s.h : 0; u.drawImage(g, 0, 0, W0, H0); const I = u.getImageData(0, 0, W0, H0), p = I.data;
+    const [c, u] = canvas(W0, H0), q = (r, k) => r.a ? mixv(r[k + 'a'], r[k + 'b'], t) : r[k + 'b'], gainOf = k => { const a = q(d, k), b = q(e, k); return a.map((v, i) => cl(((v + .02) / (b[i] + .02)) ** .9, .4, 2.2)); }, S = gainOf('s'), A = gainOf('f'), G = gainOf('g'), E = q(e, 'g').map(v => v + .02), sum = E[0] + E[1] + E[2], E0 = E[0] / sum, E1 = E[1] / sum, E2 = E[2] / sum, L = .9 * G[0] * E0 + 1.65 * G[1] * E1 + .45 * G[2] * E2, Z = W / W0, hz = d.hz / Z, w1 = s ? s.w : 1, h1 = s ? s.h : 0; u.drawImage(g, 0, 0, W0, H0); const I = u.getImageData(0, 0, W0, H0), p = I.data;
     const sky = new Float32Array(w1 * h1), air = new Float32Array(w1 * h1); for (let y = 0, i = 0; y < h1; y++) for (let x = 0; x < w1; x++, i++) { const o = s.o[i]; sky[i] = s.wet[i] ? .7 : o || y * 2 > d.hz ? 0 : 1; air[i] = o === 1 ? .7 : o === 2 ? .45 : o ? .2 : 0; }
     for (let y = 0, i = 0; y < H0; y++) {
       const a0 = y < hz ? 1 : ss(150, 900, d.cz * F / Math.max(1, (y - hz) * Z)), my = y * Z / 2, y0 = Math.min(h1 - 2, my | 0), fy = my - y0, on = my < h1 - 1;
       for (let x = 0; x < W0; x++, i += 4) {
         let v = y < hz ? 1 : 0, a = a0; if (on) { const mx = x * Z / 2, x0 = Math.min(w1 - 2, mx | 0), fx = mx - x0, j = y0 * w1 + x0, k0 = (1 - fx) * (1 - fy), k1 = fx * (1 - fy), k2 = (1 - fx) * fy, k3 = fx * fy; v = sky[j] * k0 + sky[j + 1] * k1 + sky[j + w1] * k2 + sky[j + w1 + 1] * k3; a = Math.max(y < hz ? 0 : a0, air[j] * k0 + air[j + 1] * k1 + air[j + w1] * k2 + air[j + w1 + 1] * k3); }
-        for (let n = 0; n < 3; n++) { const k = (G[n] + (A[n] - G[n]) * a) * (1 - v) + S[n] * v, r = p[i + n]; p[i + n] = k > 1 ? r * k / (1 + (k - 1) * (r / 255) ** 2) : r * k; }
+        const m = p[i] + p[i + 1] + p[i + 2] + 15.3, o = .75 * ss(.07, .2, Math.abs((p[i] + 5.1) / m - E0) + Math.abs((p[i + 1] + 5.1) / m - E1) + Math.abs((p[i + 2] + 5.1) / m - E2)); // water, ice and flowers have another color than the ground, and keep most of it
+        for (let n = 0; n < 3; n++) { const g1 = G[n] + (L - G[n]) * o, k = (g1 + (A[n] - g1) * a) * (1 - v) + S[n] * v, r = p[i + n]; p[i + n] = k > 1 ? r * k / (1 + (k - 1) * (r / 255) ** 2) : r * k; }
       }
     }
     u.putImageData(I, 0, 0); return c;
