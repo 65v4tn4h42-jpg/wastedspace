@@ -39,7 +39,7 @@
     /* ================================================================ the hull */
     let press = null, ship0 = '';
     function hit(why) { if (!S() || S().phase === 'ended') return; const h = st().hull, k = me(), l = h[k] || (h[k] = []), z = l[l.length - 1]; if (z && now() - z.t < 3) return; l.push({ t: now(), x: why, w: spot(), s: 1 + Math.floor(R() * 1e6) }); if (l.length > 20) l.shift(); }
-    const list = id => has() && (S().mk.hull || {})[id] || [], seeds = (s, id) => ((s && s.mk && s.mk.hull || {})[id] || []).slice(-8).map(x => x.s);
+    const list = id => has() && (S().mk.hull || {})[id] || [];
     const nerve = () => S() ? Math.min(3, list(me()).length) * 2 : 0; // robbers can see it: they listen better to somebody who has been through this before
     function ship(id) {
       const l = list(id); if (!l.length) return ''; const n = Math.min(3, l.length) * 2;
@@ -122,6 +122,8 @@
       if (s.dng && Object.keys(s.dng.hurt || {}).length || has() && Object.keys(s.mk.sev || {}).length) bodies();
       near();
     }
-    return { st, hit, heard, seeds, list, nerve, ship, smooth, body, skill, grade, short, line, page, kept, lost, given, bedLine, foe, calm, robbed, plan, meet, quiet, card, watch, test: { CREW, sk: (i, k) => a.sk(i, k), BODY, PAIR, TR, FOLK, keep, near, end, HITS, ENDS, pairOf } };
+    return { st, hit, heard, seeds: root.RimMarks.seeds, list, nerve, ship, smooth, body, skill, grade, short, line, page, kept, lost, given, bedLine, foe, calm, robbed, plan, meet, quiet, card, watch, test: { CREW, sk: (i, k) => a.sk(i, k), BODY, PAIR, TR, FOLK, keep, near, end, HITS, ENDS, pairOf } };
   };
+  // The numbers of the last eight patches, for her model (shipform.js). They come straight from the saved game, so that a ship looks the same everywhere
+  root.RimMarks.seeds = (s, id) => ((s && s.mk && s.mk.hull || {})[id] || []).slice(-8).map(x => x.s);
 })(window);
