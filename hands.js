@@ -102,7 +102,7 @@
     const main = id => Object.keys(CREW[id].skills)[0];
     const grown = (id, k) => (st().grow[id] || {})[k] || 0;
     const base = (id, k) => HANDS[id] ? HANDS[id].sk[k] || 0 : COOK[id] ? COOK[id][k] || 0 : id === k ? CREW[id].skills[main(id)] : CREW[id] && CREW[id].skills[k] || (START[id] || {})[k] || 0;
-    const grade = (id, k) => Math.min(5, base(id, k) + (CREW[id] && id === k ? grown(id, main(id)) : grown(id, k)));
+    const scar = (id, k) => { const M = a.marks && a.marks(); return M ? M.grade(id, k) : 0; }, grade = (id, k) => { const g = base(id, k) + (CREW[id] && id === k ? grown(id, main(id)) : grown(id, k)); return g > 0 ? cl(g + scar(id, k), 1, 5) : 0; }; // scar: what somebody kept from an injury (marks.js)
     const cook = () => G() && G().chef() || '', people = () => [...['C', ...IDS].filter(aboard), ...[...all(), ...(cook() ? [cook()] : [])].filter(k => !out(k))];
     const craft = k => S() ? people().reduce((n, i) => Math.max(n, grade(i, k)), 0) : 0;
     // How much fuel the engines waste depends on the best mechanic aboard: nobody, D, C, B, A, S. With a good one (B) the ship burns what she should, and each grade up or down is a fifth of that.
@@ -125,7 +125,7 @@
     // everything somebody could improve: [key, name, what it does, grade now]
     const trades = id => Object.keys(TRADE).filter(t => t !== id && grade(id, t) > 0).sort((x, y) => grade(id, y) - grade(id, x));
     function can(id) {
-      const own = CREW[id] ? Object.keys(CREW[id].skills).map(k => [k, k, PLAIN[k] || '', Math.min(5, CREW[id].skills[k] + grown(id, k))]) : [];
+      const own = CREW[id] ? Object.keys(CREW[id].skills).map(k => [k, k, id === 'C' && k === 'Read' ? 'You\'re sooner sure of what people feel, and you notice when they lie' : PLAIN[k] || '', Math.min(5, CREW[id].skills[k] + grown(id, k))]) : [];
       const tr = trades(id).map(t => [t, TRADE[t][0], tradeDoes(id, t), grade(id, t)]), of = HANDS[id] ? [...new Set(trades(id).slice(0, 2).flatMap(t => OF[t]))] : OF[id] || [];
       return [...own, ...tr, ...of.map(k => [k, CRAFT[k][0], CRAFT[k][1], grade(id, k)])];
     }
@@ -307,7 +307,7 @@
     const source = () => all().filter(k => !out(k) && (!a.near || a.near(st().on[k].post || k))).map(k => ({ id: 'h:' + k, n: HANDS[k].n, c: first(k), sub: title(k), props: Object.assign({}, ...trades(k).filter(t => grade(k, t) >= 2).map(t => PROPS[t])), cost: '', take: () => learn(k, 1) })).filter(x => Object.keys(x.props).length);
 
     for (const k in HANDS) { const W = a.words(); if (W) { W.ABOARD['m_' + k] = HANDS[k].say.map(x => [x]); W.WHO[k] = [`"I'm still looking for work, if you need ${an((HANDS[k].job || TRADE[Object.keys(HANDS[k].sk).find(t => TRADE[t])][2]).toLowerCase())}. <em>You know where I am.</em>"`]; } }
-    return { hireOpt, marks, gain, hello, trades, free, fee, stay, lately, HANDS, TRADE, CRAFT, st, is, isChef: is, all, extra, at, first, title, mood, setMood, grade, knows, out, craft, helper, skill, relief, used, up, learnOpt, choose, work, bunks, hire, fill, back, died, pins, lead: () => { const k = lead(); return k ? tell(k) : null; }, canLead: () => !!lead(), an, event, moment, daily, paid, wages: () => extra().reduce((n, k) => n + pay(k), 0), mouths: () => extra().filter(k => !out(k)).length, pays: () => extra().map(k => [first(k), pay(k)]), pic, figure, faceOf, icons, residents, profile, about, call, brief, page, learned, click, source, doing, gone, sign, spot, person,
+    return { base, hireOpt, marks, gain, hello, trades, free, fee, stay, lately, HANDS, TRADE, CRAFT, st, is, isChef: is, all, extra, at, first, title, mood, setMood, grade, knows, out, craft, helper, skill, relief, used, up, learnOpt, choose, work, bunks, hire, fill, back, died, pins, lead: () => { const k = lead(); return k ? tell(k) : null; }, canLead: () => !!lead(), an, event, moment, daily, paid, wages: () => extra().reduce((n, k) => n + pay(k), 0), mouths: () => extra().filter(k => !out(k)).length, pays: () => extra().map(k => [first(k), pay(k)]), pic, figure, faceOf, icons, residents, profile, about, call, brief, page, learned, click, source, doing, gone, sign, spot, person,
       engine, engines, saves, fuel: () => { const f = S().flight; return (f ? f.eng || 1 : engine()) * (1 - .05 * craft('fuel')); }, quick: () => 1 - .04 * craft('route'), wear: () => 1 - .08 * craft('wear'), deal: () => 1 - .02 * craft('deal') - .01 * craft('M'), sell: () => 1 + .03 * craft('sell'), salv: () => 4 * craft('salv'),
       icon: '<svg viewBox="0 0 32 32" fill="none" stroke="#ffe6b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 26V7M8 14l8-8 8 8"/></svg>' };
   };

@@ -14,6 +14,8 @@
     const R = id => S().res[id], nm = id => R(id).name, noCore = () => !!(root.RimCore && !root.RimCore.lawful('')), kind = id => { const k = K.kindOf(id); return k === 'was' ? 'friend' : k; }, aboard = i => a.life().aboard(i) && !(S().crew[i] || {}).gone, M3 = u => Math.round(u * 10);
     const bond = id => st().b[id] || 0, close = id => !R(id) || R(id).att < 1 ? 0 : bond(id) >= INTIMATE ? 2 : bond(id) >= CLOSE ? 1 : 0;
     const word = id => ['', 'Close', 'Intimate'][close(id)] || a.attWord(R(id).att);
+    // what the captain notices when somebody starts to like him more. Some people don't show it (minds.js)
+    const look = id => a.minds && a.minds() ? a.minds().word(id) : word(id), noticed = (id, was, txt) => a.minds && a.minds() ? a.minds().shift(id, was, txt) : word(id) === was ? txt : word(id);
     const mark = id => ['', '<i class="cf up" title="Close">♥</i>', '<i class="cf up" title="Intimate">♥♥</i>'][close(id)];
 
     /* ------------------------------------------------------ growing close */
@@ -80,11 +82,11 @@
     // Companies have no person in S.res, so their goodwill is t.f[name], and an honest job there counts 1. Friends and companies who trust you pay more.
     const STEP = 3, isFirm = k => !R(k), NOBODY = ['No name given', 'A friend on Lantern Row'], firm = k => st().f[k] || 0, fresh = k => !(S().t - (st().tk[k] === undefined ? -99 : st().tk[k]) < 20);
     const talks = k => !!k && fresh(k) && (isFirm(k) ? !NOBODY.includes(k) : R(k).att > -2 && !R(k).hand && !(K.isContact(k) && K.shutOf(k)));
-    function step(id, n, why) { const t = st(), w = word(id); t.wm[id] = (t.wm[id] || 0) + n; if (t.wm[id] < STEP) return note(`${first(id)} · ${why || 'a good talk'}`, 'p'); t.wm[id] -= STEP; K.att(id, 1); note(`${first(id)} · ${word(id) === w ? 'likes you more' : word(id)}`, 'p'); }
+    function step(id, n, why) { const t = st(), w = look(id); t.wm[id] = (t.wm[id] || 0) + n; if (t.wm[id] < STEP) return note(`${first(id)} · ${why || 'a good talk'}`, 'p'); t.wm[id] -= STEP; K.att(id, 1); note(`${first(id)} · ${noticed(id, w, 'likes you more')}`, 'p'); }
     function warm(k, n = 1) { if (!talks(k)) return 0; const t = st(); t.tk[k] = S().t; if (isFirm(k)) t.f[k] = firm(k) + n / 4; else step(k, n); return 1; }
     function work(k, o = {}) { // o.late, o.less: the client got less than they asked for, or somebody looked where they shouldn't
       if (!k || NOBODY.includes(k)) return ''; const t = st(), bad = o.late || o.less; if (isFirm(k)) { t.f[k] = firm(k) + (bad ? .25 : 1); return bad ? '' : ` <em>${pick(DONE)}</em>`; }
-      if (bad) { step(k, 1, 'likes you a little more'); return ''; } const was = R(k).att, w = word(k); t.jb[k] = (t.jb[k] || 0) + 1; K.att(k, 2); if (was >= 2) add(k, 2, 1); note(`${first(k)} · ${word(k) === w ? 'trusts you more' : word(k)}`, 'p'); return ` <em>${pick(DONE)}</em>`;
+      if (bad) { step(k, 1, 'likes you a little more'); return ''; } const was = R(k).att, w = look(k); t.jb[k] = (t.jb[k] || 0) + 1; K.att(k, 2); if (was >= 2) add(k, 2, 1); if (a.minds && a.minds()) a.minds().worked(k); note(`${first(k)} · ${noticed(k, w, 'trusts you more')}`, 'p'); return ` <em>${pick(DONE)}</em>`;
     }
     const DONE = ['It was on time, and nothing was missing. They\'ll remember that.', 'You did exactly what you said you would. People talk about that here.', 'Everything was the way you promised. They\'ll ask for you again.'];
     const extra = k => !k ? 0 : isFirm(k) ? (n => n >= 6 ? .15 : n >= 3 ? .1 : n >= 1 ? .05 : 0)(firm(k)) : close(k) ? .1 + close(k) * .05 : R(k).att >= 3 ? .1 : R(k).att === 2 ? .05 : 0; // what they add to the pay for a job
@@ -113,7 +115,7 @@
       if (!k || S().t - (st().gv[k] || -999) < 12 * D || (isFirm(k) ? NOBODY.includes(k) : R(k).att <= -2 || R(k).hand || ['guest', 'friend'].includes(kind(k)) || ['father', 'pim'].includes(k))) return null;
       const h = Math.abs(GEN.hash(k + '~' + week())); if ((h >>> 5) % 3) return null; const u = st().gv[k + '~'] || [], c = isFirm(k) ? '' : kind(k), l = WISH.filter(w => (near || !w.h) && (!w.in || w.in.includes(c)) && !u.includes(w.b)); return l.length ? l[(h >>> 9) % l.length] : null;
     }
-    function give(k, w) { const t = st(); t.gv[k] = S().t; t.gv[k + '~'] = [...(t.gv[k + '~'] || []), w.b]; if (w.cr) a.money(-w.cr); if (w.h) a.hours(w.h); if (isFirm(k)) t.f[k] = firm(k) + .5; else { const o = word(k); K.att(k, 1); note(`${first(k)} · ${word(k) === o ? 'likes you more' : word(k)}`, 'p'); } travel(`${w.b}: a favor for ${isFirm(k) ? k : nm(k)}`); return isFirm(k) ? w.r : tell1(k, w.r); }
+    function give(k, w) { const t = st(); t.gv[k] = S().t; t.gv[k + '~'] = [...(t.gv[k + '~'] || []), w.b]; if (w.cr) a.money(-w.cr); if (w.h) a.hours(w.h); if (isFirm(k)) t.f[k] = firm(k) + .5; else { const o = look(k); K.att(k, 1); note(`${first(k)} · ${noticed(k, o, 'likes you more')}`, 'p'); } travel(`${w.b}: a favor for ${isFirm(k) ? k : nm(k)}`); return isFirm(k) ? w.r : tell1(k, w.r); }
     const giveOpt = (k, w, then) => ({ t: w.b, sub: w.h ? `${w.h} h` : 'A gift', icon: w.h ? 'talk' : 'heart', cost: w.cr ? `${w.cr} cr` : '', dis: !!w.cr && S().credits < w.cr, fn: () => then(give(k, w)) });
     // A talk with a person. back: where it goes afterwards in a town. On a call there is a Back button already.
     function chat(id, txt, back) {

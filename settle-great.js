@@ -222,7 +222,7 @@
       if (rest.length && v.length) o.push({ t: rest.length > 1 ? 'Give everybody without a job something to do' : `Give ${fn(rest[0])} something to do`, icon: 'town', fn: () => { for (const id of rest) { const q = vacant(w).sort((p, r) => (grade(id, r.job) + (r.i < 0 ? .4 : 0)) - (grade(id, p.job) + (p.i < 0 ? .4 : 0)))[0]; if (q) X.seat(w, id, q, 1); } a.travel(`Everybody in ${at(w).n} has something to do now`); again(); } }); return o; };
 
     /* ================================================================ money that builds by itself */
-    const pot = w => { const x = at(w); return x.self ? { get cr() { return x.purse || 0; }, set cr(v) { x.purse = v; }, aim: (x.fund || {}).aim || 'all', own: 1 } : x.fund; };
+    const pot = w => { const x = at(w); return x.self ? { get cr() { return x.purse || 0; }, set cr(v) { x.purse = v; }, aim: (x.fund || {}).aim || (a.ways && a.ways() ? a.ways().aim(w) : 'all'), own: 1 } : x.fund; };
     const purse = w => { w = X.is(w) ? X.wof(w) : w; if (!on(w) || off(w)) return 0; const x = at(w); return Math.max(0, Math.round((x.self ? x.purse || 0 : x.fund ? x.fund.cr : 0) + x.pop * 22 * X.glad(w) + (rank(w) > 3 ? 12000 : 0) + (x.op ? x.op === 'trade' ? [0, 900, 2200, 5000] : [0] : [0, 300, 900, 2500])[lv(w, 'store')] || 0)); }; // the traders in a market bring money with them
     function fundCard(w, back) {
       const x = at(w), f = x.fund || {}, cr = S().credits, self = X.selfRun(w), l = [10000, 50000, 200000].filter(n => n <= Math.max(10000, cr)), again = () => fundCard(w, back);
@@ -238,6 +238,7 @@
       const x = at(w), f = pot(w); if (!f || off(w) || f.own ? !f || off(w) : f.cr < 200) return; const max = f.own ? (x.pop > 700 ? 3 : x.pop > 160 ? 2 : 1) : X.slots(w); let tries = 0;
       if (X.left(w) < 1) { const k = [...MK].sort((p, q) => (p === 'water') - (q === 'water')).find(k => lv(w, k) && x.c[k] >= 98 && !X.doing(w, k) && !fits(w).some(q => q.k === k)); if (k) X.down(w, k, 1); } // a machine that has done its work makes room for something new. The waterworks goes last, because it still fills the warehouse
       for (const q of wish(w, f.aim, f.own)) {
+        if (!q.id && X.STD && X.STD.no(w, q.k)) continue; // they voted against it
         if (tries++ > 14) break; if (q.id) { if (fits(w).length >= fitMax(w)) continue; const d = adOf(q.k, q.id), c = priceA(w, q.k, d, f.own); if (f.cr < c.cr) { if (q.v > 5) break; continue; } f.cr -= c.cr; took(w, c, f.own); if (f.own) x.worth = (x.worth || 0) + c.cr; (x.fits = x.fits || []).push({ k: q.k, id: d.id, t0: x.last, t1: x.last + c.d * D }); if (!f.own) f.n = (f.n || 0) + 1; return; }
         if (jobs(w).length >= max) continue; const c = price1(w, q.k, f.own); if (f.cr < c.cr) { if (q.v > 5) break; continue; } f.cr -= c.cr; took(w, c, f.own); if (f.own) x.worth = (x.worth || 0) + c.cr; else f.n = (f.n || 0) + 1; jobs(w).push({ k: q.k, l: c.l, t0: x.last, t1: x.last + c.d * D }); return;
       }

@@ -48,7 +48,7 @@
       const h = st(); if (h.on[id]) h.on[id].to = to || ''; let j = S().jobs.find(x => x.id === 'pod-' + id && !x.done); if (!to) { if (j) S().jobs = S().jobs.filter(x => x !== j); return; }
       if (!j) S().jobs.push(j = { id: 'pod-' + id, by: PODS[id].by || PODS[id].n, pay: null }); j.short = short; j.place = to; j.status = 'From a lifepod, no pay'; fresh = j; a.markNew('JOBS');
     }
-    function leave(id, how) { const h = st(), j = S().jobs.find(x => x.id === 'pod-' + id && !x.done); delete h.on[id]; if (j) { j.done = 1; j.status = how; a.markNew('JOBS'); } if (how) a.travel(how); }
+    function leave(id, how) { const h = st(), j = S().jobs.find(x => x.id === 'pod-' + id && !x.done); delete h.on[id]; if (j) { j.done = 1; j.status = how; a.markNew('JOBS'); } if (how) a.travel(how); if (/^(Took|Hid) /.test(how || '') && a.minds && a.minds()) a.minds().add('home', 10); }
     // Somebody asks to stay and work, see HANDS in hands.js. They already have a bunk, so this needs none.
     function join(id, k, then) { const h = st().on[id]; if (h) { h.n--; if (h.n < 1) leave(id, ''); } if (h && h.n > 0) h.skip = 1; hire(k, then); }
     function hire(k, then) { a.mates().person(k); a.mates().sign(k); tell({ who: [{ id: k }], name: a.mates().HANDS[k].n }, a.mates().HANDS[k].hi, then); }

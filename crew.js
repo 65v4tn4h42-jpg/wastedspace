@@ -480,9 +480,9 @@ window.RimCrew = api => {
     settle(); const s = st(), cr = CREW[id], DG = api.danger(), A = api.arc && api.arc(), me = id === 'C' && api.capt.me(), first = me ? me.name.split(' ')[0] : name(id), pn = `<div class="pn"><b>${me ? me.name : name(id)}</b><span>${cr.role}</span></div>`;
     const show = o => api.dossier.open({ id, talk: id, first, page, again: k => profile(id, k), groups: [], ...o }), sk5 = `<div class="dsk">${Object.keys(cr.skills).map(k => pips(id, k, Math.min(5, sk(id, k)))).join('')}</div>`;
     const more = MT() && MT().work(id), learn = api.learnOpt ? api.learnOpt(id).map(o => ({ ...o, g: 'work', hot: 1, icon: 'star' })) : [], health = DG ? DG.card1(id) : '';
-    const best = Object.keys(cr.skills).sort((x, y) => sk(id, y) - sk(id, x)).slice(0, 2).join(', '), care = (DG ? DG.careOpts(id) : []).map(o => ({ ...o, g: 'health' })), hurt = /class="dhurt/.test(health);
+    const best = Object.keys(cr.skills).sort((x, y) => sk(id, y) - sk(id, x)).slice(0, 2).join(', '), care = (DG ? DG.careOpts(id) : []).map(o => ({ ...o, g: 'health' })), hurt = /class="dhurt/.test(health), MK = api.marks && api.marks(); // MK: what somebody kept from an injury (marks.js)
     const G = {
-      health: l => ({ k: 'health', t: 'Health', icon: 'cross', sub: hurt ? 'Needs looking after' : 'Not hurt or ill, as far as you know', html: hurt ? '' : health, opts: [...(hurt ? [] : care), ...l] }),
+      health: l => ({ k: 'health', t: 'Health', icon: 'cross', sub: hurt ? 'Needs looking after' : MK && MK.short(id)[0] || 'Not hurt or ill, as far as you know', html: (hurt ? '' : health) + (MK ? MK.page(id) : ''), opts: [...(hurt ? [] : care), ...l] }),
       work: { k: 'work', t: 'Skills and work', icon: 'bars', sub: `Best at ${best.charAt(0).toLowerCase() + best.slice(1).replace(/, (.)/, (x, c) => ' and ' + c.toLowerCase())}`, html: sk5 + (more ? SEC('Other skills', more) : '') + (id === 'C' ? '' : api.invTags(id)), opts: id === 'C' ? [] : api.invOpts(id) },
     };
     if (id === 'C') {
@@ -491,6 +491,7 @@ window.RimCrew = api => {
         now: [...(hurt ? care : []), ...learn, ...(g ? [] : [{ t: 'Decide what you are out here for', g: 'about', icon: 'idea', fn: () => goalCard() }])],
         groups: [G.health([]), G.work,
           { k: 'people', t: 'How is everybody?', icon: 'people', sub: [bad ? `${bad} not happy` : unsure ? `${unsure} not sure about staying` : 'Everybody is all right', away1 ? `${away1} gone` : ''].filter(Boolean).join(', '), opts: hol ? [{ ...hol, g: 'people' }] : [], html: (BD ? BD.crewList() : '') + `<ul class="who2">${IDS.filter(i => !BD || !aboard(i)).map(i => aboard(i) ? `<li><i class="dot ${loyal(i)[1]}"></i><b>${CREW[i].name}</b><span>${loyal(i)[0]}</span></li>` : `<li><i class="dot r"></i><b>${CREW[i].name}</b><span>${s.out[i].dead ? `Died on day ${day(s.out[i].t)}` : `${hauls(i) || s.out[i].why === 'settled' ? hauls(i) || 'Moved away' : `Left for ${s.out[i].why}`}<br>${ADR.of(s.out[i].at)}`}</span></li>`).join('')}</ul>` },
+          ...(api.minds && api.minds() ? [{ k: 'name', t: 'What people call you', icon: 'talk', sub: (q => q ? q.n.charAt(0).toUpperCase() + q.n.slice(1) : 'Nobody has a name for you yet')(api.minds().name()), html: api.minds().card() + (MK ? MK.card() : '') }] : []),
           { k: 'about', t: 'About you', icon: 'person', sub: 'Your past, and your file', html: (me ? `<p class="past">${me.past}</p>` : '') + SEC('File', `<p>${S().desig.C || cr.desig}. The ship: ${low(S().shipDesig)}.</p>`) }] });
     }
     if (away(id)) {

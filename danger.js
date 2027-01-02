@@ -127,7 +127,7 @@
     function death(k, txt) {
       const h = st().hurt[k] || {}, main = IDS.includes(k), p = P(k), who = nm(k), why = h.why || 'Hurt aboard the ship', post = main ? k : (M().st().on[k] || {}).post || ''; delete st().hurt[k]; a.clear();
       if (cap(k) < 3) { st().hurt[k] = { lv: 2, why, t: S().t }; return; }
-      (st().dead = st().dead || []).push({ k, n: p.name, t: S().t, why });
+      (st().dead = st().dead || []).push({ k, n: p.name, t: S().t, why }); if (a.lost) a.lost(k, p.name); // the bunk stays empty (marks.js)
       a.travel(`${p.name} died. ${why}`);
       a.outcome({ ...p, raw: 1, txt: txt ? txt : k === 'I' ? a.arc().last() : main ? LAST[k] : `${who} asks what time it is. You tell them. "That's all right, then," says ${who}. <em>A few minutes later you notice how quiet it is.</em>`, go: 'Stay a while', then: () => {
         if (main) { L().die(k, why); if (k === 'I') a.arc().died(); } else M().died(k, why);

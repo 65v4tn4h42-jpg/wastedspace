@@ -341,8 +341,9 @@
           }
           if (did.length) a.travel(did.length > 1 ? `In ${tn}, ${NW[did.length]} settlers have started as ${names(did)}` : `${full(did[0].id)} works as ${low(did[0].t)} in ${tn} now`); delete g.l; g.next = S().t + gap(); continue;
         }
-        if (S().t < g.next || x.pop < 12) continue; const l = [], n = many(x.pop); for (const q of mix(v)) { if (l.length >= n) break; if (q.k === 'lead' && !roll(35) || l.some(e => e.t === q.t)) continue; const id = make({ job: q.job, home: w }); MT().st().at[id] = SE().pid(w); l.push({ id, k: q.k, i: q.i, job: q.job, t: q.t }); }
-        if (!l.length) { g.next = S().t + 4 * D; continue; } g.l = l.map(({ id, k, i, job }) => ({ id, k, i, job })); g.t = S().t; a.travel(l.length > 1 ? `In ${tn}, ${NW[l.length]} settlers would make a good ${names(l)}` : `${full(l[0].id)} in ${tn} is good at something: could ${l[0].i < 0 ? 'be the' : 'work as'} ${low(l[0].t)} there`);
+        if (S().t < g.next || x.pop < 12) continue; const l = [], n = many(x.pop), ST = SX().STD, v0 = mix(v), v1 = ST && ST.of(w) && roll(70) ? [...v0.filter(q => ST.fav(w, q.k)), ...v0.filter(q => !ST.fav(w, q.k))] : v0; for (const q of v1) { // what the town stands for decides who moves in (stands.js)
+           if (l.length >= n) break; if (q.k === 'lead' && !roll(35) || l.some(e => e.t === q.t)) continue; const id = make({ job: q.job, home: w }); MT().st().at[id] = SE().pid(w); l.push({ id, k: q.k, i: q.i, job: q.job, t: q.t }); }
+        if (!l.length) { g.next = S().t + 4 * D; continue; } g.l = l.map(({ id, k, i, job }) => ({ id, k, i, job })); g.t = S().t; a.travel(l.length > 1 ? `In ${tn}, ${NW[l.length]} settlers would make a good ${names(l)}` : `${full(l[0].id)} in ${tn} is good at something: could ${l[0].i < 0 ? 'be the' : 'work as'} ${low(l[0].t)} there${ST && ST.fav(w, l[0].k) ? `. People like that come to ${ST.name(w)}` : ''}`);
       }
     }
     // A friend thinks of somebody. One line in the feed, and a place on the list

@@ -28,7 +28,7 @@ window.RimDossier = api => {
     const list = g ? g.opts.filter(can) : first, menu = g ? [] : groups.map(x => {
       const one = x.opts.filter(can); return !x.html && x.opts.length === 1 && one.length ? one[0] : { t: x.t, sub: x.sub, icon: x.icon, hot: x.hot, menu: 1, off: 1, fn: () => d.again(x.k) }; });
     const back = g ? [{ t: d.first, off: 1, fn: () => d.again('') }] : [], opts = [...back, ...list, ...menu].map(o => ({ ...o, icon: o.icon || 'talk', hot: 0 })); // hot only puts a row first here. In card() it would mean illicit goods
-    const el = card({ raw: 1, talk: d.talk, close: true, opts, html: `<div class="dos">${`<aside>${cls(d)}${busy ? `<p class="dnow">${busy}</p>` : ''}</aside>`}<main><header>${g ? `<h4>${g.t}</h4>` : d.main || ''}</header><div class="dbody">${g ? g.html || '' : ''}</div></main></div>` });
+    const el = card({ raw: 1, talk: d.talk, close: true, opts, html: `<div class="dos">${`<aside>${cls(d)}${busy ? `<p class="dnow">${busy}</p>` : ''}${api.marks ? api.marks(d.id) : ''}</aside>`}<main><header>${g ? `<h4>${g.t}</h4>` : d.main || ''}</header><div class="dbody">${g ? g.html || '' : ''}</div></main></div>` });
     if (!el.querySelector) return el; el.classList.add('dossier', 'dv', ...(d.cls || [])); if (g) el.classList.add('dpage'); el.dataset.crew = d.id;
     const b = [...el.querySelectorAll(':scope>.opt')], head = el.querySelector('.dos header'), body = el.querySelector('.dbody'), box = c => { const x = document.createElement('div'); x.className = c; return x; };
     if (g) { const x = b.shift(); x.className = 'opt dback'; x.innerHTML = `<i>‹</i>${d.first}`; head.prepend(x); }

@@ -36,6 +36,7 @@
     const pairs = l => `<div class="fvrows">${l.map(([k, v]) => a.row(k, v)).join('')}</div>`;
     // A row for a card: what is in fv becomes its inside. kindOf: the color of its edge, by what she's doing
     const row = o => ({ ...o, tile: T(o.fv) }), kindOf = q => ({ go: 'work', load: 'build', build: 'build', ask: 'end', bad: 'end' })[q && q.c] || 'idle';
+    const MK = id => { const m = a.marks && a.marks(); return m ? m.ship(id) : ''; }; // where she has been patched (marks.js)
     const S = () => a.S, PL = a.PLACES, H = () => root.RimHauls, U = () => a.yard(), SC = () => root.RimScapers, day = t => a.day(t), T = o => tile(o, day);
     const pace = () => a.pace ? a.pace() : 1, thirst = () => a.thirst ? a.thirst() : 1;
 
@@ -163,13 +164,13 @@
     function html(id = '') {
       if (!id || TABS[id]) { const b = inside(id); return `<div class="fvboard">${AP().head('FLEET', tab)}${b}</div>`; }
       const o = about(id); if (!o) return html('');
-      return `${top(o)}${lines(o.facts, o.note)}<p>${o.does}</p>${marks(o.good, o.bad)}<p class="fvgo">${F.own()[id] ? `<button class="hvb" data-go="fl_ship:${id}">What should she do?</button>` : ''}${o.see ? `<button class="hvb" data-go="see:${o.see}">See her in 3D</button>` : ''}<button class="hvb fvall" data-go="fleet:">All ships</button></p>`;
+      return `${top(o)}${lines(o.facts, o.note)}<p>${o.does}</p>${marks(o.good, o.bad)}${o.more || ''}<p class="fvgo">${F.own()[id] ? `<button class="hvb" data-go="fl_ship:${id}">What should she do?</button>` : ''}${o.see ? `<button class="hvb" data-go="see:${o.see}">See her in 3D</button>` : ''}<button class="hvb fvall" data-go="fleet:">All ships</button></p>`;
     }
     // What there is to say about a ship, wherever she is
     function about(id) {
       if (/^boat_/.test(id)) { const k = id.slice(5), m = U().MODEL[k], p = m && U().seller(k); return m ? { n: m.n, kind: m.kind, img: boatPic(k, 1), facts: boat(k), note: '', does: m.does, good: m.good, bad: m.bad, see: k === 'sparrow' ? 'up:shuttle' : 'sh_' + k, rows: a.row('Price', `${nn(m.cr)} cr`) + (p ? a.row('At', F.whereIs(p)) + a.row('How far', near(p)) : '') } : null; }
       const s = SHIPS[id]; if (!s) return null; const o = F.own()[id], b = ((S().fleet || {}).build || []).find(b => b.k === id), p = F.sellerOf(id), x = id === F.me() ? flag() : o ? parked(id) : b ? built(b) : null;
-      return { n: s.n, kind: s.kind, img: F.photo(id), cls: b ? 'plan' : '', facts: fly(id), note: id === F.me() ? '' : against(), ...pros(id), see: 'fl:' + id, now: x && x.now,
+      return { n: s.n, kind: s.kind, img: F.photo(id), cls: b ? 'plan' : '', facts: fly(id), note: id === F.me() ? '' : against(), ...pros(id), see: 'fl:' + id, now: x && x.now, more: x ? MK(id) : '',
         rows: x ? o && o.work ? a.row('Home yard', F.whereIs(o.at)) + a.row('Earned', `${nn(o.work.sum || 0)} cr`) : '' : p ? a.row('Price', `${nn(F.price(id))} cr`) + a.row('At', F.whereIs(p)) + a.row('How far', near(p)) : '<p class="mute">Sold.</p>' };
     }
     // In a town it's a card, and whatever is opened from it comes back to it
@@ -189,7 +190,7 @@
     // What's special about a ship. Of an own design everything that the facts say already stays out
     const pros = k => { const s = SHIPS[k], f = l => s.d ? l.filter(x => !/m³ of holds$|^Every trip takes|less damage$|^Burns |a day to run$/.test(x)) : l; return { does: s.d ? 'You designed her yourself.' : s.does, good: f(s.good), bad: f(F.badOf(k)) }; };
     // The ship that the captain flies, in a Shipyard
-    const mePage = back => { const k = F.me(), again = () => mePage(back), s = SHIPS[k]; return page({ n: s.n, kind: s.kind, img: F.photo(k), facts: fly(k), now: flag().now, ...pros(k), again, opts: [F.in3d(k, again), { t: 'Back', fn: back }] }); };
+    const mePage = back => { const k = F.me(), again = () => mePage(back), s = SHIPS[k]; return page({ n: s.n, kind: s.kind, img: F.photo(k), facts: fly(k), now: flag().now, ...pros(k), more: MK(k), again, opts: [...(MK(k) ? a.marks().smooth(again) : []), F.in3d(k, again), { t: 'Back', fn: back }] }); };
     return Object.assign(API, { asks, trips, short, TABS, inside, pairs, row, kindOf, mePage, pros, tile: T, fly, haul, boat, page, group, mine, sale, board, html, screen, about, against, pic, boatPic, jobs, shuttle, of, top, parked, hauler, flag, span: (t0, t1) => cl(span(t0, t1), 0, 1), get tab() { return tab; } });
   }
 })(window);

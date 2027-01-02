@@ -311,7 +311,8 @@ window.RimFleet = a => {
     far: { n: 'Long trips', x: 1.5, bad: 16, b: 'Good money, a long way from any help.' },
     any: { n: 'Whatever pays', x: 2.3, bad: 30, b: 'No questions. Sometimes there\'s trouble.' },
   };
-  const pay = (k, c, r) => r10(SHIPS[k].earn * ROUTES[r].x * (1 - share(c) / 100)), share = c => CAPTS[c].share + ((S().fleet || {}).more || {})[c] * 1 || CAPTS[c].share, busy = () => kept().map(k => own()[k].work && own()[k].work.c).filter(Boolean), atWork = () => kept().filter(k => own()[k].work);
+  const WY = () => a.ways && a.ways(), hw = (c, f, x = 0) => WY() ? WY().hire(c, f, x) : x, badIn = (c, r) => Math.round(ROUTES[r].bad * hw(c, 'bad', 1)); // ways.js: each of them has their own way of doing it
+  const pay = (k, c, r) => r10(SHIPS[k].earn * ROUTES[r].x * (1 - share(c) / 100) * (1 + hw(c, 'money'))), share = c => CAPTS[c].share + ((S().fleet || {}).more || {})[c] * 1 || CAPTS[c].share, busy = () => kept().map(k => own()[k].work && own()[k].work.c).filter(Boolean), atWork = () => kept().filter(k => own()[k].work);
   const span = h => h < 48 ? `${Math.max(1, Math.round(h))} h` : `${Math.round(h / 24)} days`;
 
   function tick() { // runs on every refresh, from the clock
@@ -320,8 +321,8 @@ window.RimFleet = a => {
       const w = own()[k].work; if (!w) continue; let n = 0;
       while (S().t >= w.next && n++ < 20 && !w.stop) {
         w.next += 7 * D; w.weeks = (w.weeks || 0) + 1; const r = ROUTES[w.r], c = CAPTS[w.c];
-        if (Math.random() * 100 < r.bad) { w.stop = 1; f.ev.push({ k, e: pickEv(k, w) }); a.msg(c.n, `Captain, something's happened with ${SHIPS[k].the}. I need you to decide. Call me when you can.`, { warn: 1 }); break; }
-        const m = r10(pay(k, w.c, w.r) * (.85 + Math.random() * .3)); S().credits += m; w.sum = (w.sum || 0) + m; a.travel(`${SHIPS[k].n} earned us ${cr(m)} cr this week`); if (w.weeks === 1 || w.weeks % 4 === 0) a.msg(c.n, `${cap(SHIPS[k].the)} is doing well. I've sent you ${cr(m)} cr for this week.${w.weeks > 1 ? ` That's ${cr(w.sum)} so far.` : ''}`);
+        if (Math.random() * 100 < badIn(w.c, w.r)) { if (Math.random() < hw(w.c, 'own')) { const m = r10(pay(k, w.c, w.r) * .35); S().credits += m; w.sum = (w.sum || 0) + m; a.travel(`${c.n} had some trouble with ${SHIPS[k].the}, and sorted it out alone. That leaves ${cr(m)} cr this week`); continue; } w.stop = 1; f.ev.push({ k, e: pickEv(k, w) }); a.msg(c.n, `Captain, something's happened with ${SHIPS[k].the}. I need you to decide. Call me when you can.`, { warn: 1 }); break; }
+        const m = r10(pay(k, w.c, w.r) * (.85 + Math.random() * .3)); S().credits += m; w.sum = (w.sum || 0) + m; a.travel(`${SHIPS[k].n} earned us ${cr(m)} cr this week`); if (hw(w.c, 'help')) WY().thanks(own()[k].at, c.n, SHIPS[k].n); if (w.weeks === 1 || w.weeks % 4 === 0) a.msg(c.n, `${cap(SHIPS[k].the)} is doing well. I've sent you ${cr(m)} cr for this week.${w.weeks > 1 ? ` That's ${cr(w.sum)} so far.` : ''}`);
       }
     }
   }
@@ -387,10 +388,10 @@ window.RimFleet = a => {
   }
   function hire(k, back) {
     const l = Object.keys(CAPTS).filter(c => !busy().includes(c)), n = Math.floor(S().t / (6 * D)), show = l.length ? [0, 1, 2].map(i => l[(n + i) % l.length]).filter((c, i, x) => x.indexOf(c) === i) : [];
-    a.card({ close: true, html: `<h3 class="shop">A captain for ${SHIPS[k].the}<small>They take a share of what she earns</small></h3>${show.length ? '' : '<p class="q">Nobody here is looking for work today.</p>'}`, opts: [...show.map(c => ({ t: CAPTS[c].n, sub: CAPTS[c].was, icon: 'star', cost: `${CAPTS[c].share}% share`, fn: () => route(k, c, back) })), { t: 'Back', fn: back }] });
+    a.card({ close: true, html: `<h3 class="shop">A captain for ${SHIPS[k].the}<small>They take a share of what she earns</small></h3>${show.length ? '' : '<p class="q">Nobody here is looking for work today.</p>'}`, opts: [...show.map(c => ({ t: `${CAPTS[c].n}${WY() ? WY().plate(WY().HIRED[c]) : ''}`, sub: CAPTS[c].was, icon: 'star', cost: `${CAPTS[c].share}% share`, fn: () => route(k, c, back) })), { t: 'Back', fn: back }] });
   }
   function route(k, c, back) {
-    const C = CAPTS[c]; a.card({ close: true, html: who(C.n, C.was, C.look), q: `${C.line} <em>What sort of work should ${SHIPS[k].the} do?</em>`, opts: [...Object.keys(ROUTES).map(r => ({ t: ROUTES[r].n, sub: `${ROUTES[r].b} Trouble in ${ROUTES[r].bad} weeks of 100`, icon: 'coin', cost: `about +${cr(pay(k, c, r))} cr a week`, fn: () => {
+    const C = CAPTS[c]; a.card({ close: true, html: who(C.n, C.was, C.look) + (WY() ? WY().block('hire', c, 1, { w: WY().HIRED[c], n: C.n, s: 'How the work would be done' }) : ''), q: `${C.line} <em>What sort of work should ${SHIPS[k].the} do?</em>`, opts: [...Object.keys(ROUTES).map(r => ({ t: ROUTES[r].n, sub: `${ROUTES[r].b} Trouble in ${badIn(c, r)} weeks of 100`, icon: 'coin', cost: `about +${cr(pay(k, c, r))} cr a week`, fn: () => {
       delete own()[k].post; own()[k].work = { c, r, t: S().t, next: S().t + 7 * D, sum: 0, weeks: 0 }; a.markNew('SHIP'); a.travel(`${C.n} took ${SHIPS[k].the} out to work`); a.outcome({ html: '', name: C.n, ...look(k, `Leaving with ${C.n}`), txt: `${seen(k)}You shake hands on it. An hour later ${SHIPS[k].the} lifts off without you. <em>The money will come once a week, and ${C.n} will call if there's a problem.</em>`, then: back }); } })), { t: 'Back', fn: () => hire(k, back) }] });
   }
 
@@ -418,10 +419,10 @@ window.RimFleet = a => {
       ...(window.RimScapers ? RimScapers.rows(p, back).map(o => ({ ...o, grp: 'terra' })) : [])]; // the terrascapers, see scaper.js
   }
   function berth(k, back) { // the page of a ship of his that he doesn't fly, wherever she is
-    const o = own()[k]; if (!o) return back(); const w = o.work, no = w ? '' : stay(k), v = worth(k), s = SHIPS[k], p = hereNow(), here = !!p && o.at === p && !o.way, again = () => berth(k, back), base = { n: s.n, kind: s.kind, img: photo(k), facts: VIEW.fly(k), note: VIEW.against(), now: VIEW.parked(k).now, ...VIEW.pros(k), again }, ask = w && w.stop && ((S().fleet || {}).ev || []).find(e => e.k === k);
+    const o = own()[k]; if (!o) return back(); const w = o.work, no = w ? '' : stay(k), v = worth(k), s = SHIPS[k], p = hereNow(), here = !!p && o.at === p && !o.way, again = () => berth(k, back), base = { n: s.n, kind: s.kind, img: photo(k), facts: VIEW.fly(k), note: VIEW.against(), now: VIEW.parked(k).now, ...VIEW.pros(k), more: a.marks && a.marks() ? a.marks().ship(k) : '', again }, ask = w && w.stop && ((S().fleet || {}).ev || []).find(e => e.k === k);
     if (out(k)) return RimHauls.ship(k, () => own()[k] && !out(k) ? again() : back()); // what she's carrying, and calling her back
     if (o.way) return VIEW.page({ ...base, opts: [in3d(k, again), { t: 'Back', fn: back }] });
-    if (w) return VIEW.page({ ...base, lead: `<p class="q">She has earned you <em>${cr(w.sum || 0)} cr</em> in ${w.weeks || 0} week${w.weeks === 1 ? '' : 's'}.</p>`, opts: [...(ask ? [{ t: `Answer ${CAPTS[w.c].n}`, sub: 'Something has happened', icon: 'talk', fn: () => event(ask, () => own()[k] ? again() : back()) }] : []), { t: 'Call her home', sub: here ? 'She stops working and waits here' : `She stops working and waits at ${(a.PLACES[o.at] || {}).name}`, fn: () => { const f = st(); f.ev = f.ev.filter(e => e.k !== k); delete o.work; a.travel(`${cap(s.the)} came home`); a.outcome({ txt: `${CAPTS[w.c].n} brings her in, and gives you back the keys. <em>"She's a good ship."</em>`, then: again }); } }, in3d(k, again), { t: 'Back', fn: back }] });
+    if (w) return VIEW.page({ ...base, lead: `<p class="q">She has earned you <em>${cr(w.sum || 0)} cr</em> in ${w.weeks || 0} week${w.weeks === 1 ? '' : 's'}.</p>${WY() ? WY().block('hire', w.c, 1, { w: WY().HIRED[w.c], n: CAPTS[w.c].n }) : ''}`, opts: [...(ask ? [{ t: `Answer ${CAPTS[w.c].n}`, sub: 'Something has happened', icon: 'talk', fn: () => event(ask, () => own()[k] ? again() : back()) }] : []), { t: 'Call her home', sub: here ? 'She stops working and waits here' : `She stops working and waits at ${(a.PLACES[o.at] || {}).name}`, fn: () => { const f = st(); f.ev = f.ev.filter(e => e.k !== k); delete o.work; a.travel(`${cap(s.the)} came home`); a.outcome({ txt: `${CAPTS[w.c].n} brings her in, and gives you back the keys. <em>"She's a good ship."</em>`, then: again }); } }, in3d(k, again), { t: 'Back', fn: back }] });
     const l = posts(k), d = p && !here ? trip(k, a.worldOf(o.at), a.worldOf(p)) : 0, load = role(k) === 'freight' && window.RimHauls && RimHauls.work, wk1 = load ? r50(RimHauls.earns(k)) : 0;
     VIEW.page({ ...base, opts: [
       ...(here ? [{ t: `Fly ${s.the}`, sub: no || `${cap(SHIPS[me()].the)} stays here · 6 h`, icon: 'ship2', dis: !!no, re: { S: 1 }, fn: () => { const p = S().place, was = me(); swap(k, p); a.hours(6); a.travel(`Moved from ${SHIPS[was].the} to ${s.the}`); a.outcome({ ...look(k, s.kind), txt: `${seen(k)}Everything goes across: the cargo, the gadgets and the crew. <em>You're flying ${s.the} now.</em>`, then: back }); } }] : p ? [{ t: 'Have her brought here', sub: `${d ? `Here on day ${a.day(S().t + d * D)}` : '6 h'}${o.post ? '. She leaves her post' : ''}`, icon: 'ship2', fn: () => bring(k, again) }] : []),

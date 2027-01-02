@@ -1,0 +1,46 @@
+/* What people think of the captain (minds.js). The same small face beside every name: the ring is how sure he is, the color and the mouth are the guess. */
+.mface{width:19px;height:19px;flex:none;vertical-align:-4px;margin-left:7px;overflow:visible}.mface.big{width:34px;height:34px;margin:0 10px 0 0;vertical-align:middle}
+.mface .mf0{fill:rgba(6,16,20,.55);stroke:rgba(150,180,186,.28);stroke-width:1.5}.mface .mf1{fill:none;stroke-width:2;stroke-linecap:round}.mface .mf2{fill:none;stroke-width:1.5;stroke-linecap:round;stroke:#8fa6aa}.mface .eye{stroke-width:2.2}
+.mfl{display:inline-flex;align-items:center}.mfl b{display:block;font-weight:400}.mfl small{display:block;font-size:.8em;opacity:.72}
+.who .nm b .mface{width:21px;height:21px;vertical-align:-4px}
+/* what somebody has said about what he does */
+.mlog{margin:12px 0 4px}.mlog h5{margin:0 0 5px;font:inherit;font-size:.86em;opacity:.7}.mlog p{display:flex;gap:10px;align-items:flex-start;margin:0;padding:6px 0;border-top:1px solid rgba(127,233,247,.12)}.mlog p>i{flex:none;width:9px;height:9px;margin-top:.45em;border-radius:50%;background:#9fb4b8}.mlog p.g>i{background:#7ff0a8}.mlog p.b>i{background:#ffb45a}.mlog small{display:block;font-size:.8em;opacity:.65}
+/* why the prices in a town aren't the usual ones */
+.mln{display:block;padding:3px 0 3px 18px;position:relative}.mln::before{content:"";position:absolute;left:0;top:.62em;width:9px;height:9px;border-radius:50%;background:#9fb4b8}.mln.g::before{background:#7ff0a8}.mln.b::before{background:#ffb45a}
+.mdep{display:inline-block;width:74px;height:7px;margin:0 9px 1px 0;border-radius:4px;background:rgba(160,190,196,.22);overflow:hidden;vertical-align:middle}.mdep>i{display:block;height:100%;background:#7ff0a8}
+/* the way somebody does things (ways.js): a small plate behind a name, and both sides of it */
+.wyc{display:inline-flex;align-items:center;gap:5px;margin-left:8px;padding:1px 8px 1px 5px;border:1px solid rgba(160,190,196,.4);border-radius:3px;font-size:.78em;line-height:1.5;vertical-align:middle;position:relative;top:-1px;white-space:nowrap;color:#cfe3e6}.wyc .sti{width:15px;height:15px;flex:none;margin:0}
+.mst.wy>.sti{color:#ffd58a}.mst.wy.no>.sti{color:#9fb4b8}.mst.wy.no small{margin-bottom:0}.msts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 14px}.msts:empty{display:none}
+.mst p.n{margin:3px 0 0;font-size:.88em;line-height:1.35;opacity:.85}
+/* the question on a card */
+.mask{margin:10px 0 4px}.mask p{display:flex;gap:10px;align-items:center;margin:0;padding:6px 0;font-size:.92em}.mask p>i{flex:none;width:10px;height:10px;margin:0 12px;border-radius:50%;background:#ffb45a}.mask .mface.big{margin:0;width:34px;height:34px}
+.odds.span{white-space:nowrap;letter-spacing:-.01em}
+/* what people call him */
+.mnq{font-size:1.25em;margin:0 0 4px}.mno{display:flex;gap:10px;align-items:flex-start;margin:6px 0}.mno>i{flex:none;width:9px;height:9px;margin-top:.45em;border-radius:50%;background:#7ff0a8}.mno.b>i{background:#ffb45a}
+.mnb{display:grid;grid-template-columns:minmax(0,11em) minmax(60px,1fr);gap:12px;align-items:center;margin:7px 0;opacity:.72}.mnb.on{opacity:1}.mnb>i{display:block;height:7px;border-radius:4px;background:rgba(160,190,196,.2);overflow:hidden}.mnb>i>i{display:block;height:100%;background:#8fc7d2}.mnb.on>i>i{background:#ffc65a}
+/* what a town stands for (stands.js), and both sides of a vote */
+.mst{display:flex;gap:12px;align-items:flex-start;margin:8px 0 12px;padding:10px 12px;border:1px solid rgba(127,233,247,.22);border-radius:4px;background:rgba(127,233,247,.05)}.mst>.sti{flex:none;width:30px;height:30px;margin-top:2px;color:#8fe6f2}.mst b{display:block;font-weight:400;font-size:1.12em}.mst small{display:block;opacity:.72;font-size:.84em;margin:1px 0 5px}.mst.no{border-style:dashed}.mst.no>.sti{opacity:.5}
+:is(.mst,.mvt) p:is(.g,.b){position:relative;margin:3px 0;padding-left:17px;font-size:.88em;line-height:1.35}:is(.mst,.mvt) p:is(.g,.b)::before{content:"";position:absolute;left:0;top:.42em;width:9px;height:9px;border-radius:50%;background:#7ff0a8}:is(.mst,.mvt) p.b::before{background:#ffb45a}
+.mvt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 14px;margin:8px 0 6px}.mvt>div{padding-top:2px}.mvt b{display:flex;gap:8px;align-items:center;font-weight:400}.mvt b .sti{flex:none;width:22px;height:22px}.mvt small{display:block;opacity:.75;font-size:.84em;margin:2px 0 4px}.mvt .a b .sti{color:#8fe6f2}.mvt .b b .sti{color:#ffc65a}
+.mvb{grid-column:1/-1;display:flex;gap:10px;align-items:center;margin:0}.mvb>i{flex:1;height:9px;border-radius:5px;background:#ffc65a;overflow:hidden}.mvb>i>i{display:block;height:100%;background:#63cfe0;border-right:2px solid #0a1a1e}.mvb span{font-size:.95em}.mvb span:first-child{color:#8fe6f2}.mvb span:last-child{color:#ffd58a}
+/* the two people in each side (rise.js) */
+.rsb{margin:16px 0 18px}.rsm{display:flex;height:12px;gap:2px;margin:10px 0 12px;border-radius:3px;overflow:hidden}.rsm i{display:block;background:var(--c);opacity:.9}.rsm i.b{background:#cfe0e3;opacity:.55}
+.rsp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}.rs1{display:flex;flex-direction:column;gap:7px;padding:12px 14px;border:1px solid rgba(150,180,186,.25);border-radius:4px;background:rgba(10,26,32,.45)}.rs1.on{border-color:rgba(127,233,247,.5)}.rs1 p{margin:0!important;line-height:1.4}
+.rsh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}.rsh .face{width:52px;height:52px;margin:0}.rsh b{display:block;font-weight:400;font-size:1.06em}.rsh small{opacity:.75}.rsh em{font-style:normal;font-size:1.3em}
+.rsg{display:flex;gap:10px;align-items:center;font-size:.9em}.rsi{display:flex;gap:4px;flex:none}.rsi svg{width:21px;height:21px}.rsf small{display:block;margin-bottom:3px;opacity:.75}
+:is(.rsf,.rs1)>p:is(.g,.b,.n){position:relative;padding-left:17px;font-size:.9em}:is(.rsf,.rs1)>p:is(.g,.b,.n)::before{content:"";position:absolute;left:0;top:.42em;width:9px;height:9px;border-radius:50%;background:#7ff0a8}:is(.rsf,.rs1)>p.b::before{background:#ffb45a}:is(.rsf,.rs1)>p.n::before{background:#9fb4b8}
+.rs1 .rsb1{display:block;width:100%;margin:auto 0 0;padding:10px 14px;text-align:left;white-space:normal;height:auto;min-height:44px}.rsb1 b{display:block;font-weight:400}.rsb1 small{display:block;margin-top:2px;opacity:.8;font-size:.85em;line-height:1.35}
+/* what stays behind (marks.js): patches on a ship, injuries, an empty bunk, somebody who remembers him */
+.mkh{margin:14px 0 4px}.mkh h5 small{margin-left:8px;font-size:.9em;opacity:.7}.mkh p{margin:5px 0;line-height:1.35}.mkh p>i{flex:none;width:11px;height:11px;margin-top:.32em;border:1.5px solid currentColor;border-radius:1px;opacity:.75;transform:rotate(-8deg);background:linear-gradient(135deg,transparent 45%,currentColor 45% 55%,transparent 55%)}.mkh p:has(>i){display:flex;gap:10px;align-items:flex-start}.mkh p>span{min-width:0}.mkh p small{display:block;opacity:.75;font-size:.88em}.mkh .mute{font-size:.92em;opacity:.8}
+.mkh.who{margin-top:18px}.mkh.who p>i{border-radius:50%;background:none;border-color:#ffb45a;opacity:1}.mkh.who b{font-weight:400}
+.mkh b.dn,.mkb b.dn{font-weight:400;color:#ffb45a}.mkh b.up,.mkb b.up{font-weight:400;color:#7ff0a8}
+.dnow.mkb{margin-top:3px}.mkb small{display:block;font-size:.88em;line-height:1.3}
+.qp.qkept{opacity:.9;color:#ffd58a}.qp.qkept:hover{background:rgba(127,230,240,.12)}
+/* a list of people for a job: the words above it stop before the × */
+body:not(.pk) #cards .card:has(>.stperson)>h3.shop+.q{padding-right:54px}
+/* the page of a person on the bridge: the picture stays in its corner, and the button and the rows begin beside it */
+body:not(.pk) #feedHolo .fhb.one.d-contact>.vis{width:auto;height:auto;margin:0 0 10px 22px}body:not(.pk) #feedHolo .fhb.one.d-contact>.vis.fig img{height:210px}
+body:not(.pk) #feedHolo .fhb.one.d-contact>.vis~.callb{width:calc(100% - 206px)}
+/* "Let Valda decide": one of the choices of a question. It stands under the day when they decide it anyway. Where there's little room it's the last one of the list, in one line, and five choices fit there */
+.nd-l .nd-s{flex:none;margin-top:10px}.nd-o .wyc{flex:none;margin:0 2px 0 0;font-size:16px;top:0}
+body:not(.pk) #jobHolo .jquest .nd-o:has(button:nth-child(5)){gap:4px}body:not(.pk) #jobHolo .jquest .nd-o:has(button:nth-child(5)) button{min-height:calc(36px/min(1,var(--k,1)));padding-top:2px;padding-bottom:2px}

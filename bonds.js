@@ -268,7 +268,7 @@
     }
     const seen = k => { const p = P(k); if (p.quit) p.quit.saw = 1; if (p.want) p.saw = p.want; for (const y of feudOf(k)) { const F = st().feud[key(k, y)]; F.saw = F.n + 1; } if (window.RimDreamFlag) p.dsaw = window.RimDreamFlag(k); };
     const reasons = (k, n = 3) => { if (!aboard(k)) return ''; seen(k); const l = why(k).slice(0, n); return l.length ? `<ul class="bwhy">${l.map(([x, c]) => `<li><i class="dot ${c}"></i>${x}</li>`).join('')}</ul>` : ''; };
-    const about = k => T(TOUGH[grit(k)], k);
+    const about = k => T(TOUGH[grit(k)], k) + (a.ways && a.ways() ? a.ways().tell(k) : '');
     // the others aboard: only where there is something to say. skip: names the page already lists
     const people = (k, skip = []) => all().filter(o => o !== k && (!skip.includes(o) || st().feud[key(k, o)])).map(o => [o, ...word(k, o)]).filter(x => x[1]).map(([o, w, c]) => `<li><i class="dot ${c}"></i><b>${nm(o)}</b><span>${w}</span></li>`).join('');
     const line = (k, o) => word(k, o), jots = k => (st().j[k] || []).slice(0, 4);
