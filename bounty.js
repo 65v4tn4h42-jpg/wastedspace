@@ -111,6 +111,7 @@
   const UN = root.RimUnder; if (UN) for (const g in UN.GOODS) GOODS[g] = UN.GOODS[g]; // rare goods sold under the counter (under.js). They have no home planet, and only their own list of towns wants them
   for (const X of NEW2) for (const g in X.GOODS) GOODS[g] = X.GOODS[g]; // what you can gather in the Kilns and the Old Suns (kilns.js, oldsuns.js) and on the planets of more-planets.js. At the end, for the same reason
   const NT = root.RimNewThings; if (NT) for (const g in NT.GOODS) GOODS[g] = NT.GOODS[g]; // one thing and one animal from each empty planet (newthings.js). At the very end, for the same reason
+  const ML = root.RimMetals; if (ML) for (const g in ML.GOODS) { delete GOODS[g]; GOODS[g] = ML.GOODS[g]; } // ten real metals (metals.js). They came last, so they stand at the very end, for the same reason
   const kindsAt = (id, w) => KN ? KN.here(id, w) : [], allOf = w => [...(RICH[w] ? RICH[w].goods : []), ...(KN ? KN.of(w) : [])];
   const goodsAt = (id, w) => [...(!RICH[w] ? [] : RICH[w].at ? RICH[w].at[id] || [] : RICH[w].goods), ...kindsAt(id, w)]; // what one town sells besides the goods that worldgen.js and economy.js gave it
 
@@ -171,7 +172,7 @@
       if (KN && KN.FAMOF[g] && a.kinds && a.kinds()) opts.push({ t: `Other ${KN.FAM[KN.FAMOF[g]].all}`, sub: 'Where they come from, and how they differ', icon: a.market().icon(g), fn: () => a.kinds().family(g, again) });
       if (STOCK && STOCK.live(g) && a.herd && a.herd()) opts.push({ t: 'What they need, and where they could live', icon: a.market().icon(g), fn: () => a.herd().test.beast(g, { back: again }) });
       opts.push(a.market().more('g-' + g, again), ...(T9 ? T9.rename(g, again) : []), { t: 'Back', fn: o.back });
-      a.card({ close: true, html: `${a.market().title(g, GOODS[g][0])}<p class="q">${GOODS[g][3]}</p>${T9 ? T9.line(g) : ''}${effect(g) ? `<p class="sline">Use it aboard: ${effect(g)}</p>` : ''}${a.farm && a.farm() && a.farm().goodLine(g) ? `<p class="sline">${a.farm().goodLine(g)}</p>` : ''}${price ? `<p class="sline">${root.RimSize.of(g) < 10 ? `A load is only ${root.RimSize.t(g)}. ` : ''}It costs ${+(price / root.RimSize.of(g)).toFixed(1)} cr a m³ here. ${spare(g)}</p>` : ''}<h5 class="mkc">What towns pay for a m³</h5>${a.market().table('g-' + g)}`, opts });
+      a.card({ close: true, html: `${a.market().title(g, GOODS[g][0])}<p class="q">${GOODS[g][3]}</p>${a.science && a.science() ? a.science().made(g) : ''}${T9 ? T9.line(g) : ''}${effect(g) ? `<p class="sline">Use it aboard: ${effect(g)}</p>` : ''}${a.farm && a.farm() && a.farm().goodLine(g) ? `<p class="sline">${a.farm().goodLine(g)}</p>` : ''}${price ? `<p class="sline">${root.RimSize.of(g) < 10 ? `A load is only ${root.RimSize.t(g)}. ` : ''}It costs ${+(price / root.RimSize.of(g)).toFixed(1)} cr a m³ here. ${spare(g)}</p>` : ''}<h5 class="mkc">What towns pay for a m³</h5>${a.market().table('g-' + g)}`, opts });
     }
     // what a rich world sells at its markets, and whether there is anything new to go out for
     const wares = (id, w, back) => goodsAt(id, w).map(g => ({ t: cap(GOODS[g][0]), sub: (held(g) ? `You hold ${root.RimSize.t(g, held(g))}` : '') + a.market().buyLine('g-' + g, askAt(id, g)), vol: { t: 1, g }, icon: a.market().icon(g), cost: `${askAt(id, g)} cr`, fn: () => goodCard(g, { shop: 1, back }) }));

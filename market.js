@@ -95,7 +95,7 @@
     }
     const notes = k => a.notes ? a.notes(bare(k)) : '';
     const title = (k, name) => `<h3 class="shop mkt1${a.hot && a.hot(k) ? ' k-hot' : ''}">${mini(k)}<span>${a.hot ? a.hot(k) : ''}${name[0].toUpperCase() + name.slice(1)}<small>${cls(k)}${sign(k, 1)}</small></span></h3>`;
-    const what = k => (ECO.HOW[bare(k)] ? `<p class="q">${ECO.HOW[bare(k)]}</p>` : '') + (a.found ? a.found(k) : '');
+    const what = k => (ECO.HOW[bare(k)] ? `<p class="q">${ECO.HOW[bare(k)]}</p>` : '') + (a.science && a.science() ? a.science().made(bare(k)) : '') + (a.found ? a.found(k) : '');
     const loadTxt = k => SZ.of(k) < 10 ? `A load is only ${SZ.t(k)}. ` : '';
     // A card with a price list has two halves: the good and its buttons, and the prices beside them, so that all of it is on the screen at once.
     // On a phone the prices come after the buttons (market.css). card() in game.js calls this for every card that has a price list.
@@ -130,7 +130,7 @@
     // the same card for special cargo (S.cargo), such as kessit and ring ice, at the few places that sell it
     function cargoCard(k, cost, q, back) {
       const s = S(), n = s.cargo[k] || 0, c = a.cargo(k), buy = loads({ k, each: cost, icon: icon(k), get: m => { s.cargo[k] = +((s.cargo[k] || 0) + m).toFixed(1); a.note(`+${SZ.t(k, m)} ${c.n.toLowerCase()}`, 'p'); a.sync(); cargoCard(k, cost, q, back); } });
-      return a.card({ close: true, html: title(k, c.n) + `<p class="q">${q}</p><p class="sline">${n ? `You hold ${SZ.t(k, n)}. ` : ''}${loadTxt(k)}It costs ${per(cost, k)} a m³ here.</p><h5 class="mkc">What towns pay for a m³</h5>` + table(k), opts: [...buy, more(k, () => cargoCard(k, cost, q, back)), { t: 'Back', fn: back }] });
+      return a.card({ close: true, html: title(k, c.n) + `<p class="q">${q}</p>${a.science && a.science() ? a.science().made(k) : ''}<p class="sline">${n ? `You hold ${SZ.t(k, n)}. ` : ''}${loadTxt(k)}It costs ${per(cost, k)} a m³ here.</p><h5 class="mkc">What towns pay for a m³</h5>` + table(k), opts: [...buy, more(k, () => cargoCard(k, cost, q, back)), { t: 'Back', fn: back }] });
     }
     // ---- "See other markets": every town that buys it, one line each. k is one good ('g-grain', 'kessit'), or '' for everything aboard that may be sold.
     // more(k, back) is the button for a card about a good. In a town the list opens as a card (others). On the bridge and in the large log it's a page

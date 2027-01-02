@@ -197,7 +197,7 @@
     const pips = n => '<i class="lpip">' + '●'.repeat(n) + '○'.repeat(4 - n) + '</i>', left = h => h > 47 ? `${Math.round(h / D)} days` : `${Math.max(1, Math.round(h))} h`;
     const doseLine = () => st().ver ? `<p class="q"><b>${VN[st().ver]}</b>. ${tuned() ? VDO[st().ver] : 'It doesn\'t work any more. The dust has changed.'} <em>${st().doses} dose${st().doses === 1 ? '' : 's'} ready.</em></p>` : '';
     // before the dust, or after it
-    function bare(then) { const k = lead(), b = () => page(then); a.card({ close: true, ...P(k), sub: `Laboratory · ${v2(k, 'in charge', 'you\'re in charge')}`, html: bench(), q: a.finds().has() ? `<em>Discoveries so far: ${a.finds().has()}.</em>` : '<em>Find out what our goods can do, and what they\'re worth.</em>', opts: [a.finds().opt(b), { t: 'Back', fn: then || (() => {}) }] }); }
+    function bare(then) { const k = lead(), b = () => page(then); a.card({ close: true, ...P(k), sub: `Laboratory · ${v2(k, 'in charge', 'you\'re in charge')}`, html: bench(), q: a.finds().has() ? `<em>Discoveries so far: ${a.finds().has()}.</em>` : '<em>Find out what our goods can do, and what they\'re worth.</em>', opts: [a.finds().opt(b), ...(a.science && a.science() ? [a.science().row(b)] : []), { t: 'Back', fn: then || (() => {}) }] }); }
     function page(then) {
       if (!has()) return f().ready ? build(then) : f().asked ? build(then) : cure() ? pitch(then) : pitchR(then); if (!cure()) return bare(then); const l = st(), k = lead(), j = l.job, v = nextV(), done = l.ver === 3 && tuned(), b = () => page(then); sync();
       const untried = l.ver && l.tried < l.ver && l.doses > 0;
@@ -207,7 +207,7 @@
           ...(untried ? [{ t: `Try ${vn(l.ver)}`, sub: 'Somebody has to be the first', icon: 'cross', fn: () => trial(b) }] : []),
           ...(l.doses && !untried && tuned() ? [{ t: 'Give somebody a dose', sub: `${l.doses} left`, icon: 'cross', fn: () => who(b) }] : []),
           j ? { t: `${SUBJ[j.k].n}: ${left(j.end - S().t)} to go`, sub: `${Nm(j.who)}${j.with ? ` and ${nm(j.with)}` : ''}`, dis: true } : { t: 'Study something', sub: SK.some(s => lv(s) < top(s)) ? 'Takes a few days' : 'You need somebody to teach you more', icon: 'eye', fn: () => study(b) },
-          a.finds().opt(b),
+          a.finds().opt(b), ...(a.science && a.science() ? [a.science().row(b)] : []),
           { t: 'Ingredients', sub: ingSub(), icon: 'crate', fn: () => ings(b) },
           ...(!done ? [{ t: `Mix ${vn(v)}`, sub: lack(v).length ? `Needs ${lack(v).join(', ')}` : missing(v).length ? `Needs something ${JOB[missing(v)[0]][1]}` : 'You choose what goes in', icon: 'cross', dis: !!(lack(v).length || missing(v).length), fn: () => mix(v, b) }] : []),
           ...(l.ver && tuned() ? [{ t: 'Make more doses', sub: batchNo() || `12 h · ${batch()} doses`, icon: 'cross', dis: !!batchNo(), fn: () => more(b) }, ...(l.ver ? [{ t: `Mix ${vn(l.ver)} again, with other things`, sub: 'For fewer side effects, or a stronger one', fn: () => mix(l.ver, b) }] : [])] : []),
